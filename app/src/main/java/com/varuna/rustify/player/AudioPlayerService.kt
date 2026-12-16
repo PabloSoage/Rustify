@@ -2188,6 +2188,10 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         // one that is no longer pending — that is how a queue from another day ends up trailing a
         // song picked today.
         reconcileUserQueue(_state.value)
+        // A song on its own has no context, like loadPlaylist without one. Keeping the album's meant
+        // its "pick up where you left off" was overwritten by this one-song queue 15 s later, and
+        // the radio that followed was filed under the album too (docs `31` §11.1).
+        playbackContext = null
         radioAfterContext = null
         val queue = listOf(track) + synchronized(userQueue) { userQueue.filter { it.id != track.id } }
         currentQueueIndex = 0
@@ -2421,7 +2425,18 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         // Removing an entry before the current track shifts it one position back.
         if (currentQueueIndex > index) currentQueueIndex--
 
-        _state.value = st.copy(queue = list)
+        // originalQueue is what turning shuffle off restores: without this, a song removed with
+        // shuffle on came back. Same position when the two lists are the same order; otherwise the
+        // first copy after the current track (where a queued one sits), else the first copy at all.
+        val orig = st.originalQueue.toMutableList()
+        val origIndex = if (orig.size == st.queue.size && orig.getOrNull(index) == removed) index else {
+            val cur = orig.indexOfFirst { it.id == st.currentTrack?.id }
+            (cur + 1 until orig.size).firstOrNull { orig[it].id == removed.id }
+                ?: orig.indexOfFirst { it.id == removed.id }
+        }
+        if (origIndex in orig.indices) orig.removeAt(origIndex)
+
+        _state.value = st.copy(queue = list, originalQueue = orig)
         preResolvedUrls.clear()
         preBufferNextTrack()
         notifyQueueChanged(list)
