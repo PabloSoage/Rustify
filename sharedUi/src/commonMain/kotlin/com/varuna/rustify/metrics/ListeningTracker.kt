@@ -39,7 +39,11 @@ import kotlin.time.Instant
  *
  * Hooked from [AudioPlayerService]: onTrackStarted, onProgress, onEnded, onError, flush.
  */
-class ListeningTracker(private val platform: AppPlatform) {
+class ListeningTracker(
+    private val platform: AppPlatform,
+    /** Whether what plays now plays in Spotify's own web player, which counts it there by itself. */
+    private val heardOnSpotify: () -> Boolean = { false },
+) {
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val scrobbler = Scrobbler(platform, scope)
     private var cur: Session? = null
@@ -48,7 +52,8 @@ class ListeningTracker(private val platform: AppPlatform) {
         val track: FullTrack, val startedAt: Long,
         var lastPos: Long = 0, var listenedMs: Long = 0,
         var lastTickAt: Long = 0,
-        var completed: Boolean = false, var errored: Boolean = false
+        var completed: Boolean = false, var errored: Boolean = false,
+        var heardOnSpotify: Boolean = false,
     )
 
     fun onTrackStarted(track: FullTrack) {
@@ -73,6 +78,8 @@ class ListeningTracker(private val platform: AppPlatform) {
         val posDelta = posMs - s.lastPos
         val wallDelta = if (s.lastTickAt > 0L) now - s.lastTickAt else 0L
         s.listenedMs += creditedListenMs(posDelta, wallDelta)
+        // A play heard through Spotify's web player at any point counts there already.
+        if (heardOnSpotify()) s.heardOnSpotify = true
         s.lastPos = posMs
         s.lastTickAt = now
     }
@@ -82,7 +89,9 @@ class ListeningTracker(private val platform: AppPlatform) {
 
     fun flush() {
         val s = cur ?: return; cur = null
-        val event = playEventOf(s.track, s.startedAt, s.listenedMs, s.completed, s.errored) ?: return
+        val event = playEventOf(s.track, s.startedAt, s.listenedMs, s.completed, s.errored)
+            ?.let { if (it.source == "spotify" && s.heardOnSpotify) it.copy(source = SpotifyKeepUp.HEARD_ON_SPOTIFY) else it }
+            ?: return
         scrobbler.finished(s.track, s.startedAt, s.listenedMs, s.errored)
         scope.launch {
             migrateLegacyFile(platform)

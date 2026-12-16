@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.platform.IO
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -138,6 +139,12 @@ fun RustifyApp(
     // instead of blocking the whole app behind a network validation that, if Spotify fails, would
     // leave the user stuck on the login screen unable to even open local music.
     var isLoggedIn by remember { mutableStateOf(spotifyRepo.hasSavedSession()) }
+    // «Keep Spotify up to date»: the day's batch, if it is on and due (docs `31` §13.3).
+    LaunchedEffect(isLoggedIn) {
+        if (isLoggedIn) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            com.varuna.rustify.metrics.SpotifyKeepUp.runIfDue(platform.prefs(), spotifyRepo)
+        }
+    }
     // The saved session was revoked: Home says so in place of its sections, once, instead of the
     // whole app turning into a login screen as it did up to 3.7.
     var sessionExpired by remember { mutableStateOf(false) }

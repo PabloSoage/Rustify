@@ -1015,4 +1015,9 @@
     <string name="library_order_recent">最近</string>
     <string name="library_order_added">追加順</string>
     <string name="library_order_alpha">名前順</string>
+    <string name="settings_keepup_title">Spotifyを最新に保つ</string>
+    <string name="settings_keepup_desc">1日1回、Rustifyでよく聴く曲をSpotifyアカウントの非公開プレイリスト（「%1$s」）に書き込み、おすすめに反映させます。Spotifyの再生履歴やWrappedには数えられません。数えられるのはSpotifyウェブプレーヤーモードで再生した曲だけです。</string>
+    <string name="settings_keepup_like">30日間に%1$d回最後まで聴いた曲にも「いいね」する</string>
+    <string name="settings_keepup_follow">30日間に%1$d回聴いたアーティストもフォローする</string>
+    <string name="settings_keepup_undo">自動の「いいね」（%1$d）とフォロー（%2$d）を取り消す</string>
 </resources>

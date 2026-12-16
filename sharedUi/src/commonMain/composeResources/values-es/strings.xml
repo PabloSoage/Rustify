@@ -1016,4 +1016,9 @@
     <string name="library_order_recent">Recientes</string>
     <string name="library_order_added">Añadidas</string>
     <string name="library_order_alpha">A–Z</string>
+    <string name="settings_keepup_title">Mantener Spotify al día</string>
+    <string name="settings_keepup_desc">Una vez al día, lo que más escuchas en Rustify se escribe en tu cuenta de Spotify como una lista privada («%1$s»), para que sus recomendaciones sigan lo que escuchas. No cuenta para el historial ni para el Wrapped de Spotify: eso solo lo hace lo que suena en el modo de reproductor web.</string>
+    <string name="settings_keepup_like">Dar también «me gusta» a las canciones escuchadas enteras %1$d veces en 30 días</string>
+    <string name="settings_keepup_follow">Seguir también a los artistas escuchados %1$d veces en 30 días</string>
+    <string name="settings_keepup_undo">Deshacer los «me gusta» (%1$d) y seguimientos (%2$d) automáticos</string>
 </resources>
