@@ -44,6 +44,9 @@ object AudioSourceRegistry {
     /** Shared between stream/download chains: "which provider served this track last time". */
     private val lastGood: MutableMap<String, String> = LockedMap()
 
+    /** Backends whose stream the player was refused (see [StreamRefusals]); shared by both chains. */
+    val refusals = StreamRefusals()
+
     private val lock = Lock()
 
     /**
@@ -90,14 +93,15 @@ object AudioSourceRegistry {
      * drag&drop actually changes the fallback priority when there is more than one provider.
      */
     private fun buildChain(key: String): AudioSourceChain {
-        val env = ensureReady() ?: return AudioSourceChain(emptyList(), lastGood = lastGood)
+        val env = ensureReady() ?: return AudioSourceChain(emptyList(), lastGood = lastGood, refusals = refusals)
         val order = AudioBackendSettings.loadOrder(env.settings, key, knownIds)
         val enabled = AudioBackendSettings.enabledIds(order)
         val byId = providers.associateBy { it.capabilities.id }
         val chosen = enabled.mapNotNull { byId[it] }
         return AudioSourceChain(
             chosen.ifEmpty { providers.filter { it.capabilities.id == YTDLP_ID } },
-            lastGood = lastGood
+            lastGood = lastGood,
+            refusals = refusals
         )
     }
 
@@ -154,6 +158,22 @@ object AudioSourceRegistry {
 
     /** Invalidates the "provider that worked" cache for a track (call after 403/410 / forced retry). */
     fun invalidateLastGood(trackId: String) { lastGood.remove(trackId) }
+
+    /**
+     * The player was refused the stream it was given for [trackId] while the URL was still valid.
+     * Blames the backend that served it ([lastGood], so call this before [invalidateLastGood]) and
+     * returns its id, or null when it is not known (a URL persisted by an earlier session).
+     */
+    fun reportRefused(trackId: String): String? {
+        val providerId = lastGood[trackId] ?: return null
+        refusals.report(trackId, providerId)
+        return providerId
+    }
+
+    /** [trackId]'s stream is playing: its backend is not being refused any more. */
+    fun reportPlayed(trackId: String) {
+        lastGood[trackId]?.let { refusals.played(it) }
+    }
 
     /** Catalog list (id + capabilities) for the Settings UI, in declaration order. */
     fun catalog(): List<AudioSourceCapabilities> = providers.map { it.capabilities }

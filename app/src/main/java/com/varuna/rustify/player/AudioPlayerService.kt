@@ -978,6 +978,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                         _state.value.currentTrack?.id?.let {
                             retryCountMap.remove(it)
                             networkRetryCount.remove(it)
+                            com.varuna.rustify.audio.AudioSourceRegistry.reportPlayed(it)
                         }
                         failedInARow = 0
                         // Safety net against silent playback: once the audio is ready, restore full
@@ -1053,6 +1054,25 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                     }
                     if (cause.responseCode == 403 || cause.responseCode == 410) {
                         isExpiredUrl = true
+                        // A 403 on a URL that is still valid is not expiry: the CDN refuses what this
+                        // backend resolved, and re-resolving through it gets a fresh URL and the same
+                        // 403 until the retries run out (5.6.4: InnerTube on two devices, "Source
+                        // error" every song). Blame the backend before lastGood is dropped below, so
+                        // the retry goes to the next one. See StreamRefusals.
+                        val uri = cause.dataSpec.uri
+                        val expiresAtMs = uri.getQueryParameter("expire")?.toLongOrNull()?.times(1000)
+                        if (currentTrackId != null && cause.responseCode == 403 &&
+                            !uri.toString().startsWith(LOOPBACK_PREFIX) &&
+                            expiresAtMs != null && expiresAtMs > System.currentTimeMillis() + 60_000
+                        ) {
+                            val refused = com.varuna.rustify.audio.AudioSourceRegistry.reportRefused(currentTrackId)
+                            android.util.Log.w(
+                                "AudioPlayerService",
+                                "Stream refused (HTTP 403 from ${uri.host}, valid for another " +
+                                    "${(expiresAtMs - System.currentTimeMillis()) / 60_000} min): " +
+                                    "not asking ${refused ?: "its backend (unknown)"} again for $currentTrackId"
+                            )
+                        }
                         if (currentTrackId != null) {
                             // Purge the actual persisted URL cache (map + json + legacy prefs + expiry),
                             // not just the legacy SharedPreferences key — otherwise getCachedStreamUrl would
