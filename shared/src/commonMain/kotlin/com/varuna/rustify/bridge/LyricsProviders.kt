@@ -334,6 +334,19 @@ class LyricsChain(
         /** trackId → providerId the user picked by swiping, as a JSON object. */
         private const val KEY_CHOICE = "lyrics_provider_choice"
         private const val MAX_CHOICES = 500
+
+        /** How far past the song's end a line may start before the timings are taken to be another recording's. */
+        private const val LATE_LINE_MS = 5_000L
+
+        /**
+         * Whether [res] carries timings that fit this song. Lines that start after the song is over
+         * belong to a longer recording (the original of a sped-up version), and would drift further
+         * off with every line.
+         */
+        fun syncedFor(res: LyricsResult, durationSec: Int): Boolean {
+            val last = res.synced.lastOrNull() ?: return false
+            return durationSec <= 0 || last.timeMs <= durationSec * 1000L + LATE_LINE_MS
+        }
     }
 
     // Both maps are written from the preload on IO and from the interface's thread (invalidating,
@@ -399,12 +412,21 @@ class LyricsChain(
         val order = providersFor(trackId)
         // The one the user picked for this song first, then the usual order (the file's own first).
         val chosen = chosen(trackId)?.takeIf { it in order }
+        // Synced lyrics end the search; plain text does not, so one provider's plain text no longer
+        // hides another's synced copy (docs `31` §11.2). With none synced, the first plain one wins.
+        // The user's own pick is taken as it is.
+        var firstPlain: LyricsResult? = null
         for (id in listOfNotNull(chosen) + order.filter { it != chosen }) {
             val res = fetchFrom(trackId, id, artist, title, durationSec) ?: continue
-            cache.update { it + (trackId to res) }
-            return res
+            if (id == chosen || syncedFor(res, durationSec)) {
+                cache.update { it + (trackId to res) }
+                return res
+            }
+            // Timings from another recording are shown as text rather than highlighted out of step.
+            if (firstPlain == null) firstPlain = if (res.synced.isEmpty()) res else
+                res.copy(synced = emptyList(), plain = res.plain ?: res.synced.joinToString("\n") { it.text })
         }
-        return null
+        return firstPlain?.also { res -> cache.update { it + (trackId to res) } }
     }
 
     fun invalidateLyrics(trackId: String) {
