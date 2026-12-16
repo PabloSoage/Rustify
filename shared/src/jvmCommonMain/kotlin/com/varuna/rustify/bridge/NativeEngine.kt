@@ -287,6 +287,9 @@ actual object NativeEngine {
      */
     actual external fun findLocalMatchNative(trackJson: String): String
 
+    /** Whether a lyrics site's song is the one playing, as `{"match":…}`. Pure, in memory. */
+    actual external fun lyricsMatchNative(wantedJson: String, foundJson: String): String
+
     // =====================================================================
     // ALREADY LISTENED (point I)
     // =====================================================================
@@ -468,6 +471,11 @@ actual object NativeEngine {
 
     /** Replaces the client table; `[]` restores the built-in one. */
     actual suspend fun setInnertubeClients(clientsJson: String): String = io { setInnertubeClientsNative(clientsJson) }
+
+    private external fun forgetInnertubeVisitorNative(): String
+
+    /** Drops the cached visitor id; the next resolve asks for a new one. Storage. */
+    actual suspend fun forgetInnertubeVisitor(): String = io { forgetInnertubeVisitorNative() }
 
     private external fun resolveYouTubeIdNative(spotifyId: String, youtubeId: String): String
 

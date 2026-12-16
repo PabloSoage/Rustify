@@ -32,7 +32,9 @@ class AudioSourceChain(
     private val hedgeAfterMs: Long = DEFAULT_HEDGE_MS,
     /** trackId -> provider.id that served the stream last time. Shared between chains so the
      *  cache persists across calls (the registry keeps it). */
-    private val lastGood: MutableMap<String, String> = LockedMap()
+    private val lastGood: MutableMap<String, String> = LockedMap(),
+    /** Backends whose stream the player was refused; skipped while another can answer. */
+    private val refusals: StreamRefusals? = null
 ) {
 
     /**
@@ -79,7 +81,15 @@ class AudioSourceChain(
                 )
             )
         }
-        val streamers = ordered.filter { it.capabilities.canStream }
+        val canStream = ordered.filter { it.capabilities.canStream }
+        // A backend whose stream was just refused is not asked again while another one can answer:
+        // asked, it resolves fine and hands back a URL that is refused again (see StreamRefusals).
+        // With nothing else left, everyone is asked anyway — a refusal may have passed.
+        val excluded = refusals?.excludedFor(trackId).orEmpty()
+        val streamers = canStream.filter { it.capabilities.id !in excluded }.ifEmpty { canStream }
+        if (streamers.size < canStream.size) {
+            Log.d(TAG, "skipping refused ${excluded.joinToString()} for $trackId")
+        }
         val errors = mutableListOf<Throwable>()
         if (streamers.isEmpty()) return Result.failure(AudioSourceChainException(errors))
 

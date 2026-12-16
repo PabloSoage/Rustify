@@ -80,6 +80,15 @@ class InnertubeAudioSource(private val env: AudioSourceEnvironment) : AudioSourc
             }
         }
 
+    /**
+     * The visitor id is what a fresh install and an old one do not share: on a tablet updated from
+     * 5.0.0, every stream got a 403 from googlevideo while a clean install on the same tablet, network
+     * and video played (docs serie-4.x/32).
+     */
+    override suspend fun refreshAfterRefusal(): Boolean =
+        runCatching { failure(NativeEngine.forgetInnertubeVisitor()) == null }.getOrDefault(false)
+            .also { Log.w(TAG, "stream refused: visitor id dropped (${if (it) "ok" else "failed"})") }
+
     override suspend fun downloadTo(track: FullTrack, dst: AppFile, onProgress: (Int) -> Unit): Result<AppFile> =
         Result.failure(UnsupportedOperationException("innertube streams only; downloads use yt-dlp"))
 

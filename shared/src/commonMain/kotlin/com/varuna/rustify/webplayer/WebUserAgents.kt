@@ -33,6 +33,30 @@ object WebUserAgents {
             "(KHTML, like Gecko) Chrome/$chromeMajor.0.0.0 Safari/537.36"
     }
 
+    /**
+     * Chrome for Android in the reduced form Chrome itself sends (`Android 10; K`), with the system
+     * WebView's Chrome major version, and `Mobile` only on a phone (the system leaves it out on a
+     * tablet, as Chrome does).
+     *
+     * For the Spotify login. Measured on a Mi Pad 6S Pro with WebView 158 (docs serie-4.x/32): with
+     * this agent *and* client hints naming Google Chrome rather than Android WebView,
+     * `login/code/send` answers 200 and the code step follows; with the WebView's own brand it
+     * answers 400 `internal_error` whatever the agent says.
+     */
+    fun chromeAndroid(systemUa: String): String {
+        val chromeMajor = chromeMajor(systemUa)
+        val mobile = if (MOBILE_SAFARI.containsMatchIn(systemUa)) "Mobile " else ""
+        return "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 " +
+            "(KHTML, like Gecko) Chrome/$chromeMajor.0.0.0 ${mobile}Safari/537.36"
+    }
+
+    /** Whether [systemUa] is a phone's (Chrome marks phones `Mobile` and tablets not). */
+    fun isPhone(systemUa: String): Boolean = MOBILE_SAFARI.containsMatchIn(systemUa)
+
+    /** The Chrome major version in [systemUa], or a recent one when there is none. */
+    fun chromeMajor(systemUa: String): String =
+        Regex("Chrome/(\\d+)").find(systemUa)?.groupValues?.get(1) ?: "124"
+
     private val MOBILE_SAFARI = Regex("""\bMobile Safari/""")
     private val SAFARI = Regex("""\bSafari/""")
 }

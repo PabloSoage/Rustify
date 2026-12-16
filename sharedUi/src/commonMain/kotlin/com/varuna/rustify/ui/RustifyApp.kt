@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.platform.IO
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -138,6 +139,12 @@ fun RustifyApp(
     // instead of blocking the whole app behind a network validation that, if Spotify fails, would
     // leave the user stuck on the login screen unable to even open local music.
     var isLoggedIn by remember { mutableStateOf(spotifyRepo.hasSavedSession()) }
+    // «Keep Spotify up to date»: the day's batch, if it is on and due (docs `31` §13.3).
+    LaunchedEffect(isLoggedIn) {
+        if (isLoggedIn) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            com.varuna.rustify.metrics.SpotifyKeepUp.runIfDue(platform.prefs(), spotifyRepo)
+        }
+    }
     // The saved session was revoked: Home says so in place of its sections, once, instead of the
     // whole app turning into a login screen as it did up to 3.7.
     var sessionExpired by remember { mutableStateOf(false) }
@@ -193,6 +200,7 @@ fun RustifyApp(
         signIn = { showWebView = true },
         isSigningInNow = { showWebView },
         signedOut = {
+            shell.onSignedOut()
             isLoggedIn = false
             browseSections = null
             errorMessage = null
@@ -226,15 +234,23 @@ fun RustifyApp(
     LaunchedEffect(Unit) {
         // Whatever Home showed last time, before anything touches the network. Without it a start
         // with no connection was a spinner and then an error, with nothing else on the screen.
+        // How long each step of Home takes, one line each (tag HomeTiming). Home was reported slow
+        // on an iPhone 15 (docs serie-4.x/31 §4) with nothing to say which step: the cache, the
+        // session or the sections. These lines are what the next test reads.
+        val t0 = com.varuna.rustify.platform.currentTimeMillis()
+        fun since() = com.varuna.rustify.platform.currentTimeMillis() - t0
         if (spotifyRepo.hasSavedSession()) {
             browseSections = spotifyRepo.cachedBrowseSections()
+            com.varuna.rustify.platform.Log.i("HomeTiming", "cached sections (${browseSections?.size ?: 0}) at ${since()} ms")
         }
         if (spotifyRepo.hasSavedSession()) {
             isRunning = true
             val result = spotifyRepo.restoreSession()
+            com.varuna.rustify.platform.Log.i("HomeTiming", "session restored (${result?.success}) at ${since()} ms")
             if (result?.success == true) {
                 try {
                     browseSections = spotifyRepo.getBrowseSections(10)
+                    com.varuna.rustify.platform.Log.i("HomeTiming", "sections fetched (${browseSections?.size ?: 0}) at ${since()} ms")
                 } catch (e: Exception) {
                     errorMessage = homeError(platform, e.message)
                 }
@@ -308,6 +324,13 @@ fun RustifyApp(
     // would stay on the previous song. With derivedStateOf, reading `currentTrack` inside the
     // movableContent recomposes when the track changes.
     val currentTrack by remember { derivedStateOf { playerStateHolder.value.currentTrack } }
+    val likedLabel = stringResource(Res.string.library_tab_liked_tracks)
+    val likedContext = remember(likedLabel) {
+        com.varuna.rustify.player.PlaybackContext(
+            id = com.varuna.rustify.player.PlaybackContext.LIKED_SONGS_ID,
+            label = likedLabel
+        )
+    }
 
     LaunchedEffect(currentTrack?.id) {
         val current = currentTrack?.id
@@ -623,6 +646,10 @@ fun RustifyApp(
                             },
                             onTrackClick = { tracks, index -> audioPlayerService.loadPlaylist(tracks, index) },
                             onShufflePlay = { audioPlayerService.shufflePlay(it) },
+                            onLikedTrackClick = { tracks, index ->
+                                audioPlayerService.loadPlaylist(tracks, index, context = likedContext)
+                            },
+                            onLikedShufflePlay = { audioPlayerService.shufflePlay(it, likedContext) },
                             onAddToQueue = { track -> audioPlayerService.enqueue(track) },
                             onGoToQueue = {
                                 currentTrack?.id?.let { id ->
@@ -674,7 +701,7 @@ fun RustifyApp(
                             audioPlayerService.loadPlaylist(
                                 tracks, index,
                                 context = com.varuna.rustify.player.PlaybackContext(
-                                    id = "playlist:${currentScreen.id}",
+                                    id = com.varuna.rustify.player.ContextRef.Playlist(currentScreen.id).wire,
                                     label = currentScreen.name,
                                     imageUrl = currentScreen.images.firstOrNull()?.url.orEmpty()
                                 )
@@ -706,7 +733,7 @@ fun RustifyApp(
                             audioPlayerService.loadPlaylist(
                                 tracks, index,
                                 context = com.varuna.rustify.player.PlaybackContext(
-                                    id = "album:${currentScreen.id}",
+                                    id = com.varuna.rustify.player.ContextRef.Album(currentScreen.id).wire,
                                     label = currentScreen.name,
                                     imageUrl = currentScreen.images.firstOrNull()?.url.orEmpty()
                                 )

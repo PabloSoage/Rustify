@@ -21,9 +21,9 @@ android {
     defaultConfig {
         applicationId = "com.varuna.rustify"
         minSdk = 29
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 1
-        versionName = "5.6.4b"
+        versionName = "5.7.0b"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -186,6 +186,7 @@ dependencies {
     implementation(libs.play.services.auth)
     // E50 (B) — AppAuth browser/PKCE backend (cert-independent single client).
     implementation(libs.appauth)
+    implementation(libs.androidx.webkit)
     implementation(libs.okhttp)
     // E99 — open-source keyless map (travel playlist).
     implementation(libs.maplibre.android)

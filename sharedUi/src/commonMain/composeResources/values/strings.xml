@@ -680,6 +680,8 @@
     <string name="settings_casting_idle">Not casting</string>
     <string name="settings_casting_to">Playing on %1$s</string>
     <string name="settings_casting_stop">Stop</string>
+    <string name="settings_local_network_permission_denied">Without nearby devices permission, Rustify cannot reach your local network.</string>
+    <string name="settings_open_app_settings">Open app settings</string>
     <string name="cast_track_not_on_device">"%1$s" is not on this device yet, so there is nothing to send</string>    <!-- Autoplay radio at the end of a queue -->
     <string name="settings_autoplay_radio">When a queue ends</string>
     <string name="settings_autoplay_radio_enabled">Keep playing similar music</string>
@@ -772,7 +774,7 @@
     <string name="settings_fade_seconds">Fade between songs: %1$d s</string>
     <string name="settings_fade_desc">The end of a song fades out and the next one fades in. Rustify plays one song at a time, so they fade rather than overlap.</string>
     <string name="settings_offload">Play through the audio chip (saves battery)</string>
-    <string name="settings_offload_desc">With the screen off, the phone's audio DSP decodes the music and the processor sleeps for minutes at a time. Only on phones that support it; you will not hear a difference.</string>
+    <string name="settings_offload_desc">With the screen off, the phone's audio DSP decodes the music and the processor sleeps for minutes at a time. Only on phones that support it. Off by default: on some phones it cuts songs short or seeks to the wrong place.</string>
     <string name="settings_offload_blocked_eq">Not in use while the equalizer is on: the equalizer needs the processor.</string>
     <string name="settings_offload_blocked_fade">Not in use while fading between songs: the fade needs the processor.</string>
     <string name="settings_offload_blocked_speed">Not in use while the speed or pitch is changed: changing them needs the processor.</string>
@@ -1013,4 +1015,13 @@
     <string name="nano_chat_done_previous">⏮ Previous song</string>
     <string name="nano_chat_done_failed">Could not do it: %1$s</string>
     <string name="nano_chat_add_to_queue">Add to queue</string>
+    <string name="library_order_recent">Recent</string>
+    <string name="library_order_added">Added</string>
+    <string name="library_order_alpha">A–Z</string>
+    <string name="settings_keepup_title">Keep Spotify up to date</string>
+    <string name="settings_keepup_desc">Once a day, what you play most in Rustify is written to your Spotify account as a private playlist («%1$s»), so its recommendations follow what you listen to. It does not count towards Spotify's history or Wrapped: only what plays in the Spotify web player mode does.</string>
+    <string name="settings_keepup_like">Also like songs played to the end %1$d times in 30 days</string>
+    <string name="settings_keepup_follow">Also follow artists played %1$d times in 30 days</string>
+    <string name="settings_keepup_undo">Undo the automatic likes (%1$d) and follows (%2$d)</string>
+    <string name="recap_sound">Sound</string>
 </resources>

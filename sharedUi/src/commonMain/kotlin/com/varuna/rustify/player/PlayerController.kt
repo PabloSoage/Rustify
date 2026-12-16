@@ -41,8 +41,16 @@ interface PlayerController {
         startPositionMs: Long = 0L,
     )
     fun loadAndPlay(track: FullTrack)
-    fun shufflePlay(tracks: List<FullTrack>)
+    fun shufflePlay(tracks: List<FullTrack>, context: PlaybackContext? = null)
     fun playPreview(track: FullTrack, youtubeVideoId: String)
+
+    /**
+     * A short sample of [track] from [startMs], behind the recap's cards (docs `31` §13.3). What was
+     * playing pauses and [endSample] resumes it; the queue, the history, "pick up where you left off"
+     * and the miniplayer do not move, and nothing is cached or persisted for the track.
+     */
+    fun playSample(track: FullTrack, startMs: Long)
+    fun endSample()
     fun playSpecificTrackInQueue(trackId: String, youtubeId: String? = null, queueIndex: Int? = null)
     fun retryCurrentTrack(youtubeId: String? = null, fallbackTrackId: String? = null, isAutoRetry: Boolean = false)
 
@@ -66,8 +74,15 @@ interface PlayerController {
      * Swaps the queue for [tracks] without interrupting the song playing, which must be
      * [keepPlayingId] and be in [tracks]; otherwise nothing changes (the user moved on while the list
      * was being fetched). How "continue listening" starts at once and fills the queue in after.
+     *
+     * [playOrder], when given, is [tracks] in the order to play — a resumed shuffle — and turns
+     * shuffle on, with [tracks] as the order switching it off goes back to.
      */
-    fun replaceQueuePreservingCurrent(tracks: List<FullTrack>, keepPlayingId: String?)
+    fun replaceQueuePreservingCurrent(
+        tracks: List<FullTrack>,
+        keepPlayingId: String?,
+        playOrder: List<FullTrack>? = null,
+    )
 
     /**
      * Replaces everything after the song playing with [tracks], leaving that song alone: the

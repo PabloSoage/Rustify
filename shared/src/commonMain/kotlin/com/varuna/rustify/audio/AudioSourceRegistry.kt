@@ -44,6 +44,9 @@ object AudioSourceRegistry {
     /** Shared between stream/download chains: "which provider served this track last time". */
     private val lastGood: MutableMap<String, String> = LockedMap()
 
+    /** Backends whose stream the player was refused (see [StreamRefusals]); shared by both chains. */
+    val refusals = StreamRefusals()
+
     private val lock = Lock()
 
     /**
@@ -90,14 +93,15 @@ object AudioSourceRegistry {
      * drag&drop actually changes the fallback priority when there is more than one provider.
      */
     private fun buildChain(key: String): AudioSourceChain {
-        val env = ensureReady() ?: return AudioSourceChain(emptyList(), lastGood = lastGood)
+        val env = ensureReady() ?: return AudioSourceChain(emptyList(), lastGood = lastGood, refusals = refusals)
         val order = AudioBackendSettings.loadOrder(env.settings, key, knownIds)
         val enabled = AudioBackendSettings.enabledIds(order)
         val byId = providers.associateBy { it.capabilities.id }
         val chosen = enabled.mapNotNull { byId[it] }
         return AudioSourceChain(
             chosen.ifEmpty { providers.filter { it.capabilities.id == YTDLP_ID } },
-            lastGood = lastGood
+            lastGood = lastGood,
+            refusals = refusals
         )
     }
 
@@ -154,6 +158,36 @@ object AudioSourceRegistry {
 
     /** Invalidates the "provider that worked" cache for a track (call after 403/410 / forced retry). */
     fun invalidateLastGood(trackId: String) { lastGood.remove(trackId) }
+
+    /**
+     * The player was refused the stream it was given for [trackId] while the URL was still valid.
+     * Blames the backend that served it ([lastGood], so call this before [invalidateLastGood]), or
+     * returns null when that is not known (a URL persisted by an earlier session).
+     *
+     * The decision is made here and now, so a retry scheduled right after cannot race it. The first
+     * refusal in a while gives the backend one more try: [Refusal.refresh] is then the work that drops
+     * its cached state, and the caller runs it before retrying; if there was nothing to drop, it
+     * records the refusal instead. Otherwise the backend is not asked again (see [StreamRefusals]).
+     */
+    fun reportRefused(trackId: String): Refusal? {
+        val providerId = lastGood[trackId] ?: return null
+        val provider = providers.firstOrNull { it.capabilities.id == providerId }
+        if (provider != null && refusals.shouldRefresh(providerId)) {
+            return Refusal(providerId) {
+                if (!provider.refreshAfterRefusal()) refusals.report(trackId, providerId)
+            }
+        }
+        refusals.report(trackId, providerId)
+        return Refusal(providerId, refresh = null)
+    }
+
+    /** What [reportRefused] decided: one more try for [providerId] after [refresh], or none (null). */
+    class Refusal(val providerId: String, val refresh: (suspend () -> Unit)?)
+
+    /** [trackId]'s stream is playing: its backend is not being refused any more. */
+    fun reportPlayed(trackId: String) {
+        lastGood[trackId]?.let { refusals.played(it) }
+    }
 
     /** Catalog list (id + capabilities) for the Settings UI, in declaration order. */
     fun catalog(): List<AudioSourceCapabilities> = providers.map { it.capabilities }

@@ -59,6 +59,8 @@ class AndroidAppShell(context: Context) : AppShell {
         runCatching { android.webkit.CookieManager.getInstance().removeAllCookies(null) }
     }
 
+    override fun onSignedOut() = onLoginFailed()
+
     override suspend fun resolveMapsLink(url: String): Screen.TravelWithDestination? =
         resolveMapsRedirect(url)?.let { Screen.TravelWithDestination(it.lat, it.lon, it.label.ifBlank { null }) }
 

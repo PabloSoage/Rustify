@@ -21,6 +21,7 @@ import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.varuna.rustify.bridge.FullTrack
+import com.varuna.rustify.bridge.effectiveCoverUrl
 import com.varuna.rustify.bridge.fromJson
 import com.varuna.rustify.bridge.listFromJsonArray
 import com.varuna.rustify.bridge.toJson
@@ -60,7 +61,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
     private val _state = MutableStateFlow(AudioPlayerState())
     override val state: StateFlow<AudioPlayerState> = _state.asStateFlow()
 
-    private val listenerTracker = ListeningTracker(com.varuna.rustify.ui.AndroidAppPlatform(context.applicationContext))
+    private val listenerTracker = ListeningTracker(com.varuna.rustify.ui.AndroidAppPlatform(context.applicationContext)) { isWebServing }
 
     // Preloaded lyrics for the current track
     private val _preloadedLyrics = MutableStateFlow<com.varuna.rustify.bridge.LyricsResult?>(null)
@@ -977,6 +978,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                         _state.value.currentTrack?.id?.let {
                             retryCountMap.remove(it)
                             networkRetryCount.remove(it)
+                            com.varuna.rustify.audio.AudioSourceRegistry.reportPlayed(it)
                         }
                         failedInARow = 0
                         // Safety net against silent playback: once the audio is ready, restore full
@@ -1034,6 +1036,9 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                 val currentTrackId = _state.value.currentTrack?.id
 
                 var isExpiredUrl = false
+                // Work to finish before the retry: a backend whose stream was refused drops its cached
+                // state first (InnerTube: the visitor id), so the retry asks it with fresh state.
+                var beforeRetry: (suspend () -> Unit)? = null
                 // Clear cached URL if we get 403 Forbidden or 410 Gone (URL expired)
                 val cause = error.cause
                 if (cause is androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException) {
@@ -1052,6 +1057,31 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                     }
                     if (cause.responseCode == 403 || cause.responseCode == 410) {
                         isExpiredUrl = true
+                        // A 403 on a URL that is still valid is not expiry: the CDN refuses what this
+                        // backend resolved, and re-resolving through it gets a fresh URL and the same
+                        // 403 until the retries run out (5.6.4: InnerTube on two devices, "Source
+                        // error" every song). Blame the backend before lastGood is dropped below, so
+                        // the retry goes to the next one. See StreamRefusals.
+                        val uri = cause.dataSpec.uri
+                        val expiresAtMs = uri.getQueryParameter("expire")?.toLongOrNull()?.times(1000)
+                        if (currentTrackId != null && cause.responseCode == 403 &&
+                            !uri.toString().startsWith(LOOPBACK_PREFIX) &&
+                            expiresAtMs != null && expiresAtMs > System.currentTimeMillis() + 60_000
+                        ) {
+                            val refused = com.varuna.rustify.audio.AudioSourceRegistry.reportRefused(currentTrackId)
+                            beforeRetry = refused?.refresh
+                            val action = when {
+                                refused == null -> "its backend is unknown"
+                                refused.refresh != null -> "${refused.providerId} gets one more try with fresh state"
+                                else -> "not asking ${refused.providerId} again"
+                            }
+                            android.util.Log.w(
+                                "AudioPlayerService",
+                                "Stream refused (HTTP 403 from ${uri.host}, valid for another " +
+                                    "${(expiresAtMs - System.currentTimeMillis()) / 60_000} min): " +
+                                    "$action for $currentTrackId"
+                            )
+                        }
                         if (currentTrackId != null) {
                             // Purge the actual persisted URL cache (map + json + legacy prefs + expiry),
                             // not just the legacy SharedPreferences key — otherwise getCachedStreamUrl would
@@ -1089,8 +1119,10 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                         val delayMs = decision.delayMs + if (isExpiredUrl) 0L else Random.nextLong(0, 500)
                         android.util.Log.d("AudioPlayerService", "Auto-retrying track $currentTrackId (attempt ${retries + 1}, network=$networkError) in ${delayMs}ms")
                         autoRetryJob?.cancel()
+                        val refresh = beforeRetry
                         autoRetryJob = mainScope.launch {
                             delay(delayMs.milliseconds)
+                            refresh?.let { r -> withContext(Dispatchers.IO) { runCatching { r() } } }
                             if (_state.value.isError && _state.value.currentTrack?.id == currentTrackId) {
                                 retryCurrentTrack(isAutoRetry = true)   // keep onPlayerError's own counter
                             } else {
@@ -1867,11 +1899,13 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
             imageUrl = context.imageUrl,
             trackTitle = st.currentTrack?.name.orEmpty(),
             trackArtist = st.currentTrack?.artists?.firstOrNull()?.name.orEmpty(),
+            trackImageUrl = st.currentTrack?.effectiveCoverUrl().orEmpty(),
             queue = st.queue.mapNotNull { it.id },
             index = index,
             positionMs = st.positionMs,
             durationMs = st.durationMs,
-            updatedAtMs = System.currentTimeMillis()
+            updatedAtMs = System.currentTimeMillis(),
+            shuffle = st.isShuffle
         )
         // The queue can contain a track with no id; if that shifted the indices the session would
         // resume on the wrong song, so it is dropped rather than stored wrong.
@@ -2029,6 +2063,55 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         playTrack(track, youtubeVideoId, isPreview = true)
     }
 
+    // The recap's samples play on a player of their own, so the main one keeps its track, its
+    // position and its listening session; it is only paused, and resumed by endSample. No cache:
+    // a sample is not a reason to keep the song's bytes.
+    private var samplePlayer: ExoPlayer? = null
+    private var sampleJob: kotlinx.coroutines.Job? = null
+    private var resumeAfterSample = false
+
+    override fun playSample(track: FullTrack, startMs: Long) {
+        val trackId = track.id ?: return
+        if (samplePlayer == null) {
+            resumeAfterSample = _state.value.isPlaying
+            if (resumeAfterSample) pause(immediate = true)
+            samplePlayer = ExoPlayer.Builder(context)
+                .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
+                .build()
+        }
+        sampleJob?.cancel()
+        sampleJob = mainScope.launch {
+            val uri = withContext(Dispatchers.IO) {
+                (TrackRef.parse(trackId) as? TrackRef.Local)?.let { return@withContext it.uri }
+                if (!TrackRef.isYtm(trackId)) {
+                    val artistsJson = "[" + track.artists.joinToString(",") { "\"" + it.name.replace("\"", "\\\"") + "\"" } + "]"
+                    NativeEngine.registerTrackMetadataNative(trackId, track.name, artistsJson, track.durationMs, track.isrc)
+                }
+                com.varuna.rustify.audio.AudioSourceRegistry.streamChain()
+                    .resolveStreamUrl(track, hint = null).getOrNull()?.second?.uri
+            }
+            val player = samplePlayer ?: return@launch
+            if (uri == null) {
+                android.util.Log.w("AudioPlayerService", "no sample for ${track.name}")
+                return@launch
+            }
+            player.setMediaItem(androidx.media3.common.MediaItem.fromUri(uri), startMs)
+            player.prepare()
+            player.play()
+        }
+    }
+
+    override fun endSample() {
+        sampleJob?.cancel()
+        sampleJob = null
+        samplePlayer?.release()
+        samplePlayer = null
+        if (resumeAfterSample) {
+            resumeAfterSample = false
+            play()
+        }
+    }
+
     // -----------------------------------------------------------------------
     // Public API
     // -----------------------------------------------------------------------
@@ -2154,6 +2237,10 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         // one that is no longer pending — that is how a queue from another day ends up trailing a
         // song picked today.
         reconcileUserQueue(_state.value)
+        // A song on its own has no context, like loadPlaylist without one. Keeping the album's meant
+        // its "pick up where you left off" was overwritten by this one-song queue 15 s later, and
+        // the radio that followed was filed under the album too (docs `31` §11.1).
+        playbackContext = null
         radioAfterContext = null
         val queue = listOf(track) + synchronized(userQueue) { userQueue.filter { it.id != track.id } }
         currentQueueIndex = 0
@@ -2204,6 +2291,8 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         // never opened.
         playbackContext = context
         radioAfterContext = null
+        // For the library's «Recent» order.
+        context?.let { RecentContexts.touch(com.varuna.rustify.ui.AndroidAppPlatform(this.context).prefs(), it.id) }
         // Foreground bind happens in playTrack() right before playback (see loadAndPlay note).
         val idx = initialIndex.coerceIn(0, tracks.lastIndex)
         val selected = tracks[idx]
@@ -2262,10 +2351,10 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
      * Start playback of [tracks] in shuffle mode from a random first track (not index 0).
      * Forces isShuffle ON before delegating to loadPlaylist (which honours _state.isShuffle).
      */
-    override fun shufflePlay(tracks: List<FullTrack>) {
+    override fun shufflePlay(tracks: List<FullTrack>, context: PlaybackContext?) {
         if (tracks.isEmpty()) return
         _state.value = _state.value.copy(isShuffle = true, isRepeat = false)
-        loadPlaylist(tracks, tracks.indices.random(), keepShuffle = true)
+        loadPlaylist(tracks, tracks.indices.random(), keepShuffle = true, context = context)
         requestSave()
     }
 
@@ -2387,7 +2476,18 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         // Removing an entry before the current track shifts it one position back.
         if (currentQueueIndex > index) currentQueueIndex--
 
-        _state.value = st.copy(queue = list)
+        // originalQueue is what turning shuffle off restores: without this, a song removed with
+        // shuffle on came back. Same position when the two lists are the same order; otherwise the
+        // first copy after the current track (where a queued one sits), else the first copy at all.
+        val orig = st.originalQueue.toMutableList()
+        val origIndex = if (orig.size == st.queue.size && orig.getOrNull(index) == removed) index else {
+            val cur = orig.indexOfFirst { it.id == st.currentTrack?.id }
+            (cur + 1 until orig.size).firstOrNull { orig[it].id == removed.id }
+                ?: orig.indexOfFirst { it.id == removed.id }
+        }
+        if (origIndex in orig.indices) orig.removeAt(origIndex)
+
+        _state.value = st.copy(queue = list, originalQueue = orig)
         preResolvedUrls.clear()
         preBufferNextTrack()
         notifyQueueChanged(list)
@@ -3003,25 +3103,34 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
      * those seconds the user may have skipped, or started something else entirely. Replacing the
      * queue then would yank them back to a context they had left.
      */
-    override fun replaceQueuePreservingCurrent(tracks: List<FullTrack>, keepPlayingId: String?) {
+    override fun replaceQueuePreservingCurrent(
+        tracks: List<FullTrack>,
+        keepPlayingId: String?,
+        playOrder: List<FullTrack>?,
+    ) {
         if (tracks.isEmpty() || keepPlayingId == null) return
         val st = _state.value
         if (st.currentTrack?.id != keepPlayingId) return
-        val idx = tracks.indexOfFirst { it.id == keepPlayingId }
+        // A resumed shuffle plays in the order it was playing; [tracks] stays the order switching
+        // shuffle off goes back to, as after cyclePlaybackMode.
+        val queue = playOrder ?: tracks
+        val idx = queue.indexOfFirst { it.id == keepPlayingId }
         // Not in the list any more — the playlist was edited since. The single-track queue it is
         // playing from stays, which is worse than a full queue and much better than a jump.
         if (idx < 0) return
 
         currentQueueIndex = idx
         _state.value = st.copy(
-            queue = tracks,
+            queue = queue,
             originalQueue = tracks,
+            isShuffle = playOrder != null || st.isShuffle,
+            isRepeat = if (playOrder != null) false else st.isRepeat,
             // The fetched copy carries the real artwork and duration; the stub had only what the row
             // stored. Swapping it here is why the notification fills in a second after playback
             // starts rather than being wrong for the whole track.
-            currentTrack = tracks[idx]
+            currentTrack = queue[idx]
         )
-        notifyQueueChanged(tracks)
+        notifyQueueChanged(queue)
         requestSave()
         preBufferNextTrack()
     }
@@ -3139,9 +3248,9 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         // The first radio after an album or a playlist becomes the context when its songs start
         // playing ([liveContext]). A radio's own radio stays that radio.
         val from = playbackContext
-        if (from != null && from.id.substringBefore(':') != "radio" && radioAfterContext == null) {
+        if (from != null && ContextRef.parse(from.id) !is ContextRef.Radio && radioAfterContext == null) {
             radioAfterContext = PlaybackContext(
-                id = "radio:$seed",
+                id = ContextRef.Radio(seed).wire,
                 label = context.getString(com.varuna.rustify.R.string.radio_after_context, from.label),
                 subtitle = from.subtitle,
                 imageUrl = from.imageUrl

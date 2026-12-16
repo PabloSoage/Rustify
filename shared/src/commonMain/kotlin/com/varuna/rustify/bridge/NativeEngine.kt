@@ -161,6 +161,12 @@ expect object NativeEngine {
     /** The id of the local file that is this track, as `{"id":…}`, or `{}`. */
     fun findLocalMatchNative(trackJson: String): String
 
+    /**
+     * Whether [foundJson] (the song a lyrics site matched) is [wantedJson] (the one playing), as
+     * `{"match":…}`. Both are `{name, artists, durationMs}`. Memory only; use [LyricsMatch].
+     */
+    fun lyricsMatchNative(wantedJson: String, foundJson: String): String
+
     // ── Already listened. Storage. ──────────────────────────────────────────────────────────────
 
     /** Marks a track as listened within a context; [queueJson] is the context's ids in order, every time. */
@@ -219,6 +225,9 @@ expect object NativeEngine {
 
     /** Replaces the client table; `[]` restores the built-in one. */
     suspend fun setInnertubeClients(clientsJson: String): String
+
+    /** Drops the cached visitor id; the next resolve asks for a new one. Storage. */
+    suspend fun forgetInnertubeVisitor(): String
 
     /** Resolves a Spotify track id to a YouTube video id, `""` when none was found. Network. */
     suspend fun resolveYouTubeId(spotifyId: String, youtubeId: String): String

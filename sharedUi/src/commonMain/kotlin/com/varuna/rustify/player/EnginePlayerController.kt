@@ -106,6 +106,8 @@ class EnginePlayerController(
     // ── Playing ─────────────────────────────────────────────────────────────────────────────────
 
     override fun loadPlaylist(tracks: List<FullTrack>, initialIndex: Int, keepShuffle: Boolean, context: PlaybackContext?, startPositionMs: Long) {
+        // For the library's «Recent» order.
+        context?.let { RecentContexts.touch(platform.prefs(), it.id) }
         forgetShuffle()
         player.playAll(tracks, initialIndex, startPositionMs)
         // Choosing a song from a list plays that list in its order, as on the phone: the opposite
@@ -117,7 +119,8 @@ class EnginePlayerController(
 
     override fun loadAndPlay(track: FullTrack) = loadPlaylist(listOf(track), 0)
 
-    override fun shufflePlay(tracks: List<FullTrack>) {
+    override fun shufflePlay(tracks: List<FullTrack>, context: PlaybackContext?) {
+        context?.let { RecentContexts.touch(platform.prefs(), it.id) }
         forgetShuffle()
         if (mode.value == Mode.REPEAT) player.setRepeat("off")
         player.playAll(inShuffledOrder(tracks, current = null), 0)
@@ -128,6 +131,10 @@ class EnginePlayerController(
     // An audition of one recording, as the phone's (AudioPlayerService.playPreview): that video, out
     // of the queue, and nothing written down — no listen, no position, nothing kept for the track.
     override fun playPreview(track: FullTrack, youtubeVideoId: String) = player.audition(track, youtubeVideoId)
+
+    override fun playSample(track: FullTrack, startMs: Long) = player.sample(track, startMs)
+
+    override fun endSample() = player.endSample()
 
     // [youtubeId], when given, is the recording to play: an alternative just chosen.
     override fun playSpecificTrackInQueue(trackId: String, youtubeId: String?, queueIndex: Int?) {
@@ -346,12 +353,19 @@ class EnginePlayerController(
 
     override fun removeCachedStreamUrl(trackId: String) = Unit
 
-    override fun replaceQueuePreservingCurrent(tracks: List<FullTrack>, keepPlayingId: String?) {
+    override fun replaceQueuePreservingCurrent(tracks: List<FullTrack>, keepPlayingId: String?, playOrder: List<FullTrack>?) {
         if (tracks.isEmpty() || keepPlayingId == null || player.ui.value.current?.id != keepPlayingId) return
-        val at = tracks.indexOfFirst { it.id == keepPlayingId }
+        val order = playOrder ?: tracks
+        val at = order.indexOfFirst { it.id == keepPlayingId }
         if (at < 0) return
-        player.editQueue(tracks, at)
-        forgetShuffle()
+        player.editQueue(order, at)
+        if (playOrder == null) {
+            forgetShuffle()
+        } else {
+            if (mode.value == Mode.REPEAT) player.setRepeat("off")
+            beforeShuffle = tracks
+            mode.value = Mode.SHUFFLE
+        }
     }
 
     // The DJ's blocks are the whole of what follows the song playing (the phone's, without its

@@ -147,6 +147,7 @@ pub const METHODS: &[&str] = &[
     "searchForget",
     "indexLocalTracks",
     "findLocalMatch",
+    "lyricsMatch",
     "playerReduce",
     "arrangeReleases",
     "recordListening",
@@ -236,6 +237,7 @@ pub const METHODS: &[&str] = &[
     "resolveInnertubeAudio",
     "resolveInnertubeVideo",
     "setInnertubeClients",
+    "forgetInnertubeVisitor",
     "registerTrackMetadata",
     "resolveYouTubeId",
     "setAlternativeTrack",
@@ -387,6 +389,12 @@ pub(crate) fn dispatch(method: &str, args: &Value) -> String {
                 },
             }
         }
+
+        // lyricsMatchNative — `wanted` and `found` are `matcher::local::Candidate`s; `{"match":…}`.
+        "lyricsMatch" => crate::lyrics_match_answer(
+            serde_json::from_value(args["wanted"].clone()).map_err(|e| e.to_string()),
+            serde_json::from_value(args["found"].clone()).map_err(|e| e.to_string()),
+        ),
 
         // playerReduceNative
         "playerReduce" => {
@@ -963,6 +971,12 @@ pub(crate) fn dispatch(method: &str, args: &Value) -> String {
                 ),
             }
         }
+        // forgetInnertubeVisitorNative
+        "forgetInnertubeVisitor" => serialize_result(
+            get_runtime()
+                .block_on(youtube::innertube::forget_visitor::<env::android::AndroidEnv>())
+                .map(|_| crate::ok_result()),
+        ),
 
         // registerTrackMetadataNative — `artists` is a JSON array of names here, not a string of one.
         "registerTrackMetadata" => {
@@ -1451,6 +1465,7 @@ mod tests {
             "isSpotifyAuthenticated",
             "getSpotifyHashes",
             "findLocalMatch",
+            "lyricsMatch",
             "arrangeReleases",
             "bpmAnalyze",
             "tempoOf",

@@ -46,6 +46,20 @@ class WebUserAgentsTest {
     }
 
     @Test
+    fun `the login agent is Chrome for Android with Mobile only on a phone`() {
+        assertEquals(
+            "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 " +
+                "(KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36",
+            WebUserAgents.chromeAndroid(tabletWebView)
+        )
+        val phone = WebUserAgents.chromeAndroid(phoneWebView)
+        assertTrue(phone.endsWith(" Mobile Safari/537.36"), phone)
+        assertFalse(phone.contains("; wv"), phone)
+        assertFalse(WebUserAgents.isPhone(tabletWebView))
+        assertTrue(WebUserAgents.isPhone(phoneWebView))
+    }
+
+    @Test
     fun `the desktop agent keeps the device's Chrome major version`() {
         assertEquals(
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +

@@ -21,6 +21,12 @@ interface AppShell {
     fun onLoginFailed()
 
     /**
+     * The user signed out. Android forgets the WebView's cookies too: with `sp_dc` still there, the next
+     * «Conectar Spotify» signed the same account back in by itself (measured on the tablet, 2026-12-16).
+     */
+    fun onSignedOut() = Unit
+
+    /**
      * The platform's own start-up, run once inside the root: Android checks for an update (and
      * shows its dialog over everything but the sign-in), syncs with Drive and restores the web
      * player mode.

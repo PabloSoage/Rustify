@@ -379,6 +379,7 @@ private fun SessionSection(host: ShellHost) {
         ) {
             Text(stringResource(Res.string.settings_logout), color = Color.White, fontWeight = FontWeight.Bold)
         }
+        SpotifyKeepUpSection(host.spotifyRepo)
     } else {
         Button(
             onClick = host.signIn,

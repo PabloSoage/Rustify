@@ -245,6 +245,30 @@ fun HomeScreen(
                     }
                 }
 
+                // December: "your year" in sight, as Spotify does with its Wrapped (docs `31` §13.3).
+                // The recap itself is there all year from the stats screen.
+                val year = com.varuna.rustify.ui.currentYear()
+                val december = com.varuna.rustify.platform.currentTimeMillis() >=
+                    com.varuna.rustify.ui.startOfYearMillis(year + 1) - 31L * 24 * 3_600_000
+                if (december) {
+                    item {
+                        var showRecap by remember { mutableStateOf(false) }
+                        if (showRecap) RecapDialog(year = year, onDismiss = { showRecap = false })
+                        androidx.compose.material3.Card(
+                            onClick = { showRecap = true },
+                            colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = Color(0xFF1DB954)),
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                org.jetbrains.compose.resources.stringResource(Res.string.recap_open, year),
+                                color = Color.Black, fontWeight = FontWeight.Black, fontSize = 18.sp,
+                                modifier = Modifier.padding(20.dp)
+                            )
+                        }
+                    }
+                }
+
                 // "Continue listening" — before the browse sections, because it is the only row
                 // that is about what *you* were doing rather than what Spotify suggests.
                 if (continueListening.isNotEmpty()) {
@@ -439,7 +463,9 @@ fun ContinueListeningRow(
                         contentAlignment = Alignment.Center
                     ) {
                         AsyncImage(
-                            model = session.imageUrl.takeIf { it.isNotBlank() },
+                            // A context with no picture of its own (your liked songs) shows the
+                            // song it was left on.
+                            model = session.imageUrl.ifBlank { session.trackImageUrl }.takeIf { it.isNotBlank() },
                             contentDescription = session.label,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier

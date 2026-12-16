@@ -207,6 +207,8 @@ actual object NativeEngine {
         now("indexLocalTracks") { put("items", json(itemsJson)) }
 
     actual fun findLocalMatchNative(trackJson: String): String = now("findLocalMatch") { put("track", json(trackJson)) }
+    actual fun lyricsMatchNative(wantedJson: String, foundJson: String): String =
+        now("lyricsMatch") { put("wanted", json(wantedJson)); put("found", json(foundJson)) }
 
     // ── Already listened ────────────────────────────────────────────────────────────────────────
 
@@ -274,6 +276,8 @@ actual object NativeEngine {
 
     actual suspend fun setInnertubeClients(clientsJson: String): String =
         io("setInnertubeClients") { put("clients", json(clientsJson)) }
+
+    actual suspend fun forgetInnertubeVisitor(): String = io("forgetInnertubeVisitor") { }
 
     actual suspend fun resolveYouTubeId(spotifyId: String, youtubeId: String): String = CoreDispatch.string(
         io("resolveYouTubeId") {

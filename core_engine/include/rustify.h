@@ -27,7 +27,7 @@ extern "C" {
  *   initCacheDir {dir}                 initSpotifyCacheDir {dir}          setLanguage {lang}
  *   parseLink {text}                   wrapLink {url, host}               unwrapLink {url, knownHosts}
  *   searchIndex {name, items}          searchQuery {name, query, limit}   searchForget {name}
- *   indexLocalTracks {items}           findLocalMatch {track}
+ *   indexLocalTracks {items}           findLocalMatch {track}             lyricsMatch {wanted, found}
  *   playerReduce {state, action}       arrangeReleases {entries, nowMs}
  *   recordListening {session}          listContinueListening {}           forgetListening {id}
  *   recordTrackPlace {trackId, positionMs, durationMs}  trackPlace {trackId}  forgetTrackPlace {trackId}
@@ -70,7 +70,7 @@ extern "C" {
  *   searchYtMusic {query}              getYtmAlbum {id}  getYtmArtist {id}  getYtmPlaylist {id}
  *   searchYouTube {query}              resolveInnertubeAudio {videoId, prefs}
  *   resolveInnertubeVideo {videoId}
- *   setInnertubeClients {clients}
+ *   setInnertubeClients {clients}  forgetInnertubeVisitor {}
  *   registerTrackMetadata {id, name, artists, durationMs, isrc}   resolveYouTubeId {spotifyId, youtubeId}
  *   setAlternativeTrack {spotifyId, youtubeId}  getAlternativeTrack {spotifyId}  updateQueue {trackIds}
  *   installAddon {url}  listAddons {}  uninstallAddon {id}  setAddonEnabled {id, enabled}

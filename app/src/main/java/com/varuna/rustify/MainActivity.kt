@@ -244,7 +244,13 @@ internal suspend fun resolveMapsRedirect(startUrl: String): com.varuna.rustify.t
 }
 
 class MainActivity : ComponentActivity() {
+    private companion object {
+        /** The one start-up request for local network access has been made (see onCreate). */
+        const val KEY_LAN_ASKED_ON_START = "local_network_asked_on_start"
+    }
+
     private var initialDeepLink: String? = null
+    private var pendingLocalNetworkRequest: kotlinx.coroutines.CompletableDeferred<Boolean>? = null
 
     /**
      * Extract a Spotify link from a shared URL — unified parser.
@@ -449,6 +455,46 @@ class MainActivity : ComponentActivity() {
 
         enableEdgeToEdge()
         setContent {
+            val localNetworkLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+            ) { granted ->
+                pendingLocalNetworkRequest?.complete(granted)
+                pendingLocalNetworkRequest = null
+            }
+            androidx.compose.runtime.DisposableEffect(Unit) {
+                com.varuna.rustify.ui.AndroidAppPlatform.localNetworkPermissionRequester = {
+                    if (!com.varuna.rustify.platform.LocalNetworkAccess.needed()) {
+                        true
+                    } else if (com.varuna.rustify.platform.LocalNetworkAccess.granted(applicationContext)) {
+                        true
+                    } else {
+                        val deferred = kotlinx.coroutines.CompletableDeferred<Boolean>()
+                        pendingLocalNetworkRequest = deferred
+                        localNetworkLauncher.launch(com.varuna.rustify.platform.LocalNetworkAccess.PERMISSION)
+                        deferred.await()
+                    }
+                }
+                onDispose {
+                    com.varuna.rustify.ui.AndroidAppPlatform.localNetworkPermissionRequester = null
+                }
+            }
+            // Updating to the target-37 build with casting or a Subsonic server already switched on:
+            // nobody flips the switch again, so the request in those sections never runs, and the
+            // server just stops answering (a TCP timeout, nothing saying why). Asked here once, and
+            // only for those users; everyone else is asked when they switch the feature on.
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                val store = com.varuna.rustify.platform.SharedPreferencesStore(prefs)
+                val usesLan = com.varuna.rustify.cast.CastSession.isEnabled(store) ||
+                    com.varuna.rustify.audio.AudioBackendSettings.isEnabled(store, com.varuna.rustify.audio.SubsonicAudioSource.ID)
+                if (usesLan && !prefs.getBoolean(KEY_LAN_ASKED_ON_START, false) &&
+                    com.varuna.rustify.platform.LocalNetworkAccess.needed() &&
+                    !com.varuna.rustify.platform.LocalNetworkAccess.granted(applicationContext)
+                ) {
+                    prefs.edit().putBoolean(KEY_LAN_ASKED_ON_START, true).apply()
+                    com.varuna.rustify.ui.AndroidAppPlatform.localNetworkPermissionRequester?.invoke()
+                }
+            }
+
             var appLanguage by remember { mutableStateOf(prefs.getString("app_language", "system") ?: "system") }
             val context = LocalContext.current
             val currentConfig = LocalConfiguration.current

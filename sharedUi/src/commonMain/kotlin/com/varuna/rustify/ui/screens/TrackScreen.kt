@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui.screens
 
+import androidx.compose.runtime.rememberUpdatedState
+import com.varuna.rustify.player.QueueRowKeys
 import com.varuna.rustify.bridge.TrackRef
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -1090,22 +1092,21 @@ fun QueueBottomSheet(
                 // row also moved the list's scroll anchor. The library keeps the dragged item alive,
                 // scrolls at the edges and animates the others out of the way.
                 //
-                // Rows are keyed by track id plus which copy of it this is, so a song queued twice
-                // still has two distinct keys, and re-seeding after a drop gives every row the key it
-                // already had — nothing animates back. The move is committed once, on drop.
-                fun keyed(tracks: List<FullTrack>): List<Pair<String, FullTrack>> {
-                    val seen = HashMap<String, Int>()
-                    return tracks.mapIndexed { i, t ->
-                        val id = t.id ?: "#$i"
-                        val n = (seen[id] ?: 0) + 1
-                        seen[id] = n
-                        "$id@$n" to t
-                    }
-                }
-                var localOrder by remember { mutableStateOf(keyed(nextUpTracks)) }
+                // Each row keeps its key while it is the same entry (QueueRowKeys), so a song queued
+                // twice still has two keys, removing one row never hands its state to another, and
+                // re-seeding after a drop gives every row the key it already had — nothing animates
+                // back. The move is committed once, on drop.
+                var nextRowKey by remember { mutableIntStateOf(0) }
+                val freshKey = { "row${nextRowKey++}" }
+                var localOrder by remember { mutableStateOf(QueueRowKeys.reassign(emptyList(), nextUpTracks, freshKey)) }
                 var draggingKey by remember { mutableStateOf<String?>(null) }
                 var dragStartIndex by remember { mutableIntStateOf(-1) }
-                LaunchedEffect(nextUpTracks) { if (draggingKey == null) localOrder = keyed(nextUpTracks) }
+                LaunchedEffect(nextUpTracks) {
+                    if (draggingKey == null) localOrder = QueueRowKeys.reassign(localOrder, nextUpTracks, freshKey)
+                }
+                val liveOrder by rememberUpdatedState(localOrder)
+                val liveQueue by rememberUpdatedState(queue)
+                val liveStart by rememberUpdatedState(nextUpStartIndex)
 
                 val queueListState = rememberLazyListState()
                 val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
@@ -1130,8 +1131,12 @@ fun QueueBottomSheet(
 
                         LaunchedEffect(dismissState.currentValue) {
                             if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart || dismissState.currentValue == SwipeToDismissBoxValue.StartToEnd) {
-                                if (originalIndex in queue.indices) {
-                                    audioPlayerService.removeFromQueue(originalIndex)
+                                // Where this row is now, not where it was when the effect started, and
+                                // only if that position still holds this row's song.
+                                val at = liveOrder.indexOfFirst { it.first == rowKey }
+                                val index = if (at >= 0) liveStart + at else -1
+                                if (index in liveQueue.indices && liveQueue[index].id == track.id) {
+                                    audioPlayerService.removeFromQueue(index)
                                 }
                                 dismissState.snapTo(SwipeToDismissBoxValue.Settled)
                             }
@@ -1216,6 +1221,18 @@ fun QueueBottomSheet(
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(track.name, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             Text(track.artists.joinToString(", ") { it.name }, color = Color.LightGray, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        }
+                                        // A remote cannot swipe: on a television the row has a button for it.
+                                        if (com.varuna.rustify.ui.LocalAppPlatform.current.isTelevision) {
+                                            IconButton(onClick = {
+                                                val at = liveOrder.indexOfFirst { it.first == rowKey }
+                                                val index = if (at >= 0) liveStart + at else -1
+                                                if (index in liveQueue.indices && liveQueue[index].id == track.id) {
+                                                    audioPlayerService.removeFromQueue(index)
+                                                }
+                                            }) {
+                                                Icon(Icons.Default.Delete, contentDescription = "Remove", tint = Color.Gray)
+                                            }
                                         }
                                     }
                                 }

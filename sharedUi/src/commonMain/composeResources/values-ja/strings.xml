@@ -677,6 +677,8 @@
     <string name="settings_casting_idle">キャストしていません</string>
     <string name="settings_casting_to">%1$s で再生中</string>
     <string name="settings_casting_stop">停止</string>
+    <string name="settings_local_network_permission_denied">近隣のデバイスへのアクセス権限がない場合、Rustify はローカルネットワークに接続できません。</string>
+    <string name="settings_open_app_settings">アプリの設定を開く</string>
     <string name="cast_track_not_on_device">「%1$s」はこのデバイスにまだないため、送信できません</string>    <!-- キュー終了時の自動ラジオ -->
     <string name="settings_autoplay_radio">キューが終わったら</string>
     <string name="settings_autoplay_radio_enabled">似た曲を続けて再生</string>
@@ -769,7 +771,7 @@
     <string name="settings_fade_seconds">曲間のフェード: %1$d 秒</string>
     <string name="settings_fade_desc">曲の終わりをフェードアウトし、次の曲をフェードインします。1曲ずつ再生するため、重ねずにフェードします。</string>
     <string name="settings_offload">オーディオチップで再生（省電力）</string>
-    <string name="settings_offload_desc">画面オフ時は端末のオーディオDSPが音楽をデコードし、プロセッサは数分間スリープします。対応端末のみ。音の違いはありません。</string>
+    <string name="settings_offload_desc">画面オフ時は端末のオーディオDSPが音楽をデコードし、プロセッサは数分間スリープします。対応端末のみ。一部の端末で曲が途中で終わったり、シーク位置がずれたりするため、既定ではオフです。</string>
     <string name="settings_offload_blocked_eq">イコライザーがオンの間は使われません（イコライザーにはプロセッサが必要です）。</string>
     <string name="settings_offload_blocked_fade">曲間フェードがオンの間は使われません（フェードにはプロセッサが必要です）。</string>
     <string name="settings_offload_blocked_speed">速度やピッチを変えている間は使われません（変更にはプロセッサが必要です）。</string>
@@ -1010,4 +1012,13 @@
     <string name="nano_chat_done_previous">⏮ 前の曲</string>
     <string name="nano_chat_done_failed">実行できませんでした：%1$s</string>
     <string name="nano_chat_add_to_queue">キューに追加</string>
+    <string name="library_order_recent">最近</string>
+    <string name="library_order_added">追加順</string>
+    <string name="library_order_alpha">名前順</string>
+    <string name="settings_keepup_title">Spotifyを最新に保つ</string>
+    <string name="settings_keepup_desc">1日1回、Rustifyでよく聴く曲をSpotifyアカウントの非公開プレイリスト（「%1$s」）に書き込み、おすすめに反映させます。Spotifyの再生履歴やWrappedには数えられません。数えられるのはSpotifyウェブプレーヤーモードで再生した曲だけです。</string>
+    <string name="settings_keepup_like">30日間に%1$d回最後まで聴いた曲にも「いいね」する</string>
+    <string name="settings_keepup_follow">30日間に%1$d回聴いたアーティストもフォローする</string>
+    <string name="settings_keepup_undo">自動の「いいね」（%1$d）とフォロー（%2$d）を取り消す</string>
+    <string name="recap_sound">サウンド</string>
 </resources>

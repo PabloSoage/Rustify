@@ -218,6 +218,17 @@ fn request(path: &str, c: &ClientProfile, body: &Value, visitor: Option<&str>) -
     Ok(req)
 }
 
+/// Drops the cached visitor id, so the next resolve asks for a new one.
+///
+/// For when the CDN refuses a stream this module resolved while the URL is still valid: in December
+/// 2026 an install updated from 5.0.0 got a 403 from googlevideo on every song, while a clean install
+/// on the same tablet, network and video played. The visitor id is the one piece of the request that
+/// differs between them and that the stream depends on (without one, `player` answers
+/// `LOGIN_REQUIRED`).
+pub async fn forget_visitor<E: Env>() -> Result<(), EnvError> {
+    storage::set_json::<E, Visitor>(VISITOR_KEY, None).await
+}
+
 /// A visitor id, cached. Without one some answers are refused; a failure to get one is not fatal.
 async fn visitor<E: Env>(c: &ClientProfile) -> Option<String> {
     if let Ok(Some(v)) = storage::get_json::<E, Visitor>(VISITOR_KEY).await {
@@ -317,8 +328,60 @@ fn expire_param(url: &str) -> Option<i64> {
 
 /// Resolves a YouTube video to a playable audio stream, trying each client in order — the one that
 /// worked last first.
+///
+/// A stream is only handed out once the CDN has served a byte past [`PROBE_AT`]: for some visitor ids
+/// (measured 2026-12-16: those whose URLs carry `fexp=…52227522…`, about one in four new ones) the CDN
+/// serves the first ~1 MB and answers 403 to anything beyond, so a check of the first bytes passes and
+/// playback dies. When the probe is refused the visitor id is dropped and the video asked for again,
+/// up to [`RESOLVE_TRIES`] times; after that the refusal is returned and the next backend plays it.
 pub async fn resolve_audio<E: Env>(video_id: &str, prefs: &AudioPrefs) -> Result<InnertubeAudio, InnertubeError> {
-    resolve_with::<E, _>(video_id, |player, client| pick(player, prefs, client)).await
+    for attempt in 1..=RESOLVE_TRIES {
+        let audio = resolve_with::<E, _>(video_id, |player, client| pick(player, prefs, client)).await?;
+        if serves_the_whole_stream::<E>(&audio).await {
+            return Ok(audio);
+        }
+        let group = if in_cut_experiment(&audio.url) { ", fexp 52227522" } else { "" };
+        E::log(
+            LogLevel::Warn,
+            "Innertube",
+            &format!(
+                "{video_id}: the CDN refuses this stream past ~1 MB ({}{group}); new visitor id ({attempt}/{RESOLVE_TRIES})",
+                audio.client
+            ),
+        );
+        let _ = forget_visitor::<E>().await;
+    }
+    Err(InnertubeError::Status(403))
+}
+
+/// Where the probe reads: past the ~1 MB that a cut stream still serves (403 measured from 1 200 000).
+const PROBE_AT: u64 = 1_200_000;
+/// How many visitor ids one resolution may go through.
+const RESOLVE_TRIES: usize = 3;
+const PROBE_TIMEOUT_MS: u64 = 8_000;
+
+/// Whether the CDN serves the stream beyond its first megabyte. Only a 403 says no: a network failure
+/// or another status is left to playback, which has its own handling, rather than costing a visitor id.
+async fn serves_the_whole_stream<E: Env>(audio: &InnertubeAudio) -> bool {
+    let Some(len) = audio.content_length else { return true };
+    if len <= PROBE_AT {
+        return true;
+    }
+    let mut req = HttpRequest::new(Method::Get, audio.url.clone());
+    req.headers.push(("Range".into(), format!("bytes={PROBE_AT}-{PROBE_AT}")));
+    req.timeout_ms = Some(PROBE_TIMEOUT_MS);
+    !matches!(E::fetch(req).await, Ok(res) if res.status == 403)
+}
+
+/// The experiment that cut streams carried on 2026-12-16. Only for the log: the probe decides.
+fn in_cut_experiment(url: &str) -> bool {
+    url.split_once('?')
+        .map(|(_, q)| {
+            q.split('&')
+                .filter_map(|kv| kv.strip_prefix("fexp="))
+                .any(|v| v.replace("%2C", ",").split(',').any(|e| e == "52227522"))
+        })
+        .unwrap_or(false)
 }
 
 /// The same, for the video itself ([`pick_video`]).
@@ -440,6 +503,11 @@ mod tests {
         mock::on_prefix(format!("{API}/visitor_id"), HttpResponse::ok(r#"{"responseContext":{"visitorData":"VD"}}"#));
     }
 
+    /// The CDN behind the fixture's URLs, answering the probe with `status`.
+    fn mock_cdn(status: u16) {
+        mock::on_prefix("https://a/", HttpResponse { status, ..HttpResponse::ok("x") });
+    }
+
     #[test]
     fn the_best_direct_original_non_drc_audio_wins() {
         let player: Value = serde_json::from_str(&player_ok(formats())).unwrap();
@@ -471,6 +539,7 @@ mod tests {
         let _guard = mock::lock_and_reset();
         reset_last_good();
         mock_visitor();
+        mock_cdn(206);
         mock::on_prefix(format!("{API}/player"), HttpResponse::ok(player_ok(formats())));
         set_clients::<MockEnv>(&[vision_os("1.03", "RealityDevice17,1"), vision_os("1.02", "RealityDevice14,1")])
             .await
@@ -506,14 +575,64 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_forgotten_visitor_id_is_asked_for_again() {
+        let _guard = mock::lock_and_reset();
+        reset_last_good();
+        mock_visitor();
+        mock_cdn(206);
+        mock::on_prefix(format!("{API}/player"), HttpResponse::ok(player_ok(formats())));
+        resolve_audio::<MockEnv>("vid", &AudioPrefs::default()).await.unwrap();
+        forget_visitor::<MockEnv>().await.unwrap();
+        resolve_audio::<MockEnv>("vid", &AudioPrefs::default()).await.unwrap();
+        let asked = mock::state().requests.iter().filter(|r| r.url.contains("/visitor_id")).count();
+        assert_eq!(asked, 2);
+    }
+
+    #[tokio::test]
     async fn the_visitor_id_is_cached() {
         let _guard = mock::lock_and_reset();
         reset_last_good();
         mock_visitor();
+        mock_cdn(206);
         mock::on_prefix(format!("{API}/player"), HttpResponse::ok(player_ok(formats())));
         resolve_audio::<MockEnv>("a", &AudioPrefs::default()).await.unwrap();
         resolve_audio::<MockEnv>("b", &AudioPrefs::default()).await.unwrap();
         let asked = mock::state().requests.iter().filter(|r| r.url.contains("/visitor_id")).count();
         assert_eq!(asked, 1);
+    }
+
+    #[tokio::test]
+    async fn a_stream_cut_after_the_first_megabyte_costs_the_visitor_id() {
+        let _guard = mock::lock_and_reset();
+        reset_last_good();
+        mock_visitor();
+        mock_cdn(403);
+        mock::on_prefix(format!("{API}/player"), HttpResponse::ok(player_ok(formats())));
+        let err = resolve_audio::<MockEnv>("vid", &AudioPrefs::default()).await.unwrap_err();
+        assert_eq!(err, InnertubeError::Status(403));
+        let state = mock::state();
+        // One visitor id per try, and the probe asked past the first megabyte, one byte.
+        assert_eq!(state.requests.iter().filter(|r| r.url.contains("/visitor_id")).count(), RESOLVE_TRIES);
+        let probe = state.requests.iter().find(|r| r.url.starts_with("https://a/")).unwrap();
+        assert!(probe.headers.iter().any(|(k, v)| k == "Range" && v == "bytes=1200000-1200000"));
+    }
+
+    #[tokio::test]
+    async fn a_short_stream_is_not_probed() {
+        let _guard = mock::lock_and_reset();
+        reset_last_good();
+        mock_visitor();
+        mock_cdn(403);
+        let short = json!([{"itag": 251, "mimeType": "audio/webm; codecs=\"opus\"", "bitrate": 140_000, "url": "https://a/251", "contentLength": "900000"}]);
+        mock::on_prefix(format!("{API}/player"), HttpResponse::ok(player_ok(short)));
+        resolve_audio::<MockEnv>("vid", &AudioPrefs::default()).await.unwrap();
+        assert!(!mock::state().requests.iter().any(|r| r.url.starts_with("https://a/")));
+    }
+
+    #[test]
+    fn the_cut_experiment_is_read_from_fexp() {
+        assert!(in_cut_experiment("https://r.googlevideo.com/videoplayback?a=1&fexp=51552689%2C52227522%2C1&b=2"));
+        assert!(!in_cut_experiment("https://r.googlevideo.com/videoplayback?fexp=52227521%2C1"));
+        assert!(!in_cut_experiment("https://r.googlevideo.com/videoplayback"));
     }
 }
