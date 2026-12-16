@@ -513,6 +513,58 @@ class QueuePlayer(
         }
     }
 
+    /**
+     * A short sample of [track] from [startMs], for the recap's cards (docs `31` §13.3): what was
+     * playing pauses and [endSample] picks it up again. Like an audition it is not the queue's, and
+     * it is quieter still: no listen, no position, nothing on the miniplayer.
+     */
+    fun sample(track: FullTrack, startMs: Long) {
+        if (track.id == null) return
+        if (sampleToken == 0L) {
+            resumeAfterSample = _ui.value.playing
+            if (resumeAfterSample) pause()
+        }
+        val token = nextToken++
+        currentToken = token
+        sampleToken = token
+        scope.launch {
+            val audio = resolver.resolve(track, localCopy, hint = null)
+            if (token != currentToken) return@launch
+            if (audio == null) {
+                Log.w(TAG, "no sample for \"${track.name}\"")
+                return@launch
+            }
+            backend.send(EngineCommand.Load(token, audio.url, startMs, gainOf(audio), play = true))
+        }
+    }
+
+    /** Stops the sample and resumes what was playing before the first one. */
+    fun endSample() {
+        if (sampleToken == 0L) return
+        val wasCurrent = sampleToken == currentToken
+        sampleToken = 0
+        if (wasCurrent) {
+            currentToken = 0
+            backend.send(EngineCommand.Stop)
+        }
+        if (resumeAfterSample) {
+            resumeAfterSample = false
+            load(state.index, state.positionMs)
+        }
+    }
+
+    private var sampleToken = 0L
+
+    private fun eventToken(event: EngineEvent): Long? = when (event) {
+        is EngineEvent.Loading -> event.token
+        is EngineEvent.Ready -> event.token
+        is EngineEvent.Position -> event.token
+        is EngineEvent.Ended -> event.token
+        is EngineEvent.Error -> event.token
+        else -> null
+    }
+    private var resumeAfterSample = false
+
     /** The token of the audition loaded, while it is the one playing; 0 otherwise. */
     private var auditionToken = 0L
 
@@ -713,6 +765,8 @@ class QueuePlayer(
         // An audition is not the queue's: no listen, no position saved, nothing preloaded behind
         // it, and its end or failure moves the queue nowhere.
         if (auditioning && auditionEvent(event)) return
+        // A sample's events are its own: they move nothing here.
+        if (sampleToken != 0L && (event is EngineEvent.State || eventToken(event) == sampleToken)) return
         when (event) {
             is EngineEvent.Ready -> if (event.token == currentToken) {
                 failuresInARow = 0

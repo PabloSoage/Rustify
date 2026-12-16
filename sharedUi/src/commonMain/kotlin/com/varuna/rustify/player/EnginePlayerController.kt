@@ -132,6 +132,10 @@ class EnginePlayerController(
     // of the queue, and nothing written down — no listen, no position, nothing kept for the track.
     override fun playPreview(track: FullTrack, youtubeVideoId: String) = player.audition(track, youtubeVideoId)
 
+    override fun playSample(track: FullTrack, startMs: Long) = player.sample(track, startMs)
+
+    override fun endSample() = player.endSample()
+
     // [youtubeId], when given, is the recording to play: an alternative just chosen.
     override fun playSpecificTrackInQueue(trackId: String, youtubeId: String?, queueIndex: Int?) {
         if (isCasting) {

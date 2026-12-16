@@ -2063,6 +2063,55 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         playTrack(track, youtubeVideoId, isPreview = true)
     }
 
+    // The recap's samples play on a player of their own, so the main one keeps its track, its
+    // position and its listening session; it is only paused, and resumed by endSample. No cache:
+    // a sample is not a reason to keep the song's bytes.
+    private var samplePlayer: ExoPlayer? = null
+    private var sampleJob: kotlinx.coroutines.Job? = null
+    private var resumeAfterSample = false
+
+    override fun playSample(track: FullTrack, startMs: Long) {
+        val trackId = track.id ?: return
+        if (samplePlayer == null) {
+            resumeAfterSample = _state.value.isPlaying
+            if (resumeAfterSample) pause(immediate = true)
+            samplePlayer = ExoPlayer.Builder(context)
+                .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
+                .build()
+        }
+        sampleJob?.cancel()
+        sampleJob = mainScope.launch {
+            val uri = withContext(Dispatchers.IO) {
+                (TrackRef.parse(trackId) as? TrackRef.Local)?.let { return@withContext it.uri }
+                if (!TrackRef.isYtm(trackId)) {
+                    val artistsJson = "[" + track.artists.joinToString(",") { "\"" + it.name.replace("\"", "\\\"") + "\"" } + "]"
+                    NativeEngine.registerTrackMetadataNative(trackId, track.name, artistsJson, track.durationMs, track.isrc)
+                }
+                com.varuna.rustify.audio.AudioSourceRegistry.streamChain()
+                    .resolveStreamUrl(track, hint = null).getOrNull()?.second?.uri
+            }
+            val player = samplePlayer ?: return@launch
+            if (uri == null) {
+                android.util.Log.w("AudioPlayerService", "no sample for ${track.name}")
+                return@launch
+            }
+            player.setMediaItem(androidx.media3.common.MediaItem.fromUri(uri), startMs)
+            player.prepare()
+            player.play()
+        }
+    }
+
+    override fun endSample() {
+        sampleJob?.cancel()
+        sampleJob = null
+        samplePlayer?.release()
+        samplePlayer = null
+        if (resumeAfterSample) {
+            resumeAfterSample = false
+            play()
+        }
+    }
+
     // -----------------------------------------------------------------------
     // Public API
     // -----------------------------------------------------------------------

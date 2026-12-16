@@ -1020,4 +1020,5 @@
     <string name="settings_keepup_like">30日間に%1$d回最後まで聴いた曲にも「いいね」する</string>
     <string name="settings_keepup_follow">30日間に%1$d回聴いたアーティストもフォローする</string>
     <string name="settings_keepup_undo">自動の「いいね」（%1$d）とフォロー（%2$d）を取り消す</string>
+    <string name="recap_sound">サウンド</string>
 </resources>

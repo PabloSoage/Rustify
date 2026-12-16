@@ -52,6 +52,11 @@ import com.varuna.rustify.metrics.ListenerType
 import com.varuna.rustify.metrics.ListeningTracker
 import com.varuna.rustify.metrics.Recap
 import com.varuna.rustify.metrics.RecapBuilder
+import com.varuna.rustify.metrics.RecapMusic
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.runtime.DisposableEffect
+import kotlinx.coroutines.delay
 import com.varuna.rustify.metrics.TopRow
 import kotlinx.coroutines.Dispatchers
 import com.varuna.rustify.platform.IO
@@ -112,6 +117,14 @@ private fun RecapPager(r: Recap) {
     // Started from the dialog's activity, as before the move: the recap is a PNG with no caption.
     val shareImage = com.varuna.rustify.ui.rememberShareImage()
     val scope = rememberCoroutineScope()
+    val player = com.varuna.rustify.player.LocalPlayer.current
+    // Which song plays behind each page, in the same order as the pages below.
+    val songs = buildList {
+        add(RecapMusic.songFor(RecapMusic.Card.MINUTES, r))
+        if (r.topArtist != null) add(RecapMusic.songFor(RecapMusic.Card.TOP_ARTIST, r))
+        if (r.topTrack != null) add(RecapMusic.songFor(RecapMusic.Card.TOP_TRACK, r))
+        add(RecapMusic.songFor(RecapMusic.Card.WHEN, r))
+    }
     val pages = buildList<@Composable () -> Unit> {
         add { BigNumberCard(stringResource(Res.string.recap_minutes_title, r.year), formatCount(r.minutes), pluralStringResource(Res.plurals.recap_minutes_sub, r.plays, formatCount(r.plays.toLong()), r.distinctArtists)) }
         r.topArtist?.let { a -> add { TopCard(stringResource(Res.string.recap_top_artist), a, pluralStringResource(Res.plurals.recap_plays, a.plays, a.plays), r.topArtists) } }
@@ -133,6 +146,20 @@ private fun RecapPager(r: Recap) {
         }
     }
     val pagerState = rememberPagerState { pages.size }
+    var soundOn by remember { mutableStateOf(true) }
+    // The cards move on by themselves, as Spotify's do; a swipe restarts the count.
+    LaunchedEffect(pagerState.currentPage) {
+        delay(RecapMusic.CARD_MS)
+        if (pagerState.currentPage < pages.size - 1) pagerState.animateScrollToPage(pagerState.currentPage + 1)
+    }
+    // A song behind each card; the same song across two cards keeps playing. Whatever was playing
+    // before resumes when the recap closes.
+    val song = songs.getOrNull(pagerState.currentPage)
+    LaunchedEffect(song?.key, soundOn) {
+        val track = song?.let { RecapMusic.trackOf(it) }
+        if (soundOn && track != null) player.playSample(track, RecapMusic.startMs(song)) else player.endSample()
+    }
+    DisposableEffect(Unit) { onDispose { player.endSample() } }
     // One layer per visible page is enough: what is shared is the page on screen.
     val layer = rememberGraphicsLayer()
     Column(Modifier.fillMaxSize()) {
@@ -155,6 +182,12 @@ private fun RecapPager(r: Recap) {
                 repeat(pages.size) { i ->
                     Box(Modifier.size(8.dp).clip(CircleShape).background(if (i == pagerState.currentPage) Color.White else Color.DarkGray))
                 }
+            }
+            IconButton(onClick = { soundOn = !soundOn }) {
+                Icon(
+                    if (soundOn) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
+                    contentDescription = stringResource(Res.string.recap_sound), tint = Color.White
+                )
             }
             IconButton(onClick = {
                 scope.launch {

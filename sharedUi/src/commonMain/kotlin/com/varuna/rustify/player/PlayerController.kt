@@ -43,6 +43,14 @@ interface PlayerController {
     fun loadAndPlay(track: FullTrack)
     fun shufflePlay(tracks: List<FullTrack>, context: PlaybackContext? = null)
     fun playPreview(track: FullTrack, youtubeVideoId: String)
+
+    /**
+     * A short sample of [track] from [startMs], behind the recap's cards (docs `31` §13.3). What was
+     * playing pauses and [endSample] resumes it; the queue, the history, "pick up where you left off"
+     * and the miniplayer do not move, and nothing is cached or persisted for the track.
+     */
+    fun playSample(track: FullTrack, startMs: Long)
+    fun endSample()
     fun playSpecificTrackInQueue(trackId: String, youtubeId: String? = null, queueIndex: Int? = null)
     fun retryCurrentTrack(youtubeId: String? = null, fallbackTrackId: String? = null, isAutoRetry: Boolean = false)
 

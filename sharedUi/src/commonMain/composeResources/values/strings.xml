@@ -1023,4 +1023,5 @@
     <string name="settings_keepup_like">Also like songs played to the end %1$d times in 30 days</string>
     <string name="settings_keepup_follow">Also follow artists played %1$d times in 30 days</string>
     <string name="settings_keepup_undo">Undo the automatic likes (%1$d) and follows (%2$d)</string>
+    <string name="recap_sound">Sound</string>
 </resources>

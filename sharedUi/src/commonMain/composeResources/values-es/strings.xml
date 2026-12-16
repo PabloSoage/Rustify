@@ -1021,4 +1021,5 @@
     <string name="settings_keepup_like">Dar también «me gusta» a las canciones escuchadas enteras %1$d veces en 30 días</string>
     <string name="settings_keepup_follow">Seguir también a los artistas escuchados %1$d veces en 30 días</string>
     <string name="settings_keepup_undo">Deshacer los «me gusta» (%1$d) y seguimientos (%2$d) automáticos</string>
+    <string name="recap_sound">Sonido</string>
 </resources>
