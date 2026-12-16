@@ -237,6 +237,7 @@ pub const METHODS: &[&str] = &[
     "resolveInnertubeAudio",
     "resolveInnertubeVideo",
     "setInnertubeClients",
+    "forgetInnertubeVisitor",
     "registerTrackMetadata",
     "resolveYouTubeId",
     "setAlternativeTrack",
@@ -970,6 +971,12 @@ pub(crate) fn dispatch(method: &str, args: &Value) -> String {
                 ),
             }
         }
+        // forgetInnertubeVisitorNative
+        "forgetInnertubeVisitor" => serialize_result(
+            get_runtime()
+                .block_on(youtube::innertube::forget_visitor::<env::android::AndroidEnv>())
+                .map(|_| crate::ok_result()),
+        ),
 
         // registerTrackMetadataNative — `artists` is a JSON array of names here, not a string of one.
         "registerTrackMetadata" => {

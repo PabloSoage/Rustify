@@ -73,6 +73,19 @@ class StreamRefusalsTest {
     }
 
     @Test
+    fun `a backend gets one refresh per window, and playing gives it back`() {
+        assertTrue(refusals.shouldRefresh("innertube"))
+        assertTrue(!refusals.shouldRefresh("innertube"))
+        assertTrue("another backend has its own", refusals.shouldRefresh("ytdlp"))
+
+        clock += StreamRefusals.WINDOW_MS
+        assertTrue(refusals.shouldRefresh("innertube"))
+
+        refusals.played("innertube")
+        assertTrue(refusals.shouldRefresh("innertube"))
+    }
+
+    @Test
     fun `a song's refusal wears off`() {
         refusals.report("t1", "innertube")
         clock += StreamRefusals.TRACK_TTL_MS

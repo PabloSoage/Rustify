@@ -226,6 +226,9 @@ expect object NativeEngine {
     /** Replaces the client table; `[]` restores the built-in one. */
     suspend fun setInnertubeClients(clientsJson: String): String
 
+    /** Drops the cached visitor id; the next resolve asks for a new one. Storage. */
+    suspend fun forgetInnertubeVisitor(): String
+
     /** Resolves a Spotify track id to a YouTube video id, `""` when none was found. Network. */
     suspend fun resolveYouTubeId(spotifyId: String, youtubeId: String): String
 

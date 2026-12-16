@@ -70,7 +70,7 @@ extern "C" {
  *   searchYtMusic {query}              getYtmAlbum {id}  getYtmArtist {id}  getYtmPlaylist {id}
  *   searchYouTube {query}              resolveInnertubeAudio {videoId, prefs}
  *   resolveInnertubeVideo {videoId}
- *   setInnertubeClients {clients}
+ *   setInnertubeClients {clients}  forgetInnertubeVisitor {}
  *   registerTrackMetadata {id, name, artists, durationMs, isrc}   resolveYouTubeId {spotifyId, youtubeId}
  *   setAlternativeTrack {spotifyId, youtubeId}  getAlternativeTrack {spotifyId}  updateQueue {trackIds}
  *   installAddon {url}  listAddons {}  uninstallAddon {id}  setAddonEnabled {id, enabled}

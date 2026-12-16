@@ -472,6 +472,11 @@ actual object NativeEngine {
     /** Replaces the client table; `[]` restores the built-in one. */
     actual suspend fun setInnertubeClients(clientsJson: String): String = io { setInnertubeClientsNative(clientsJson) }
 
+    private external fun forgetInnertubeVisitorNative(): String
+
+    /** Drops the cached visitor id; the next resolve asks for a new one. Storage. */
+    actual suspend fun forgetInnertubeVisitor(): String = io { forgetInnertubeVisitorNative() }
+
     private external fun resolveYouTubeIdNative(spotifyId: String, youtubeId: String): String
 
     /** Resolves a Spotify track id to a YouTube video id. Network. */

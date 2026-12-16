@@ -218,6 +218,17 @@ fn request(path: &str, c: &ClientProfile, body: &Value, visitor: Option<&str>) -
     Ok(req)
 }
 
+/// Drops the cached visitor id, so the next resolve asks for a new one.
+///
+/// For when the CDN refuses a stream this module resolved while the URL is still valid: in December
+/// 2026 an install updated from 5.0.0 got a 403 from googlevideo on every song, while a clean install
+/// on the same tablet, network and video played. The visitor id is the one piece of the request that
+/// differs between them and that the stream depends on (without one, `player` answers
+/// `LOGIN_REQUIRED`).
+pub async fn forget_visitor<E: Env>() -> Result<(), EnvError> {
+    storage::set_json::<E, Visitor>(VISITOR_KEY, None).await
+}
+
 /// A visitor id, cached. Without one some answers are refused; a failure to get one is not fatal.
 async fn visitor<E: Env>(c: &ClientProfile) -> Option<String> {
     if let Ok(Some(v)) = storage::get_json::<E, Visitor>(VISITOR_KEY).await {
@@ -503,6 +514,19 @@ mod tests {
 
         assert_eq!(InnertubeError::Status(429).kind(), ErrorKind::RateLimited);
         assert_eq!(InnertubeError::Network("x".into()).kind(), ErrorKind::Transient);
+    }
+
+    #[tokio::test]
+    async fn a_forgotten_visitor_id_is_asked_for_again() {
+        let _guard = mock::lock_and_reset();
+        reset_last_good();
+        mock_visitor();
+        mock::on_prefix(format!("{API}/player"), HttpResponse::ok(player_ok(formats())));
+        resolve_audio::<MockEnv>("vid", &AudioPrefs::default()).await.unwrap();
+        forget_visitor::<MockEnv>().await.unwrap();
+        resolve_audio::<MockEnv>("vid", &AudioPrefs::default()).await.unwrap();
+        let asked = mock::state().requests.iter().filter(|r| r.url.contains("/visitor_id")).count();
+        assert_eq!(asked, 2);
     }
 
     #[tokio::test]

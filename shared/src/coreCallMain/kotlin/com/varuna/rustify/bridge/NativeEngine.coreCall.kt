@@ -277,6 +277,8 @@ actual object NativeEngine {
     actual suspend fun setInnertubeClients(clientsJson: String): String =
         io("setInnertubeClients") { put("clients", json(clientsJson)) }
 
+    actual suspend fun forgetInnertubeVisitor(): String = io("forgetInnertubeVisitor") { }
+
     actual suspend fun resolveYouTubeId(spotifyId: String, youtubeId: String): String = CoreDispatch.string(
         io("resolveYouTubeId") {
             put("spotifyId", spotifyId)

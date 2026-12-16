@@ -100,6 +100,13 @@ interface AudioSourceProvider {
     /** Is it ready to serve this track right now? (valid token, healthy instance...). */
     suspend fun isAvailableFor(track: FullTrack): Boolean = capabilities.canStream
 
+    /**
+     * The CDN refused a stream this provider resolved, while its URL was still valid. Drop whatever
+     * cached state could have caused it; the provider then gets one more try before the chain skips
+     * it (see [StreamRefusals]). Returns false when there is nothing to drop.
+     */
+    suspend fun refreshAfterRefusal(): Boolean = false
+
     /** Resolves a playable URL/URI. Cancelable (coroutine) and respects an external timeout. */
     suspend fun resolveStreamUrl(track: FullTrack, hint: String? = null): Result<StreamInfo>
 

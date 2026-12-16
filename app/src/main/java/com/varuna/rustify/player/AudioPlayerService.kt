@@ -1036,6 +1036,9 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                 val currentTrackId = _state.value.currentTrack?.id
 
                 var isExpiredUrl = false
+                // Work to finish before the retry: a backend whose stream was refused drops its cached
+                // state first (InnerTube: the visitor id), so the retry asks it with fresh state.
+                var beforeRetry: (suspend () -> Unit)? = null
                 // Clear cached URL if we get 403 Forbidden or 410 Gone (URL expired)
                 val cause = error.cause
                 if (cause is androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException) {
@@ -1066,11 +1069,17 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                             expiresAtMs != null && expiresAtMs > System.currentTimeMillis() + 60_000
                         ) {
                             val refused = com.varuna.rustify.audio.AudioSourceRegistry.reportRefused(currentTrackId)
+                            beforeRetry = refused?.refresh
+                            val action = when {
+                                refused == null -> "its backend is unknown"
+                                refused.refresh != null -> "${refused.providerId} gets one more try with fresh state"
+                                else -> "not asking ${refused.providerId} again"
+                            }
                             android.util.Log.w(
                                 "AudioPlayerService",
                                 "Stream refused (HTTP 403 from ${uri.host}, valid for another " +
                                     "${(expiresAtMs - System.currentTimeMillis()) / 60_000} min): " +
-                                    "not asking ${refused ?: "its backend (unknown)"} again for $currentTrackId"
+                                    "$action for $currentTrackId"
                             )
                         }
                         if (currentTrackId != null) {
@@ -1110,8 +1119,10 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                         val delayMs = decision.delayMs + if (isExpiredUrl) 0L else Random.nextLong(0, 500)
                         android.util.Log.d("AudioPlayerService", "Auto-retrying track $currentTrackId (attempt ${retries + 1}, network=$networkError) in ${delayMs}ms")
                         autoRetryJob?.cancel()
+                        val refresh = beforeRetry
                         autoRetryJob = mainScope.launch {
                             delay(delayMs.milliseconds)
+                            refresh?.let { r -> withContext(Dispatchers.IO) { runCatching { r() } } }
                             if (_state.value.isError && _state.value.currentTrack?.id == currentTrackId) {
                                 retryCurrentTrack(isAutoRetry = true)   // keep onPlayerError's own counter
                             } else {

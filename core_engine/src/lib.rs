@@ -1438,6 +1438,18 @@ pub extern "system" fn Java_com_varuna_rustify_bridge_NativeEngine_setInnertubeC
     })
 }
 
+/// JNI Bridge: drop the cached InnerTube visitor id; the next resolve asks for a new one.
+#[no_mangle]
+pub extern "system" fn Java_com_varuna_rustify_bridge_NativeEngine_forgetInnertubeVisitorNative<'local>(
+    mut env_unowned: EnvUnowned<'local>,
+    _class: JClass<'local>,
+) -> jstring {
+    jni_bridge!(env_unowned, |_env| {
+        let outcome = get_runtime().block_on(youtube::innertube::forget_visitor::<env::android::AndroidEnv>());
+        serialize_result(outcome.map(|_| spotify::models::OperationResult { success: true, error: None }))
+    })
+}
+
 /// JNI Bridge: Resolve Spotify Track ID to YouTube Video ID directly without local HTTP proxy
 #[no_mangle]
 pub extern "system" fn Java_com_varuna_rustify_bridge_NativeEngine_resolveYouTubeIdNative<'local>(

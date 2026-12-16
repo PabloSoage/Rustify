@@ -161,14 +161,28 @@ object AudioSourceRegistry {
 
     /**
      * The player was refused the stream it was given for [trackId] while the URL was still valid.
-     * Blames the backend that served it ([lastGood], so call this before [invalidateLastGood]) and
-     * returns its id, or null when it is not known (a URL persisted by an earlier session).
+     * Blames the backend that served it ([lastGood], so call this before [invalidateLastGood]), or
+     * returns null when that is not known (a URL persisted by an earlier session).
+     *
+     * The decision is made here and now, so a retry scheduled right after cannot race it. The first
+     * refusal in a while gives the backend one more try: [Refusal.refresh] is then the work that drops
+     * its cached state, and the caller runs it before retrying; if there was nothing to drop, it
+     * records the refusal instead. Otherwise the backend is not asked again (see [StreamRefusals]).
      */
-    fun reportRefused(trackId: String): String? {
+    fun reportRefused(trackId: String): Refusal? {
         val providerId = lastGood[trackId] ?: return null
+        val provider = providers.firstOrNull { it.capabilities.id == providerId }
+        if (provider != null && refusals.shouldRefresh(providerId)) {
+            return Refusal(providerId) {
+                if (!provider.refreshAfterRefusal()) refusals.report(trackId, providerId)
+            }
+        }
         refusals.report(trackId, providerId)
-        return providerId
+        return Refusal(providerId, refresh = null)
     }
+
+    /** What [reportRefused] decided: one more try for [providerId] after [refresh], or none (null). */
+    class Refusal(val providerId: String, val refresh: (suspend () -> Unit)?)
 
     /** [trackId]'s stream is playing: its backend is not being refused any more. */
     fun reportPlayed(trackId: String) {

@@ -20,6 +20,11 @@ import com.varuna.rustify.util.locked
  *  - **per backend**: refused on [BENCH_AFTER] different songs within [WINDOW_MS], it is skipped for
  *    every song for [BENCH_MS], so the next song does not spend its own retries finding out.
  *
+ * Before either, the backend gets one chance to repair itself ([shouldRefresh],
+ * [AudioSourceProvider.refreshAfterRefusal]): what was refused on the tablet was the state of an old
+ * install, and a fresh visitor id may be all it needs. The chance is spent per backend, not per song,
+ * and comes back after [WINDOW_MS] or once one of its streams plays.
+ *
  * The chain never skips its way to nothing: if every backend is excluded it asks them all (see
  * [AudioSourceChain]).
  */
@@ -29,6 +34,20 @@ class StreamRefusals(private val now: () -> Long = ::currentTimeMillis) {
     private val byTrack = HashMap<String, Pair<String, Long>>()
     private val recent = HashMap<String, MutableList<Pair<String, Long>>>()
     private val benchedUntil = HashMap<String, Long>()
+
+    private val refreshedAt = HashMap<String, Long>()
+
+    /**
+     * Whether [providerId] should refresh its state and be asked once more instead of being
+     * skipped: true for its first refusal in [WINDOW_MS]. Marks the refresh as spent.
+     */
+    fun shouldRefresh(providerId: String): Boolean = lock.locked {
+        val t = now()
+        val last = refreshedAt[providerId]
+        if (last != null && t - last < WINDOW_MS) return@locked false
+        refreshedAt[providerId] = t
+        true
+    }
 
     /** The player was refused [providerId]'s stream for [trackId]. */
     fun report(trackId: String, providerId: String): Unit = lock.locked {
@@ -54,6 +73,7 @@ class StreamRefusals(private val now: () -> Long = ::currentTimeMillis) {
     fun played(providerId: String): Unit = lock.locked {
         recent.remove(providerId)
         benchedUntil.remove(providerId)
+        refreshedAt.remove(providerId)
     }
 
     companion object {
