@@ -7,6 +7,11 @@ import android.os.Bundle
 import android.webkit.CookieManager
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.webkit.UserAgentMetadata
+import androidx.webkit.WebSettingsCompat
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
+import com.varuna.rustify.webplayer.WebUserAgents
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -208,7 +213,7 @@ fun SpotifyLoginWebView(onLoginSuccess: (String) -> Unit, onCancel: () -> Unit) 
                     // and the page looks frozen rather than failed.
                     settings.setSupportMultipleWindows(true)
                     settings.javaScriptCanOpenWindowsAutomatically = true
-                    settings.userAgentString = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+                    presentAsChrome(this)
 
                     // `sp_dc` is the entire point of this screen, and the cross-site hop to
                     // open.spotify.com is where it is set. Third-party cookies are off by default.
@@ -322,3 +327,46 @@ fun SpotifyLoginWebView(onLoginSuccess: (String) -> Unit, onCancel: () -> Unit) 
 
 private const val SPOTIFY_LOGIN_URL =
     "https://accounts.spotify.com/en/login?continue=https%3A%2F%2Fopen.spotify.com%2F"
+
+/**
+ * Makes the login page see Chrome for Android: the user agent, and the client hints behind it.
+ *
+ * The hints are what decide. Until 5.7 this set a Windows Chrome 120 agent and left the hints as the
+ * WebView sends them (`sec-ch-ua: "Chromium";v="158", "Android WebView";v="158"`), and Spotify
+ * answered `login/code/send` with 400 `internal_error` after the email: the login never got past it.
+ * The WebView's own agent with those hints got the same 400; the hints of Chrome got 200 and the
+ * code step (Mi Pad 6S Pro, WebView 158, docs serie-4.x/32). `X-Requested-With` was present in the
+ * attempt that worked, so it is not the cause.
+ *
+ * Where the WebView cannot override the hints (`USER_AGENT_METADATA` unsupported), only the agent
+ * changes, and the login may still be refused: logged, so the next report says which case it was.
+ */
+private fun presentAsChrome(view: WebView) {
+    val systemUa = view.settings.userAgentString
+    view.settings.userAgentString = WebUserAgents.chromeAndroid(systemUa)
+    if (!WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) {
+        android.util.Log.w("SpotifyLogin", "client hints cannot be set on this WebView; the login may be refused")
+        return
+    }
+    val major = WebUserAgents.chromeMajor(systemUa)
+    val full = WebViewCompat.getCurrentWebViewPackage(view.context)?.versionName
+        ?.takeIf { it.startsWith("$major.") } ?: "$major.0.0.0"
+    fun brand(name: String, version: String, fullVersion: String) =
+        UserAgentMetadata.BrandVersion.Builder()
+            .setBrand(name).setMajorVersion(version).setFullVersion(fullVersion).build()
+    val metadata = UserAgentMetadata.Builder()
+        .setBrandVersionList(
+            listOf(
+                brand("Chromium", major, full),
+                brand("Not.A/Brand", "24", "24.0.0.0"),
+                brand("Google Chrome", major, full),
+            )
+        )
+        .setFullVersion(full)
+        .setPlatform("Android")
+        .setPlatformVersion(Build.VERSION.RELEASE ?: "")
+        .setMobile(WebUserAgents.isPhone(systemUa))
+        .build()
+    runCatching { WebSettingsCompat.setUserAgentMetadata(view.settings, metadata) }
+        .onFailure { android.util.Log.w("SpotifyLogin", "client hints not set: ${it.message}") }
+}

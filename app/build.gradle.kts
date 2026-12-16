@@ -186,6 +186,7 @@ dependencies {
     implementation(libs.play.services.auth)
     // E50 (B) — AppAuth browser/PKCE backend (cert-independent single client).
     implementation(libs.appauth)
+    implementation(libs.androidx.webkit)
     implementation(libs.okhttp)
     // E99 — open-source keyless map (travel playlist).
     implementation(libs.maplibre.android)

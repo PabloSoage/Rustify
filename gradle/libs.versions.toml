@@ -33,6 +33,9 @@ maplibre = "13.7.1"
 # E50 (B) — AppAuth (RFC 8252 + PKCE): browser-based Google OAuth with a single cert-independent
 # client, so Drive backup works on any build (including forks), like the paimon.moe web model.
 appauth = "0.11.1"
+# 5.7 — the Spotify login WebView's client hints (setUserAgentMetadata): with the "Android WebView"
+# brand in sec-ch-ua, accounts.spotify.com answers login/code/send with 400 internal_error.
+webkit = "1.14.0"
 # P — the wire shape of every Spotify model is declared once, in core_engine/src/spotify/models.rs,
 # and decoded here by a generated parser instead of 500 lines of hand-written org.json reads.
 # See bridge/SpotifyModels.kt.
@@ -105,6 +108,7 @@ okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhtt
 # whole app on its render thread as Travel opens ("No Vulkan compatible GPU found", seen on WSA).
 maplibre-android = { group = "org.maplibre.gl", name = "android-sdk-opengl", version.ref = "maplibre" }
 appauth = { group = "net.openid", name = "appauth", version.ref = "appauth" }
+androidx-webkit = { group = "androidx.webkit", name = "webkit", version.ref = "webkit" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
 kotlinx-coroutines-swing = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-swing", version.ref = "kotlinxCoroutines" }
