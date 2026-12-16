@@ -10,7 +10,7 @@ account; your own Spotify session brings in your library and Home, plus whatever
 you pick asks for. It keeps everything it knows about you on your own devices, and Google Drive (your
 own, private app folder) can keep them in sync.
 
-> **Current:** app `5.6.4b` · core `5.6.4` · Android `minSdk 29` · `targetSdk 36` · iOS 16+
+> **Current:** app `5.7.0b` · core `5.7.0` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV
 >
 > The Rust core is built from the same commit as every app and carries the same version number.
 
@@ -106,6 +106,9 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
   sign-in in the system's own webview, local music, downloads, a tray icon, `rustify://` links, the
   DJ with voice, and a **local model** for the DJ, chat and translation (Ollama, LM Studio,
   llama-server, or its own with CUDA, Vulkan or Metal).
+- **Android TV** — The same APK, in the television's launcher with its own banner, in the wide
+  layout with the side rail, driven with the remote (what the phone does with a swipe has a button
+  there).
 - **iOS** — Background audio, the lock screen and Control Center, the session in the Keychain, and
   folders you pick kept across launches.
 - **Web** — The whole app in the browser from your own `rustify-server`: playback, video, lyrics,
@@ -211,7 +214,17 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
   with a full history. Imports Spotify's Extended and legacy `StreamingHistory*.json` exports, with
   deduplication.
 - **Your year in music** — A Wrapped-style recap of any year from the history on your phone —
-  minutes, top artist and song, what kind of listener you are — as cards you can share as an image.
+  minutes, top artist and song, what kind of listener you are — as full-screen cards that move on by
+  themselves, each with its song playing behind it, and each shareable as an image. In December it
+  waits for you on Home. What was playing pauses and comes back when it ends.
+- **Keep Spotify up to date (optional)** — Spotify cannot be told about a song played elsewhere, but
+  it does read your library. Switched on, once a day what you play most in Rustify goes to a private
+  playlist in your account, and optionally the songs you play to the end again and again get a like
+  and the artists you play most a follow, so Spotify's recommendations follow what you actually
+  listen to. Automatic likes and follows can be undone at once. It does not count towards Spotify's
+  history or Wrapped, and the setting says so.
+- **Recent first** — Playlists and albums in the library ordered by when they last played in Rustify
+  (or as added, or A–Z).
 - **Song Radio** — Spotify's own radio for any track, without an account.
 - **Blocklist** — Songs and artists you never want: the radio never adds them and the queue skips
   them. Chosen by hand, they still play.
