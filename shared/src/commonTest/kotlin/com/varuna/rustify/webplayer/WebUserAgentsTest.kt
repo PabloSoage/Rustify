@@ -46,7 +46,7 @@ class WebUserAgentsTest {
     }
 
     @Test
-    fun `the login agent is Chrome for Android, Mobile only on a phone`() {
+    fun `the login agent is Chrome for Android with Mobile only on a phone`() {
         assertEquals(
             "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 " +
                 "(KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36",
