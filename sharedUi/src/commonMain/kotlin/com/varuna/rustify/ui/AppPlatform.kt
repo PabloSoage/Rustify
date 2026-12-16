@@ -33,6 +33,12 @@ interface AppPlatform {
      */
     val systemCountry: String
 
+    /**
+     * A television, driven with a remote (Android TV, docs `31` §12): what is done with a swipe or a
+     * long press elsewhere needs a button there.
+     */
+    val isTelevision: Boolean get() = false
+
     /** A preferences file by its Android name (`rustify_settings`, `rustify_spotify_prefs`…). */
     fun prefs(name: String = SETTINGS): KeyValueStore
 

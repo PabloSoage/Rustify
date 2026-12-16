@@ -1222,6 +1222,18 @@ fun QueueBottomSheet(
                                             Text(track.name, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             Text(track.artists.joinToString(", ") { it.name }, color = Color.LightGray, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         }
+                                        // A remote cannot swipe: on a television the row has a button for it.
+                                        if (com.varuna.rustify.ui.LocalAppPlatform.current.isTelevision) {
+                                            IconButton(onClick = {
+                                                val at = liveOrder.indexOfFirst { it.first == rowKey }
+                                                val index = if (at >= 0) liveStart + at else -1
+                                                if (index in liveQueue.indices && liveQueue[index].id == track.id) {
+                                                    audioPlayerService.removeFromQueue(index)
+                                                }
+                                            }) {
+                                                Icon(Icons.Default.Delete, contentDescription = "Remove", tint = Color.Gray)
+                                            }
+                                        }
                                     }
                                 }
                             )

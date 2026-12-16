@@ -17,6 +17,11 @@ class AndroidAppPlatform(context: Context) : AppPlatform {
 
     override val kind = AppPlatform.Kind.ANDROID
 
+    override val isTelevision: Boolean by lazy {
+        (app.getSystemService(Context.UI_MODE_SERVICE) as? android.app.UiModeManager)?.currentModeType ==
+            android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
+    }
+
     override val appVersion: String by lazy {
         runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull() ?: ""
     }

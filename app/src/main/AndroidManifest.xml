@@ -2,6 +2,17 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     tools:ignore="ForegroundServicePermission">
+    <!-- Android TV (docs serie-4.x/31 §12): the same APK. None of these is needed to play music, and a
+         permission below would otherwise imply each as required (location, the microphone for the
+         DJ's voice, wifi for casting), which hides the app from televisions on Google Play. -->
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.location.network" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-feature android:name="android.hardware.wifi" android:required="false" />
+
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Local network access (Android 17+ / SDK 37): gates LAN discovery (SSDP casting) and
@@ -75,6 +86,7 @@
         android:icon="@mipmap/rustify"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/rustify_round"
+        android:banner="@drawable/tv_banner"
         android:supportsRtl="true"
         android:usesCleartextTraffic="true"
         android:theme="@style/Theme.Rustify">
@@ -92,6 +104,7 @@
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
 
             <!-- Deep links for Spotify URLs (all entity types + intl-). -->
