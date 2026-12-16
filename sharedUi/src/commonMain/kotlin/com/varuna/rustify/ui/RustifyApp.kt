@@ -193,6 +193,7 @@ fun RustifyApp(
         signIn = { showWebView = true },
         isSigningInNow = { showWebView },
         signedOut = {
+            shell.onSignedOut()
             isLoggedIn = false
             browseSections = null
             errorMessage = null
