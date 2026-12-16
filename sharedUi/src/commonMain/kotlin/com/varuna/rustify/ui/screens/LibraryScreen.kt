@@ -554,10 +554,21 @@ fun LibraryPlaylists(
         }
     }
 
+    val prefs = com.varuna.rustify.ui.LocalAppPlatform.current.prefs()
+    var order by remember { mutableStateOf(com.varuna.rustify.player.LibraryOrder.read(prefs)) }
+    val recent = remember { com.varuna.rustify.player.RecentContexts.read(prefs) }
+    val sorted = remember(playlists.toList(), order) {
+        com.varuna.rustify.player.LibraryOrder.sort(playlists.toList(), order, { it.name }) {
+            recent[com.varuna.rustify.player.ContextRef.Playlist(it.id).wire]
+        }
+    }
+
+    Column {
+    LibraryOrderChips(order) { order = it; com.varuna.rustify.player.LibraryOrder.write(prefs, it) }
     LibraryContentList(
         isLoading = isLoading,
         errorMessage = null,
-        items = if (isLoading && playlists.isEmpty()) null else playlists.toList(),
+        items = if (isLoading && playlists.isEmpty()) null else sorted,
         onRetry = {
             coroutineScope.launch {
                 spotifyRepo.syncPlaylists()
@@ -579,6 +590,37 @@ fun LibraryPlaylists(
             fields = { listOf(it.name, it.owner?.name.orEmpty()) }
         )
     )
+    }
+}
+
+/** Recent / added / A–Z, for the playlists and albums tabs; the choice is shared and remembered. */
+@Composable
+private fun LibraryOrderChips(
+    order: com.varuna.rustify.player.LibraryOrder,
+    onChange: (com.varuna.rustify.player.LibraryOrder) -> Unit,
+) {
+    val options = listOf(
+        com.varuna.rustify.player.LibraryOrder.RECENT to Res.string.library_order_recent,
+        com.varuna.rustify.player.LibraryOrder.ADDED to Res.string.library_order_added,
+        com.varuna.rustify.player.LibraryOrder.ALPHABETICAL to Res.string.library_order_alpha,
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        for ((value, label) in options) {
+            androidx.compose.material3.FilterChip(
+                selected = order == value,
+                onClick = { onChange(value) },
+                label = { Text(stringResource(label)) },
+                colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = Color(0xFF1DB954),
+                    selectedLabelColor = Color.Black,
+                    labelColor = Color.White
+                )
+            )
+        }
+    }
 }
 
 @Composable
@@ -597,10 +639,21 @@ fun LibraryAlbums(
         }
     }
 
+    val prefs = com.varuna.rustify.ui.LocalAppPlatform.current.prefs()
+    var order by remember { mutableStateOf(com.varuna.rustify.player.LibraryOrder.read(prefs)) }
+    val recent = remember { com.varuna.rustify.player.RecentContexts.read(prefs) }
+    val sorted = remember(albums.toList(), order) {
+        com.varuna.rustify.player.LibraryOrder.sort(albums.toList(), order, { it.name }) {
+            recent[com.varuna.rustify.player.ContextRef.Album(it.id).wire]
+        }
+    }
+
+    Column {
+    LibraryOrderChips(order) { order = it; com.varuna.rustify.player.LibraryOrder.write(prefs, it) }
     LibraryContentList(
         isLoading = isLoading,
         errorMessage = null,
-        items = if (isLoading && albums.isEmpty()) null else albums.toList(),
+        items = if (isLoading && albums.isEmpty()) null else sorted,
         onRetry = {
             coroutineScope.launch {
                 spotifyRepo.syncAlbums()
@@ -622,6 +675,7 @@ fun LibraryAlbums(
             fields = { listOf(it.name) + it.artists.map { artist -> artist.name } }
         )
     )
+    }
 }
 
 @Composable

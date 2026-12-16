@@ -106,6 +106,8 @@ class EnginePlayerController(
     // ── Playing ─────────────────────────────────────────────────────────────────────────────────
 
     override fun loadPlaylist(tracks: List<FullTrack>, initialIndex: Int, keepShuffle: Boolean, context: PlaybackContext?, startPositionMs: Long) {
+        // For the library's «Recent» order.
+        context?.let { RecentContexts.touch(platform.prefs(), it.id) }
         forgetShuffle()
         player.playAll(tracks, initialIndex, startPositionMs)
         // Choosing a song from a list plays that list in its order, as on the phone: the opposite
@@ -118,6 +120,7 @@ class EnginePlayerController(
     override fun loadAndPlay(track: FullTrack) = loadPlaylist(listOf(track), 0)
 
     override fun shufflePlay(tracks: List<FullTrack>, context: PlaybackContext?) {
+        context?.let { RecentContexts.touch(platform.prefs(), it.id) }
         forgetShuffle()
         if (mode.value == Mode.REPEAT) player.setRepeat("off")
         player.playAll(inShuffledOrder(tracks, current = null), 0)

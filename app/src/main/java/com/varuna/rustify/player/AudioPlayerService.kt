@@ -2242,6 +2242,8 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         // never opened.
         playbackContext = context
         radioAfterContext = null
+        // For the library's «Recent» order.
+        context?.let { RecentContexts.touch(com.varuna.rustify.ui.AndroidAppPlatform(this.context).prefs(), it.id) }
         // Foreground bind happens in playTrack() right before playback (see loadAndPlay note).
         val idx = initialIndex.coerceIn(0, tracks.lastIndex)
         val selected = tracks[idx]

@@ -1013,4 +1013,7 @@
     <string name="nano_chat_done_previous">⏮ Canción anterior</string>
     <string name="nano_chat_done_failed">No se pudo hacer: %1$s</string>
     <string name="nano_chat_add_to_queue">Añadir a la cola</string>
+    <string name="library_order_recent">Recientes</string>
+    <string name="library_order_added">Añadidas</string>
+    <string name="library_order_alpha">A–Z</string>
 </resources>
