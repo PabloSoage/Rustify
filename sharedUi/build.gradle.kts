@@ -29,7 +29,10 @@ kotlin {
 
     android {
         namespace = "com.varuna.rustify.ui"
-        compileSdk = 37
+        compileSdk {
+            // 37.1: Compose 1.13 and Coil 3.7 declare it as their minimum compileSdk.
+            version = release(37) { minorApiLevel = 1 }
+        }
         minSdk = 29
         // The strings and images under composeResources are packaged as Android assets.
         androidResources { enable = true }
@@ -50,7 +53,8 @@ kotlin {
         target.binaries.framework {
             baseName = "RustifyKit"
             isStatic = true
-            export(project(":shared"))
+            // A dependency, not the Project: passing the Project object fails from Gradle 10.
+            export(project.dependencies.project(":shared"))
         }
     }
 
@@ -107,7 +111,9 @@ kotlin {
         }
         getByName("desktopTest").dependencies {
             implementation(kotlin("test-junit"))
-            implementation(compose.desktop.currentOs)
+            // Compose Multiplatform 1.13: ui/foundation (from commonMain) carry every OS's natives.
+            implementation(libs.compose.ui)
+            implementation(libs.compose.foundation)
         }
 
         // Wired by hand, as in :shared: one iosMain for the iOS targets, and iosTest for their

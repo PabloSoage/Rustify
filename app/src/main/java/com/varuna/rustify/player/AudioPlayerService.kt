@@ -3,7 +3,6 @@
 
 package com.varuna.rustify.player
 
-import com.varuna.rustify.bridge.TrackRef
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -21,14 +20,15 @@ import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.varuna.rustify.bridge.FullTrack
-import com.varuna.rustify.bridge.effectiveCoverUrl
-import com.varuna.rustify.bridge.fromJson
-import com.varuna.rustify.bridge.listFromJsonArray
-import com.varuna.rustify.bridge.toJson
 import com.varuna.rustify.bridge.LocalStreamServer
 import com.varuna.rustify.bridge.LyricsRepository
 import com.varuna.rustify.bridge.NativeEngine
+import com.varuna.rustify.bridge.TrackRef
+import com.varuna.rustify.bridge.effectiveCoverUrl
+import com.varuna.rustify.bridge.fromJson
 import com.varuna.rustify.bridge.largest
+import com.varuna.rustify.bridge.listFromJsonArray
+import com.varuna.rustify.bridge.toJson
 import com.varuna.rustify.metrics.ListeningTracker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

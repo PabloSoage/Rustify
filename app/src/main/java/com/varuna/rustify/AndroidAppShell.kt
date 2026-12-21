@@ -2,7 +2,6 @@
 package com.varuna.rustify
 
 import android.content.Context
-import android.content.res.Configuration
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -33,13 +32,11 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.varuna.rustify.player.AudioPlayerService
 import com.varuna.rustify.ui.AppShell
+import com.varuna.rustify.ui.SettingsSlot
 import com.varuna.rustify.ui.ShellHost
 import com.varuna.rustify.ui.SpotifyLoginWebView
-import com.varuna.rustify.ui.screens.LogViewerScreen
-import com.varuna.rustify.ui.SettingsSlot
 import com.varuna.rustify.ui.screens.AndroidSettingsActions
 import com.varuna.rustify.ui.screens.AndroidSettingsSections
-import kotlinx.coroutines.launch
 
 /**
  * [AppShell] on the phone: the WebView sign-in, the start-up chores (updates, Drive, the web player
@@ -141,7 +138,16 @@ class AndroidAppShell(context: Context) : AppShell {
                         android.webkit.WebView(ctx).apply {
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
-                            webViewClient = android.webkit.WebViewClient()
+                            webViewClient = object : android.webkit.WebViewClient() {
+                                // A dead renderer closes the page instead of the app.
+                                override fun onRenderProcessGone(
+                                    view: android.webkit.WebView?,
+                                    detail: android.webkit.RenderProcessGoneDetail?
+                                ): Boolean {
+                                    onClose()
+                                    return true
+                                }
+                            }
                             loadUrl(url)
                         }
                     },

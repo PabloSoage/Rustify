@@ -976,6 +976,7 @@
     <string name="recap_type_evening">an evening listener</string>
     <string name="recap_share">Share</string>
     <string name="lyrics_translate">Translate lyrics</string>
+    <string name="lyrics_follow_resume">Back to the current line</string>
     <string name="lyrics_translate_downloading">Downloading %1$s to translate (about 30 MB, only the first time)…</string>
     <string name="lyrics_translate_unknown">Could not tell what language these lyrics are in</string>
     <string name="lyrics_translate_romanised">These lyrics are %1$s written in the Latin alphabet; only the original script can be translated</string>

@@ -60,7 +60,7 @@ class PlaybackTileService : TileService() {
         val tile = qsTile ?: return
         tile.state = if (playing) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         tile.label = getString(if (playing) R.string.tile_pause else R.string.tile_play)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) tile.subtitle = title ?: getString(R.string.app_name)
+        tile.subtitle = title ?: getString(R.string.app_name)
         tile.updateTile()
     }
 

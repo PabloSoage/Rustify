@@ -38,7 +38,7 @@ object LocalLyrics {
         val lrc = siblingDocId(DocumentsContract.getDocumentId(uri), "lrc") ?: return null
         val lrcUri = DocumentsContract.buildDocumentUriUsingTree(tree, lrc)
         context.contentResolver.openInputStream(lrcUri)?.use { it.readBytes().toString(Charsets.UTF_8) }
-    }.getOrNull()?.removePrefix("﻿")?.takeIf { it.isNotBlank() }
+    }.getOrNull()?.removePrefix("\uFEFF")?.takeIf { it.isNotBlank() }
 
     private fun embedded(context: Context, uri: Uri): String? = runCatching {
         context.contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->

@@ -164,9 +164,37 @@ fun TrackOptionsMenuBottomSheet(
         )
     }
 
-    // Local playlist selector (for "local:" tracks) + creation dialog.
+    // Playlists kept on the device: a "local:" track goes to the local ones, a "ytm:" track to
+    // YouTube Music's own (the local ones resolve against scanned files and would drop it).
     val localPlaylistAddedMsg = stringResource(Res.string.local_playlist_added)
     val localPlaylistAlreadyMsg = stringResource(Res.string.local_playlist_already_added)
+    val localPlaylistFailedMsg = stringResource(Res.string.playlist_add_failed, track.name)
+    val ytmTrack = remember(track.id) { com.varuna.rustify.bridge.ytmTrackOf(track) }
+    val ytmRepo = remember(ytmTrack != null) {
+        if (ytmTrack != null) com.varuna.rustify.bridge.YtMusicRepository(platform.filesDir) else null
+    }
+    val devicePlaylists: List<DevicePlaylist> = if (ytmRepo != null && ytmTrack != null) {
+        ytmRepo.playlists.map { pl ->
+            DevicePlaylist(pl.localId, pl.name, pl.items.size, pl.items.any { it.videoId == ytmTrack.videoId })
+        }
+    } else {
+        spotifyRepo.localPlaylists.map { pl ->
+            DevicePlaylist(pl.id, pl.name, pl.trackIds.size, track.id != null && track.id in pl.trackIds)
+        }
+    }
+    fun addToDevicePlaylist(id: String): Boolean =
+        if (ytmRepo != null && ytmTrack != null) ytmRepo.addToPlaylist(id, ytmTrack)
+        else track.id?.let { spotifyRepo.addToLocalPlaylist(id, it) } ?: false
+    fun createDevicePlaylist(name: String): String =
+        if (ytmRepo != null) ytmRepo.createPlaylist(name).localId
+        else spotifyRepo.createLocalPlaylist(name).id
+    fun toastAdded(added: Boolean, already: Boolean) = platform.toast(
+        when {
+            already -> localPlaylistAlreadyMsg
+            added -> localPlaylistAddedMsg
+            else -> localPlaylistFailedMsg
+        }
+    )
     if (showLocalPlaylistSelector) {
         AlertDialog(
             onDismissRequest = { showLocalPlaylistSelector = false },
@@ -188,22 +216,20 @@ fun TrackOptionsMenuBottomSheet(
                         Text(stringResource(Res.string.local_playlist_create), color = Color.White)
                     }
                     HorizontalDivider(color = Color.DarkGray)
-                    if (spotifyRepo.localPlaylists.isEmpty()) {
+                    if (devicePlaylists.isEmpty()) {
                         Text(
                             stringResource(Res.string.playlist_not_found),
                             color = Color.Gray,
                             modifier = Modifier.padding(16.dp)
                         )
                     } else {
-                        spotifyRepo.localPlaylists.forEach { pl ->
+                        devicePlaylists.forEach { pl ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable {
-                                        val tid = track.id
-                                        val already = tid != null && tid in pl.trackIds
-                                        if (tid != null) spotifyRepo.addToLocalPlaylist(pl.id, tid)
-                                        platform.toast(if (already) localPlaylistAlreadyMsg else localPlaylistAddedMsg)
+                                        val added = !pl.hasTrack && addToDevicePlaylist(pl.id)
+                                        toastAdded(added, pl.hasTrack)
                                         showLocalPlaylistSelector = false
                                         onDismiss()
                                     }
@@ -212,7 +238,7 @@ fun TrackOptionsMenuBottomSheet(
                             ) {
                                 Text(pl.name, color = Color.White, fontWeight = FontWeight.SemiBold)
                                 Spacer(Modifier.width(8.dp))
-                                Text("${pl.trackIds.size}", color = Color.Gray, fontSize = 12.sp)
+                                Text("${pl.size}", color = Color.Gray, fontSize = 12.sp)
                             }
                         }
                     }
@@ -241,9 +267,8 @@ fun TrackOptionsMenuBottomSheet(
             confirmButton = {
                 TextButton(onClick = {
                     if (newLocalPlaylistName.isNotBlank()) {
-                        val pl = spotifyRepo.createLocalPlaylist(newLocalPlaylistName.trim())
-                        track.id?.let { spotifyRepo.addToLocalPlaylist(pl.id, it) }
-                        platform.toast(localPlaylistAddedMsg)
+                        val id = createDevicePlaylist(newLocalPlaylistName.trim())
+                        toastAdded(addToDevicePlaylist(id), already = false)
                     }
                     showCreateLocalPlaylistDialog = false
                     newLocalPlaylistName = ""
@@ -803,3 +828,6 @@ private suspend fun addFailureMessage(error: String?): String {
         else -> com.varuna.rustify.ui.appString(Res.string.playlist_add_failed, raw.take(140).ifBlank { "?" })
     }
 }
+
+/** A playlist kept on the device, local or YouTube Music's, as the add-to dialog lists it. */
+private data class DevicePlaylist(val id: String, val name: String, val size: Int, val hasTrack: Boolean)

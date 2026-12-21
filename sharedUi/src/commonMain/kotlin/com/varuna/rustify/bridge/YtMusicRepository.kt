@@ -43,6 +43,22 @@ data class YtmHomeRow(val title: String, val query: String, val tracks: List<Ytm
  * `filesDir/ytm_library.json`. Live data resolution (search, browsing) is performed via JNI through
  * [NativeEngine].
  */
+/**
+ * The [YtmTrack] a "ytm:" track came from, for YouTube Music's own playlists; null for any other
+ * kind. The inverse of [YtmTrack.toFullTrack], over [TrackRef] rather than the prefix.
+ */
+fun ytmTrackOf(track: FullTrack): YtmTrack? {
+    val ref = TrackRef.parse(track.id) as? TrackRef.Ytm ?: return null
+    return YtmTrack(
+        videoId = ref.videoId,
+        title = track.name,
+        artists = track.artists.map { YtmArtistRef(it.id, it.name) },
+        durationSec = track.durationMs / 1000,
+        thumbnailUrl = track.album?.images?.firstOrNull()?.url.orEmpty(),
+        isExplicit = track.explicit
+    )
+}
+
 class YtMusicRepository(private val filesDir: AppFile) {
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
@@ -120,11 +136,14 @@ class YtMusicRepository(private val filesDir: AppFile) {
         return pl
     }
 
-    fun addToPlaylist(localId: String, track: YtmTrack) {
-        val i = playlists.indexOfFirst { it.localId == localId }.takeIf { it >= 0 } ?: return
+    /** Adds [track] unless the playlist already has it; true when something was added. */
+    fun addToPlaylist(localId: String, track: YtmTrack): Boolean {
+        val i = playlists.indexOfFirst { it.localId == localId }.takeIf { it >= 0 } ?: return false
+        if (playlists[i].items.any { it.videoId == track.videoId }) return false
         playlists[i] = playlists[i].copy(items = playlists[i].items + track, updatedAt = currentTimeMillis())
         scope.launch { saveLibrary() }
         LibraryChanges.notifyChanged()
+        return true
     }
 
     fun deletePlaylist(localId: String) { playlists.removeAll { it.localId == localId }; scope.launch { saveLibrary() }; LibraryChanges.notifyChanged() }

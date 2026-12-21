@@ -973,6 +973,7 @@
     <string name="recap_type_evening">夕方型リスナー</string>
     <string name="recap_share">共有</string>
     <string name="lyrics_translate">歌詞を翻訳</string>
+    <string name="lyrics_follow_resume">現在の行に戻る</string>
     <string name="lyrics_translate_downloading">翻訳のため%1$sをダウンロード中（約30 MB、初回のみ）…</string>
     <string name="lyrics_translate_unknown">この歌詞の言語を判別できませんでした</string>
     <string name="lyrics_translate_romanised">この歌詞はローマ字表記の%1$sです。原文の文字でのみ翻訳できます</string>

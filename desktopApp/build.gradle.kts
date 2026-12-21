@@ -27,7 +27,10 @@ kotlin {
         jvmMain.dependencies {
             implementation(project(":shared"))
             implementation(project(":sharedUi"))
-            implementation(compose.desktop.currentOs)
+            // Since Compose Multiplatform 1.13 these carry the native binaries of every desktop OS
+            // (packaging drops the others), so `compose.desktop.currentOs` is no longer needed.
+            implementation(libs.compose.ui)
+            implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
             // The player's icons (skip, pause, repeat...): the same Material set the phone draws.
             implementation(libs.compose.material.icons.extended)
@@ -75,7 +78,7 @@ val cargoCommand: String = run {
     if (installed.exists()) installed.absolutePath else exe
 }
 
-val buildRustCoreDesktop by tasks.registering(Exec::class) {
+val buildRustCoreDesktop = tasks.register<Exec>("buildRustCoreDesktop") {
     group = "rust"
     description = "Builds core_engine for this host with the desktop audio engine and media controls"
     workingDir = rootProject.file("core_engine")
@@ -99,7 +102,7 @@ val loginHelperEnabled: Boolean =
 val loginHelperName: String = if (hostOs == "windows") "rustify-login.exe" else "rustify-login"
 val loginTargetDir: File = layout.buildDirectory.dir("login-target").get().asFile
 
-val buildLoginHelper by tasks.registering(Exec::class) {
+val buildLoginHelper = tasks.register<Exec>("buildLoginHelper") {
     group = "rust"
     description = "Builds rustify-login, the Spotify sign-in window over the system's webview"
     enabled = loginHelperEnabled
@@ -113,7 +116,7 @@ val buildLoginHelper by tasks.registering(Exec::class) {
 
 val coreResources = layout.buildDirectory.dir("core-resources")
 
-val copyRustCoreDesktop by tasks.registering(Copy::class) {
+val copyRustCoreDesktop = tasks.register<Copy>("copyRustCoreDesktop") {
     group = "rust"
     dependsOn(buildRustCoreDesktop)
     from(File(coreTargetDir, "release/$coreLibraryName"))

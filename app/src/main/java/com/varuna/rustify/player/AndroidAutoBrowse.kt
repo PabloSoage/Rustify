@@ -1,13 +1,12 @@
 package com.varuna.rustify.player
 
-import com.varuna.rustify.bridge.PlaylistRef
-import com.varuna.rustify.bridge.TrackRef
 import android.content.Context
 import com.varuna.rustify.R
 import com.varuna.rustify.bridge.FullTrack
+import com.varuna.rustify.bridge.PlaylistRef
 import com.varuna.rustify.bridge.SpotifyRepository
+import com.varuna.rustify.bridge.TrackRef
 import com.varuna.rustify.bridge.YtMusicRepository
-import com.varuna.rustify.player.AndroidAutoBrowse.childrenAsync
 
 /**
  * The Android Auto browse tree, in plain data (no Media3 types) so it can be shared by both the
