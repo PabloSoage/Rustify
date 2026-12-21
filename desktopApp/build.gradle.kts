@@ -211,3 +211,9 @@ compose.desktop {
 // creates them after this script runs.
 tasks.matching { it.name == "prepareAppResources" || it.name == "run" || it.name.startsWith("package") || it.name.startsWith("createDistributable") }
     .configureEach { dependsOn(copyRustCoreDesktop) }
+
+// On Linux the AppImage is written into the same `binaries/main/app` folder the .deb and .rpm read
+// their image from, and Gradle 9.8 fails a build that reads another task's output undeclared. The
+// AppImage goes first; the other two only have to wait for it.
+tasks.matching { it.name == "packageDeb" || it.name == "packageRpm" }
+    .configureEach { mustRunAfter("packageAppImage") }
