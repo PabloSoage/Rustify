@@ -51,15 +51,14 @@ class StdioBridge(
     /** One message's answer, or null for a notification (or a request the app answered with nothing). */
     internal fun relay(message: String): String? {
         val endpoint = endpoint() ?: return refusal(message, NOT_ENABLED)
-        val request = HttpRequest.newBuilder(URI.create(endpoint.url))
-            .timeout(Duration.ofSeconds(75))
-            .header("Authorization", "Bearer ${endpoint.token}")
-            .header("Content-Type", "application/json")
-            .header("Accept", "application/json, text/event-stream")
-            .POST(HttpRequest.BodyPublishers.ofString(message))
-            .build()
-        val response = runCatching { http.send(request, HttpResponse.BodyHandlers.ofString()) }.getOrElse {
-            return refusal(message, "Rustify did not answer (${it.message ?: it::class.simpleName}). Is it still running?")
+        val response = send(endpoint, message).getOrElse { failure ->
+            // A file left behind by an app that crashed or was killed names a port nobody listens on:
+            // that is "not running", and the app is started as if the file were not there.
+            if (failure !is java.net.ConnectException) {
+                return refusal(message, "Rustify did not answer (${failure.message ?: failure::class.simpleName}). Is it still running?")
+            }
+            val fresh = if (appRunning()) null else launchAndWait(stale = endpoint)
+            fresh?.let { send(it, message).getOrNull() } ?: return refusal(message, NOT_ENABLED)
         }
         return when (response.statusCode()) {
             200 -> response.body().replace("\r", "").replace("\n", " ")
@@ -69,17 +68,33 @@ class StdioBridge(
         }
     }
 
-    private fun endpoint(): DesktopMcp.Endpoint? {
-        read()?.let { return it }
-        val launch = launchApp
-        if (!launched && launch != null) {
-            launched = true
-            runCatching { launch() }
-            val deadline = System.currentTimeMillis() + waitForAppMs
-            while (System.currentTimeMillis() < deadline) {
-                Thread.sleep(250)
-                read()?.let { return it }
-            }
+    private fun send(endpoint: DesktopMcp.Endpoint, message: String): Result<HttpResponse<String>> = runCatching {
+        val request = HttpRequest.newBuilder(URI.create(endpoint.url))
+            .timeout(Duration.ofSeconds(75))
+            .header("Authorization", "Bearer ${endpoint.token}")
+            .header("Content-Type", "application/json")
+            .header("Accept", "application/json, text/event-stream")
+            .POST(HttpRequest.BodyPublishers.ofString(message))
+            .build()
+        http.send(request, HttpResponse.BodyHandlers.ofString())
+    }
+
+    // Running with the endpoint off: say so at once, rather than start a second launch that hands over
+    // to the first and then wait for a file that will not come.
+    private fun endpoint(): DesktopMcp.Endpoint? = read() ?: if (appRunning()) null else launchAndWait(stale = null)
+
+    private fun appRunning(): Boolean = com.varuna.rustify.ui.SingleInstance.isRunning(dataDir)
+
+    /** Starts the app (once per bridge) and waits for an endpoint other than [stale]. */
+    private fun launchAndWait(stale: DesktopMcp.Endpoint?): DesktopMcp.Endpoint? {
+        val launch = launchApp ?: return null
+        if (launched) return null
+        launched = true
+        runCatching { launch() }
+        val deadline = System.currentTimeMillis() + waitForAppMs
+        while (System.currentTimeMillis() < deadline) {
+            Thread.sleep(250)
+            read()?.takeIf { it != stale }?.let { return it }
         }
         return null
     }

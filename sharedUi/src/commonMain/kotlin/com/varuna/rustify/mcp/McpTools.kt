@@ -4,7 +4,10 @@ package com.varuna.rustify.mcp
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.SimplePlaylist
 import com.varuna.rustify.bridge.SpotifyRepository
+import com.varuna.rustify.player.AudioPlayerState
 import com.varuna.rustify.player.PlayerController
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonArray
@@ -148,9 +151,11 @@ class McpTools(private val host: McpHost) {
             description = "Removes the queue's row at an index from get_queue.",
             inputSchema = schema(required = listOf("index")) { putJsonObject("index") { put("type", "integer"); put("minimum", 0) } },
         ) { args ->
-            val index = queueIndex(args, "index", host.player.state.value.queue.size)
+            val size = host.player.state.value.queue.size
+            val index = queueIndex(args, "index", size)
             host.player.removeFromQueue(index)
-            buildJsonObject { put("removed", index); put("queue_length", host.player.state.value.queue.size) }
+            val after = settled { it.queue.size < size }
+            buildJsonObject { put("removed", index); put("queue_length", after.queue.size) }
         },
         McpTool(
             name = "move_queue_item",
@@ -209,8 +214,10 @@ class McpTools(private val host: McpHost) {
             },
         ) { args ->
             val tracks = lookUp(args.strings("track_ids"))
+            val size = host.player.state.value.queue.size
             host.player.enqueueAll(tracks)
-            buildJsonObject { put("added", tracks.size); put("queue_length", host.player.state.value.queue.size) }
+            val after = settled { it.queue.size >= size + tracks.size }
+            buildJsonObject { put("added", tracks.size); put("queue_length", after.queue.size) }
         },
         McpTool(
             name = "play_collection",
@@ -297,13 +304,25 @@ class McpTools(private val host: McpHost) {
         ) { args ->
             when {
                 args.bool("end_of_track") == true -> host.player.setSleepTimer(PlayerController.SLEEP_MINUTES_TRACK_END)
-                else -> host.player.setSleepTimer((args.int("minutes") ?: throw McpToolError("minutes or end_of_track is required")).coerceIn(0, 600))
+                else -> {
+                    val minutes = args.int("minutes") ?: throw McpToolError("minutes or end_of_track is required")
+                    // A ten-hour timer nobody asked for is worse than a refusal the agent can read.
+                    if (minutes !in 0..600) throw McpToolError("minutes is 0 (cancel) to 600, not $minutes")
+                    host.player.setSleepTimer(minutes)
+                }
             }
             playback()
         },
     )
 
     // --- answers ---------------------------------------------------------------------------------
+
+    /**
+     * The player's state once [done] holds, or as it is after [SETTLE_MS]: a command is applied on
+     * the player's own turn, so reading the state straight after it answers what was there before.
+     */
+    private suspend fun settled(done: (AudioPlayerState) -> Boolean): AudioPlayerState =
+        withTimeoutOrNull(SETTLE_MS) { host.player.state.first(done) } ?: host.player.state.value
 
     private suspend fun playback(): JsonObject {
         val p = host.player
@@ -412,6 +431,7 @@ class McpTools(private val host: McpHost) {
 
     companion object {
         private const val KNOWN_MAX = 2_000
+        private const val SETTLE_MS = 2_000L
         private const val MAX_TRACKS = 500
 
         fun trackJson(t: FullTrack, extra: (kotlinx.serialization.json.JsonObjectBuilder.() -> Unit)? = null): JsonObject =

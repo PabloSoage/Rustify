@@ -166,6 +166,38 @@ class McpTest {
     }
 
     @Test
+    fun an_endpoint_file_left_by_a_killed_app_starts_the_app_again() {
+        val dir = kotlin.io.path.createTempDirectory("rustify-mcp-stale").toFile()
+        try {
+            // What a killed app leaves: a port nobody listens on (found against the real app).
+            val dead = java.net.ServerSocket(0, 1, java.net.InetAddress.getLoopbackAddress()).use { it.localPort }
+            File(dir, DesktopMcp.ENDPOINT_FILE).writeText("http://127.0.0.1:$dead/mcp\nstale\n")
+            var launches = 0
+            val bridge = StdioBridge(dir, launchApp = {
+                launches++
+                DesktopMcp.install(dir) { server }
+                DesktopMcp.apply(true)
+            }, waitForAppMs = 10_000)
+            val answer = assertNotNull(bridge.relay("""{"jsonrpc":"2.0","id":3,"method":"ping"}"""))
+            assertNotNull(Json.parseToJsonElement(answer).jsonObject["result"], answer)
+            assertEquals(1, launches)
+        } finally {
+            DesktopMcp.stop()
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun the_sleep_timer_takes_its_range_and_refuses_the_rest() {
+        call("set_sleep_timer", """{"minutes":30}""")
+        call("set_sleep_timer", """{"end_of_track":true}""")
+        // Seen against the real app: 99999 used to become a silent ten-hour timer.
+        assertTrue(call("set_sleep_timer", """{"minutes":99999}""")["isError"]!!.jsonPrimitive.boolean)
+        assertTrue(call("set_sleep_timer", """{"minutes":-1}""")["isError"]!!.jsonPrimitive.boolean)
+        assertEquals(listOf("setSleepTimer(30)", "setSleepTimer(${PlayerController.SLEEP_MINUTES_TRACK_END})"), fake.calls)
+    }
+
+    @Test
     fun volume_links_lyrics_and_the_repository_before_start_up() {
         call("set_volume", """{"level":1.7}""")
         assertEquals(1f, host.volumeSet)
