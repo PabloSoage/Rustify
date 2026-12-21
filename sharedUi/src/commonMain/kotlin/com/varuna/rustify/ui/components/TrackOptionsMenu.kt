@@ -387,9 +387,12 @@ fun TrackOptionsMenuBottomSheet(
             }
         }
     } else {
-        // Main Track Options Sheet
+        // Main Track Options Sheet, open all the way: half-open, its lower items were reached by
+        // dragging the sheet up, and since Compose Multiplatform 1.13 an iOS sheet dragged that way
+        // ignored every tap after it (CI for 5.8: "Download track" tapped four times, nothing).
         ModalBottomSheet(
             onDismissRequest = onDismiss,
+            sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = Color(0xFF1E1E1E),
             contentColor = Color.White
         ) {
