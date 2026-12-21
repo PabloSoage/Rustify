@@ -330,6 +330,23 @@ pub async fn ytm_home(seeds: &[String]) -> YtmHome {
         .map(|c| c.trending_tracks.iter().map(map_track).collect())
         .unwrap_or_default();
 
+    let new_videos = new_videos.and_then(Result::ok);
+    // A first run has no seed, and the global charts answer no tracks at all (seen 2026-12-21):
+    // without this the quick picks, the home's first shelf, were missing until something was played.
+    // A radio from the newest music video stands in, one request more and only in that case.
+    let mut radio = radio;
+    let mut seed = seed;
+    let top_empty = charts.as_ref().is_none_or(|c| c.top_tracks.is_empty());
+    if seed.is_none() && trending.is_empty() && top_empty {
+        if let Some(first) = new_videos.as_ref().and_then(|v| v.first()) {
+            seed = Some(first.id.as_str());
+            if let Some(Ok(p)) =
+                bounded("music_radio_track", rp.query().music_radio_track(&first.id)).await
+            {
+                radio = p.items.iter().map(map_track).collect();
+            }
+        }
+    }
     let mut shelves = vec![quick_picks(seed, radio, &trending)];
     if let Some(c) = &charts {
         let mut top = shelf("top_songs", "ranked");
@@ -352,7 +369,7 @@ pub async fn ytm_home(seeds: &[String]) -> YtmHome {
             shelves.push(t);
         }
     }
-    if let Some(Ok(videos)) = new_videos {
+    if let Some(videos) = &new_videos {
         let mut s = shelf("new_videos", "videos");
         s.tracks = videos.iter().map(map_track).collect();
         shelves.push(s);
@@ -442,7 +459,8 @@ mod home_tests {
     #[tokio::test]
     #[ignore = "network: asks YouTube Music itself"]
     async fn live_home() {
-        let home = ytm_home(&["dQw4w9WgXcQ".to_string()]).await;
+        // No seed: a first run, which has to get its quick picks from somewhere.
+        let home = ytm_home(&[]).await;
         println!("moods: {}", home.moods.len());
         for s in &home.shelves {
             let n = s.tracks.len() + s.albums.len() + s.artists.len() + s.playlists.len();

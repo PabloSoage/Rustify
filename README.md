@@ -10,7 +10,7 @@ account; your own Spotify session brings in your library and Home, plus whatever
 you pick asks for. It keeps everything it knows about you on your own devices, and Google Drive (your
 own, private app folder) can keep them in sync.
 
-> **Current:** app `5.7.0b` · core `5.7.0` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV
+> **Current:** app `5.8.0b` · core `5.8.0` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV
 >
 > The Rust core is built from the same commit as every app and carries the same version number.
 
@@ -156,8 +156,9 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 - **Deezer without a special case** — Deezer tracks arrive Blowfish-encrypted in 2048-byte stripes
   and are decrypted **as they arrive**, by the same local server, so what reaches the player is a
   plain URL with working range requests. Nothing is downloaded before the music starts.
-- **YouTube Music** — Search, albums, artists, playlists and a local YTM library (favourites, saved
-  albums/artists, custom playlists). Switch between the YTM API and the general YouTube scraper for
+- **YouTube Music** — A home built from YouTube Music's own shelves (mood and genre chips, quick
+  picks from what you play, charts, new albums, artists and videos, each with its own layout), search,
+  albums, artists, playlists and a local YTM library (favourites, saved albums/artists, custom playlists). Switch between the YTM API and the general YouTube scraper for
   covers and unofficial content.
 - **Local music** — Scan your own folders and play local files, optionally preferring a local copy
   over a streamed one. The match runs in the core, over the same accent folding the library search
@@ -276,7 +277,7 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 
 ### 🎨 Interface & UX
 - **Jetpack Compose + Material 3** — Reactive state via `StateFlow`, navigation over a manual stack
-  with `SaveableStateHolder`. Synchronized auto-scrolling lyrics (Spotify's own when signed in,
+  with `SaveableStateHolder`. Synchronized auto-scrolling lyrics you can scroll ahead in by hand (Spotify's own when signed in,
   then LRCLIB and others, reorderable) with **on-device translation** line by line (ML Kit, offline
   once the model is downloaded),
   library management with bulk actions, pull-to-refresh, draggable queue reordering, swipe-to-queue
