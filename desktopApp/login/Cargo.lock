@@ -1601,7 +1601,7 @@ dependencies = [
 
 [[package]]
 name = "rustify_login"
-version = "5.8.0"
+version = "5.8.1"
 dependencies = [
  "tao",
  "wry",
