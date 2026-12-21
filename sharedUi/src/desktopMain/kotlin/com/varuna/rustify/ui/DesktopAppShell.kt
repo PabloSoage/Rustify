@@ -206,6 +206,7 @@ class DesktopAppShell(private val onLanguage: (String) -> Unit = {}) : AppShell 
         }
         if (slot == SettingsSlot.GENERAL) {
             DesktopWindowSection()
+            DesktopMcpSection()
             com.varuna.rustify.ui.screens.CacheStorageSection()
             com.varuna.rustify.ui.screens.AdvancedDataSection()
             com.varuna.rustify.ui.screens.DriveSyncSection(host.spotifyRepo, host.ytmRepo)

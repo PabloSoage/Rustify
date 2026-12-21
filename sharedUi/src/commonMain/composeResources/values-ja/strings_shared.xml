@@ -104,4 +104,11 @@
     <string name="web_sign_in_other_ways">ほかのログイン方法</string>
     <string name="server_link_user">サーバーのアカウント名</string>
     <string name="server_link_password">パスワード</string>
+    <!-- MCP 経由の AI エージェント (DesktopMcp、docs serie-4.x/34)。 -->
+    <string name="desktop_mcp_section">AI エージェント (MCP)</string>
+    <string name="desktop_mcp_enable">AI エージェントによる Rustify の操作を許可</string>
+    <string name="desktop_mcp_enable_desc">このコンピューター内 (127.0.0.1) だけに MCP エンドポイントを開きます。あなたのユーザーだけが読めるトークンで保護されます。エージェントは再生中の曲の確認、検索、キューへの追加、再生操作ができます。</string>
+    <string name="desktop_mcp_listening">待ち受け中: %1$s</string>
+    <string name="desktop_mcp_copy_config">エージェント設定をコピー</string>
+    <string name="desktop_mcp_copied">設定をコピーしました。エージェントの MCP サーバー設定に貼り付けてください</string>
 </resources>

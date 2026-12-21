@@ -111,6 +111,8 @@ kotlin {
         }
         getByName("desktopTest").dependencies {
             implementation(kotlin("test-junit"))
+            // Dispatchers.Main, as the window has it: the MCP endpoint runs its tools there (McpTest).
+            implementation(libs.kotlinx.coroutines.swing)
             // Compose Multiplatform 1.13: ui/foundation (from commonMain) carry every OS's natives.
             implementation(libs.compose.ui)
             implementation(libs.compose.foundation)

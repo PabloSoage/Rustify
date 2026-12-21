@@ -106,4 +106,11 @@
     <string name="web_sign_in_other_ways">Other ways to sign in</string>
     <string name="server_link_user">The server's account name</string>
     <string name="server_link_password">Its password</string>
+    <!-- AI agents over MCP (DesktopMcp, docs serie-4.x/34). -->
+    <string name="desktop_mcp_section">AI agents (MCP)</string>
+    <string name="desktop_mcp_enable">Let AI agents control Rustify</string>
+    <string name="desktop_mcp_enable_desc">Opens an MCP endpoint on this computer only (127.0.0.1), guarded by a token only your user can read. Agents can see what plays, search, queue and control playback.</string>
+    <string name="desktop_mcp_listening">Listening at %1$s</string>
+    <string name="desktop_mcp_copy_config">Copy agent configuration</string>
+    <string name="desktop_mcp_copied">Configuration copied: paste it into your agent's MCP servers</string>
 </resources>

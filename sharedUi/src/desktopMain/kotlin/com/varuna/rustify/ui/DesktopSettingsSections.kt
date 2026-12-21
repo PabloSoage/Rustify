@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +43,12 @@ import com.varuna.rustify.ui.resources.desktop_close_to_tray
 import com.varuna.rustify.ui.resources.desktop_close_to_tray_desc
 import com.varuna.rustify.ui.resources.desktop_close_to_tray_unavailable
 import com.varuna.rustify.ui.resources.desktop_logs_desc
+import com.varuna.rustify.ui.resources.desktop_mcp_copied
+import com.varuna.rustify.ui.resources.desktop_mcp_copy_config
+import com.varuna.rustify.ui.resources.desktop_mcp_enable
+import com.varuna.rustify.ui.resources.desktop_mcp_enable_desc
+import com.varuna.rustify.ui.resources.desktop_mcp_listening
+import com.varuna.rustify.ui.resources.desktop_mcp_section
 import com.varuna.rustify.ui.resources.desktop_update_package
 import com.varuna.rustify.ui.resources.desktop_window_section
 import com.varuna.rustify.ui.resources.settings_diagnostics
@@ -111,6 +118,57 @@ internal fun DesktopWindowSection() {
             Text(stringResource(Res.string.desktop_close_to_tray_unavailable), color = Color.Gray, fontSize = 13.sp)
         }
     }
+}
+
+/**
+ * General: AI agents over MCP (docs serie-4.x/34). The switch opens or closes the loopback endpoint
+ * at once; the configuration copied names this launcher with `--mcp`, the stdio relay every agent
+ * can start, so nothing secret goes on the clipboard.
+ */
+@Composable
+internal fun DesktopMcpSection() {
+    val platform = LocalAppPlatform.current
+    val prefs = platform.prefs()
+    var enabled by remember { mutableStateOf(prefs.getBoolean(com.varuna.rustify.mcp.DesktopMcp.ENABLED, false)) }
+    val endpoint by com.varuna.rustify.mcp.DesktopMcp.endpoint.collectAsState()
+    val copiedMsg = stringResource(Res.string.desktop_mcp_copied)
+    Spacer(Modifier.height(16.dp))
+    SectionTitle(stringResource(Res.string.desktop_mcp_section))
+    SectionCard {
+        SettingSwitchRow(
+            title = stringResource(Res.string.desktop_mcp_enable),
+            desc = stringResource(Res.string.desktop_mcp_enable_desc),
+            checked = enabled,
+            onChange = {
+                enabled = it
+                prefs.putBoolean(com.varuna.rustify.mcp.DesktopMcp.ENABLED, it)
+                com.varuna.rustify.mcp.DesktopMcp.apply(it)
+            },
+        )
+        endpoint?.let { open ->
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(Res.string.desktop_mcp_listening, open.url), color = Color.Gray, fontSize = 12.sp)
+            Spacer(Modifier.height(8.dp))
+            Button(
+                onClick = {
+                    platform.copyToClipboard("Rustify MCP", mcpClientConfig())
+                    platform.toast(copiedMsg)
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = Green),
+                shape = RoundedCornerShape(10.dp),
+            ) {
+                Text(stringResource(Res.string.desktop_mcp_copy_config), color = Color.Black, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+/** The `mcpServers` entry most agents read (Claude, Cursor, VS Code…): this launcher, `--mcp`. */
+internal fun mcpClientConfig(): String {
+    val launcher = System.getProperty("jpackage.app-path")
+        ?: ProcessHandle.current().info().command().orElse("rustify")
+    val escaped = launcher.replace("\\", "\\\\").replace("\"", "\\\"")
+    return "{\n  \"mcpServers\": {\n    \"rustify\": {\n      \"command\": \"$escaped\",\n      \"args\": [\"--mcp\"]\n    }\n  }\n}\n"
 }
 
 /**
