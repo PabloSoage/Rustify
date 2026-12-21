@@ -28,7 +28,7 @@
 
 use super::models::*;
 use super::scraper::get_client;
-use rustypipe::model::{AlbumItem, ArtistItem, MusicPlaylistItem, TrackItem};
+use rustypipe::model::{AlbumItem, ArtistItem, MusicGenreSection, MusicPlaylistItem, TrackItem};
 
 /// Ceiling on any single `rustypipe` call.
 ///
@@ -45,7 +45,10 @@ const YTM_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(20);
 /// Runs a `rustypipe` call under [`YTM_TIMEOUT`], turning "hangs forever" into "gave up".
 ///
 /// `None` on timeout, so every caller degrades exactly the way it already does when a section fails.
-pub(crate) async fn bounded<T>(what: &str, call: impl std::future::Future<Output = T>) -> Option<T> {
+pub(crate) async fn bounded<T>(
+    what: &str,
+    call: impl std::future::Future<Output = T>,
+) -> Option<T> {
     match tokio::time::timeout(YTM_TIMEOUT, call).await {
         Ok(value) => Some(value),
         Err(_) => {
@@ -99,7 +102,11 @@ fn map_playlist_item(p: &MusicPlaylistItem) -> YtmPlaylist {
         playlist_id: p.id.clone(),
         title: p.name.clone(),
         author: p.channel.as_ref().map(|ch| ch.name.clone()),
-        thumbnail_url: p.thumbnail.last().map(|c| c.url.clone()).unwrap_or_default(),
+        thumbnail_url: p
+            .thumbnail
+            .last()
+            .map(|c| c.url.clone())
+            .unwrap_or_default(),
         tracks: vec![],
     }
 }
@@ -129,7 +136,12 @@ pub async fn ytm_search(query: &str) -> YtmSearchResults {
         results.artists = r.items.items.iter().map(map_artist_ref).collect();
     }
     // `community = true` includes user-created playlists in the results.
-    if let Some(Ok(r)) = bounded("search_playlists", rp.query().music_search_playlists(query, true)).await {
+    if let Some(Ok(r)) = bounded(
+        "search_playlists",
+        rp.query().music_search_playlists(query, true),
+    )
+    .await
+    {
         results.playlists = r.items.items.iter().map(map_playlist_item).collect();
     }
 
@@ -139,7 +151,9 @@ pub async fn ytm_search(query: &str) -> YtmSearchResults {
 /// Resolve a full album (header + track list) from its browse id (e.g. `MPREb_...`).
 pub async fn ytm_get_album(browse_id: &str) -> Option<YtmAlbum> {
     let rp = get_client().ok()?;
-    let album = bounded("music_album", rp.query().music_album(browse_id)).await?.ok()?;
+    let album = bounded("music_album", rp.query().music_album(browse_id))
+        .await?
+        .ok()?;
     Some(YtmAlbum {
         browse_id: album.id.clone(),
         title: album.name.clone(),
@@ -152,7 +166,11 @@ pub async fn ytm_get_album(browse_id: &str) -> Option<YtmAlbum> {
             })
             .collect(),
         year: album.year.map(|y| y as u32),
-        thumbnail_url: album.cover.last().map(|c| c.url.clone()).unwrap_or_default(),
+        thumbnail_url: album
+            .cover
+            .last()
+            .map(|c| c.url.clone())
+            .unwrap_or_default(),
         // MusicAlbum::tracks is a plain Vec<TrackItem>.
         tracks: album
             .tracks
@@ -173,7 +191,9 @@ pub async fn ytm_get_album(browse_id: &str) -> Option<YtmAlbum> {
 pub async fn ytm_get_artist(channel_id: &str) -> Option<YtmArtist> {
     let rp = get_client().ok()?;
     // all_albums = false → the concise artist page (top tracks + a subset of albums).
-    let artist = bounded("music_artist", rp.query().music_artist(channel_id, false)).await?.ok()?;
+    let artist = bounded("music_artist", rp.query().music_artist(channel_id, false))
+        .await?
+        .ok()?;
     Some(YtmArtist {
         channel_id: artist.id.clone(),
         name: artist.name.clone(),
@@ -191,13 +211,259 @@ pub async fn ytm_get_artist(channel_id: &str) -> Option<YtmArtist> {
 /// Resolve a remote YTM playlist (header + tracks) from its playlist id.
 pub async fn ytm_get_playlist(playlist_id: &str) -> Option<YtmPlaylist> {
     let rp = get_client().ok()?;
-    let pl = bounded("music_playlist", rp.query().music_playlist(playlist_id)).await?.ok()?;
+    let pl = bounded("music_playlist", rp.query().music_playlist(playlist_id))
+        .await?
+        .ok()?;
     Some(YtmPlaylist {
         playlist_id: pl.id.clone(),
         title: pl.name.clone(),
         author: pl.channel.as_ref().map(|ch| ch.name.clone()),
-        thumbnail_url: pl.thumbnail.first().map(|c| c.url.clone()).unwrap_or_default(),
+        thumbnail_url: pl
+            .thumbnail
+            .first()
+            .map(|c| c.url.clone())
+            .unwrap_or_default(),
         // MusicPlaylist::tracks is a Paginator<TrackItem>; `.items` is the first page.
         tracks: pl.tracks.items.iter().map(map_track).collect(),
     })
+}
+
+// ─── Home (5.8) ──────────────────────────────────────────────────────────────────────────────────
+//
+// The home used to be built in Kotlin out of a dozen searches ("relax", "rock"...), all drawn the
+// same way. YouTube Music's own home is made of its moods, a radio from what you play, its charts
+// and its new releases, each drawn as its own kind of shelf, and rustypipe reads all of those:
+// five requests, in parallel, instead of one search per row.
+
+/// Tracks in a quick-picks shelf: five pages of four rows.
+const QUICK_PICKS: usize = 20;
+
+/// Items in any other shelf. New releases answer 160 albums and 100 videos; nobody scrolls that far
+/// sideways, and every one is JSON to cross the bridge and a card to compose.
+const SHELF_MAX: usize = 30;
+
+fn map_artist_item(a: &ArtistItem) -> YtmArtistItem {
+    YtmArtistItem {
+        id: a.id.clone(),
+        name: a.name.clone(),
+        thumbnail_url: a.avatar.last().map(|c| c.url.clone()).unwrap_or_default(),
+    }
+}
+
+fn shelf(id: &str, kind: &str) -> YtmHomeShelf {
+    YtmHomeShelf {
+        id: id.to_string(),
+        title: String::new(),
+        kind: kind.to_string(),
+        tracks: vec![],
+        albums: vec![],
+        artists: vec![],
+        playlists: vec![],
+    }
+}
+
+fn has_items(s: &YtmHomeShelf) -> bool {
+    !(s.tracks.is_empty() && s.albums.is_empty() && s.artists.is_empty() && s.playlists.is_empty())
+}
+
+/// The quick picks: a radio from the first seed (a video the person played), without the seed
+/// itself, else the trending chart, so a first run is not empty.
+fn quick_picks(seed: Option<&str>, radio: Vec<YtmTrack>, trending: &[YtmTrack]) -> YtmHomeShelf {
+    let mut s = shelf("quick_picks", "quick_picks");
+    let from_radio: Vec<YtmTrack> = radio
+        .into_iter()
+        .filter(|t| Some(t.video_id.as_str()) != seed)
+        .collect();
+    s.tracks = if from_radio.is_empty() {
+        trending.to_vec()
+    } else {
+        from_radio
+    };
+    s.tracks.truncate(QUICK_PICKS);
+    s
+}
+
+/// The home, in the order it is shown. `seeds` are recent video ids, newest first; none is fine.
+/// A request that fails or times out leaves its shelf out rather than failing the home.
+pub async fn ytm_home(seeds: &[String]) -> YtmHome {
+    let empty = YtmHome {
+        moods: vec![],
+        shelves: vec![],
+    };
+    let Ok(rp) = get_client() else { return empty };
+    let seed = seeds.iter().find(|s| !s.is_empty()).map(String::as_str);
+
+    // One query each: the futures borrow them, so they have to outlive the join.
+    let (qg, qc, qa, qv, qr) = (rp.query(), rp.query(), rp.query(), rp.query(), rp.query());
+    let (genres, charts, new_albums, new_videos, radio) = tokio::join!(
+        bounded("music_genres", qg.music_genres()),
+        bounded("music_charts", qc.music_charts(None)),
+        bounded("music_new_albums", qa.music_new_albums()),
+        bounded("music_new_videos", qv.music_new_videos()),
+        async {
+            match seed {
+                Some(s) => bounded("music_radio_track", qr.music_radio_track(s)).await,
+                None => None,
+            }
+        },
+    );
+
+    let moods = match genres {
+        Some(Ok(g)) => g
+            .iter()
+            .map(|m| YtmMood {
+                id: m.id.clone(),
+                name: m.name.clone(),
+                is_mood: m.is_mood,
+                color: m.color,
+            })
+            .collect(),
+        _ => vec![],
+    };
+    let radio: Vec<YtmTrack> = match radio {
+        Some(Ok(p)) => p.items.iter().map(map_track).collect(),
+        _ => vec![],
+    };
+    let charts = charts.and_then(Result::ok);
+    let trending: Vec<YtmTrack> = charts
+        .as_ref()
+        .map(|c| c.trending_tracks.iter().map(map_track).collect())
+        .unwrap_or_default();
+
+    let mut shelves = vec![quick_picks(seed, radio, &trending)];
+    if let Some(c) = &charts {
+        let mut top = shelf("top_songs", "ranked");
+        top.tracks = c.top_tracks.iter().map(map_track).collect();
+        shelves.push(top);
+    }
+    if let Some(Ok(albums)) = new_albums {
+        let mut s = shelf("new_albums", "albums");
+        s.albums = albums.iter().map(map_album_slim).collect();
+        shelves.push(s);
+    }
+    if let Some(c) = &charts {
+        let mut s = shelf("top_artists", "artists");
+        s.artists = c.artists.iter().map(map_artist_item).collect();
+        shelves.push(s);
+        // The quick picks fell back to trending when there was no seed; do not show it twice.
+        if seed.is_some() {
+            let mut t = shelf("trending", "tracks");
+            t.tracks = trending.clone();
+            shelves.push(t);
+        }
+    }
+    if let Some(Ok(videos)) = new_videos {
+        let mut s = shelf("new_videos", "videos");
+        s.tracks = videos.iter().map(map_track).collect();
+        shelves.push(s);
+    }
+    if let Some(c) = &charts {
+        let mut s = shelf("chart_playlists", "playlists");
+        s.playlists = c.playlists.iter().map(map_playlist_item).collect();
+        shelves.push(s);
+    }
+    shelves.retain(has_items);
+    for s in &mut shelves {
+        if s.kind != "quick_picks" {
+            s.tracks.truncate(SHELF_MAX);
+            s.albums.truncate(SHELF_MAX);
+            s.artists.truncate(SHELF_MAX);
+            s.playlists.truncate(SHELF_MAX);
+        }
+    }
+    YtmHome { moods, shelves }
+}
+
+fn genre_shelf(index: usize, section: &MusicGenreSection) -> YtmHomeShelf {
+    let mut s = shelf(&format!("section_{index}"), "playlists");
+    s.title = section.name.clone();
+    s.playlists = section.playlists.iter().map(map_playlist_item).collect();
+    s
+}
+
+/// A mood or genre from its chip: one shelf of playlists per section.
+pub async fn ytm_genre(id: &str) -> Option<YtmGenre> {
+    let rp = get_client().ok()?;
+    let g = bounded("music_genre", rp.query().music_genre(id))
+        .await?
+        .ok()?;
+    let mut shelves: Vec<YtmHomeShelf> = g
+        .sections
+        .iter()
+        .enumerate()
+        .map(|(i, s)| genre_shelf(i, s))
+        .collect();
+    shelves.retain(has_items);
+    Some(YtmGenre {
+        id: g.id,
+        name: g.name,
+        shelves,
+    })
+}
+
+#[cfg(test)]
+mod home_tests {
+    use super::*;
+
+    fn track(id: &str) -> YtmTrack {
+        YtmTrack {
+            video_id: id.to_string(),
+            title: id.to_string(),
+            artists: vec![],
+            album_id: None,
+            duration_sec: 0,
+            thumbnail_url: String::new(),
+            is_explicit: false,
+        }
+    }
+
+    #[test]
+    fn quick_picks_leave_out_the_seed() {
+        let s = quick_picks(Some("a"), vec![track("a"), track("b"), track("c")], &[]);
+        let ids: Vec<&str> = s.tracks.iter().map(|t| t.video_id.as_str()).collect();
+        assert_eq!(ids, ["b", "c"]);
+        assert_eq!(s.kind, "quick_picks");
+    }
+
+    #[test]
+    fn without_a_radio_the_quick_picks_are_the_trending_chart() {
+        let s = quick_picks(None, vec![], &[track("t1"), track("t2")]);
+        assert_eq!(s.tracks.len(), 2);
+        assert_eq!(s.tracks[0].video_id, "t1");
+    }
+
+    #[test]
+    fn quick_picks_stop_at_five_pages_of_four() {
+        let radio: Vec<YtmTrack> = (0..40).map(|i| track(&i.to_string())).collect();
+        assert_eq!(quick_picks(None, radio, &[]).tracks.len(), QUICK_PICKS);
+    }
+
+    /// Against the real YouTube Music: `cargo test --lib live_home -- --ignored --nocapture`.
+    #[tokio::test]
+    #[ignore = "network: asks YouTube Music itself"]
+    async fn live_home() {
+        let home = ytm_home(&["dQw4w9WgXcQ".to_string()]).await;
+        println!("moods: {}", home.moods.len());
+        for s in &home.shelves {
+            let n = s.tracks.len() + s.albums.len() + s.artists.len() + s.playlists.len();
+            println!("{} ({}) {n}", s.id, s.kind);
+        }
+        assert!(!home.shelves.is_empty());
+        if let Some(m) = home.moods.first() {
+            let g = ytm_genre(&m.id).await.expect("genre");
+            println!("genre {}: {} shelves", g.name, g.shelves.len());
+        }
+    }
+
+    #[test]
+    fn an_empty_shelf_is_not_shown() {
+        assert!(!has_items(&shelf("x", "tracks")));
+        let mut s = shelf("x", "artists");
+        s.artists.push(YtmArtistItem {
+            id: "UC".into(),
+            name: "n".into(),
+            thumbnail_url: String::new(),
+        });
+        assert!(has_items(&s));
+    }
 }

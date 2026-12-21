@@ -1022,4 +1022,14 @@
     <string name="settings_keepup_follow">30日間に%1$d回聴いたアーティストもフォローする</string>
     <string name="settings_keepup_undo">自動の「いいね」（%1$d）とフォロー（%2$d）を取り消す</string>
     <string name="recap_sound">サウンド</string>
+    <string name="ytm_home_quick_picks">おすすめの曲</string>
+    <string name="ytm_home_top_songs">人気の曲</string>
+    <string name="ytm_home_new_albums">新しいアルバムとシングル</string>
+    <string name="ytm_home_top_artists">人気のアーティスト</string>
+    <string name="ytm_home_trending">急上昇</string>
+    <string name="ytm_home_new_videos">新しいミュージック ビデオ</string>
+    <string name="ytm_home_chart_playlists">チャート</string>
+    <string name="ytm_home_load_failed">YouTube Music から応答がありません。接続を確認してもう一度お試しください。</string>
+    <string name="ytm_home_back">ホームに戻る</string>
+    <string name="ytm_home_refresh">更新</string>
 </resources>

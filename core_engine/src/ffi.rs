@@ -233,6 +233,8 @@ pub const METHODS: &[&str] = &[
     "getYtmAlbum",
     "getYtmArtist",
     "getYtmPlaylist",
+    "getYtmHome",
+    "getYtmGenre",
     "searchYouTube",
     "resolveInnertubeAudio",
     "resolveInnertubeVideo",
@@ -935,6 +937,16 @@ pub(crate) fn dispatch(method: &str, args: &Value) -> String {
             let playlist =
                 get_runtime().block_on(youtube::ytmusic::ytm_get_playlist(&text(args, "id")));
             serde_json::to_string(&playlist).unwrap_or_else(|_| "null".to_string())
+        }
+        // getYtmHomeNative: `{seeds: [videoId, ...]}`, newest first.
+        "getYtmHome" => {
+            let home = get_runtime().block_on(youtube::ytmusic::ytm_home(&strings(args, "seeds")));
+            serde_json::to_string(&home).unwrap_or_else(|_| "null".to_string())
+        }
+        // getYtmGenreNative
+        "getYtmGenre" => {
+            let genre = get_runtime().block_on(youtube::ytmusic::ytm_genre(&text(args, "id")));
+            serde_json::to_string(&genre).unwrap_or_else(|_| "null".to_string())
         }
         // searchYouTubeNative — a list of `YouTubeTrack`.
         "searchYouTube" => {

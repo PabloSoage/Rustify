@@ -505,6 +505,41 @@ class SpotifyModelsContractTest {
         )
     }
 
+    @Test
+    fun `the YouTube Music home`() {
+        val artist = YtmArtistItem(
+            id = "UCartist",
+            name = "Björk",
+            thumbnailUrl = "https://lh3.googleusercontent.com/avatar=w720-h720"
+        )
+        val mood = YtmMood(id = "ggMPOg1uX1JOQWZFeDByc2Jm", name = "Chill", isMood = true, color = 0xFF1DB954L)
+        val shelf = YtmHomeShelf(
+            id = "quick_picks",
+            title = "Relax",
+            kind = "quick_picks",
+            tracks = listOf(ytmTrack),
+            albums = listOf(ytmAlbumSlim),
+            artists = listOf(artist),
+            playlists = listOf(
+                YtmPlaylist(
+                    playlistId = "PLplaylist",
+                    title = "Road trip",
+                    author = "Pablo",
+                    thumbnailUrl = bigThumb,
+                    tracks = emptyList()
+                )
+            )
+        )
+        assertEquals(artist, fixture<YtmArtistItem>("YtmArtistItem"))
+        assertEquals(mood, fixture<YtmMood>("YtmMood"))
+        assertEquals(shelf, fixture<YtmHomeShelf>("YtmHomeShelf"))
+        assertEquals(YtmHome(moods = listOf(mood), shelves = listOf(shelf)), fixture<YtmHome>("YtmHome"))
+        assertEquals(
+            YtmGenre(id = "ggMPOg1uX1JOQWZFeDByc2Jm", name = "Chill", shelves = listOf(shelf)),
+            fixture<YtmGenre>("YtmGenre")
+        )
+    }
+
     // ─── The two lists cannot drift apart either ─────────────────────────────────────────────────
 
     /**
@@ -520,7 +555,8 @@ class SpotifyModelsContractTest {
             "NormalizedSearchResults", "LoginResult", "OperationResult", "FailedOperation",
             "YtmArtistRef", "YtmTrack", "YtmAlbumSlim", "YtmAlbum", "YtmArtist", "YtmPlaylist",
             "YtmSearchResults", "PlayEvent", "PlayImportReport", "PlayStats", "InnertubeAudio", "SpotifyLyrics",
-            "TrackCredits", "ArtistAbout", "LocalTags"
+            "TrackCredits", "ArtistAbout", "LocalTags",
+            "YtmArtistItem", "YtmMood", "YtmHomeShelf", "YtmHome", "YtmGenre"
         )
         val written = fixtures.listFiles { f -> f.extension == "json" }
             ?.map { it.nameWithoutExtension }

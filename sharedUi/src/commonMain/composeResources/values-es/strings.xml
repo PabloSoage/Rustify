@@ -1023,4 +1023,14 @@
     <string name="settings_keepup_follow">Seguir también a los artistas escuchados %1$d veces en 30 días</string>
     <string name="settings_keepup_undo">Deshacer los «me gusta» (%1$d) y seguimientos (%2$d) automáticos</string>
     <string name="recap_sound">Sonido</string>
+    <string name="ytm_home_quick_picks">Selección rápida</string>
+    <string name="ytm_home_top_songs">Canciones más escuchadas</string>
+    <string name="ytm_home_new_albums">Nuevos álbumes y sencillos</string>
+    <string name="ytm_home_top_artists">Artistas más escuchados</string>
+    <string name="ytm_home_trending">Tendencias</string>
+    <string name="ytm_home_new_videos">Nuevos videoclips</string>
+    <string name="ytm_home_chart_playlists">Listas de éxitos</string>
+    <string name="ytm_home_load_failed">YouTube Music no ha respondido. Comprueba la conexión y vuelve a intentarlo.</string>
+    <string name="ytm_home_back">Volver al inicio</string>
+    <string name="ytm_home_refresh">Actualizar</string>
 </resources>

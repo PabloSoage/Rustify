@@ -88,3 +88,52 @@ pub struct YtmSearchResults {
     pub artists: Vec<YtmArtistRef>,
     pub playlists: Vec<YtmPlaylist>,
 }
+
+/// An artist as a shelf shows it: the round photo is the point, so unlike [`YtmArtistRef`] it has one.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct YtmArtistItem {
+    pub id: String,
+    pub name: String,
+    pub thumbnail_url: String,
+}
+
+/// A mood or genre chip on the home ("Relax", "Workout", "Rock"...), with YouTube Music's own colour
+/// (ARGB). Opened with [`crate::youtube::ytmusic::ytm_genre`].
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct YtmMood {
+    pub id: String,
+    pub name: String,
+    pub is_mood: bool,
+    pub color: u32,
+}
+
+/// One shelf of the home. `kind` says how it is drawn, and only the matching list is filled:
+/// `quick_picks` and `ranked` (tracks in columns of four rows, the second numbered), `tracks`,
+/// `videos`, `albums`, `artists`, `playlists`. `id` names the shelves the app titles itself
+/// (`quick_picks`, `top_songs`, `trending`, `new_albums`, `new_videos`, `top_artists`,
+/// `chart_playlists`); a shelf with a `title` came titled from YouTube Music (a genre's sections).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct YtmHomeShelf {
+    pub id: String,
+    pub title: String,
+    pub kind: String,
+    pub tracks: Vec<YtmTrack>,
+    pub albums: Vec<YtmAlbumSlim>,
+    pub artists: Vec<YtmArtistItem>,
+    pub playlists: Vec<YtmPlaylist>,
+}
+
+/// The YouTube Music home: the mood chips, then the shelves in the order they are shown.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct YtmHome {
+    pub moods: Vec<YtmMood>,
+    pub shelves: Vec<YtmHomeShelf>,
+}
+
+/// A mood or genre opened from its chip: its sections, each a shelf of playlists.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct YtmGenre {
+    pub id: String,
+    pub name: String,
+    pub shelves: Vec<YtmHomeShelf>,
+}

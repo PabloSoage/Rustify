@@ -609,6 +609,64 @@ data class YtmLocalPlaylist(
     companion object
 }
 
+/** An artist on a home shelf, with its photo (`core_engine` youtube/models.rs `YtmArtistItem`). */
+@Serializable
+data class YtmArtistItem(
+    val id: String = "",
+    val name: String = "",
+    @SerialName("thumbnail_url")
+    @Serializable(with = ThumbnailSerializer::class) val thumbnailUrl: String = ""
+) {
+    companion object
+}
+
+/** A mood or genre chip on the YouTube Music home; [color] is ARGB. */
+@Serializable
+data class YtmMood(
+    val id: String = "",
+    val name: String = "",
+    @SerialName("is_mood") val isMood: Boolean = false,
+    val color: Long = 0L
+) {
+    companion object
+}
+
+/**
+ * One shelf of the YouTube Music home. [kind] says how it is drawn and which list is filled:
+ * `quick_picks`, `ranked`, `tracks`, `videos`, `albums`, `artists`, `playlists`. [id] names the
+ * shelves the app titles itself; a non-blank [title] came from YouTube Music.
+ */
+@Serializable
+data class YtmHomeShelf(
+    val id: String = "",
+    val title: String = "",
+    val kind: String = "",
+    val tracks: List<YtmTrack> = emptyList(),
+    val albums: List<YtmAlbumSlim> = emptyList(),
+    val artists: List<YtmArtistItem> = emptyList(),
+    val playlists: List<YtmPlaylist> = emptyList()
+) {
+    companion object
+}
+
+@Serializable
+data class YtmHome(
+    val moods: List<YtmMood> = emptyList(),
+    val shelves: List<YtmHomeShelf> = emptyList()
+) {
+    companion object
+}
+
+/** A mood or genre opened from its chip. */
+@Serializable
+data class YtmGenre(
+    val id: String = "",
+    val name: String = "",
+    val shelves: List<YtmHomeShelf> = emptyList()
+) {
+    companion object
+}
+
 @Serializable
 data class YtmSearchResults(
     val tracks: List<YtmTrack> = emptyList(),

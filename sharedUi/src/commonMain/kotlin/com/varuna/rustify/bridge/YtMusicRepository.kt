@@ -25,6 +25,8 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -34,9 +36,6 @@ import kotlinx.serialization.json.put
 import kotlin.concurrent.Volatile
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
-
-/** A YTM home row: the category title, the query that generated it, and its tracks. */
-data class YtmHomeRow(val title: String, val query: String, val tracks: List<YtmTrack>)
 
 /**
  * YouTube Music repository. Persists saved YTM favorites, playlists, albums and artists locally in
@@ -72,8 +71,6 @@ class YtMusicRepository(private val filesDir: AppFile) {
     val playlists  = State.playlists
     val savedAlbums  = State.savedAlbums
     val savedArtists = State.savedArtists
-    // Cached home feed (dynamic mood/genre sections via search, with an on-disk TTL).
-    val homeRows = State.homeRows
 
     init {
         State.lock.locked {
@@ -87,7 +84,7 @@ class YtMusicRepository(private val filesDir: AppFile) {
             val playlists  = mutableStateListOf<YtmLocalPlaylist>()
             val savedAlbums  = mutableStateListOf<YtmAlbumSlim>()
             val savedArtists = mutableStateListOf<YtmArtistRef>()
-            val homeRows = mutableStateListOf<YtmHomeRow>()
+            val home = androidx.compose.runtime.mutableStateOf<YtmHome?>(null)
             val lock = Lock()
             @Volatile var homeFetchedAt = 0L
             @Volatile var homeLoading = false
@@ -216,46 +213,41 @@ class YtMusicRepository(private val filesDir: AppFile) {
         }.getOrNull()
     }
 
-    // ── Cached home feed ───────────────────────────────────────────────────────────────────────────
-    private val homeFile get() = filesDir.child("ytm_home_cache.json")
-    private val homeTtlMs = 8 * 60 * 60 * 1000L // 8h
+    // ── Home (5.8) ─────────────────────────────────────────────────────────────────────────────────
+    //
+    // YouTube Music's own home, as the core reads it (`ytmusic::ytm_home`): mood chips, quick picks
+    // from what you played, charts, new releases. It replaced a dozen searches run from here, one per
+    // row. The last one is kept on disk and shown at once; a stale one is refreshed behind it.
+    private val homeFile get() = filesDir.child("ytm_home_v2.json")
+    private val homeTtlMs = 3 * 60 * 60 * 1000L // 3 h: the quick picks follow what you play
 
-    /** Home categories (displayed title, search query). Mixes popular moods and genres. */
-    private val homeCategories = listOf(
-        "Top hits" to "top hits", "New music" to "new music this week", "Chill" to "chill lofi relax",
-        "Workout" to "energetic workout gym", "Focus" to "focus instrumental study",
-        "Feel good" to "feel good happy hits", "Party" to "party dance hits", "Sleep" to "sleep calm ambient",
-        "Romance" to "love romantic songs", "Latin" to "latin hits reggaeton", "Rock" to "rock classics",
-        "Hip-Hop" to "hip hop rap hits", "R&B" to "rnb soul hits", "Electronic" to "electronic edm hits",
-        "Throwback" to "2010s throwback hits"
-    )
+    /** The home being shown, or null before the first one arrives. */
+    val home: YtmHome? get() = State.home.value
 
     /**
-     * Ensures [homeRows] is populated: uses the on-disk cache if it is fresh (< 8h), and only when it
-     * is empty or [force] is true rebuilds the feed by running the searches in PARALLEL and saves it.
+     * Shows the cached home at once and fetches a new one when there is none, it is older than the
+     * TTL, or [force]. [seeds] are recent video ids, newest first, for the quick picks.
      */
-    suspend fun ensureHome(force: Boolean = false) = withContext(Dispatchers.IO) {
-        if (State.homeLoading) return@withContext
+    suspend fun ensureHome(seeds: List<String>, force: Boolean = false) = withContext(Dispatchers.IO) {
+        if (State.home.value == null) loadHomeCache()
         val fresh = currentTimeMillis() - State.homeFetchedAt < homeTtlMs
-        if (!force) {
-            if (State.homeRows.isNotEmpty() && fresh) return@withContext
-            if (State.homeRows.isEmpty()) {
-                loadHomeCache()
-                if (State.homeRows.isNotEmpty() && currentTimeMillis() - State.homeFetchedAt < homeTtlMs) return@withContext
-            }
-        }
+        if (!force && State.home.value != null && fresh) return@withContext
+        if (State.homeLoading) return@withContext
         State.homeLoading = true
         try {
-            val rows = coroutineScope {
-                homeCategories.map { (title, q) ->
-                    async { YtmHomeRow(title, q, runCatching { search(q).tracks.take(16) }.getOrDefault(emptyList())) }
-                }.awaitAll()
-            }.filter { it.tracks.isNotEmpty() }
-            if (rows.isNotEmpty()) {
+            val seedsJson = RustifyJson.encodeToString(ListSerializer(String.serializer()), seeds.distinct().take(3))
+            val json = NativeEngine.getYtmHome(seedsJson)
+            val fetched = runCatching { decodeWire<YtmHome>(json) }.getOrNull()
+            // An empty answer (offline, every request timed out) does not replace a home that has shelves.
+            if (fetched != null && fetched.shelves.isNotEmpty()) {
                 val now = currentTimeMillis()
-                withContext(Dispatchers.Main) { State.homeRows.clear(); State.homeRows.addAll(rows) }
+                withContext(Dispatchers.Main) { State.home.value = fetched }
                 State.homeFetchedAt = now
-                saveHomeCache(rows, now)
+                runCatching {
+                    homeFile.writeTextAtomically(
+                        buildJsonObject { put("fetchedAt", now); put("home", RustifyJson.parseToJsonElement(json)) }.toString()
+                    )
+                }
             }
         } finally { State.homeLoading = false }
     }
@@ -263,29 +255,18 @@ class YtMusicRepository(private val filesDir: AppFile) {
     private suspend fun loadHomeCache() = withContext(Dispatchers.IO) {
         runCatching {
             val json = parseObject(homeFile.readTextOrNull() ?: return@withContext)
-            val fetchedAt = json["fetchedAt"].optLong(0L)
-            val arr = json["rows"].optArray() ?: return@withContext
-            val rows = arr.mapNotNull { element ->
-                val o = element.optObject() ?: return@mapNotNull null
-                YtmHomeRow(o["title"].optString(), o["query"].optString(), wireList<YtmTrack>(o["tracks"]))
-            }.filter { it.tracks.isNotEmpty() }
-            withContext(Dispatchers.Main) { State.homeRows.clear(); State.homeRows.addAll(rows) }
-            State.homeFetchedAt = fetchedAt
+            val cached = decodeWire<YtmHome>(json["home"].toString())
+            withContext(Dispatchers.Main) { if (State.home.value == null) State.home.value = cached }
+            State.homeFetchedAt = json["fetchedAt"].optLong(0L)
         }
     }
 
-    private fun saveHomeCache(rows: List<YtmHomeRow>, fetchedAt: Long) {
+    /** A mood or genre opened from its chip; null when YouTube Music did not answer. */
+    suspend fun genre(id: String): YtmGenre? = withContext(Dispatchers.IO) {
         runCatching {
-            val arr = buildJsonArray {
-                rows.forEach { r ->
-                    add(buildJsonObject {
-                        put("title", r.title); put("query", r.query); put("tracks", wire(r.tracks))
-                    })
-                }
-            }
-            val json = buildJsonObject { put("fetchedAt", fetchedAt); put("rows", arr) }
-            homeFile.writeTextAtomically(json.toString())
-        }
+            val json = NativeEngine.getYtmGenre(id)
+            if (json == "null" || json.isBlank()) null else decodeWire<YtmGenre>(json)
+        }.getOrNull()
     }
 
     /** Serialize the whole local library to JSON (for export). */

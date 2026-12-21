@@ -1614,6 +1614,36 @@ pub extern "system" fn Java_com_varuna_rustify_bridge_NativeEngine_getYtmPlaylis
     })
 }
 
+/// JNI Bridge: the YouTube Music home (`YtmHome`). `seeds_json` is a JSON array of recent video
+/// ids, newest first, for the quick picks; `[]` is fine.
+#[no_mangle]
+pub extern "system" fn Java_com_varuna_rustify_bridge_NativeEngine_getYtmHomeNative<'local>(
+    mut env_unowned: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    seeds_json: JString<'local>,
+) -> jstring {
+    jni_bridge!(env_unowned, |env| {
+        let mutf8 = seeds_json.mutf8_chars(env)?;
+        let seeds: Vec<String> = serde_json::from_str(&mutf8.to_string()).unwrap_or_default();
+        let home = get_runtime().block_on(youtube::ytmusic::ytm_home(&seeds));
+        serde_json::to_string(&home).unwrap_or_else(|_| "null".to_string())
+    })
+}
+
+/// JNI Bridge: a mood or genre opened from its home chip (`YtmGenre` or `null`).
+#[no_mangle]
+pub extern "system" fn Java_com_varuna_rustify_bridge_NativeEngine_getYtmGenreNative<'local>(
+    mut env_unowned: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    genre_id: JString<'local>,
+) -> jstring {
+    jni_bridge!(env_unowned, |env| {
+        let mutf8 = genre_id.mutf8_chars(env)?;
+        let genre = get_runtime().block_on(youtube::ytmusic::ytm_genre(&mutf8.to_string()));
+        serde_json::to_string(&genre).unwrap_or_else(|_| "null".to_string())
+    })
+}
+
 // =============================================================================
 // SPOTIFY — AUTHENTICATION
 // =============================================================================

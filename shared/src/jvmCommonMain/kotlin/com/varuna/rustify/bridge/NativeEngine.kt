@@ -972,6 +972,14 @@ actual object NativeEngine {
 
     actual suspend fun getYtmPlaylist(playlistId: String): String = io { getYtmPlaylistNative(playlistId) }
 
+    private external fun getYtmHomeNative(seedsJson: String): String
+
+    actual suspend fun getYtmHome(seedsJson: String): String = io { getYtmHomeNative(seedsJson) }
+
+    private external fun getYtmGenreNative(genreId: String): String
+
+    actual suspend fun getYtmGenre(genreId: String): String = io { getYtmGenreNative(genreId) }
+
     // =====================================================================
     // ADBLOCK — network filtering for the in-app Spotify Web Player
     // =====================================================================
