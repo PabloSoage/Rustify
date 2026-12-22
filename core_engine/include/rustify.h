@@ -68,6 +68,7 @@ extern "C" {
  * exactly as their JNI twins do.
  *
  *   searchYtMusic {query}              getYtmAlbum {id}  getYtmArtist {id}  getYtmPlaylist {id}
+ *   getYtmHome {seeds: [videoId]}      getYtmGenre {id}
  *   searchYouTube {query}              resolveInnertubeAudio {videoId, prefs}
  *   resolveInnertubeVideo {videoId}
  *   setInnertubeClients {clients}  forgetInnertubeVisitor {}

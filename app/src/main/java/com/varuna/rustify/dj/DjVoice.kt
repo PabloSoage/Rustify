@@ -6,8 +6,6 @@ import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
-import com.varuna.rustify.dj.DjVoice.onSpeakDone
-import com.varuna.rustify.dj.DjVoice.onSpeakStart
 import com.varuna.rustify.player.AudioPlayerService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

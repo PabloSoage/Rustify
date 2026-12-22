@@ -397,6 +397,10 @@ expect object NativeEngine {
     suspend fun getYtmAlbum(browseId: String): String
     suspend fun getYtmArtist(channelId: String): String
     suspend fun getYtmPlaylist(playlistId: String): String
+    /** The YouTube Music home (`YtmHome`); [seedsJson] is a JSON array of recent video ids, newest first. */
+    suspend fun getYtmHome(seedsJson: String): String
+    /** A mood or genre from its home chip (`YtmGenre`, or `null`). */
+    suspend fun getYtmGenre(genreId: String): String
 
     // ── Audio lab (4.7.1). CPU only, no I/O: plain calls, but keep them off the main thread. ──
 

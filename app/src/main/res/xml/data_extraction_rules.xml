@@ -1,19 +1,19 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   Android 12+ backup (Google's cloud) and device-to-device transfer.
+
+   Settings and the library travel; the Spotify session does not. rustify_spotify_prefs holds the
+   sp_dc cookie, which is the whole account, and app_webview the sign-in WebView's cookies: both
+   stayed readable in every cloud backup. A restored phone signs in again instead.
+   https://developer.android.com/about/versions/12/backup-restore#xml-changes
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <exclude domain="sharedpref" path="rustify_spotify_prefs.xml" />
+        <exclude domain="root" path="app_webview/" />
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <exclude domain="sharedpref" path="rustify_spotify_prefs.xml" />
+        <exclude domain="root" path="app_webview/" />
     </device-transfer>
-    -->
 </data-extraction-rules>

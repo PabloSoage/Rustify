@@ -192,7 +192,13 @@ final class WalkthroughTests: XCTestCase {
             guard tap("More options") else { return }
         }
         guard scrollTo(element("Download track")) else { return }
+        // Since Compose Multiplatform 1.13 the sheet can drop this tap too (seen in CI for 5.8: the menu
+        // still open a minute later, nothing asked of the server). A tap that landed closes the sheet.
         element("Download track").tap()
+        for _ in 0..<3 where !element("Track downloaded").waitForExistence(timeout: 4) && element("Download track").exists {
+            record("download-tap-again")
+            if element("Download track").isHittable { element("Download track").tap() }
+        }
         step("own-server-downloaded", shows: "Track downloaded", timeout: 60)
     }
 

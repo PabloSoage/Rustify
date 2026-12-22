@@ -947,6 +947,7 @@
     <string name="library_no_liked">Aún no hay canciones que te gusten.</string>
     <plurals name="track_count">
         <item quantity="one">%d canción</item>
+        <item quantity="many">%d canciones</item>
         <item quantity="other">%d canciones</item>
     </plurals>
     <string name="notif_mode_in_order">En orden</string>
@@ -973,14 +974,17 @@
     <string name="lyrics_translate_failed">No se pudo traducir: %1$s. Toca para reintentar</string>
     <plurals name="recap_plays">
         <item quantity="one">%1$d reproducción</item>
+        <item quantity="many">%1$d reproducciones</item>
         <item quantity="other">%1$d reproducciones</item>
     </plurals>
     <plurals name="recap_minutes_sub">
         <item quantity="one">minutos · %1$s reproducción · %2$d artistas</item>
+        <item quantity="many">minutos · %1$s reproducciones · %2$d artistas</item>
         <item quantity="other">minutos · %1$s reproducciones · %2$d artistas</item>
     </plurals>
     <plurals name="recap_when_sub">
         <item quantity="one">Tu mes: %1$s · Tu día: %2$s · Racha más larga: %3$d día</item>
+        <item quantity="many">Tu mes: %1$s · Tu día: %2$s · Racha más larga: %3$d días</item>
         <item quantity="other">Tu mes: %1$s · Tu día: %2$s · Racha más larga: %3$d días</item>
     </plurals>
     <string name="playlist_find_hint">Buscar en la playlist</string>

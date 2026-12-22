@@ -13,6 +13,11 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.core.content.edit
 import com.varuna.rustify.bridge.NativeEngine
+import com.varuna.rustify.webplayer.WebPlayerController.JS_BUILD_PROBE
+import com.varuna.rustify.webplayer.WebPlayerController.JS_MEDIA_FN
+import com.varuna.rustify.webplayer.WebPlayerController.JS_PAGE_TAG
+import com.varuna.rustify.webplayer.WebPlayerController.mainHandler
+import com.varuna.rustify.webplayer.WebPlayerController.run
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -341,6 +346,22 @@ object WebPlayerController {
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
                     applyPageTweaks(view)
+                }
+
+                // The renderer is a separate process, and in the background it is the first thing
+                // the system kills for memory. Unhandled, its death takes the app down with it;
+                // handled, only the web player stops, and opening it again builds a new one.
+                override fun onRenderProcessGone(
+                    view: WebView?,
+                    detail: android.webkit.RenderProcessGoneDetail?
+                ): Boolean {
+                    android.util.Log.w(
+                        "WebPlayerController",
+                        "renderer gone (crashed=${detail?.didCrash()}); the web player is rebuilt on next open"
+                    )
+                    if (view != null && view === webView) destroy()
+                    else runCatching { (view?.parent as? ViewGroup)?.removeView(view); view?.destroy() }
+                    return true
                 }
 
                 // The player is a single-page app: after the first load it swaps the DOM without

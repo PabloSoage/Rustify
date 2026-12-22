@@ -10,7 +10,6 @@ import android.os.Bundle
 import androidx.compose.runtime.snapshotFlow
 import androidx.core.net.toUri
 import androidx.media3.common.ForwardingPlayer
-import com.varuna.rustify.webplayer.WebPlayerController
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
@@ -30,6 +29,7 @@ import com.varuna.rustify.R
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.TrackFavorites
 import com.varuna.rustify.bridge.YtMusicRepository
+import com.varuna.rustify.webplayer.WebPlayerController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest

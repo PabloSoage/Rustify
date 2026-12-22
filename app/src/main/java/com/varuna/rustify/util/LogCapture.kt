@@ -1,7 +1,6 @@
 package com.varuna.rustify.util
 
 import android.content.Context
-import com.varuna.rustify.util.LogCapture.start
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.io.File

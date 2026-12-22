@@ -37,7 +37,8 @@ use crate::spotify::models::{
     SimpleArtist, SimplePlaylist, SpotifyImage, SpotifyUser,
 };
 use crate::youtube::models::{
-    YtmAlbum, YtmAlbumSlim, YtmArtist, YtmArtistRef, YtmPlaylist, YtmSearchResults, YtmTrack,
+    YtmAlbum, YtmAlbumSlim, YtmArtist, YtmArtistItem, YtmArtistRef, YtmGenre, YtmHome, YtmHomeShelf,
+    YtmMood, YtmPlaylist, YtmSearchResults, YtmTrack,
 };
 
 fn fixture_dir() -> PathBuf {
@@ -357,6 +358,48 @@ fn all_fixtures() -> Vec<String> {
                 thumbnail_url: "https://lh3.googleusercontent.com/thumb=w120-h120".to_string(),
                 tracks: vec![],
             }],
+        },
+    ));
+
+    // ─── YouTube Music home (5.8) ───
+    let home_shelf = YtmHomeShelf {
+        id: "quick_picks".to_string(),
+        title: "Relax".to_string(),
+        kind: "quick_picks".to_string(),
+        tracks: vec![ytm_track()],
+        albums: vec![ytm_album_slim()],
+        artists: vec![YtmArtistItem {
+            id: "UCartist".to_string(),
+            name: "Björk".to_string(),
+            thumbnail_url: "https://lh3.googleusercontent.com/avatar=w120-h120".to_string(),
+        }],
+        playlists: vec![YtmPlaylist {
+            playlist_id: "PLplaylist".to_string(),
+            title: "Road trip".to_string(),
+            author: Some("Pablo".to_string()),
+            thumbnail_url: "https://lh3.googleusercontent.com/thumb=w120-h120".to_string(),
+            tracks: vec![],
+        }],
+    };
+    let mood = YtmMood {
+        id: "ggMPOg1uX1JOQWZFeDByc2Jm".to_string(),
+        name: "Chill".to_string(),
+        is_mood: true,
+        color: 0xFF1D_B954,
+    };
+    check(golden("YtmMood", &mood));
+    check(golden("YtmArtistItem", &home_shelf.artists[0]));
+    check(golden("YtmHomeShelf", &home_shelf));
+    check(golden(
+        "YtmHome",
+        &YtmHome { moods: vec![mood], shelves: vec![home_shelf.clone()] },
+    ));
+    check(golden(
+        "YtmGenre",
+        &YtmGenre {
+            id: "ggMPOg1uX1JOQWZFeDByc2Jm".to_string(),
+            name: "Chill".to_string(),
+            shelves: vec![home_shelf],
         },
     ));
 

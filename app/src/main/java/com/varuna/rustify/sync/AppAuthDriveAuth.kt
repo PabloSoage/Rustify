@@ -6,7 +6,6 @@ import android.net.Uri
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import com.varuna.rustify.R
-import com.varuna.rustify.sync.AppAuthDriveAuth.Companion.REDIRECT_URI
 import net.openid.appauth.AuthState
 import net.openid.appauth.AuthorizationException
 import net.openid.appauth.AuthorizationRequest

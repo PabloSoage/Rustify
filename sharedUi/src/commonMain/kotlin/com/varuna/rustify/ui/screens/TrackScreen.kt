@@ -145,6 +145,7 @@ import com.varuna.rustify.util.bouncingMarquee
 import kotlinx.coroutines.Dispatchers
 import com.varuna.rustify.platform.IO
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -1280,14 +1281,35 @@ fun TrackScreenControls(
         com.varuna.rustify.bridge.LyricsOffsetStore.get(lyricsDir, track.id ?: "")
     }
 
-    // Auto-scroll to the current lyric line, applying the offset (a positive value advances the lyrics).
-    LaunchedEffect(currentPosition, showLyrics, lyricOffsetMs) {
-        if (!showLyrics) return@LaunchedEffect
-        val synced = lyricsResult?.synced ?: return@LaunchedEffect
-        if (synced.isEmpty()) return@LaunchedEffect
-        val idx = synced.indexOfLast { it.timeMs <= currentPosition + lyricOffsetMs }.coerceAtLeast(0)
+    // The current lyric line, applying the offset (a positive value advances the lyrics); -1 without
+    // synced lines.
+    val currentLyricIdx = lyricsResult?.synced?.takeIf { it.isNotEmpty() }?.let { synced ->
+        synced.indexOfLast { it.timeMs <= currentPosition + lyricOffsetMs }.coerceAtLeast(0)
+    } ?: -1
+
+    // Reading ahead or back (reported on 5.0.x): a drag stops the following, and it resumes
+    // LYRICS_RESUME_MS after the finger lifts, or at once from the button. collectLatest, so a new
+    // drag during the wait starts it again.
+    var browsingLyrics by remember(track.id) { mutableStateOf(false) }
+    LaunchedEffect(lyricsListState) {
+        lyricsListState.interactionSource.interactions.collectLatest { interaction ->
+            when (interaction) {
+                is androidx.compose.foundation.interaction.DragInteraction.Start -> browsingLyrics = true
+                is androidx.compose.foundation.interaction.DragInteraction.Stop,
+                is androidx.compose.foundation.interaction.DragInteraction.Cancel -> {
+                    kotlinx.coroutines.delay(LYRICS_RESUME_MS)
+                    browsingLyrics = false
+                }
+            }
+        }
+    }
+
+    // Keyed on the line, not the position: the position ticks many times per line, and each tick
+    // used to relaunch this and animate a scroll to where the list already was.
+    LaunchedEffect(currentLyricIdx, showLyrics, browsingLyrics) {
+        if (!showLyrics || browsingLyrics || currentLyricIdx < 0) return@LaunchedEffect
         try {
-            lyricsListState.animateScrollToItem(idx)
+            lyricsListState.animateScrollToItem(currentLyricIdx)
         } catch (_: Exception) {}
     }
 
@@ -1643,6 +1665,14 @@ fun TrackScreenControls(
         // Lyrics Panel
         if (showLyrics) {
             Spacer(modifier = Modifier.height(16.dp))
+            if (browsingLyrics && currentLyricIdx >= 0) {
+                TextButton(
+                    onClick = { browsingLyrics = false },
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                ) {
+                    Text(stringResource(Res.string.lyrics_follow_resume), color = Color(0xFF1DB954), fontSize = 13.sp)
+                }
+            }
             LyricsProviderSwitcher(track = track, current = lyricsResult, onChange = onLyricsChanged) {
                 LyricsView(
                     lyricsResult = lyricsResult,
@@ -2136,3 +2166,6 @@ private fun SpeedButton(audioPlayerService: PlayerController) {
 /** 1.25 → "1.25", 1.5 → "1.5", 2 → "2". */
 private fun formatSpeed(speed: Float): String =
     formatTrimmed(speed.toDouble(), 2)
+
+/** How long synced lyrics stay where the user left them before following the song again. */
+private const val LYRICS_RESUME_MS = 4_000L

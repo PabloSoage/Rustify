@@ -533,6 +533,12 @@ actual object NativeEngine {
 
     actual suspend fun getYtmPlaylist(playlistId: String): String = io("getYtmPlaylist") { put("id", playlistId) }
 
+    actual suspend fun getYtmHome(seedsJson: String): String = io("getYtmHome") {
+        put("seeds", json(seedsJson))
+    }
+
+    actual suspend fun getYtmGenre(genreId: String): String = io("getYtmGenre") { put("id", genreId) }
+
     /** A paged Spotify read: `{limit, offset}`, plus the `id` of what is paged when there is one. */
     private suspend fun page(method: String, limit: Int, offset: Int, id: String? = null): String = io(method) {
         if (id != null) put("id", id)

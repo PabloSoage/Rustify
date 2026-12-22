@@ -3,6 +3,7 @@ package com.varuna.rustify.webplayer
 import android.content.Context
 import android.webkit.CookieManager
 import com.varuna.rustify.R
+import com.varuna.rustify.webplayer.WebPlayerDiagnostics.checkDrm
 import kotlinx.coroutines.delay
 
 /**

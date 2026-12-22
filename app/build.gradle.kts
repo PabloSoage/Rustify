@@ -15,7 +15,10 @@ val localProperties = Properties().apply {
 
 android {
     namespace = "com.varuna.rustify"
-    compileSdk = 37
+    compileSdk {
+        // 37.1: Compose 1.13 and Coil 3.7 declare it as their minimum compileSdk.
+        version = release(37) { minorApiLevel = 1 }
+    }
     ndkVersion = "29.0.14206865"
 
     defaultConfig {
@@ -23,7 +26,7 @@ android {
         minSdk = 29
         targetSdk = 37
         versionCode = 1
-        versionName = "5.7.0b"
+        versionName = "5.8.0b"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

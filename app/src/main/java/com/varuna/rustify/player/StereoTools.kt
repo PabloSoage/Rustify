@@ -1,3 +1,6 @@
+// Media3's audio-processor and mixer APIs are @UnstableApi; this file is built on them.
+@file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+
 package com.varuna.rustify.player
 
 import android.content.Context

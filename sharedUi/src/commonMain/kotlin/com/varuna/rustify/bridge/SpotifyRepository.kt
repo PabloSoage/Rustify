@@ -436,8 +436,12 @@ val localAlbumTracks = mutableMapOf<String, List<FullTrack>>()
         }
     }
 
+    private var backgroundSync: kotlinx.coroutines.Job? = null
+
+    /** One full pass at a time: a second request while one runs would only repeat its pages. */
     fun triggerBackgroundSync() {
-        repositoryScope.launch {
+        if (backgroundSync?.isActive == true) return
+        backgroundSync = repositoryScope.launch {
             if (isAuthenticated()) {
                 syncLikedTracks()
                 syncPlaylists()
@@ -694,14 +698,17 @@ val localAlbumTracks = mutableMapOf<String, List<FullTrack>>()
         return pl
     }
 
-    fun addToLocalPlaylist(playlistId: String, trackId: String) {
-        // Local playlists resolve their track ids against scanned local files only
-        // (see localPlaylistTracks), so a non-"local:" id (Spotify/YTM) would be stored but silently
-        // never render — "added" yet invisible. Keep non-local tracks out.
-        if (!TrackRef.isLocal(trackId)) return
-        val i = localPlaylists.indexOfFirst { it.id == playlistId }.takeIf { it >= 0 } ?: return
+    /**
+     * True when the track was added. Local playlists resolve their ids against scanned local files
+     * only (see localPlaylistTracks), so a non-"local:" id (Spotify/YTM) would be stored but never
+     * render: it is refused, and the caller says so instead of "added". A YTM track belongs in
+     * YtMusicRepository's playlists.
+     */
+    fun addToLocalPlaylist(playlistId: String, trackId: String): Boolean {
+        if (!TrackRef.isLocal(trackId)) return false
+        val i = localPlaylists.indexOfFirst { it.id == playlistId }.takeIf { it >= 0 } ?: return false
         val pl = localPlaylists[i]
-        if (trackId in pl.trackIds) return
+        if (trackId in pl.trackIds) return false
         localPlaylists[i] = pl.copy(
             trackIds = pl.trackIds + trackId,
             updatedAt = currentTimeMillis()
@@ -709,6 +716,7 @@ val localAlbumTracks = mutableMapOf<String, List<FullTrack>>()
         localPlaylistTracksCache.remove(playlistId)
         saveLocalPlaylists()
         LibraryChanges.notifyChanged()
+        return true
     }
 
     fun removeFromLocalPlaylist(playlistId: String, trackId: String) {
@@ -998,7 +1006,8 @@ loadLocalTracksFromCache()
         ) return@withContext true
         val savedCookie = prefs.getString(KEY_SP_DC) ?: ""
         if (savedCookie.isEmpty()) return@withContext false
-        val result = restoreSession() ?: return@withContext false
+        // A renewal, not a sign-in: the library did not change because the token aged.
+        val result = restoreSession(syncLibrary = false) ?: return@withContext false
         result.success
     }
 
@@ -1006,8 +1015,12 @@ loadLocalTracksFromCache()
      * Attempt to restore a previous session from the saved sp_dc cookie.
      * Call this on app startup to auto-login.
      * @return LoginResult if a saved cookie exists, null if no saved session.
+     *
+     * [syncLibrary] is false when [ensureSession] calls this to renew an expired token. That
+     * happens about once an hour, from any request, the sync's own included, and each time it used
+     * to fetch every page of likes, playlists, albums and artists again.
      */
-    suspend fun restoreSession(): LoginResult? = withContext(Dispatchers.IO) {
+    suspend fun restoreSession(syncLibrary: Boolean = true): LoginResult? = withContext(Dispatchers.IO) {
         val savedCookie = prefs.getString(KEY_SP_DC) ?: ""
         val cachedToken = prefs.getString(KEY_ACCESS_TOKEN) ?: ""
         val cachedExp = prefs.getLong(KEY_EXPIRATION, 0L)
@@ -1027,7 +1040,7 @@ loadLocalTracksFromCache()
         if (result.success) {
             prefs.putString(KEY_ACCESS_TOKEN, result.accessToken)
             prefs.putLong(KEY_EXPIRATION, result.expiration ?: 0L)
-            triggerBackgroundSync()
+            if (syncLibrary) triggerBackgroundSync()
         } else {
             // Only wipe credentials when the failure is NOT a transient network problem.
             // A network blip — or a rate limit — while restoring must not log the user out.

@@ -976,6 +976,7 @@
     <string name="recap_type_evening">an evening listener</string>
     <string name="recap_share">Share</string>
     <string name="lyrics_translate">Translate lyrics</string>
+    <string name="lyrics_follow_resume">Back to the current line</string>
     <string name="lyrics_translate_downloading">Downloading %1$s to translate (about 30 MB, only the first time)…</string>
     <string name="lyrics_translate_unknown">Could not tell what language these lyrics are in</string>
     <string name="lyrics_translate_romanised">These lyrics are %1$s written in the Latin alphabet; only the original script can be translated</string>
@@ -1024,4 +1025,14 @@
     <string name="settings_keepup_follow">Also follow artists played %1$d times in 30 days</string>
     <string name="settings_keepup_undo">Undo the automatic likes (%1$d) and follows (%2$d)</string>
     <string name="recap_sound">Sound</string>
+    <string name="ytm_home_quick_picks">Quick picks</string>
+    <string name="ytm_home_top_songs">Top songs</string>
+    <string name="ytm_home_new_albums">New albums and singles</string>
+    <string name="ytm_home_top_artists">Top artists</string>
+    <string name="ytm_home_trending">Trending</string>
+    <string name="ytm_home_new_videos">New music videos</string>
+    <string name="ytm_home_chart_playlists">Charts</string>
+    <string name="ytm_home_load_failed">YouTube Music did not answer. Check the connection and try again.</string>
+    <string name="ytm_home_back">Back to home</string>
+    <string name="ytm_home_refresh">Refresh</string>
 </resources>

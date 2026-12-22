@@ -183,91 +183,6 @@ fun YtMusicLibraryContent(
     }
 }
 
-/**
- * Default browse home for the YTM Explore tab: rows by mood/category (built on the existing
- * YTM search), so it is not empty when there is nothing saved and no query.
- */
-@Composable
-private fun YtmBrowseHome(
-    repo: YtMusicRepository,
-    onTrackClick: (List<FullTrack>, Int) -> Unit,
-    currentTrackId: String?
-) {
-    // Cached home: the rows live in repo.homeRows (persisted to disk with an 8h TTL), so they are
-    // not reloaded on every visit. On the first visit (or when pressing ↻) they are rebuilt in
-    // parallel across many mood and genre categories.
-    val rows = repo.homeRows
-    val scope = rememberCoroutineScope()
-    var refreshing by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { repo.ensureHome(false) }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 8.dp, bottom = 100.dp)) {
-        item {
-            Row(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    stringResource(Res.string.ytm_home_browse),
-                    color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp,
-                    modifier = Modifier.weight(1f)
-                )
-                if (refreshing) {
-                    CircularProgressIndicator(color = Green, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                } else {
-                    TextButton(onClick = { scope.launch { refreshing = true; repo.ensureHome(true); refreshing = false } }) {
-                        Text("↻", color = Green, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
-        if (rows.isEmpty()) {
-            item {
-                Box(Modifier.fillMaxWidth().height(220.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = Green)
-                }
-            }
-        } else {
-            items(rows) { row -> YtmHomeRowView(row, onTrackClick, currentTrackId) }
-        }
-    }
-}
-
-@Composable
-private fun YtmHomeRowView(
-    row: com.varuna.rustify.bridge.YtmHomeRow,
-    onTrackClick: (List<FullTrack>, Int) -> Unit,
-    currentTrackId: String?
-) {
-    if (row.tracks.isEmpty()) return
-    val full = remember(row) { row.tracks.map { it.toFullTrack() } }
-    Column(Modifier.padding(vertical = 8.dp)) {
-        YtmSectionHeader(row.title)
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            itemsIndexed(row.tracks) { i, t ->
-                val playing = currentTrackId == "ytm:${t.videoId}"
-                Column(Modifier.width(140.dp).clickable { onTrackClick(full, i) }) {
-                    AsyncImage(
-                        model = ImageRequest.Builder(coil3.compose.LocalPlatformContext.current)
-                            .data(t.thumbnailUrl)
-                            .crossfade(true)
-                            .size(420)
-                            .build(),
-                        contentDescription = null,
-                        modifier = Modifier.size(140.dp).clip(RoundedCornerShape(8.dp)),
-                        contentScale = ContentScale.Crop
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(t.title, color = if (playing) Green else Color.White, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(t.artists.joinToString(", ") { it.name }, color = Color.Gray, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        }
-    }
-}
-
 @Composable
 private fun FavoritesSection(
     repo: YtMusicRepository,
@@ -463,7 +378,7 @@ private fun ExploreSection(
 ) {
     if (query.isBlank()) {
         // Default browse home so Explore isn't empty when you have nothing saved / no query yet.
-        YtmBrowseHome(repo, onTrackClick, currentTrackId)
+        YtmHomeFeed(repo, onTrackClick, onOpenAlbum, onOpenArtist, onOpenPlaylist, currentTrackId)
         return
     }
     if (searching) {
