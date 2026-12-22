@@ -59,7 +59,7 @@ pub(crate) async fn bounded<T>(
 }
 
 /// Map a RustyPipe `TrackItem` into our JNI `YtmTrack`.
-fn map_track(t: &TrackItem) -> YtmTrack {
+pub(crate) fn map_track(t: &TrackItem) -> YtmTrack {
     YtmTrack {
         video_id: t.id.clone(),
         title: t.name.clone(),
@@ -79,7 +79,7 @@ fn map_track(t: &TrackItem) -> YtmTrack {
 }
 
 /// Map a RustyPipe `AlbumItem` into our JNI `YtmAlbumSlim`.
-fn map_album_slim(a: &AlbumItem) -> YtmAlbumSlim {
+pub(crate) fn map_album_slim(a: &AlbumItem) -> YtmAlbumSlim {
     YtmAlbumSlim {
         browse_id: a.id.clone(),
         title: a.name.clone(),
@@ -97,7 +97,7 @@ fn map_artist_ref(a: &ArtistItem) -> YtmArtistRef {
 }
 
 /// Map a search `MusicPlaylistItem` into our JNI `YtmPlaylist` (tracks resolved lazily).
-fn map_playlist_item(p: &MusicPlaylistItem) -> YtmPlaylist {
+pub(crate) fn map_playlist_item(p: &MusicPlaylistItem) -> YtmPlaylist {
     YtmPlaylist {
         playlist_id: p.id.clone(),
         title: p.name.clone(),
@@ -242,7 +242,7 @@ const QUICK_PICKS: usize = 20;
 /// sideways, and every one is JSON to cross the bridge and a card to compose.
 const SHELF_MAX: usize = 30;
 
-fn map_artist_item(a: &ArtistItem) -> YtmArtistItem {
+pub(crate) fn map_artist_item(a: &ArtistItem) -> YtmArtistItem {
     YtmArtistItem {
         id: a.id.clone(),
         name: a.name.clone(),

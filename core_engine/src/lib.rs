@@ -13,6 +13,11 @@
 #![cfg_attr(test, allow(clippy::await_holding_lock))]
 
 pub mod adblock_engine;
+pub mod backup;
+pub mod devices;
+pub mod request;
+pub mod romanize;
+mod sealed;
 pub mod addon;
 pub mod audio;
 pub mod autoeq;
@@ -157,6 +162,22 @@ macro_rules! jni_bridge {
 }
 
 
+/// JNI Bridge: any method of [`request`], by name, with its arguments as a JSON object.
+#[no_mangle]
+pub extern "system" fn Java_com_varuna_rustify_bridge_NativeEngine_requestNative<'local>(
+    mut env_unowned: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    method: JString<'local>,
+    args_json: JString<'local>,
+) -> jstring {
+    jni_bridge!(env_unowned, |env| {
+        let method = method.mutf8_chars(env)?.to_string();
+        let raw = args_json.mutf8_chars(env)?.to_string();
+        let args = serde_json::from_str(&raw).unwrap_or_default();
+        request::answer(&method, &args)
+            .unwrap_or_else(|| serialize_result::<(), _>(Err(format!("unknown method: {method}"))))
+    })
+}
 
 // =============================================================================
 // CONTINUE LISTENING (point G)

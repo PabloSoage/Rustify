@@ -24,6 +24,7 @@
 // imported event. Re-importing a file that was imported before the fix would then duplicate all of
 // it, so the deduplication also recognises events in the old interpretation; see [`ImportKeys`].
 
+pub mod again;
 pub mod stats;
 
 use crate::env::{Env, EnvError};
@@ -154,15 +155,23 @@ pub async fn record<E: Env>(event: Event) -> Result<(), EnvError> {
 
 /// Every event, oldest first.
 pub async fn load_all<E: Env>() -> Result<Vec<Event>, EnvError> {
+    load_since::<E>(i64::MIN).await
+}
+
+/// The events from `from_ms` on, oldest first, without reading the years before it: an imported
+/// history can be decades long and Home only asks for the last weeks.
+pub async fn load_since<E: Env>(from_ms: i64) -> Result<Vec<Event>, EnvError> {
+    let first = if from_ms == i64::MIN { i64::MIN } else { year_of(from_ms) };
     let mut all = Vec::new();
-    for year in years::<E>().await? {
+    for year in years::<E>().await?.into_iter().filter(|y| *y >= first) {
         let Some(text) = E::get_storage(&segment_key(year)).await? else {
             continue;
         };
         all.extend(
             text.lines()
                 .filter(|line| !line.trim().is_empty())
-                .filter_map(|line| serde_json::from_str::<Event>(line).ok()),
+                .filter_map(|line| serde_json::from_str::<Event>(line).ok())
+                .filter(|e| e.started_at >= from_ms),
         );
     }
     all.sort_by_key(|e| e.started_at);

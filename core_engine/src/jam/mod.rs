@@ -33,8 +33,6 @@
 //   phone drops without leaving.
 // - `kick/<id>`: the host sending a guest away.
 
-use chacha20poly1305::aead::{Aead, KeyInit};
-use chacha20poly1305::{ChaCha20Poly1305, Key, Nonce};
 use hkdf::Hkdf;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -44,7 +42,6 @@ pub mod session;
 /// Crockford's base 32: digits and letters without `I`, `L`, `O` and `U`, which a person mistakes.
 const ALPHABET: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 pub const CODE_LEN: usize = 12;
-const NONCE_LEN: usize = 12;
 /// The most a payload may inflate to: a queue of several thousand songs.
 const MAX_PLAIN: usize = 16 * 1024 * 1024;
 
@@ -97,44 +94,18 @@ impl Room {
         }
     }
 
-    /// Deflated, then sealed. A real fifty-song queue is ~99 KB of JSON (measured on the tablet);
-    /// deflated it is a fraction of that, which keeps long playlists under the packet limit.
-    /// Compressing before encrypting leaks only the length, and nothing secret is mixed with
-    /// anything an outsider chooses, so there is nothing for a length to reveal.
+    /// Deflated, then sealed (`crate::sealed`). A real fifty-song queue is ~99 KB of JSON (measured on
+    /// the tablet); deflated it is a fraction of that, which keeps long playlists under the packet limit.
     pub fn seal(&self, plain: &[u8]) -> Vec<u8> {
-        use std::io::Write;
-        let mut z = flate2::write::DeflateEncoder::new(Vec::new(), flate2::Compression::default());
-        z.write_all(plain).expect("writing to a Vec cannot fail");
-        let packed = z.finish().expect("writing to a Vec cannot fail");
-        let mut nonce = [0u8; NONCE_LEN];
-        getrandom::getrandom(&mut nonce).expect("system random");
-        let cipher = ChaCha20Poly1305::new(Key::from_slice(&self.key));
-        let sealed = cipher
-            .encrypt(Nonce::from_slice(&nonce), packed.as_slice())
-            .expect("encryption cannot fail");
-        [nonce.as_slice(), &sealed].concat()
+        crate::sealed::seal(&self.key, plain)
     }
 
     /// `None` for anything not sealed with this room's key: another room, noise, a forgery — or
     /// something that inflates past [MAX_PLAIN], which only a participant could have sent.
     pub fn open(&self, sealed: &[u8]) -> Option<Vec<u8>> {
-        use std::io::Read;
-        if sealed.len() < NONCE_LEN + 16 {
-            return None;
-        }
-        let (nonce, body) = sealed.split_at(NONCE_LEN);
-        let packed = ChaCha20Poly1305::new(Key::from_slice(&self.key))
-            .decrypt(Nonce::from_slice(nonce), body)
-            .ok()?;
-        let mut plain = Vec::new();
-        flate2::read::DeflateDecoder::new(packed.as_slice())
-            .take(MAX_PLAIN as u64 + 1)
-            .read_to_end(&mut plain)
-            .ok()?;
-        (plain.len() <= MAX_PLAIN).then_some(plain)
+        crate::sealed::open(&self.key, sealed, MAX_PLAIN)
     }
 }
-
 /// The host's queue as guests see it. Tracks travel as the app's own JSON: the core passes them on.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase", default)]

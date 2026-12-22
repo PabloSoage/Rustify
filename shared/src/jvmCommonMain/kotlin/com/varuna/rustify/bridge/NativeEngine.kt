@@ -38,6 +38,9 @@ actual object NativeEngine {
     /** Every blocking bridge goes through here, so there is exactly one place that names the pool. */
     private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { block() }
 
+    private external fun requestNative(method: String, argsJson: String): String
+    actual suspend fun request(method: String, argsJson: String): String = io { requestNative(method, argsJson) }
+
 
     // =====================================================================
     // LISTENING HISTORY (4.0)

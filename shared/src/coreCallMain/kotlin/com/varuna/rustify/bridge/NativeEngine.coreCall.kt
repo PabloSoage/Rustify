@@ -33,6 +33,9 @@ actual object NativeEngine {
 
     private fun json(text: String) = CoreDispatch.value(text)
 
+    actual suspend fun request(method: String, argsJson: String): String =
+        CoreCall.call(method, parseJsonObject(argsJson) ?: buildJsonObject {})
+
     // ── Listening history ───────────────────────────────────────────────────────────────────────
 
     actual suspend fun recordPlay(eventJson: String): String = io("recordPlay") { put("event", json(eventJson)) }

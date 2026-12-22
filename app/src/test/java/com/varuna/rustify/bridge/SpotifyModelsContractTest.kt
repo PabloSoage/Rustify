@@ -540,6 +540,44 @@ class SpotifyModelsContractTest {
         )
     }
 
+    @Test
+    fun `what comes through the core's request bridge is read field by field`() {
+        assertEquals(
+            ListenAgain(
+                songs = listOf(play),
+                shortcuts = listOf(
+                    ListenAgain.Shortcut(
+                        kind = "album", id = "1DFixLWuPkv3KT3TnV35m3", name = "Homogenic",
+                        subtitle = "Björk", imageUrl = "https://i.scdn.co/image/again"
+                    )
+                )
+            ),
+            fixture<ListenAgain>("ListenAgain")
+        )
+        assertEquals(
+            BackupKey(key = "a2V5", salt = "c2FsdA==", cost = BackupKey.Cost(memoryKib = 65_536, passes = 3, lanes = 1)),
+            fixture<BackupKey>("BackupKey")
+        )
+        assertEquals(
+            YtmAccount(name = "Björk", handle = "@bjork", imageUrl = "https://yt3.ggpht.com/me=s108"),
+            fixture<YtmAccount>("YtmAccount")
+        )
+        assertEquals(
+            YtmAccountLibrary(
+                tracks = listOf(ytmTrack),
+                albums = listOf(ytmAlbumSlim),
+                artists = listOf(
+                    YtmArtistItem(
+                        id = "UCartist", name = "Björk",
+                        thumbnailUrl = "https://lh3.googleusercontent.com/avatar=w720-h720"
+                    )
+                ),
+                missing = listOf("playlists")
+            ),
+            fixture<YtmAccountLibrary>("YtmAccountLibrary")
+        )
+    }
+
     // ─── The two lists cannot drift apart either ─────────────────────────────────────────────────
 
     /**
@@ -556,7 +594,8 @@ class SpotifyModelsContractTest {
             "YtmArtistRef", "YtmTrack", "YtmAlbumSlim", "YtmAlbum", "YtmArtist", "YtmPlaylist",
             "YtmSearchResults", "PlayEvent", "PlayImportReport", "PlayStats", "InnertubeAudio", "SpotifyLyrics",
             "TrackCredits", "ArtistAbout", "LocalTags",
-            "YtmArtistItem", "YtmMood", "YtmHomeShelf", "YtmHome", "YtmGenre"
+            "YtmArtistItem", "YtmMood", "YtmHomeShelf", "YtmHome", "YtmGenre",
+            "ListenAgain", "BackupKey", "YtmAccount", "YtmAccountLibrary"
         )
         val written = fixtures.listFiles { f -> f.extension == "json" }
             ?.map { it.nameWithoutExtension }
