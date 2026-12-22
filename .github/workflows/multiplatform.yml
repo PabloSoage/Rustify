@@ -177,7 +177,7 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" != refs/heads/main ]; then
             git cat-file -e "$BEFORE^{commit}" 2>/dev/null || BEFORE="$(git merge-base origin/main HEAD)"
             git diff --name-only "$BEFORE" HEAD > changed.txt
-            grep -E '^(iosApp/|tools/ios/|shared/src/(ios|nativeInterop)|sharedUi/src/ios|gradle/libs\.versions\.toml)' changed.txt || run=false
+            grep -E '^(iosApp/|tools/ios/|shared/src/(ios|nativeInterop)|sharedUi/src/ios|gradle/libs\.versions\.toml|\.github/workflows/multiplatform\.yml)' changed.txt || run=false
           fi
           # On main, not again over what a run already passed on a Mac: a merge of a tested branch, or a
           # change to what iOS is not built from. Any doubt (no such run, no such commit) runs it.
@@ -262,10 +262,11 @@ jobs:
           if-no-files-found: error
 
   # The Release build for devices, unsigned: 20 minutes of optimised link, beside the simulator's job
-  # rather than after it. Not on a release branch's pushes: release.yml builds the one that ships.
+  # rather than after it. Whenever that one runs, a release branch included: main skips iOS only over a run
+  # that passed both.
   ios-ipa:
     needs: ios-needed
-    if: github.event_name != 'push' || (github.ref == 'refs/heads/main' && needs.ios-needed.outputs.run == 'true')
+    if: needs.ios-needed.outputs.run == 'true'
     runs-on: macos-latest
     timeout-minutes: 75
     env:
