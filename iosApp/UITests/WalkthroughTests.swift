@@ -262,8 +262,13 @@ final class WalkthroughTests: XCTestCase {
 
     private func scrollTo(_ target: XCUIElement) -> Bool {
         _ = target.waitForExistence(timeout: 5)
+        // A drag held at its end, not swipeUp(): that one moved the audio settings some 180 points, and the
+        // own server's field was 39 of them down (CI, 2026-12-22: 40 were not enough). From above where the
+        // keyboard starts, by the edge, clear of sliders and rows.
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.58))
+        let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.15))
         for _ in 0..<40 where !(target.exists && target.isHittable) {
-            app.swipeUp()
+            from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 0.1)
         }
         guard target.exists && target.isHittable else {
             XCTFail("could not reach \(target)")
