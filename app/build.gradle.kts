@@ -180,6 +180,14 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     // YouTubeDL Android (JunkFood02 Fork - actively maintained, yt-dlp)
     implementation(libs.youtubedl.android)
+    // Its last release asks for versions of these with known vulnerabilities; they ship in the APK.
+    constraints {
+        implementation("com.fasterxml.jackson.core:jackson-databind:2.18.11")
+        implementation("com.fasterxml.jackson.core:jackson-core:2.18.11")
+        implementation("commons-io:commons-io:2.22.0")
+        implementation("org.apache.commons:commons-compress:1.28.0")
+        implementation("com.google.guava:guava:33.7.2-android")
+    }
     // No FFmpeg AAR since 4.9: yt-dlp runs Rustify's own static audio-only build from
     // src/main/ffmpeg (tools/ffmpeg/build.sh) — 35.6 MB per ABI less in the APK.
     implementation(libs.androidx.appcompat)

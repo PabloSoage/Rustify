@@ -81,3 +81,8 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/dependency-submission@v5
+        env:
+          # What ships in the APK. Everything else Gradle resolves is its own and the Android plugin's
+          # tooling, whose advisories nobody here can act on.
+          DEPENDENCY_GRAPH_INCLUDE_PROJECTS: ':app'
+          DEPENDENCY_GRAPH_INCLUDE_CONFIGURATIONS: 'releaseRuntimeClasspath'

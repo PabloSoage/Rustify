@@ -153,6 +153,9 @@ jobs:
   # check; main, a pull request and a run by hand always do. Run it by hand before merging a release.
   ios-needed:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     outputs:
       run: ${{ steps.decide.outputs.run }}
     steps:
@@ -162,12 +165,31 @@ jobs:
       - id: decide
         env:
           BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           run=true
           if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" != refs/heads/main ]; then
             git cat-file -e "$BEFORE^{commit}" 2>/dev/null || BEFORE="$(git merge-base origin/main HEAD)"
             git diff --name-only "$BEFORE" HEAD > changed.txt
             grep -E '^(iosApp/|tools/ios/|shared/src/(ios|nativeInterop)|sharedUi/src/ios|gradle/libs\.versions\.toml)' changed.txt || run=false
+          fi
+          # On main, not again over what a run already passed on a Mac: a merge of a tested branch, or a
+          # change to what iOS is not built from. Any doubt (no such run, no such commit) runs it.
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/multiplatform.yml/runs?status=success&per_page=15" \
+              --jq '.workflow_runs[] | select(.event != "pull_request") | "\(.id) \(.head_sha)"' > passed.txt || true
+            while read -r id sha; do
+              git cat-file -e "$sha^{commit}" 2>/dev/null || continue
+              git diff --quiet "$sha" HEAD -- . ':!*.md' ':!server' ':!app/src' ':!desktopApp/src' ':!desktopApp/login' \
+                ':!tools/check.ps1' ':!.github/workflows/ci.yml' ':!.github/workflows/release.yml' || continue
+              jobs="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=50" \
+                --jq '[.jobs[] | select((.name == "ios" or .name == "ios-ipa") and .conclusion == "success")] | length')" || continue
+              if [ "$jobs" = 2 ]; then
+                echo "iOS already passed on $sha, run $id" | tee -a "$GITHUB_STEP_SUMMARY"
+                run=false
+                break
+              fi
+            done < passed.txt
           fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
 
@@ -182,6 +204,10 @@ jobs:
     env:
       # The device's library is the .ipa's (below, and release.yml).
       IOS_TARGETS: iosSimulatorArm64
+      # This library is thrown away with the runner: whole-program optimisation took 5 minutes of it. The
+      # one that ships is built with it, in ios-ipa and release.yml.
+      CARGO_PROFILE_RELEASE_LTO: 'off'
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
@@ -232,7 +258,8 @@ jobs:
   # The Release build for devices, unsigned: 20 minutes of optimised link, beside the simulator's job
   # rather than after it. Not on a release branch's pushes: release.yml builds the one that ships.
   ios-ipa:
-    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    needs: ios-needed
+    if: github.event_name != 'push' || (github.ref == 'refs/heads/main' && needs.ios-needed.outputs.run == 'true')
     runs-on: macos-latest
     timeout-minutes: 75
     env:

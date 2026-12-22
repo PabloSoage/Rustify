@@ -10,18 +10,22 @@ cd "$(dirname "$0")/../.."
 out="$(pwd)/${1:-build/ios-check}"
 mkdir -p "$out"
 
-(
-  cd iosApp
-  xcodegen generate
-  xcodebuild -project Rustify.xcodeproj -target Rustify -configuration Debug -sdk iphonesimulator \
-    ARCHS=arm64 SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO build | tail -3
-)
-app="iosApp/build/Debug-iphonesimulator/Rustify.app"
-bundle="com.varuna.rustify"
-
+# Booting takes a minute or two on CI, mostly waiting: it does so while the app builds.
 device="$(xcrun simctl list devices available | sed -nE 's/^ +iPhone[^(]*\(([0-9A-F-]+)\) .*/\1/p' | head -1)"
 [ -n "$device" ] || { echo "no iPhone simulator here" >&2; exit 1; }
 xcrun simctl boot "$device" || true
+
+# The app and its UI tests in one build: built apart, Xcode ran Gradle and compiled the app twice.
+(
+  cd iosApp
+  xcodegen generate
+  xcodebuild build-for-testing -project Rustify.xcodeproj -scheme Rustify -configuration Debug \
+    -destination "platform=iOS Simulator,id=$device" -derivedDataPath build/test \
+    ARCHS=arm64 CODE_SIGNING_ALLOWED=NO | tail -3
+)
+app="iosApp/build/test/Build/Products/Debug-iphonesimulator/Rustify.app"
+bundle="com.varuna.rustify"
+
 xcrun simctl bootstatus "$device" -b
 trap 'xcrun simctl shutdown "$device" || true' EXIT
 xcrun simctl location "$device" set 43.3709,-8.3959
@@ -74,7 +78,7 @@ xcrun simctl location "$device" set 43.3709,-8.3959
 # The app used, not only looked at (iosApp/UITests).
 (
   cd iosApp
-  TEST_RUNNER_CHECK_DIR="$out" xcodebuild test -project Rustify.xcodeproj -scheme Rustify \
+  TEST_RUNNER_CHECK_DIR="$out" xcodebuild test-without-building -project Rustify.xcodeproj -scheme Rustify \
     -destination "platform=iOS Simulator,id=$device" -derivedDataPath build/test \
     -resultBundlePath "$out/walkthrough.xcresult" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO | tail -40
 )
