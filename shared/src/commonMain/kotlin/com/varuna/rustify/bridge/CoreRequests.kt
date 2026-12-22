@@ -108,6 +108,9 @@ object CoreRequests {
     suspend fun devicesSend(to: String, body: JsonElement) = done("devicesSend") { put("to", to); put("body", body) }
     suspend fun devicesLeave() = done("devicesLeave")
 
+    /** One song by its video id. */
+    suspend fun ytmTrack(id: String): YtmTrack = decodeCheckedWire(ask("ytmTrack") { put("id", id) })
+
     suspend fun ytmSignIn(cookie: String): YtmAccount = decodeCheckedWire(ask("ytmSignIn") { put("cookie", cookie) })
     suspend fun ytmSignOut() = done("ytmSignOut")
     suspend fun ytmLibrary(): YtmAccountLibrary = decodeCheckedWire(ask("ytmLibrary"))

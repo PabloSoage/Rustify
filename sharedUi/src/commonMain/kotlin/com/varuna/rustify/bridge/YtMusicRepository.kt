@@ -16,6 +16,7 @@ import com.varuna.rustify.util.optObject
 import com.varuna.rustify.util.optString
 import com.varuna.rustify.util.parseArray
 import com.varuna.rustify.util.parseObject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import com.varuna.rustify.platform.IO
@@ -55,6 +56,26 @@ fun ytmTrackOf(track: FullTrack): YtmTrack? {
         durationSec = track.durationMs / 1000,
         thumbnailUrl = track.album?.images?.firstOrNull()?.url.orEmpty(),
         isExplicit = track.explicit
+    )
+}
+
+/**
+ * The song a YouTube Music link names. The link carries only its id, so the rest is asked for; with no
+ * answer within a few seconds (the core's limit) it plays all the same, under the service's name.
+ */
+suspend fun ytmLinkedTrack(videoId: String): FullTrack {
+    val found = try {
+        CoreRequests.ytmTrack(videoId)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+    return found?.takeIf { it.title.isNotBlank() }?.toFullTrack() ?: FullTrack(
+        id = "ytm:$videoId", name = "YouTube Music",
+        externalUri = "https://music.youtube.com/watch?v=$videoId",
+        explicit = false, durationMs = 0, isrc = "",
+        artists = emptyList(), album = null
     )
 }
 

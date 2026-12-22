@@ -6,6 +6,7 @@ package com.varuna.rustify
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.SpotifyImage
 import com.varuna.rustify.bridge.SpotifyRepository
+import com.varuna.rustify.bridge.ytmLinkedTrack
 import com.varuna.rustify.player.PlayerController
 import com.varuna.rustify.ui.AppPlatform
 import com.varuna.rustify.ui.appString
@@ -13,6 +14,7 @@ import com.varuna.rustify.ui.resources.Res
 import com.varuna.rustify.ui.resources.home_error_loading
 import com.varuna.rustify.ui.resources.home_offline
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import com.varuna.rustify.platform.IO
 import kotlinx.coroutines.launch
 
@@ -61,6 +63,9 @@ object ShortcutTarget {
     const val SEARCH = "search"
     const val DJ = "dj"
 }
+
+/** The song link being looked up. Main thread only, like everything here. */
+private var linkedTrack: Job? = null
 
 /**
  * Route a deep-link token ("track:ID" / "album:ID" / "playlist:ID" / "artist:ID" /
@@ -124,15 +129,11 @@ fun navigateDeepLink(
         }
         // YouTube Music deep links.
         "ytmtrack" -> {
-            // Build a minimal ytm: FullTrack and hand it to the existing player pipeline.
-            val yt = FullTrack(
-                id = "ytm:${parts[1]}",
-                name = "YouTube Music",
-                externalUri = "https://music.youtube.com/watch?v=${parts[1]}",
-                explicit = false, durationMs = 0, isrc = "",
-                artists = emptyList(), album = null
-            )
-            audioPlayerService.loadPlaylist(listOf(yt), 0)
+            // Its title and artists are asked for first; a second link meanwhile is the one that plays.
+            linkedTrack?.cancel()
+            linkedTrack = kotlinx.coroutines.CoroutineScope(Dispatchers.Main).launch {
+                audioPlayerService.loadPlaylist(listOf(ytmLinkedTrack(parts[1])), 0)
+            }
         }
         "ytmalbum" -> navigationStack.add(Screen.YtmAlbumDetail(parts[1], ""))
         "ytmartist" -> navigationStack.add(Screen.YtmArtistDetail(parts[1], ""))

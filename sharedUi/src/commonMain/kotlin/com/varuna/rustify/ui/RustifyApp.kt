@@ -70,7 +70,6 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.varuna.rustify.bridge.BrowseSection
 import com.varuna.rustify.bridge.BrowseSectionItem
-import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.SpotifyImage
 import com.varuna.rustify.bridge.SpotifyRepository
 import com.varuna.rustify.bridge.TrackFavorites
@@ -707,15 +706,8 @@ fun RustifyApp(
                                 if (pasted.isNullOrBlank()) {
                                     platform.toast(Res.string.paste_clipboard_empty)
                                 } else when (val link = LinkTarget.parse(pasted)) {
-                                    is LinkTarget.YtmTrack -> {
-                                        val yt = FullTrack(
-                                            id = "ytm:${link.id}", name = "YouTube Music",
-                                            externalUri = link.canonicalUrl,
-                                            explicit = false, durationMs = 0, isrc = "",
-                                            artists = emptyList(), album = null
-                                        )
-                                        audioPlayerService.loadPlaylist(listOf(yt), 0)
-                                    }
+                                    is LinkTarget.YtmTrack ->
+                                        navigateDeepLink("ytmtrack:${link.id}", navigationStack, audioPlayerService)
                                     is LinkTarget.YtmAlbum -> navigationStack.add(Screen.YtmAlbumDetail(link.id, ""))
                                     is LinkTarget.YtmArtist -> navigationStack.add(Screen.YtmArtistDetail(link.id, ""))
                                     is LinkTarget.YtmPlaylist -> navigationStack.add(Screen.YtmPlaylistDetail(link.id, ""))

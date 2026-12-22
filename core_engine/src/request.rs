@@ -29,6 +29,7 @@ pub const METHODS: &[&str] = &[
     "devicesPublish",
     "devicesSend",
     "devicesLeave",
+    "ytmTrack",
     "ytmSignIn",
     "ytmSignOut",
     "ytmLibrary",
@@ -97,6 +98,8 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
             json!({ "success": true }).to_string()
         }
 
+        // {id} → YtmTrack, for a link that carries nothing else
+        "ytmTrack" => serialize_result(rt.block_on(youtube::ytmusic::ytm_track(&arg::<String>(args, "id")?))),
         "ytmSignIn" => serialize_result(rt.block_on(youtube::account::sign_in::<Real>(&arg::<String>(args, "cookie")?))),
         "ytmSignOut" => {
             youtube::account::sign_out();

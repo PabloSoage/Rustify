@@ -10,6 +10,7 @@
 //   - RustyPipeQuery::music_album(id)           -> MusicAlbum   (tracks: Vec<TrackItem>)
 //   - RustyPipeQuery::music_artist(id, all_albums: bool) -> MusicArtist (header_image, tracks, albums)
 //   - RustyPipeQuery::music_playlist(id)        -> MusicPlaylist (tracks: Paginator<TrackItem>)
+//   - RustyPipeQuery::music_details(id)         -> TrackDetails  (track: TrackItem)
 //
 // Field references (verified):
 //   TrackItem { id: String, name: String, duration: Option<u32>, cover: Vec<Thumbnail>,
@@ -146,6 +147,29 @@ pub async fn ytm_search(query: &str) -> YtmSearchResults {
     }
 
     results
+}
+
+/// What a link that carries only a video id names. Someone is waiting to hear it, and the song plays
+/// without its title too: past this it does.
+const LINK_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// One song by its video id: title, artists, length and cover.
+pub async fn ytm_track(video_id: &str) -> Result<YtmTrack, String> {
+    let rp = get_client().map_err(|e| e.to_string())?;
+    let details = tokio::time::timeout(LINK_TIMEOUT, rp.query().music_details(video_id))
+        .await
+        .map_err(|_| format!("music_details timed out after {LINK_TIMEOUT:?}"))?
+        .map_err(|e| e.to_string())?;
+    Ok(linked_track(&details.track, video_id))
+}
+
+/// The id stays the link's: YouTube Music may answer with the same song's other upload (its video, or
+/// its audio), and the one that was asked for is the one to play.
+fn linked_track(found: &TrackItem, asked: &str) -> YtmTrack {
+    YtmTrack {
+        video_id: asked.to_string(),
+        ..map_track(found)
+    }
 }
 
 /// Resolve a full album (header + track list) from its browse id (e.g. `MPREb_...`).
@@ -471,6 +495,34 @@ mod home_tests {
             let g = ytm_genre(&m.id).await.expect("genre");
             println!("genre {}: {} shelves", g.name, g.shelves.len());
         }
+    }
+
+    #[test]
+    fn a_link_plays_the_upload_it_names_whichever_one_answers() {
+        let found: TrackItem = serde_json::from_value(serde_json::json!({
+            "id": "theVideo", "name": "Song", "duration": 214, "cover": [],
+            "artists": [{ "id": "UC1", "name": "Artist" }], "artist_id": "UC1", "album": null,
+            "view_count": null, "track_type": "video", "track_nr": null, "by_va": false, "unavailable": false,
+        }))
+        .unwrap();
+        let t = linked_track(&found, "theAudio");
+        assert_eq!((t.video_id.as_str(), t.title.as_str(), t.duration_sec), ("theAudio", "Song", 214));
+    }
+
+    /// Against the real YouTube Music: `cargo test --lib live_link -- --ignored --nocapture`.
+    #[tokio::test]
+    #[ignore = "network: asks YouTube Music itself"]
+    async fn live_link() {
+        // A video, a song's audio, and an id nobody has.
+        for id in ["dQw4w9WgXcQ", "lYBUbBu4W08"] {
+            let started = std::time::Instant::now();
+            let t = ytm_track(id).await.expect(id);
+            println!("{:?} {t:?}", started.elapsed());
+            assert_eq!(t.video_id, id);
+            assert!(!t.title.is_empty() && !t.artists.is_empty() && t.duration_sec > 0);
+            assert!(t.thumbnail_url.starts_with("http"));
+        }
+        assert!(ytm_track("AAAAAAAAAAA").await.is_err());
     }
 
     #[test]
