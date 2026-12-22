@@ -1,0 +1,16 @@
+# Security updates only: an open-pull-requests-limit of 0 turns the routine version bumps off, which
+# are done together, by hand, once per release.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directories: [/core_engine, /server, /desktopApp/login]
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 0
+  - package-ecosystem: gradle
+    directory: /
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 0
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 0
