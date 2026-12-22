@@ -389,9 +389,26 @@ pub async fn resolve_video<E: Env>(video_id: &str) -> Result<InnertubeVideo, Inn
     resolve_with::<E, _>(video_id, pick_video).await
 }
 
+/// [`ask_clients`], once more with a new visitor id when every client answered `LOGIN_REQUIRED`: that
+/// is what a visitor id YouTube takes for a bot gets for every song, and it is kept for a day. A video
+/// that really wants a sign-in costs one id and answers the same.
 async fn resolve_with<E: Env, T>(
     video_id: &str,
     choose: impl Fn(&Value, &str) -> Result<T, String>,
+) -> Result<T, InnertubeError> {
+    match ask_clients::<E, T>(video_id, &choose).await {
+        Err(InnertubeError::Unplayable(why)) if why.iter().all(|r| r.contains("LOGIN_REQUIRED")) => {
+            E::log(LogLevel::Warn, "Innertube", &format!("{video_id}: a sign-in is asked for; new visitor id"));
+            let _ = forget_visitor::<E>().await;
+            ask_clients::<E, T>(video_id, &choose).await
+        }
+        answer => answer,
+    }
+}
+
+async fn ask_clients<E: Env, T>(
+    video_id: &str,
+    choose: &impl Fn(&Value, &str) -> Result<T, String>,
 ) -> Result<T, InnertubeError> {
     let mut list = clients::<E>().await;
     if let Some(last) = LAST_GOOD.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone() {
@@ -584,6 +601,20 @@ mod tests {
         resolve_audio::<MockEnv>("vid", &AudioPrefs::default()).await.unwrap();
         forget_visitor::<MockEnv>().await.unwrap();
         resolve_audio::<MockEnv>("vid", &AudioPrefs::default()).await.unwrap();
+        let asked = mock::state().requests.iter().filter(|r| r.url.contains("/visitor_id")).count();
+        assert_eq!(asked, 2);
+    }
+
+    #[tokio::test]
+    async fn a_visitor_id_taken_for_a_bot_is_changed_once() {
+        let _guard = mock::lock_and_reset();
+        reset_last_good();
+        mock_visitor();
+        mock::on_prefix(
+            format!("{API}/player"),
+            HttpResponse::ok(r#"{"playabilityStatus":{"status":"LOGIN_REQUIRED","reason":"Sign in to confirm you're not a bot"}}"#),
+        );
+        assert!(matches!(resolve_audio::<MockEnv>("vid", &AudioPrefs::default()).await, Err(InnertubeError::Unplayable(_))));
         let asked = mock::state().requests.iter().filter(|r| r.url.contains("/visitor_id")).count();
         assert_eq!(asked, 2);
     }

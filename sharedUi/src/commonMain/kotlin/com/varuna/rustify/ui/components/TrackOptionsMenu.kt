@@ -73,6 +73,7 @@ import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.SimplePlaylist
 import com.varuna.rustify.bridge.SpotifyImage
 import com.varuna.rustify.bridge.SpotifyRepository
+import com.varuna.rustify.bridge.YtmAccountSession
 import com.varuna.rustify.bridge.largest
 import kotlinx.coroutines.launch
 
@@ -176,7 +177,7 @@ fun TrackOptionsMenuBottomSheet(
     val devicePlaylists: List<DevicePlaylist> = if (ytmRepo != null && ytmTrack != null) {
         ytmRepo.playlists.map { pl ->
             DevicePlaylist(pl.localId, pl.name, pl.items.size, pl.items.any { it.videoId == ytmTrack.videoId })
-        }
+        } + YtmAccountSession.library.playlists.map { DevicePlaylist(it.playlistId, it.title, size = null, hasTrack = false) }
     } else {
         spotifyRepo.localPlaylists.map { pl ->
             DevicePlaylist(pl.id, pl.name, pl.trackIds.size, track.id != null && track.id in pl.trackIds)
@@ -228,8 +229,12 @@ fun TrackOptionsMenuBottomSheet(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable {
-                                        val added = !pl.hasTrack && addToDevicePlaylist(pl.id)
-                                        toastAdded(added, pl.hasTrack)
+                                        if (pl.size == null && ytmTrack != null) {
+                                            YtmAccountSession.addLater(pl.id, ytmTrack) { toastAdded(it, already = false) }
+                                        } else {
+                                            val added = !pl.hasTrack && addToDevicePlaylist(pl.id)
+                                            toastAdded(added, pl.hasTrack)
+                                        }
                                         showLocalPlaylistSelector = false
                                         onDismiss()
                                     }
@@ -238,7 +243,7 @@ fun TrackOptionsMenuBottomSheet(
                             ) {
                                 Text(pl.name, color = Color.White, fontWeight = FontWeight.SemiBold)
                                 Spacer(Modifier.width(8.dp))
-                                Text("${pl.size}", color = Color.Gray, fontSize = 12.sp)
+                                Text(pl.size?.toString() ?: stringResource(Res.string.ytm_account), color = Color.Gray, fontSize = 12.sp)
                             }
                         }
                     }
@@ -833,4 +838,4 @@ private suspend fun addFailureMessage(error: String?): String {
 }
 
 /** A playlist kept on the device, local or YouTube Music's, as the add-to dialog lists it. */
-private data class DevicePlaylist(val id: String, val name: String, val size: Int, val hasTrack: Boolean)
+private data class DevicePlaylist(val id: String, val name: String, val size: Int?, val hasTrack: Boolean)

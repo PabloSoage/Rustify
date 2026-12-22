@@ -32,7 +32,8 @@ internal sealed interface LoginOutcome {
  * process of its own so its event loop never meets AWT's. It answers one line on standard output —
  * `{"sp_dc":"…"}` and exit 0, nothing and exit 1 when the window is closed, `{"error":"…"}` and exit
  * 2 when it cannot start — and with `--watch-stdin` it closes when its standard input does, which is
- * how [LoginSession.stop] asks and why it does not outlive the app.
+ * how [LoginSession.stop] asks and why it does not outlive the app. With `--youtube-music` it is
+ * Google's page, and the answer `{"cookie":"…"}`: every cookie music.youtube.com is sent.
  */
 internal object LoginHelper {
     private val windows = System.getProperty("os.name").orEmpty().lowercase().contains("win")
@@ -77,8 +78,8 @@ internal object LoginHelper {
         val answer = line?.takeIf { it.isNotBlank() }?.let { text ->
             runCatching { Json.parseToJsonElement(text).jsonObject }.getOrNull()
         }
-        val spDc = (answer?.get("sp_dc") as? JsonPrimitive)?.contentOrNull
-        if (!spDc.isNullOrBlank()) return LoginOutcome.SignedIn(spDc)
+        val cookie = listOf("sp_dc", "cookie").firstNotNullOfOrNull { (answer?.get(it) as? JsonPrimitive)?.contentOrNull }
+        if (!cookie.isNullOrBlank()) return LoginOutcome.SignedIn(cookie)
         val error = (answer?.get("error") as? JsonPrimitive)?.contentOrNull
         return when {
             error != null -> LoginOutcome.Failed(error)
@@ -94,7 +95,7 @@ internal object LoginHelper {
  * One run of the helper: [await] starts it and waits for its answer, [stop] closes it. [stop] may come
  * first, from any thread, and more than once.
  */
-internal class LoginSession(private val helper: File) {
+internal class LoginSession(private val helper: File, private val youtubeMusic: Boolean = false) {
     private val lock = Any()
     private var process: Process? = null
     private var stopped = false
@@ -104,7 +105,7 @@ internal class LoginSession(private val helper: File) {
         val p = try {
             synchronized(lock) {
                 if (stopped) return@withContext LoginOutcome.Closed
-                ProcessBuilder(LoginHelper.runnable(helper).absolutePath, "--watch-stdin")
+                ProcessBuilder(listOfNotNull(LoginHelper.runnable(helper).absolutePath, "--watch-stdin", "--youtube-music".takeIf { youtubeMusic }))
                     // WebKitGTK and WebView2 talk on stderr; to the app's, not into a pipe nobody empties.
                     .redirectError(ProcessBuilder.Redirect.INHERIT)
                     .start()
@@ -124,7 +125,7 @@ internal class LoginSession(private val helper: File) {
         val exitCode = if (p.waitFor(10, TimeUnit.SECONDS)) p.exitValue() else null
         if (synchronized(lock) { stopped }) return@withContext LoginOutcome.Closed
         LoginHelper.outcome(line, exitCode).also {
-            if (it is LoginOutcome.Failed) Log.w(TAG, "the Spotify window failed: ${it.reason}")
+            if (it is LoginOutcome.Failed) Log.w(TAG, "the sign-in window failed: ${it.reason}")
         }
     }
 

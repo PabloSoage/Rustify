@@ -8,7 +8,9 @@ import com.varuna.rustify.bridge.SpotifyRepository
 import com.varuna.rustify.bridge.TrackFavorites
 import com.varuna.rustify.bridge.TrackRef
 import com.varuna.rustify.bridge.YtMusicRepository
+import com.varuna.rustify.bridge.YtmAccountSession
 import com.varuna.rustify.bridge.YtmLocalPlaylist
+import com.varuna.rustify.bridge.YtmPlaylist
 import com.varuna.rustify.bridge.ytmTrackOf
 import com.varuna.rustify.player.AudioPlayerState
 import com.varuna.rustify.player.PlayerController
@@ -268,7 +270,8 @@ class McpTools(private val host: McpHost) {
             readOnly = true,
         ) { args ->
             if (fromYtm(args)) {
-                return@McpTool page(args, ytm.playlists.toList(), "playlists") { add(ytmPlaylistJson(it)) }
+                val all = ytm.playlists.map(::ytmPlaylistJson) + YtmAccountSession.library.playlists.map(::ytmAccountPlaylistJson)
+                return@McpTool page(args, all, "playlists") { add(it) }
             }
             val page = repo().getSavedPlaylists((args.int("limit") ?: 20).coerceIn(1, 50), (args.int("offset") ?: 0).coerceAtLeast(0))
             buildJsonObject {
@@ -289,7 +292,7 @@ class McpTools(private val host: McpHost) {
             readOnly = true,
         ) { args ->
             if (fromYtm(args)) {
-                val liked = ytm.favorites.asReversed().map { it.toFullTrack() }
+                val liked = ytm.allFavorites.asReversed().map { it.toFullTrack() }
                 remember(liked)
                 return@McpTool page(args, liked, "tracks") { add(trackJson(it)) }
             }
@@ -438,6 +441,10 @@ class McpTools(private val host: McpHost) {
             else -> throw McpToolError("The tracks must all be Spotify's or all YouTube Music's, and not local files")
         }
         if (isYtm) {
+            if (id != null && YtmAccountSession.playlist(id) != null) {
+                YtmAccountSession.addToPlaylist(id, tracks.mapNotNull { TrackRef.youtubeVideoIdOf(it.id) })
+                return buildJsonObject { put("playlist_id", id); put("added", tracks.size) }
+            }
             if (id != null && ytm.playlists.none { it.localId == id }) {
                 throw McpToolError("Not a YouTube Music playlist of the user's: $id")
             }
@@ -460,7 +467,7 @@ class McpTools(private val host: McpHost) {
             return ytm.playlists.firstOrNull { it.localId == id }?.items?.map { it.toFullTrack() }
                 ?: throw McpToolError("No such playlist: $id")
         }
-        val isYtm = if (source != null) sourceIsYtm(source) else id in ytmCollections
+        val isYtm = if (source != null) sourceIsYtm(source) else id in ytmCollections || YtmAccountSession.playlist(id) != null
         if (!isYtm) return if (kind == "album") repo().getAllAlbumTracks(id) else repo().getAllPlaylistTracks(id)
         val tracks = if (kind == "album") ytm.getAlbum(id)?.tracks else ytm.getPlaylist(id)?.tracks
         return tracks?.map { it.toFullTrack() } ?: throw McpToolError("YouTube Music did not answer for that $kind")
@@ -619,6 +626,12 @@ class McpTools(private val host: McpHost) {
             put("id", p.localId)
             put("name", p.name)
             put("tracks", p.items.size)
+        }
+
+        private fun ytmAccountPlaylistJson(p: YtmPlaylist): JsonObject = buildJsonObject {
+            put("id", p.playlistId)
+            put("name", p.title)
+            put("of", "the YouTube Music account")
         }
 
         fun trackJson(t: FullTrack, extra: (kotlinx.serialization.json.JsonObjectBuilder.() -> Unit)? = null): JsonObject =

@@ -129,6 +129,8 @@ fun YtMusicLibraryContent(
         }
     }
 
+    LaunchedEffect(section) { com.varuna.rustify.bridge.YtmAccountSession.refreshIfOld() }
+
     Column(modifier.fillMaxSize()) {
         // ── Section chips ──
         LazyRow(
@@ -176,7 +178,7 @@ fun YtMusicLibraryContent(
                 repo, onTrackClick, onAddToQueue, onGoToQueue, onAddToPlaylist,
                 onOpenArtist, onOpenAlbum, currentTrackId
             )
-            YtmLibSection.PLAYLISTS -> PlaylistsSection(repo, onOpenLocalPlaylist)
+            YtmLibSection.PLAYLISTS -> PlaylistsSection(repo, onOpenLocalPlaylist, onOpenPlaylist)
             YtmLibSection.ALBUMS -> AlbumsSection(repo, onOpenAlbum)
             YtmLibSection.ARTISTS -> ArtistsSection(repo, onOpenArtist)
         }
@@ -194,13 +196,13 @@ private fun FavoritesSection(
     onOpenAlbum: (browseId: String, title: String) -> Unit,
     currentTrackId: String?
 ) {
-    val favorites = repo.favorites
+    val favorites = repo.allFavorites
     if (favorites.isEmpty()) {
         EmptyMessage(stringResource(Res.string.ytm_no_favorites)); return
     }
     val full = favorites.map { it.toFullTrack() }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 100.dp)) {
-        itemsIndexed(favorites.toList()) { i, t ->
+        itemsIndexed(favorites) { i, t ->
             YtmTrackListItem(
                 track = t, index = i, currentTrackId = currentTrackId,
                 isFavorite = true,
@@ -219,7 +221,8 @@ private fun FavoritesSection(
 @Composable
 private fun PlaylistsSection(
     repo: YtMusicRepository,
-    onOpenLocalPlaylist: (String) -> Unit
+    onOpenLocalPlaylist: (String) -> Unit,
+    onOpenPlaylist: (String, String) -> Unit
 ) {
     val platform = com.varuna.rustify.ui.LocalAppPlatform.current
     var showDialog by remember { mutableStateOf(false) }
@@ -238,7 +241,15 @@ private fun PlaylistsSection(
                     fontWeight = FontWeight.Medium)
             }
         }
-        if (playlists.isEmpty()) {
+        val ofAccount = com.varuna.rustify.bridge.YtmAccountSession.library.playlists
+        items(ofAccount, key = { "account:${it.playlistId}" }) { pl ->
+            YtmResultRow(
+                title = pl.title, subtitle = pl.author ?: stringResource(Res.string.ytm_account),
+                imageUrl = pl.thumbnailUrl, isCircle = false,
+                onClick = { onOpenPlaylist(pl.playlistId, pl.title) }
+            )
+        }
+        if (playlists.isEmpty() && ofAccount.isEmpty()) {
             item { EmptyMessage(stringResource(Res.string.ytm_no_playlists)) }
         } else {
             items(playlists.toList(), key = { it.localId }) { pl ->
@@ -319,15 +330,16 @@ private fun AlbumsSection(
     repo: YtMusicRepository,
     onOpenAlbum: (String, String) -> Unit
 ) {
-    val albums = repo.savedAlbums
+    val albums = repo.allAlbums
     if (albums.isEmpty()) { EmptyMessage(stringResource(Res.string.ytm_no_albums)); return }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 100.dp)) {
-        items(albums.toList(), key = { it.browseId }) { a ->
+        items(albums, key = { it.browseId }) { a ->
             YtmResultRow(
                 title = a.title, subtitle = a.year?.toString() ?: "", imageUrl = a.thumbnailUrl,
                 isCircle = false,
                 trailing = {
-                    IconButton(onClick = { repo.toggleSavedAlbum(a) }) {
+                    // One that is only the account's is taken out there.
+                    if (repo.isAlbumSaved(a.browseId)) IconButton(onClick = { repo.toggleSavedAlbum(a) }) {
                         Icon(Icons.Default.Delete, stringResource(Res.string.ytm_delete), tint = Color.Gray)
                     }
                 },
@@ -342,15 +354,15 @@ private fun ArtistsSection(
     repo: YtMusicRepository,
     onOpenArtist: (String, String) -> Unit
 ) {
-    val artists = repo.savedArtists
+    val artists = repo.allArtists
     if (artists.isEmpty()) { EmptyMessage(stringResource(Res.string.ytm_no_artists)); return }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 100.dp)) {
-        items(artists.toList(), key = { it.id }) { a ->
+        items(artists, key = { it.id }) { a ->
             YtmResultRow(
                 title = a.name, subtitle = stringResource(Res.string.ytm_artist_detail),
                 imageUrl = null, isCircle = true,
                 trailing = {
-                    IconButton(onClick = { repo.toggleSavedArtist(a) }) {
+                    if (repo.isArtistSaved(a.id)) IconButton(onClick = { repo.toggleSavedArtist(a) }) {
                         Icon(Icons.Default.Delete, stringResource(Res.string.ytm_delete), tint = Color.Gray)
                     }
                 },

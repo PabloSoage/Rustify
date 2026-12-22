@@ -144,6 +144,11 @@ fun SettingsScreen(shell: AppShell, host: ShellHost) {
                 shell.SettingsSections(SettingsSlot.INTEGRATIONS, host)
                 Spacer(modifier = Modifier.height(16.dp))
                 MyDevicesSection()
+                // Not on the web: the server's settings are a file, and this is a whole Google account.
+                if (com.varuna.rustify.ui.LocalAppPlatform.current.kind != com.varuna.rustify.ui.AppPlatform.Kind.WEB) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    YtmAccountSection(shell, host.ytmRepo)
+                }
                 // The web interface is the server; everywhere else can hand it this app's session.
                 if (com.varuna.rustify.ui.LocalAppPlatform.current.kind != com.varuna.rustify.ui.AppPlatform.Kind.WEB) {
                     Spacer(modifier = Modifier.height(16.dp))

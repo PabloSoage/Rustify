@@ -1,0 +1,248 @@
+// sharedUi/src/commonMain/kotlin/com/varuna/rustify/bridge/YtmAccountSession.kt
+package com.varuna.rustify.bridge
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.varuna.rustify.platform.IO
+import com.varuna.rustify.platform.Log
+import com.varuna.rustify.platform.currentTimeMillis
+import com.varuna.rustify.ui.AppPlatform
+import com.varuna.rustify.ui.child
+import com.varuna.rustify.ui.readTextOrNull
+import com.varuna.rustify.ui.writeTextAtomically
+import com.varuna.rustify.util.ErrorKind
+import com.varuna.rustify.util.classifyError
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * The person's own YouTube Music account, when they connect one (docs serie-4.x/35): its library is
+ * shown beside the one kept on this device, and what is liked or added to its playlists here is
+ * written there too. The requests, and what the cookie touches, are the core's (`youtube/account.rs`).
+ *
+ * The cookie is the whole Google account: it lives in the system's secret store and nowhere else —
+ * not in the Drive copy, not in a backup file. The account's library is not mixed into the device's
+ * either; only [copyToAccount] and [copyToDevice] move songs between the two, when asked.
+ *
+ * Its state is read by the screens and written on the main thread.
+ */
+object YtmAccountSession {
+    private const val TAG = "YtmAccount"
+    private const val COOKIE = "ytm_account_cookie"
+    private const val CACHE = "ytm_account.json"
+    private const val FRESH_MS = 30 * 60_000L
+
+    enum class Problem { REFUSED, EXPIRED, NETWORK, NOT_SAVED }
+
+    var account by mutableStateOf<YtmAccount?>(null)
+        private set
+    var library by mutableStateOf(YtmAccountLibrary())
+        private set
+    var busy by mutableStateOf(false)
+        private set
+    var problem by mutableStateOf<Problem?>(null)
+        private set
+
+    val isConnected: Boolean get() = account != null
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var platform: AppPlatform? = null
+    private var readAt = 0L
+
+    /** Signs in again with the kept cookie: the core forgets it with the process. */
+    fun start(platform: AppPlatform) {
+        if (this.platform != null) return
+        this.platform = platform
+        val cookie = platform.prefs().getString(COOKIE)?.takeIf { it.isNotBlank() } ?: return
+        scope.launch {
+            withContext(Dispatchers.IO) { cacheFile()?.readTextOrNull() }
+                ?.let { runCatching { decodeWire<YtmAccountLibrary>(it) }.getOrNull() }?.let { library = it }
+            // Offline at start is the usual reason to fail, and passes.
+            for (wait in listOf(0L, 15_000L, 60_000L, 300_000L)) {
+                delay(wait)
+                if (account != null || signInWith(cookie, known = true) || problem == Problem.EXPIRED) return@launch
+            }
+        }
+    }
+
+    private fun cacheFile() = platform?.filesDir?.child(CACHE)
+
+    /** Connects with [cookie], as a sign-in page left it or as pasted. True when it worked. */
+    suspend fun connect(cookie: String): Boolean = signInWith(cookie, known = false)
+
+    private suspend fun signInWith(cookie: String, known: Boolean): Boolean {
+        busy = true
+        problem = null
+        try {
+            account = CoreRequests.ytmSignIn(cookie)
+            platform?.prefs()?.putString(COOKIE, cookie)
+            scope.launch { refresh() }
+            return true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Without the message: it could quote what was pasted.
+            Log.w(TAG, "sign-in failed: ${classifyError(e)}")
+            problem = when {
+                classifyError(e) != ErrorKind.AUTH -> Problem.NETWORK
+                known -> Problem.EXPIRED
+                else -> Problem.REFUSED
+            }
+            return false
+        } finally {
+            busy = false
+        }
+    }
+
+    suspend fun disconnect() {
+        platform?.prefs()?.remove(COOKIE)
+        account = null
+        library = YtmAccountLibrary()
+        problem = null
+        readAt = 0
+        withContext(Dispatchers.IO) { cacheFile()?.writeTextAtomically("{}") }
+        runCatching { CoreRequests.ytmSignOut() }
+        LibraryChanges.notifyChanged()
+    }
+
+    fun refreshIfOld() {
+        if (isConnected && !busy && currentTimeMillis() - readAt > FRESH_MS) scope.launch { refresh() }
+    }
+
+    suspend fun refresh() {
+        if (busy) return
+        busy = true
+        try {
+            val read = CoreRequests.ytmLibrary()
+            // A part that did not answer this time is unknown, not empty: what was there stays.
+            library = YtmAccountLibrary(
+                tracks = if ("tracks" in read.missing) library.tracks else read.tracks,
+                albums = if ("albums" in read.missing) library.albums else read.albums,
+                artists = if ("artists" in read.missing) library.artists else read.artists,
+                playlists = if ("playlists" in read.missing) library.playlists else read.playlists,
+                missing = read.missing,
+            )
+            problem = if (read.missing.isEmpty()) null else Problem.NETWORK
+            readAt = currentTimeMillis()
+            keep()
+            LibraryChanges.notifyChanged()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            failed(e)
+        } finally {
+            busy = false
+        }
+    }
+
+    private fun keep() {
+        val now = library
+        scope.launch(Dispatchers.IO) { runCatching { cacheFile()?.writeTextAtomically(encodeWireString(now)) } }
+    }
+
+    private fun failed(e: Exception) {
+        Log.w(TAG, "request failed: ${classifyError(e)}")
+        problem = if (classifyError(e) == ErrorKind.AUTH) Problem.EXPIRED else Problem.NETWORK
+    }
+
+    fun likes(videoId: String): Boolean = library.tracks.any { it.videoId == videoId }
+
+    fun playlist(id: String): YtmPlaylist? = library.playlists.firstOrNull { it.playlistId == id }
+
+    /** Likes or unlikes [track] in the account; shown at once and put back if the site says no. */
+    fun setLiked(track: YtmTrack, liked: Boolean) {
+        if (!isConnected || likes(track.videoId) == liked) return
+        fun show(on: Boolean) {
+            val rest = library.tracks.filter { it.videoId != track.videoId }
+            library = library.copy(tracks = if (on) listOf(track) + rest else rest)
+        }
+        show(liked)
+        scope.launch {
+            try {
+                CoreRequests.ytmLike(track.videoId, liked)
+                keep()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                failed(e)
+                problem = if (problem == Problem.EXPIRED) problem else Problem.NOT_SAVED
+                show(!liked)
+                LibraryChanges.notifyChanged()
+            }
+        }
+    }
+
+    /** [addToPlaylist] for a screen that does not wait: [done] says whether it worked. */
+    fun addLater(id: String, track: YtmTrack, done: (Boolean) -> Unit) {
+        scope.launch {
+            val ok = runCatching { addToPlaylist(id, listOf(track.videoId)) }
+                .onFailure { if (it is CancellationException) throw it else Log.w(TAG, "playlist: ${classifyError(it)}") }.isSuccess
+            done(ok)
+        }
+    }
+
+    /** Throws when the site refuses; a song already there is skipped by it. */
+    suspend fun addToPlaylist(id: String, videoIds: List<String>) = CoreRequests.ytmAddToPlaylist(id, videoIds)
+
+    suspend fun songsOf(id: String): YtmPlaylist? =
+        runCatching { CoreRequests.ytmPlaylist(id) }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+
+    /** This device's likes and playlists, into the account. Answers how many songs went. */
+    suspend fun copyToAccount(repo: YtMusicRepository): Int {
+        busy = true
+        var sent = 0
+        try {
+            val likes = repo.favorites.filterNot { likes(it.videoId) }
+            likes.forEach { track ->
+                CoreRequests.ytmLike(track.videoId, true)
+                sent++
+                // One a tap would send: hundreds at once look like anything but a person.
+                delay(250)
+            }
+            val names = library.playlists.map { it.title }.toSet()
+            repo.playlists.filter { it.items.isNotEmpty() && it.name !in names }.forEach { pl ->
+                CoreRequests.ytmCreatePlaylist(pl.name, pl.items.map { it.videoId })
+                sent += pl.items.size
+                delay(500)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            failed(e)
+            if (problem == Problem.NETWORK) problem = Problem.NOT_SAVED
+        } finally {
+            busy = false
+        }
+        val kept = problem
+        refresh()
+        if (kept != null) problem = kept
+        return sent
+    }
+
+    /** The account's likes, albums, artists and playlists, into this device's library (and so into its Drive copy). */
+    suspend fun copyToDevice(repo: YtMusicRepository): Int {
+        busy = true
+        var got = 0
+        try {
+            val lib = library
+            got += repo.keep(lib.tracks, lib.albums, lib.artists.map { YtmArtistRef(it.id, it.name) })
+            val names = repo.playlists.map { it.name }.toSet()
+            lib.playlists.filter { it.title !in names }.forEach { pl ->
+                val songs = songsOf(pl.playlistId)?.tracks.orEmpty()
+                if (songs.isNotEmpty()) {
+                    val made = repo.createPlaylist(pl.title)
+                    got += songs.count { repo.addToPlaylist(made.localId, it) }
+                }
+            }
+        } finally {
+            busy = false
+        }
+        return got
+    }
+}

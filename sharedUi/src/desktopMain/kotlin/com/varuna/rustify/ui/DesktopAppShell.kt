@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.varuna.rustify.Screen
 import com.varuna.rustify.ui.resources.Res
+import com.varuna.rustify.ui.resources.ytm_account
+import com.varuna.rustify.ui.resources.ytm_account_window
 import com.varuna.rustify.ui.resources.cancel
 import com.varuna.rustify.ui.resources.desktop_screen_not_here
 import com.varuna.rustify.ui.resources.desktop_settings_not_here
@@ -162,6 +164,36 @@ class DesktopAppShell(private val onLanguage: (String) -> Unit = {}) : AppShell 
                     Text(stringResource(Res.string.desktop_sign_in_open_window), color = Accent)
                 }
             }
+        }
+    }
+
+    override val ytmSignIn: (@Composable (onCookie: (String) -> Unit, onCancel: () -> Unit) -> Unit)? by lazy {
+        LoginHelper.locate()?.let { helper -> { onCookie, onCancel -> YtmWindow(helper, onCookie, onCancel) } }
+    }
+
+    /** Google's page is open in the helper's window and this one waits for it. */
+    @Composable
+    private fun YtmWindow(helper: File, onCookie: (String) -> Unit, onCancel: () -> Unit) {
+        val session = remember(helper) { LoginSession(helper, youtubeMusic = true) }
+        val signedIn by rememberUpdatedState(onCookie)
+        val cancelled by rememberUpdatedState(onCancel)
+        var failure by remember { mutableStateOf<String?>(null) }
+        DisposableEffect(session) { onDispose { session.stop() } }
+        LaunchedEffect(session) {
+            when (val outcome = session.await()) {
+                is LoginOutcome.SignedIn -> signedIn(outcome.spDc)
+                LoginOutcome.Closed -> cancelled()
+                is LoginOutcome.Failed -> failure = outcome.reason
+            }
+        }
+        Page(stringResource(Res.string.ytm_account), onBack = onCancel) {
+            val why = failure
+            if (why != null) Text(why, color = Color(0xFFE57373), fontSize = 13.sp)
+            else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CircularProgressIndicator(Modifier.size(22.dp), color = Accent, strokeWidth = 2.5.dp)
+                Text(stringResource(Res.string.ytm_account_window), color = Color.White, fontSize = 17.sp)
+            }
+            Button(onClick = onCancel) { Text(stringResource(Res.string.cancel)) }
         }
     }
 

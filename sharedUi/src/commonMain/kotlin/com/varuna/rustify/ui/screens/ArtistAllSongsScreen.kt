@@ -90,7 +90,7 @@ fun ArtistAllSongsScreen(
                 LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
                     item {
                         Text(
-                            "${tracks.size} ${if (tracks.size == 1) "canción" else "canciones"}",
+                            if (tracks.size == 1) stringResource(Res.string.songs_count_one) else stringResource(Res.string.songs_count, tracks.size),
                             color = Color.Gray, fontSize = 12.sp,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                         )

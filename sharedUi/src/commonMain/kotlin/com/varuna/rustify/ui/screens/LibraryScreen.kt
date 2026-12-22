@@ -479,7 +479,23 @@ fun LibraryScreen(
                             Text(stringResource(Res.string.local_playlist_create), color = Color.White)
                         }
                         HorizontalDivider(color = Color.DarkGray)
-                        if (repo.playlists.isEmpty()) {
+                        val ofAccount = com.varuna.rustify.bridge.YtmAccountSession.library.playlists
+                        val failedMsg = stringResource(Res.string.playlist_add_failed, track.title)
+                        val addedMsg = stringResource(Res.string.local_playlist_added)
+                        ofAccount.forEach { pl ->
+                            Row(
+                                Modifier.fillMaxWidth().clickable {
+                                    com.varuna.rustify.bridge.YtmAccountSession.addLater(pl.playlistId, track) { platform.toast(if (it) addedMsg else failedMsg) }
+                                    ytmPendingPlaylistTrack = null
+                                }.padding(vertical = 12.dp, horizontal = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(pl.title, color = Color.White, fontWeight = FontWeight.SemiBold)
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(Res.string.ytm_account), color = Color.Gray, fontSize = 12.sp)
+                            }
+                        }
+                        if (repo.playlists.isEmpty() && ofAccount.isEmpty()) {
                             Text(stringResource(Res.string.playlist_not_found), color = Color.Gray, modifier = Modifier.padding(16.dp))
                         } else {
                             repo.playlists.forEach { pl ->

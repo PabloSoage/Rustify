@@ -1227,9 +1227,16 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         try {
             val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
             val cb = object : ConnectivityManager.NetworkCallback() {
-                override fun onAvailable(network: Network) { maybeRetryOnReconnect() }
+                // Only a network that came back, or another one: capabilities also change with the
+                // signal, and a song refused by its source was asked for again every few seconds, for as
+                // long as the phone kept moving.
+                private var working: Network? = null
+
                 override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
-                    if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
+                    if (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
+                        if (working == network) working = null
+                    } else if (working != network) {
+                        working = network
                         maybeRetryOnReconnect()
                     }
                 }
@@ -1243,6 +1250,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                  * being clever about: the session ends.
                  */
                 override fun onLost(network: Network) {
+                    if (working == network) working = null
                     if (isCasting) endCastSession("the network changed, so casting stopped")
                 }
             }
@@ -1831,8 +1839,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
             _state.value = _state.value.copy(
                 isBuffering = false, isPlaying = false,
                 isError = true,
-                errorMessage = if (reason != null) "No se encontró una fuente reproducible: $reason"
-                               else "No se encontró una fuente reproducible"
+                errorMessage = listOfNotNull(context.getString(com.varuna.rustify.R.string.playback_no_source), reason).joinToString(": ")
             )
             skipAfterFailure()
             return

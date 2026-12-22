@@ -212,7 +212,7 @@ object SmartDownloads {
                 if (page.items.isEmpty() || page.nextOffset == null) break
             }
         }.onFailure { Log.w(TAG, "the likes could not be read", it) }
-        val favorites = withContext(Dispatchers.Main) { ytm.favorites.toList() }.asReversed().take(FROM_LIKES).map { it.toFullTrack() }
+        val favorites = withContext(Dispatchers.Main) { ytm.allFavorites }.asReversed().take(FROM_LIKES).map { it.toFullTrack() }
         return (again + liked + favorites)
             .filter { t -> TrackRef.isSpotify(t.id) || TrackRef.isYtm(t.id) }
             .filterNot { UserAlternatives.isUserSet(platform.filesDir, it.id) }
