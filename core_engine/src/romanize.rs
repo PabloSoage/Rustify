@@ -218,7 +218,7 @@ fn japanese(text: &str) -> String {
             // 山田君 is one head, さくら君 is not: only a name can come right before.
             let known = READINGS.iter().find(|(k, next, _)| k == head && tail.starts_with(next)).map(|r| r.2.to_string());
             let reading = known.unwrap_or_else(|| {
-                let read = kakasi::convert(&format!("{head}{tail}")).hiragana;
+                let read = kakasi::convert(format!("{head}{tail}")).hiragana;
                 let (mut left, mut end) = (tail.chars().count(), read.len());
                 for (at, c) in read.char_indices().rev() {
                     if left == 0 {

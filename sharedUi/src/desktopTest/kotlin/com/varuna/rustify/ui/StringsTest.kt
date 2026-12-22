@@ -59,6 +59,14 @@ class StringsTest {
         assertEquals("12 songs", getPluralString(Res.plurals.track_count, 12, 12))
     }
 
+    // Written `\'`, it showed on the screen with its backslash; a plain one needs no escape here.
+    @Test
+    fun noQuoteIsEscaped() {
+        val files = java.io.File(System.getProperty("user.dir"), "src/commonMain/composeResources").walk().filter { it.extension == "xml" }.toList()
+        kotlin.test.assertTrue(files.isNotEmpty(), "the strings were found")
+        assertEquals(emptyList(), files.filter { Regex("""\\['"]""").containsMatchIn(it.readText()) }.map { it.path })
+    }
+
     // Android's resource compiler collapsed runs of spaces; Compose Multiplatform keeps them.
     @Test
     fun noRunOfSpacesSurvivesFromTheAndroidFiles() = runBlocking {
