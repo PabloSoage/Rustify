@@ -37,3 +37,7 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 opt-level = "s"
 lto = "thin"
 strip = "symbols"
+
+# As in core_engine/Cargo.toml.
+[patch.crates-io]
+rustypipe = { path = "../core_engine/vendor/rustypipe" }

@@ -153,7 +153,7 @@ keyring = { version = "3", optional = true, features = ["apple-native", "windows
 # middle of what looks like a test run. Left unscoped, `cargo test` on a developer machine could not
 # build at all. Scoped, the host quietly uses the pre-generated bindings and never needs a C
 # toolchain. See docs/17-testing-and-coverage.md.
-rquickjs-sys = { version = "0.9.0", features = ["bindgen"] }
+rquickjs-sys = { version = "0.15.0", features = ["bindgen"] }
 
 # --- iOS only ---
 # The same switch for the same reason: rquickjs-sys ships no pre-generated bindings for
@@ -166,14 +166,14 @@ rquickjs-sys = { version = "0.9.0", features = ["bindgen"] }
 windows-sys = { version = "0.59", optional = true, features = ["Win32_Foundation", "Win32_Graphics_Dwm"] }
 
 [target.'cfg(target_os = "ios")'.dependencies]
-rquickjs-sys = { version = "0.9.0", features = ["bindgen"] }
+rquickjs-sys = { version = "0.15.0", features = ["bindgen"] }
 
 # --- 32-bit ARM Linux (rustify-server for armv7) ---
 # The same switch once more: no pre-generated bindings for armv7-unknown-linux-gnueabihf (seen in
 # the 5.6.4 release: "couldn't find file src/bindings/armv7-unknown-linux-gnueabihf.rs"). The
 # release builds it with Ubuntu's gcc-arm-linux-gnueabihf and libclang-dev.
 [target.'cfg(all(target_os = "linux", target_arch = "arm"))'.dependencies]
-rquickjs-sys = { version = "0.9.0", features = ["bindgen"] }
+rquickjs-sys = { version = "0.15.0", features = ["bindgen"] }
 
 
 # --- Optimizations for Android NDK (Reduces .so file size) ---
@@ -203,3 +203,8 @@ required-features = ["engine"]
 [build-dependencies]
 # Compiles native/fft_kernels.c (the audio lab's ARM kernels); already in the tree through ring.
 cc = "1"
+
+# QuickJS with RUSTSEC-2026-0709 fixed: vendor/rustypipe/RUSTIFY.md. A patch counts only in the crate being
+# built, so server/Cargo.toml says it too.
+[patch.crates-io]
+rustypipe = { path = "vendor/rustypipe" }
