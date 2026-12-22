@@ -2431,9 +2431,13 @@ fn warmup_spotify_hashes() {
         <env::android::AndroidEnv as env::Env>::log(env::LogLevel::Info, "Spotify", "Background hash warmup started...");
         // No longer borrows the client's HTTP handle first: the scraper takes the platform as a
         // type parameter, so nothing has to be cloned out of the lock to make the call.
-        match spotify::client::scrape_gql_hashes::<env::android::AndroidEnv>().await {
-            Ok(new_hashes) => {
-                let client = spotify::client::get_spotify_client();
+        let client = spotify::client::get_spotify_client();
+        let have_some = !client.get_gql_hashes_snapshot().is_empty();
+        match spotify::client::refresh_gql_hashes::<env::android::AndroidEnv>(have_some).await {
+            Ok(None) => {
+                <env::android::AndroidEnv as env::Env>::log(env::LogLevel::Info, "Spotify", "The hashes on disk are the current ones.");
+            }
+            Ok(Some(new_hashes)) => {
                 client.update_gql_hashes(new_hashes);
                 <env::android::AndroidEnv as env::Env>::log(env::LogLevel::Info, "Spotify", "Background hash warmup completed successfully.");
             }

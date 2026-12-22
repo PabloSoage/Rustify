@@ -1349,7 +1349,35 @@ fn js_unescape(s: &str) -> String {
     out
 }
 
+/// The web player's bundle the stored hashes were read from, by its URL, which changes with its content.
+const PACK_KEY: &str = "spotify.gql_pack";
+
+/// Reading them again takes the whole player: with this core, so a better reading is used once updated.
+fn pack_mark(url: &str) -> String {
+    format!("{} {url}", env!("CARGO_PKG_VERSION"))
+}
+
+/// [`scrape_gql_hashes`], or `None` when the web player is still the one they were read from. That took
+/// every script of it, downloaded and searched, at each start of the app: about half a second of
+/// processor on a desktop machine, for the same answer.
+pub async fn refresh_gql_hashes<E: Env>(have_some: bool) -> SpotifyResult<Option<HashMap<String, String>>> {
+    let url = find_web_player_pack::<E>().await?;
+    if have_some && storage::get_json::<E, String>(PACK_KEY).await.ok().flatten() == Some(pack_mark(&url)) {
+        // Still what the page serves, so as fresh as if it had been read now.
+        if let Ok(Some(mut nuance)) = storage::get_json::<E, StoredNuance>(NUANCE_KEY).await {
+            nuance.fetched_at = E::now_ms();
+            let _ = storage::set_json::<E, StoredNuance>(NUANCE_KEY, Some(&nuance)).await;
+        }
+        return Ok(None);
+    }
+    scrape_pack::<E>(url).await.map(Some)
+}
+
 pub async fn scrape_gql_hashes<E: Env>() -> SpotifyResult<HashMap<String, String>> {
+    scrape_pack::<E>(find_web_player_pack::<E>().await?).await
+}
+
+async fn find_web_player_pack<E: Env>() -> SpotifyResult<String> {
     // Step 1: Fetch Spotify homepage
     let html = E::fetch(HttpRequest::get("https://open.spotify.com").header("User-Agent", generate_user_agent()).timeout_ms(SCRAPE_TIMEOUT_MS))
         .await?
@@ -1367,16 +1395,14 @@ pub async fn scrape_gql_hashes<E: Env>() -> SpotifyResult<HashMap<String, String
         .find(|link| link.contains("web-player/web-player") && link.ends_with(".js"))
         .cloned();
 
-    let js_pack_url = match js_pack_url {
-        Some(url) => {
-            if url.starts_with('/') {
-                format!("https://open.spotify.com{}", url)
-            } else {
-                url
-            }
-        }
-        None => return Err(SpotifyError::InternalError("Could not find web-player valid JS link".into())),
-    };
+    match js_pack_url {
+        Some(url) if url.starts_with('/') => Ok(format!("https://open.spotify.com{url}")),
+        Some(url) => Ok(url),
+        None => Err(SpotifyError::InternalError("Could not find web-player valid JS link".into())),
+    }
+}
+
+async fn scrape_pack<E: Env>(js_pack_url: String) -> SpotifyResult<HashMap<String, String>> {
 
     // Step 4: Extract CDN base URL from the JS pack URL
     let cdn_base = js_pack_url
@@ -1420,12 +1446,12 @@ pub async fn scrape_gql_hashes<E: Env>() -> SpotifyResult<HashMap<String, String
     let mut raw_hashes = js_content;
 
     // Fetch each chunk and append to raw_hashes
+    let mut whole = true;
     for chunk in combined_chunks {
         let url = format!("{}/{}", cdn_base, chunk);
-        if let Ok(resp) = E::fetch(HttpRequest::get(url.as_str()).timeout_ms(SCRAPE_TIMEOUT_MS)).await {
-            if resp.is_success() {
-                raw_hashes.push_str(&resp.text());
-            }
+        match E::fetch(HttpRequest::get(url.as_str()).timeout_ms(SCRAPE_TIMEOUT_MS)).await {
+            Ok(resp) if resp.is_success() => raw_hashes.push_str(&resp.text()),
+            _ => whole = false,
         }
     }
 
@@ -1440,6 +1466,10 @@ pub async fn scrape_gql_hashes<E: Env>() -> SpotifyResult<HashMap<String, String
 
     E::log(LogLevel::Info, "Spotify", &format!("Dynamically loaded {} GQL operation hashes via scrape_gql_hashes", new_hashes.len()));
 
+    // With a script missing they are read again next time.
+    if whole && !new_hashes.is_empty() {
+        let _ = storage::set_json::<E, String>(PACK_KEY, Some(&pack_mark(&js_pack_url))).await;
+    }
     Ok(new_hashes)
 }
 
@@ -1447,6 +1477,31 @@ pub async fn scrape_gql_hashes<E: Env>() -> SpotifyResult<HashMap<String, String
 mod tests {
     use super::*;
     use crate::env::mock::{self, MockEnv};
+
+    #[tokio::test]
+    async fn the_web_player_is_only_read_again_when_it_changed() {
+        let _guard = mock::lock_and_reset();
+        let hash = "a".repeat(64);
+        // Five dictionaries; the last two are the chunks' hashes and names.
+        let pack = format!(r#"{{1:"a"}}{{1:"b"}}{{1:"c"}}{{7:"h7"}}{{7:"album"}} "getAlbum","query","{hash}""#);
+        let more = format!(r#""fetchPlaylist","query","{hash}""#);
+        let page = |v: &str| crate::env::HttpResponse::ok(format!(r#"<script src="/cdn/web-player/web-player.{v}.js"></script>"#));
+        mock::on_url("https://open.spotify.com", page("one"));
+        mock::on_prefix("https://open.spotify.com/cdn/web-player/web-player.", crate::env::HttpResponse::ok(pack));
+        mock::on_prefix("https://open.spotify.com/cdn/web-player/album.", crate::env::HttpResponse::ok(more));
+        let asked = || mock::state().requests.len();
+
+        let first = refresh_gql_hashes::<MockEnv>(false).await.unwrap().unwrap();
+        assert_eq!(first.len(), 2);
+        assert_eq!(asked(), 3);
+        // The same player: the page and nothing else.
+        assert!(refresh_gql_hashes::<MockEnv>(true).await.unwrap().is_none());
+        assert_eq!(asked(), 4);
+        // With nothing on disk it is read whatever the mark says, and so is another player.
+        assert!(refresh_gql_hashes::<MockEnv>(false).await.unwrap().is_some());
+        mock::on_url("https://open.spotify.com", page("two"));
+        assert!(refresh_gql_hashes::<MockEnv>(true).await.unwrap().is_some());
+    }
 
     /// The point of point A, demonstrated: a real `SpotifyClient`, exercised end to end, with no
     /// network, no device and no Android. None of this was testable before 3.0.
