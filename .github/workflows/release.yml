@@ -54,7 +54,9 @@ jobs:
           workspaces: |
             core_engine -> target/desktop
             desktopApp/login -> ../build/login-target
-          key: release-desktop
+          # main's cache, read only: what a tag saves no other ref can read, and it was 2.5 GB of the 10.
+          key: desktop
+          save-if: false
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -118,10 +120,6 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-ios
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: core_engine -> target/ios-build/iosArm64
-          key: release-ios
       - uses: actions/setup-java@v5
         with:
           distribution: temurin

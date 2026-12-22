@@ -10,10 +10,8 @@ cd "$(dirname "$0")/../.."
 out="$(pwd)/${1:-build/ios-check}"
 mkdir -p "$out"
 
-# Booting takes a minute or two on CI, mostly waiting: it does so while the app builds.
 device="$(xcrun simctl list devices available | sed -nE 's/^ +iPhone[^(]*\(([0-9A-F-]+)\) .*/\1/p' | head -1)"
 [ -n "$device" ] || { echo "no iPhone simulator here" >&2; exit 1; }
-xcrun simctl boot "$device" || true
 
 # The app and its UI tests in one build: built apart, Xcode ran Gradle and compiled the app twice.
 (
@@ -26,6 +24,8 @@ xcrun simctl boot "$device" || true
 app="iosApp/build/test/Build/Products/Debug-iphonesimulator/Rustify.app"
 bundle="com.varuna.rustify"
 
+# Booted once the build is done: CI's Mac has three cores, and the two at once took longer than in turn.
+xcrun simctl boot "$device" || true
 xcrun simctl bootstatus "$device" -b
 trap 'xcrun simctl shutdown "$device" || true' EXIT
 xcrun simctl location "$device" set 43.3709,-8.3959
