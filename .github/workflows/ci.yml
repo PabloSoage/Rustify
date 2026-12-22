@@ -66,9 +66,11 @@ jobs:
           tool: cargo-deny
       - run: cargo deny --manifest-path ${{ matrix.crate }}/Cargo.toml --config deny.toml check --hide-inclusion-graph
 
-  # Gradle's resolved dependencies, handed to GitHub so its alerts cover the Kotlin side too.
+  # Gradle's resolved dependencies, handed to GitHub so its alerts cover the Kotlin side too. GitHub
+  # refuses them while the repository's Dependency graph is off (Settings, Advanced Security): once it
+  # is on, set the repository variable DEPENDENCY_GRAPH to true.
   gradle-dependencies:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPENDENCY_GRAPH == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
