@@ -158,6 +158,7 @@ fun RustifyApp(
     }
     var listenAgain by remember { mutableStateOf(com.varuna.rustify.bridge.ListenAgain()) }
     LaunchedEffect(Unit) { com.varuna.rustify.bridge.SmartDownloads.start(platform, ytmRepo) }
+    com.varuna.rustify.ui.screens.MyDevicesPresence(spotifyRepo, ytmRepo)
     /** The row being resumed, if any — it refetches the context, which is not instant. */
     var resumingSessionId by remember { mutableStateOf<String?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -353,6 +354,7 @@ fun RustifyApp(
             if (isTravelScreen) return@Scaffold // Travel draws its own miniplayer over the map.
             Column(modifier = Modifier.fillMaxWidth()) {
                 OfflineBanner(platform)
+                com.varuna.rustify.ui.screens.PlayingElsewhereNotice()
                 ResumedNotice(audioPlayerService)
                 if (currentTrack != null && currentScreen !is Screen.TrackDetail) {
                     val queueIndex = playerState.queue.indexOfFirst { it.id == currentTrack!!.id }

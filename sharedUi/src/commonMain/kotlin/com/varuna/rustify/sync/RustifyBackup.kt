@@ -215,7 +215,10 @@ object RustifyBackup {
         }
 
         // devices — the group's key, for this device to meet the others by.
-        (container["devices"] as? JsonObject)?.let { DevicesKey.store(platform.prefs(), it) }
+        (container["devices"] as? JsonObject)?.let {
+            DevicesKey.store(platform.prefs(), it)
+            com.varuna.rustify.devices.MyDevices.keyChanged()
+        }
 
         // metrics — dedupe import (union, not replace)
         (container["metrics"] as? JsonArray)?.let { metrics ->

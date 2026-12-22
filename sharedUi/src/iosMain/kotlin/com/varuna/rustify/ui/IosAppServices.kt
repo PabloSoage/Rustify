@@ -134,6 +134,8 @@ class IosAppServices(
     @Composable
     override fun inJam(): Boolean = jam.ui.collectAsState().value.role != JamSession.Role.NONE
 
+    override val jamRoom: com.varuna.rustify.jam.JamRoom get() = jam
+
     @Composable
     override fun djActive(): Boolean = DjAutoController.state.collectAsState().value != null
 

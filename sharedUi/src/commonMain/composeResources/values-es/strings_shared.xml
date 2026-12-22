@@ -136,4 +136,27 @@
     <string name="offline_banner">Sin conexión: lo que hay en este dispositivo sigue sonando</string>
     <string name="home_listen_again">Volver a escuchar</string>
     <string name="home_local_music">Música local</string>
+    <string name="my_devices">Mis dispositivos</string>
+    <string name="my_devices_desc">Ve qué suena en tus otros dispositivos, contrólalos, pasa la música de uno a otro o suena en todos a la vez. Se encuentran mediante una clave guardada en tu copia de Google Drive, y solo mientras Rustify está abierto o sonando en ellos.</string>
+    <string name="my_devices_enable">Conectar mis dispositivos</string>
+    <string name="my_devices_needs_drive">Vincula antes Google Drive, aquí y en cada uno de tus dispositivos.</string>
+    <string name="my_devices_next">Sincroniza Google Drive en tus otros dispositivos y aparecerán aquí.</string>
+    <string name="my_devices_connecting">Conectando…</string>
+    <string name="my_devices_none">No hay ningún otro dispositivo abierto ahora mismo.</string>
+    <string name="my_devices_nothing">No suena nada</string>
+    <string name="my_devices_bring">Seguir aquí</string>
+    <string name="my_devices_send">Seguir ahí</string>
+    <string name="my_devices_together">Sonar en los dos</string>
+    <string name="my_devices_together_on">Sonando a la vez</string>
+    <string name="my_devices_together_stop">Parar aquí</string>
+    <string name="my_devices_elsewhere">Sonando en %1$s: %2$s</string>
+    <string name="my_devices_waiting">Esperando al otro dispositivo…</string>
+    <string name="my_devices_problem_answer">El otro dispositivo no ha respondido.</string>
+    <string name="my_devices_problem_file">Esa canción es un archivo de su dispositivo, así que no puede seguir en otro.</string>
+    <string name="my_devices_problem_play">No se ha podido reproducir ahí, así que sigue donde estaba.</string>
+    <string name="my_devices_problem_room">No se han podido unir para sonar a la vez.</string>
+    <string name="my_devices_previous">Anterior</string>
+    <string name="my_devices_next_song">Siguiente</string>
+    <string name="my_devices_play_pause">Reproducir o pausar</string>
+    <string name="my_devices_close">Cerrar</string>
 </resources>

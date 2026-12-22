@@ -173,7 +173,7 @@ fun main(args: Array<String>) {
                 } else {
                     player.setVolume(volumeBeforeVoice)
                 }
-            }, inJam = { jam.ui.collectAsState().value.role != JamSession.Role.NONE }, jamDialog = { onDismiss ->
+            }, jamRoom = jam, inJam = { jam.ui.collectAsState().value.role != JamSession.Role.NONE }, jamDialog = { onDismiss ->
                 androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
                     androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)) {
                         androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.size(560.dp, 640.dp)) {

@@ -136,4 +136,27 @@
     <string name="offline_banner">オフラインです。この端末にある曲は再生できます</string>
     <string name="home_listen_again">もう一度聴く</string>
     <string name="home_local_music">ローカルの音楽</string>
+    <string name="my_devices">マイデバイス</string>
+    <string name="my_devices_desc">他のデバイスの再生内容の確認、操作、再生の引き継ぎ、同時再生ができます。デバイス同士は Google ドライブのコピーに保存された鍵でつながり、Rustify が開いているか再生中のときだけ表示されます。</string>
+    <string name="my_devices_enable">デバイスを接続する</string>
+    <string name="my_devices_needs_drive">先にこのデバイスと他の各デバイスで Google ドライブを連携してください。</string>
+    <string name="my_devices_next">他のデバイスで Google ドライブを同期すると、ここに表示されます。</string>
+    <string name="my_devices_connecting">接続中…</string>
+    <string name="my_devices_none">現在開いている他のデバイスはありません。</string>
+    <string name="my_devices_nothing">再生していません</string>
+    <string name="my_devices_bring">ここで続ける</string>
+    <string name="my_devices_send">そちらで続ける</string>
+    <string name="my_devices_together">両方で再生</string>
+    <string name="my_devices_together_on">同時に再生中</string>
+    <string name="my_devices_together_stop">ここで停止</string>
+    <string name="my_devices_elsewhere">%1$s で再生中: %2$s</string>
+    <string name="my_devices_waiting">相手のデバイスを待っています…</string>
+    <string name="my_devices_problem_answer">相手のデバイスが応答しませんでした。</string>
+    <string name="my_devices_problem_file">この曲はそのデバイス内のファイルなので、他のデバイスでは続けられません。</string>
+    <string name="my_devices_problem_play">そちらで再生できなかったため、元の場所で続けます。</string>
+    <string name="my_devices_problem_room">同時再生のための接続ができませんでした。</string>
+    <string name="my_devices_previous">前へ</string>
+    <string name="my_devices_next_song">次へ</string>
+    <string name="my_devices_play_pause">再生／一時停止</string>
+    <string name="my_devices_close">閉じる</string>
 </resources>

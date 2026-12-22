@@ -106,7 +106,11 @@ class EnginePlayerController(
 
     // ── Playing ─────────────────────────────────────────────────────────────────────────────────
 
+    override var queueContext: PlaybackContext? = null
+        private set
+
     override fun loadPlaylist(tracks: List<FullTrack>, initialIndex: Int, keepShuffle: Boolean, context: PlaybackContext?, startPositionMs: Long) {
+        queueContext = context
         // For the library's «Recent» order.
         context?.let { RecentContexts.touch(platform.prefs(), it.id) }
         forgetShuffle()
@@ -121,6 +125,7 @@ class EnginePlayerController(
     override fun loadAndPlay(track: FullTrack) = loadPlaylist(listOf(track), 0)
 
     override fun shufflePlay(tracks: List<FullTrack>, context: PlaybackContext?) {
+        queueContext = context
         context?.let { RecentContexts.touch(platform.prefs(), it.id) }
         forgetShuffle()
         if (mode.value == Mode.REPEAT) player.setRepeat("off")

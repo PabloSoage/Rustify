@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Menu
@@ -123,6 +124,8 @@ fun HomeScreen(
             var showJam by remember { mutableStateOf(false) }
             val services = com.varuna.rustify.ui.LocalAppServices.current
             if (showJam) services.JamDialog(onDismiss = { showJam = false })
+            var showDevices by remember { mutableStateOf(false) }
+            if (showDevices) MyDevicesDialog(onDismiss = { showDevices = false })
             val activeDownloads by services.activeDownloadCount.collectAsState()
 
             PullToRefreshBox(
@@ -164,6 +167,7 @@ fun HomeScreen(
                         val downloadsLabel = stringResource(Res.string.home_downloads)
                         val settingsLabel = stringResource(Res.string.home_settings)
                         val jamLabel = stringResource(Res.string.jam_title)
+                        val devicesLabel = stringResource(Res.string.my_devices)
 
                         // Hamburger icon opens a small context menu, with icons and labels
                         // aligned via DropdownMenuItem's leadingIcon slot.
@@ -203,6 +207,11 @@ fun HomeScreen(
                                     text = { Text(jamLabel, color = Color.White) },
                                     leadingIcon = { Icon(Icons.Default.Groups, contentDescription = null, tint = Color.White) },
                                     onClick = { menuOpen = false; showJam = true }
+                                )
+                                androidx.compose.material3.DropdownMenuItem(
+                                    text = { Text(devicesLabel, color = Color.White) },
+                                    leadingIcon = { Icon(Icons.Default.Devices, contentDescription = null, tint = Color.White) },
+                                    onClick = { menuOpen = false; showDevices = true }
                                 )
                                 androidx.compose.material3.DropdownMenuItem(
                                     text = { Text(newReleasesLabel, color = Color.White) },

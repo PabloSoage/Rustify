@@ -45,6 +45,7 @@ import androidx.compose.material.icons.automirrored.filled.CallSplit
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.automirrored.filled.Subject
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
@@ -943,6 +944,18 @@ fun QueueBottomSheet(
                 }
                 IconButton(onClick = { showSavedQueues = true }) {
                     Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = stringResource(Res.string.queue_saved), tint = Color.White)
+                }
+                val devices by com.varuna.rustify.devices.MyDevices.ui.collectAsState()
+                if (devices.on) {
+                    var showDevices by remember { mutableStateOf(false) }
+                    IconButton(onClick = { showDevices = true }) {
+                        Icon(
+                            Icons.Default.Devices,
+                            contentDescription = stringResource(Res.string.my_devices),
+                            tint = if (devices.others.isNotEmpty()) Color(0xFF1DB954) else Color.White
+                        )
+                    }
+                    if (showDevices) MyDevicesDialog(onDismiss = { showDevices = false })
                 }
                 // Jam (`23` §4): green while in one.
                 var showJam by remember { mutableStateOf(false) }

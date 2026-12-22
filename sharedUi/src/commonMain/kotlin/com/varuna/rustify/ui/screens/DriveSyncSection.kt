@@ -42,6 +42,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.varuna.rustify.bridge.SpotifyRepository
+import com.varuna.rustify.devices.MyDevices
+import com.varuna.rustify.ui.AppPlatform
 import com.varuna.rustify.bridge.YtMusicRepository
 import com.varuna.rustify.platform.IO
 import com.varuna.rustify.platform.Log
@@ -433,13 +435,43 @@ fun DriveAutoSync(spotifyRepository: SpotifyRepository?, ytmRepository: YtMusicR
     val auth = LocalAppServices.current.driveAuth ?: return
     val platform = LocalAppPlatform.current
     LaunchedEffect(Unit) {
-        val prefs = DriveSyncPrefs.of(platform)
-        if (!prefs.isLinked || !prefs.isAutoSync) return@LaunchedEffect
-        val method = prefs.authMethod.takeIf { it in auth.methods } ?: auth.methods.first()
-        if (!auth.isConfigured(method)) return@LaunchedEffect
-        runCatching {
-            val token = auth.silentToken(method) ?: return@runCatching
-            DriveSync(platform, auth.device, spotifyRepository, ytmRepository).syncNow(token)
-        }.onFailure { if (it !is CancellationException) Log.w("DriveAutoSync", "auto-sync failed", it) }
+        if (DriveSyncPrefs.of(platform).isAutoSync) syncQuietly(platform, auth, spotifyRepository, ytmRepository)
+    }
+}
+
+/** A sync that asks the person nothing: it happens if it can, and otherwise waits for "Sync now". */
+private suspend fun syncQuietly(platform: AppPlatform, auth: DriveAuth, spotifyRepository: SpotifyRepository?, ytmRepository: YtMusicRepository?) {
+    val prefs = DriveSyncPrefs.of(platform)
+    if (!prefs.isLinked) return
+    val method = prefs.authMethod.takeIf { it in auth.methods } ?: auth.methods.first()
+    if (!auth.isConfigured(method)) return
+    runCatching {
+        val token = auth.silentToken(method) ?: return@runCatching
+        DriveSync(platform, auth.device, spotifyRepository, ytmRepository).syncNow(token)
+    }.onFailure { if (it is CancellationException) throw it else Log.w("DriveAutoSync", "auto-sync failed", it) }
+}
+
+/**
+ * Keeps "My devices" ([MyDevices]) running with the app, and tells it when the app is in sight. A
+ * computer's window counts as open while it exists: it is what the others are most often driven from.
+ */
+@Composable
+fun MyDevicesPresence(spotifyRepository: SpotifyRepository?, ytmRepository: YtMusicRepository?) {
+    val services = LocalAppServices.current
+    val platform = LocalAppPlatform.current
+    val player = com.varuna.rustify.player.LocalPlayer.current
+    LaunchedEffect(player) {
+        val auth = services.driveAuth
+        MyDevices.start(
+            platform, player, services.jamRoom,
+            name = auth?.device?.name ?: platform.kind.name.lowercase().replaceFirstChar { it.uppercase() },
+            sync = auth?.let { { syncQuietly(platform, it, spotifyRepository, ytmRepository) } },
+        )
+    }
+    if (platform.kind == AppPlatform.Kind.ANDROID || platform.kind == AppPlatform.Kind.IOS) {
+        val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+        LaunchedEffect(owner) {
+            owner.lifecycle.currentStateFlow.collect { MyDevices.setForeground(it.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) }
+        }
     }
 }

@@ -772,6 +772,8 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         return radio
     }
 
+    override val queueContext: PlaybackContext? get() = liveContext(state.value)
+
     private val mainScope = CoroutineScope(Dispatchers.Main)
     private var mediaControllerFuture: com.google.common.util.concurrent.ListenableFuture<androidx.media3.session.MediaController>? = null
 

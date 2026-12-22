@@ -63,7 +63,7 @@ class JamSession(
     private val player: QueuePlayer,
     private val settings: KeyValueStore,
     private val deviceName: String,
-) {
+) : JamRoom {
     enum class Role { NONE, HOST, GUEST }
 
     data class Participant(val id: String, val name: String, val host: Boolean)
@@ -85,8 +85,8 @@ class JamSession(
     private var lastApplied = -1L
     private var applying = false
 
-    val broker: String get() = settings.getString(KEY_BROKER)?.ifBlank { null } ?: DEFAULT_BROKER
-    val port: Int get() = settings.getLong(KEY_PORT, DEFAULT_PORT.toLong()).toInt()
+    override val broker: String get() = settings.getString(KEY_BROKER)?.ifBlank { null } ?: DEFAULT_BROKER
+    override val port: Int get() = settings.getLong(KEY_PORT, DEFAULT_PORT.toLong()).toInt()
     val name: String get() = settings.getString(KEY_NAME)?.takeIf { it.isNotBlank() } ?: deviceName
 
     fun setBroker(host: String, port: Int) {
@@ -110,8 +110,23 @@ class JamSession(
 
     suspend fun join(code: String): String? = start(code, host = false)
 
-    private suspend fun start(code: String, host: Boolean): String? {
-        leave()
+    override val part: JamRoom.Part
+        get() = when (_ui.value.role) {
+            Role.NONE -> JamRoom.Part.NONE
+            Role.HOST -> JamRoom.Part.HOST
+            Role.GUEST -> JamRoom.Part.GUEST
+        }
+    override val code: String get() = _ui.value.code
+    override suspend fun open(): String? = host()
+    override suspend fun enter(code: String): String? = join(code)
+    override suspend fun exit() = leaveNow()
+
+    // Counting on from the last state heard: the others ignore anything older than what they have.
+    override suspend fun takeOver(): String? = start(code, host = true, after = lastApplied.coerceAtLeast(0))
+
+    private suspend fun start(code: String, host: Boolean, after: Long = 0): String? {
+        // Waited for, not launched: a leave still on its way would close the room being entered.
+        leaveNow()
         val config = buildJsonObject {
             put("brokerHost", broker)
             put("brokerPort", port)
@@ -127,7 +142,7 @@ class JamSession(
             _ui.value = Ui(error = why)
             return why
         }
-        revision = 0
+        revision = after
         lastApplied = -1
         _ui.value = Ui(role = if (host) Role.HOST else Role.GUEST, code = pretty(code), connected = true)
         if (!host) player.intercept = ::forward
