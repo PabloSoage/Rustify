@@ -26,6 +26,7 @@ import com.varuna.rustify.bridge.NativeEngine
 import com.varuna.rustify.bridge.TrackRef
 import com.varuna.rustify.bridge.effectiveCoverUrl
 import com.varuna.rustify.bridge.fromJson
+import com.varuna.rustify.bridge.SmartDownloads
 import com.varuna.rustify.bridge.largest
 import com.varuna.rustify.bridge.listFromJsonArray
 import com.varuna.rustify.bridge.toJson
@@ -61,7 +62,8 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
     private val _state = MutableStateFlow(AudioPlayerState())
     override val state: StateFlow<AudioPlayerState> = _state.asStateFlow()
 
-    private val listenerTracker = ListeningTracker(com.varuna.rustify.ui.AndroidAppPlatform(context.applicationContext)) { isWebServing }
+    private val platform = com.varuna.rustify.ui.AndroidAppPlatform(context.applicationContext)
+    private val listenerTracker = ListeningTracker(platform) { isWebServing }
 
     // Preloaded lyrics for the current track
     private val _preloadedLyrics = MutableStateFlow<com.varuna.rustify.bridge.LyricsResult?>(null)
@@ -456,7 +458,8 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         track: FullTrack,
         positionMs: Long
     ): String? {
-        val handle = castHandleFor(track.id)
+        val handle = SmartDownloads.fileFor(platform, track)?.let { com.varuna.rustify.bridge.LocalStreamServer.registerFile(it.path) }
+            ?: castHandleFor(track.id)
             ?: return "\"${track.name}\" is not on this phone yet, so there is nothing to send"
 
         val store = com.varuna.rustify.platform.SharedPreferencesStore(context.getSharedPreferences("rustify_settings", Context.MODE_PRIVATE))
@@ -1453,7 +1456,12 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                         isLocalTrack = TrackRef.isLocal(trackId),
                         hasHint = hasHint,
                         localFile = { TrackRef.localUriOf(trackId) ?: trackId },
-                        localMatch = { localStreamFor(track, effectiveYoutubeId) },
+                        localMatch = {
+                            // The kept copy is asked with the hint the caller gave: a ytm: track carries
+                            // its own video in effectiveYoutubeId, and that is not a chosen recording.
+                            localStreamFor(track, effectiveYoutubeId)
+                                ?: if (youtubeId.isNullOrBlank()) SmartDownloads.streamFor(platform, track)?.url else null
+                        },
                         hasUserAlternative = {
                             NativeEngine.getAlternativeTrackNative(trackId).isNotBlank() &&
                                 com.varuna.rustify.bridge.UserAlternatives.isUserSet(context.filesDir, trackId)
@@ -1985,7 +1993,9 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         // Matching against the local library can touch disk the first time, and this runs on
         // the main dispatcher.
         val nextIsLocal = TrackRef.isLocal(nextTrackId) ||
-            withContext(Dispatchers.IO) { localStreamFor(nextTrack, null) } != null
+            withContext(Dispatchers.IO) {
+                localStreamFor(nextTrack, null) ?: SmartDownloads.streamFor(platform, nextTrack)?.url
+            } != null
 
         if (!nextIsLocal) {
             android.util.Log.d("AudioPlayerService", "Pre-buffering next track: ${nextTrack.name}")
@@ -3349,6 +3359,8 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
             resolvedStreamUrls.remove(it)
             preResolvedUrls.remove(it)
             removeCachedStreamUrl(it)
+            // A kept copy wins over everything, so it is what just failed.
+            SmartDownloads.forget(platform, it)
             // Forced re-resolution → don't trust the cached provider as "good".
             com.varuna.rustify.audio.AudioSourceRegistry.invalidateLastGood(it)
         }
@@ -3616,6 +3628,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
     override fun chooseRecording(trackId: String, youtubeId: String) {
         NativeEngine.setAlternativeTrackNative(trackId, youtubeId)
         com.varuna.rustify.bridge.UserAlternatives.add(context.filesDir, trackId)
+        SmartDownloads.forget(platform, trackId)
         com.varuna.rustify.bridge.LyricsRepository.invalidateLyrics(trackId)
         removeCachedStreamUrl(trackId)
         com.varuna.rustify.audio.AudioSourceRegistry.invalidateLastGood(trackId)
@@ -3625,6 +3638,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
 
     override fun clearRecording(trackId: String) {
         com.varuna.rustify.bridge.UserAlternatives.remove(context.filesDir, trackId)
+        SmartDownloads.forget(platform, trackId)
         removeCachedStreamUrl(trackId)
         com.varuna.rustify.audio.StreamRouting.forget(context, trackId)
     }

@@ -73,6 +73,9 @@ class AndroidAppPlatform(context: Context) : AppPlatform {
         return caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
+    override fun isMetered(): Boolean =
+        (app.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager)?.isActiveNetworkMetered ?: true
+
     override fun readClipboard(): String? = runCatching {
         (app.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)
             ?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(app)?.toString()

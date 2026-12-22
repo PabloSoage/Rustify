@@ -3,9 +3,16 @@ package com.varuna.rustify.mcp
 
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.SimplePlaylist
+import com.varuna.rustify.bridge.PlaylistRef
 import com.varuna.rustify.bridge.SpotifyRepository
+import com.varuna.rustify.bridge.TrackFavorites
+import com.varuna.rustify.bridge.TrackRef
+import com.varuna.rustify.bridge.YtMusicRepository
+import com.varuna.rustify.bridge.YtmLocalPlaylist
+import com.varuna.rustify.bridge.ytmTrackOf
 import com.varuna.rustify.player.AudioPlayerState
 import com.varuna.rustify.player.PlayerController
+import com.varuna.rustify.ui.AppFile
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.Mutex
@@ -36,6 +43,9 @@ interface McpHost {
     /** The repository once the core is up (null before, or when this platform has none yet). */
     fun repository(): SpotifyRepository?
 
+    /** Where the app keeps its library: YouTube Music's favourites and playlists live there. */
+    val filesDir: AppFile
+
     /** Opens [url] as a link handed to the app would be; false when it is not one Rustify opens. */
     fun openLink(url: String): Boolean
 
@@ -52,6 +62,10 @@ interface McpHost {
 class McpTools(private val host: McpHost) {
     private val known = LinkedHashMap<String, FullTrack>()
     private val knownLock = Mutex()
+
+    /** Albums and playlists already listed that are YouTube Music's: a remote one's id does not say so. */
+    private val ytmCollections = LinkedHashSet<String>()
+    private val ytm by lazy { YtMusicRepository(host.filesDir) }
 
     val all: List<McpTool> = listOf(
         McpTool(
@@ -173,9 +187,10 @@ class McpTools(private val host: McpHost) {
         },
         McpTool(
             name = "search",
-            description = "Searches the catalogue. kind is tracks (default), albums, artists or playlists. Answers ids: " +
-                "track ids go to play_tracks / enqueue_tracks, album and playlist ids to play_collection, and every " +
-                "row has a link open_link can show.",
+            description = "Searches the catalogue. kind is tracks (default), albums, artists or playlists. source is " +
+                "spotify or youtube_music; without it, Spotify when an account is connected and YouTube Music when not. " +
+                "Answers ids: track ids go to play_tracks / enqueue_tracks, album and playlist ids to play_collection, " +
+                "and every row has a link open_link can show.",
             inputSchema = schema(required = listOf("query")) {
                 putJsonObject("query") { put("type", "string"); put("minLength", 1) }
                 putJsonObject("kind") {
@@ -183,6 +198,7 @@ class McpTools(private val host: McpHost) {
                     putJsonArray("enum") { listOf("tracks", "albums", "artists", "playlists").forEach { add(JsonPrimitive(it)) } }
                     put("default", "tracks")
                 }
+                source()
                 putJsonObject("limit") { put("type", "integer"); put("minimum", 1); put("maximum", 25); put("default", 10) }
             },
             readOnly = true,
@@ -221,7 +237,8 @@ class McpTools(private val host: McpHost) {
         },
         McpTool(
             name = "play_collection",
-            description = "Plays a whole album or playlist by id (from search or list_playlists), optionally shuffled.",
+            description = "Plays a whole album or playlist by id (from search or list_playlists), optionally shuffled. " +
+                "source is only needed for a YouTube Music id no tool has listed.",
             inputSchema = schema(required = listOf("kind", "id")) {
                 putJsonObject("kind") {
                     put("type", "string")
@@ -229,15 +246,11 @@ class McpTools(private val host: McpHost) {
                 }
                 putJsonObject("id") { put("type", "string") }
                 putJsonObject("shuffle") { put("type", "boolean"); put("default", false) }
+                source()
             },
         ) { args ->
-            val repo = repo()
             val id = args.string("id") ?: throw McpToolError("id is required")
-            val tracks = when (args.string("kind")) {
-                "album" -> repo.getAllAlbumTracks(id)
-                "playlist" -> repo.getAllPlaylistTracks(id)
-                else -> throw McpToolError("kind is album or playlist")
-            }.filter { it.name.isNotBlank() }
+            val tracks = collection(args.string("kind"), id, args.string("source")).filter { it.name.isNotBlank() }
             if (tracks.isEmpty()) throw McpToolError("That ${args.string("kind")} has no playable tracks")
             remember(tracks)
             if (args.bool("shuffle") == true) host.player.shufflePlay(tracks) else host.player.loadPlaylist(tracks, 0)
@@ -245,13 +258,18 @@ class McpTools(private val host: McpHost) {
         },
         McpTool(
             name = "list_playlists",
-            description = "The user's saved and own playlists, a page at a time, with ids for play_collection.",
+            description = "The user's saved and own playlists, a page at a time, with ids for play_collection and " +
+                "add_to_playlist. source is spotify or youtube_music; without it, whichever the user has connected.",
             inputSchema = schema {
                 putJsonObject("offset") { put("type", "integer"); put("minimum", 0); put("default", 0) }
                 putJsonObject("limit") { put("type", "integer"); put("minimum", 1); put("maximum", 50); put("default", 20) }
+                source()
             },
             readOnly = true,
         ) { args ->
+            if (fromYtm(args)) {
+                return@McpTool page(args, ytm.playlists.toList(), "playlists") { add(ytmPlaylistJson(it)) }
+            }
             val page = repo().getSavedPlaylists((args.int("limit") ?: 20).coerceIn(1, 50), (args.int("offset") ?: 0).coerceAtLeast(0))
             buildJsonObject {
                 put("total", page.total)
@@ -261,13 +279,20 @@ class McpTools(private val host: McpHost) {
         },
         McpTool(
             name = "list_liked_tracks",
-            description = "The user's liked songs, newest first, a page at a time, with ids for play_tracks.",
+            description = "The user's liked songs, newest first, a page at a time, with ids for play_tracks. source is " +
+                "spotify or youtube_music; without it, whichever the user has connected.",
             inputSchema = schema {
                 putJsonObject("offset") { put("type", "integer"); put("minimum", 0); put("default", 0) }
                 putJsonObject("limit") { put("type", "integer"); put("minimum", 1); put("maximum", 50); put("default", 20) }
+                source()
             },
             readOnly = true,
         ) { args ->
+            if (fromYtm(args)) {
+                val liked = ytm.favorites.asReversed().map { it.toFullTrack() }
+                remember(liked)
+                return@McpTool page(args, liked, "tracks") { add(trackJson(it)) }
+            }
             val page = repo().getSavedTracks((args.int("limit") ?: 20).coerceIn(1, 50), (args.int("offset") ?: 0).coerceAtLeast(0))
             remember(page.items)
             buildJsonObject {
@@ -276,6 +301,41 @@ class McpTools(private val host: McpHost) {
                 putJsonArray("tracks") { page.items.forEach { add(trackJson(it)) } }
             }
         },
+        McpTool(
+            name = "set_liked",
+            description = "Likes tracks, or takes the like away (liked false): the heart button. Without track_ids, the " +
+                "track playing. Each goes to its own library: Spotify's, YouTube Music's or the local one.",
+            inputSchema = schema(required = listOf("liked")) {
+                putJsonObject("liked") { put("type", "boolean") }
+                putJsonObject("track_ids") { put("type", "array"); put("maxItems", LIKES_MAX); putJsonObject("items") { put("type", "string") } }
+            },
+        ) { args ->
+            val liked = args.bool("liked") ?: throw McpToolError("liked is required")
+            val ids = args.strings("track_ids")
+            if (ids.size > LIKES_MAX) throw McpToolError("At most $LIKES_MAX tracks at a time")
+            val tracks = if (ids.isNotEmpty()) lookUp(ids)
+            else listOf(host.player.state.value.currentTrack ?: throw McpToolError("Nothing is playing"))
+            // Read back from the library rather than assumed: a write Spotify refused is reported as such.
+            val refused = tracks.filter { t ->
+                TrackFavorites.isSaved(host.filesDir, t) != liked && TrackFavorites.toggle(host.filesDir, t) != liked
+            }
+            if (refused.size == tracks.size) throw McpToolError("The library did not take it (is the account connected?)")
+            buildJsonObject {
+                put("liked", liked)
+                put("changed", tracks.size - refused.size)
+                if (refused.isNotEmpty()) putJsonArray("refused") { refused.forEach { add(JsonPrimitive(it.id.orEmpty())) } }
+            }
+        },
+        McpTool(
+            name = "add_to_playlist",
+            description = "Adds tracks to a playlist: one from list_playlists (playlist_id), or a new one named new_playlist. " +
+                "Spotify tracks go to Spotify playlists and YouTube Music tracks to YouTube Music ones.",
+            inputSchema = schema(required = listOf("track_ids")) {
+                putJsonObject("track_ids") { put("type", "array"); put("minItems", 1); putJsonObject("items") { put("type", "string") } }
+                putJsonObject("playlist_id") { put("type", "string") }
+                putJsonObject("new_playlist") { put("type", "string") }
+            },
+        ) { args -> addToPlaylist(args) },
         McpTool(
             name = "open_link",
             description = "Opens a link in Rustify as if it had been clicked: a Spotify, YouTube or YouTube Music track, " +
@@ -365,9 +425,122 @@ class McpTools(private val host: McpHost) {
         }
     }
 
+    private suspend fun addToPlaylist(args: JsonObject): JsonObject {
+        val tracks = lookUp(args.strings("track_ids"))
+        val id = args.string("playlist_id")?.takeIf { it.isNotBlank() }
+        val name = args.string("new_playlist")?.trim()?.takeIf { it.isNotEmpty() }
+        if ((id == null) == (name == null)) throw McpToolError("Give playlist_id or new_playlist, one of them")
+        val kinds = tracks.map { TrackRef.parse(it.id) }
+        // Decided before anything is written: a playlist holds one service's tracks.
+        val isYtm = when {
+            kinds.all { it is TrackRef.Ytm } -> true
+            kinds.all { it is TrackRef.Spotify } -> false
+            else -> throw McpToolError("The tracks must all be Spotify's or all YouTube Music's, and not local files")
+        }
+        if (isYtm) {
+            if (id != null && ytm.playlists.none { it.localId == id }) {
+                throw McpToolError("Not a YouTube Music playlist of the user's: $id")
+            }
+            val target = id ?: ytm.createPlaylist(name!!).localId
+            val added = tracks.count { t -> ytmTrackOf(t)?.let { ytm.addToPlaylist(target, it) } == true }
+            return buildJsonObject { put("playlist_id", target); put("added", added); put("already_there", tracks.size - added) }
+        }
+        val repo = repo()
+        if (!repo.hasSavedSession()) throw McpToolError("No Spotify account is connected")
+        if (id != null && PlaylistRef.parse(id) !is PlaylistRef.Spotify) throw McpToolError("Not a Spotify playlist: $id")
+        val target = id ?: repo.createPlaylist(repo.getMe().id, name!!).id
+        val added = repo.addAllTracksToPlaylist(target, tracks.mapNotNull { it.id })
+        return buildJsonObject { put("playlist_id", target); put("added", added) }
+    }
+
+    /** Every track of an album or playlist, from whichever service it is. */
+    private suspend fun collection(kind: String?, id: String, source: String?): List<FullTrack> {
+        if (kind != "album" && kind != "playlist") throw McpToolError("kind is album or playlist")
+        if (PlaylistRef.isYtmLocal(id)) {
+            return ytm.playlists.firstOrNull { it.localId == id }?.items?.map { it.toFullTrack() }
+                ?: throw McpToolError("No such playlist: $id")
+        }
+        val isYtm = if (source != null) sourceIsYtm(source) else id in ytmCollections
+        if (!isYtm) return if (kind == "album") repo().getAllAlbumTracks(id) else repo().getAllPlaylistTracks(id)
+        val tracks = if (kind == "album") ytm.getAlbum(id)?.tracks else ytm.getPlaylist(id)?.tracks
+        return tracks?.map { it.toFullTrack() } ?: throw McpToolError("YouTube Music did not answer for that $kind")
+    }
+
+    private fun sourceIsYtm(source: String): Boolean = when (source) {
+        "youtube_music" -> true
+        "spotify" -> false
+        else -> throw McpToolError("source is spotify or youtube_music")
+    }
+
+    /** Which service a call without `source` means: Spotify when there is an account, else YouTube Music. */
+    private fun fromYtm(args: JsonObject): Boolean =
+        args.string("source")?.let(::sourceIsYtm) ?: !repo().hasSavedSession()
+
+    private fun rememberCollection(id: String) {
+        ytmCollections.remove(id)
+        ytmCollections.add(id)
+        while (ytmCollections.size > KNOWN_MAX) ytmCollections.remove(ytmCollections.first())
+    }
+
+    private fun <T> page(args: JsonObject, all: List<T>, key: String, row: kotlinx.serialization.json.JsonArrayBuilder.(T) -> Unit): JsonObject {
+        val offset = (args.int("offset") ?: 0).coerceAtLeast(0)
+        val limit = (args.int("limit") ?: 20).coerceIn(1, 50)
+        return buildJsonObject {
+            put("total", all.size)
+            if (offset + limit < all.size) put("next_offset", offset + limit)
+            putJsonArray(key) { all.drop(offset).take(limit).forEach { row(it) } }
+        }
+    }
+
+    private suspend fun searchYtm(kind: String, query: String, limit: Int): JsonObject {
+        val found = ytm.search(query)
+        return when (kind) {
+            "tracks" -> {
+                val tracks = found.tracks.take(limit).map { it.toFullTrack() }
+                remember(tracks)
+                buildJsonObject { putJsonArray("tracks") { tracks.forEach { add(trackJson(it)) } } }
+            }
+            "albums" -> buildJsonObject {
+                putJsonArray("albums") {
+                    found.albums.take(limit).forEach { a ->
+                        rememberCollection(a.browseId)
+                        add(buildJsonObject {
+                            put("id", a.browseId)
+                            put("name", a.title)
+                            a.year?.let { put("release_date", it.toString()) }
+                            put("link", "https://music.youtube.com/browse/${a.browseId}")
+                        })
+                    }
+                }
+            }
+            "artists" -> buildJsonObject {
+                putJsonArray("artists") {
+                    found.artists.take(limit).forEach { a ->
+                        add(buildJsonObject { put("id", a.id); put("name", a.name); put("link", "https://music.youtube.com/channel/${a.id}") })
+                    }
+                }
+            }
+            "playlists" -> buildJsonObject {
+                putJsonArray("playlists") {
+                    found.playlists.take(limit).forEach { p ->
+                        rememberCollection(p.playlistId)
+                        add(buildJsonObject {
+                            put("id", p.playlistId)
+                            put("name", p.title)
+                            p.author?.let { put("owner", it) }
+                            put("link", "https://music.youtube.com/playlist?list=${p.playlistId}")
+                        })
+                    }
+                }
+            }
+            else -> throw McpToolError("Unknown kind: $kind")
+        }
+    }
+
     private suspend fun search(args: JsonObject): JsonObject {
         val query = args.string("query")?.trim()?.takeIf { it.isNotEmpty() } ?: throw McpToolError("query is required")
         val limit = (args.int("limit") ?: 10).coerceIn(1, 25)
+        if (fromYtm(args)) return searchYtm(args.string("kind") ?: "tracks", query, limit)
         val repo = repo()
         return when (val kind = args.string("kind") ?: "tracks") {
             "tracks" -> repo.searchTracks(query, limit).items.let { tracks ->
@@ -433,6 +606,20 @@ class McpTools(private val host: McpHost) {
         private const val KNOWN_MAX = 2_000
         private const val SETTLE_MS = 2_000L
         private const val MAX_TRACKS = 500
+
+        /** One write to Spotify each, so few at a time. */
+        private const val LIKES_MAX = 20
+
+        private fun kotlinx.serialization.json.JsonObjectBuilder.source() = putJsonObject("source") {
+            put("type", "string")
+            putJsonArray("enum") { add(JsonPrimitive("spotify")); add(JsonPrimitive("youtube_music")) }
+        }
+
+        private fun ytmPlaylistJson(p: YtmLocalPlaylist): JsonObject = buildJsonObject {
+            put("id", p.localId)
+            put("name", p.name)
+            put("tracks", p.items.size)
+        }
 
         fun trackJson(t: FullTrack, extra: (kotlinx.serialization.json.JsonObjectBuilder.() -> Unit)? = null): JsonObject =
             buildJsonObject {

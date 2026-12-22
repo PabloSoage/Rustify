@@ -548,7 +548,8 @@ class SpotifyModelsContractTest {
                 shortcuts = listOf(
                     ListenAgain.Shortcut(
                         kind = "album", id = "1DFixLWuPkv3KT3TnV35m3", name = "Homogenic",
-                        subtitle = "Björk", imageUrl = "https://i.scdn.co/image/again"
+                        subtitle = "Björk", imageUrl = "https://i.scdn.co/image/again",
+                        youtubeMusic = true
                     )
                 )
             ),

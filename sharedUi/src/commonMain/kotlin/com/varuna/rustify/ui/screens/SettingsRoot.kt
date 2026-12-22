@@ -134,7 +134,11 @@ fun SettingsScreen(shell: AppShell, host: ShellHost) {
                 LyricsProvidersSection()
                 shell.SettingsSections(SettingsSlot.AUDIO_SOURCES, host)
             }
-            "downloads" -> shell.SettingsSections(SettingsSlot.DOWNLOADS, host)
+            "downloads" -> {
+                shell.SettingsSections(SettingsSlot.DOWNLOADS, host)
+                // A browser keeps nothing: the server has its own cache.
+                if (com.varuna.rustify.ui.LocalAppPlatform.current.kind != com.varuna.rustify.ui.AppPlatform.Kind.WEB) SmartDownloadsSection()
+            }
             "integrations" -> {
                 Spacer(modifier = Modifier.height(8.dp))
                 shell.SettingsSections(SettingsSlot.INTEGRATIONS, host)

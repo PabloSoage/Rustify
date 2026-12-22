@@ -549,6 +549,7 @@ fn all_fixtures() -> Vec<String> {
                 name: "Homogenic".to_string(),
                 subtitle: "Björk".to_string(),
                 image_url: "https://i.scdn.co/image/again".to_string(),
+                youtube_music: true,
             }],
         },
     ));

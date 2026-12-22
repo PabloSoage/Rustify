@@ -23,6 +23,8 @@ data class ListenAgain(val songs: List<PlayEvent> = emptyList(), val shortcuts: 
         val name: String = "",
         val subtitle: String = "",
         val imageUrl: String = "",
+        /** The id is YouTube Music's, which nothing in it says. */
+        val youtubeMusic: Boolean = false,
     )
 }
 

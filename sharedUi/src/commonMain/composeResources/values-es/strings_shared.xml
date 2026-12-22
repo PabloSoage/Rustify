@@ -124,4 +124,16 @@
     <string name="drive_passphrase_forgotten">La he olvidado</string>
     <string name="drive_start_over_desc">Se borrará la copia cifrada de Drive y se hará una nueva, sin cifrar, con lo que hay en este dispositivo. Lo que solo estuviera en esa copia se pierde.</string>
     <string name="drive_start_over">Borrar y empezar de nuevo</string>
+    <string name="web_mcp_enable_desc">Los agentes de IA pueden ver qué suena, buscar, encolar y controlar la reproducción en la página de Rustify que tengas abierta, por el /mcp de este servidor. Necesitan el token de la configuración, que no abre nada más.</string>
+    <string name="web_mcp_failed">El servidor no respondió</string>
+    <string name="smart_downloads">Descargas inteligentes</string>
+    <string name="smart_downloads_enable">Guardar música para cuando no haya red</string>
+    <string name="smart_downloads_desc">Lo que más escuchas y tus últimos me gusta, descargado solo con una red sin límite de datos y renovado según cambian tus gustos.</string>
+    <string name="smart_downloads_cap">Espacio que pueden ocupar</string>
+    <string name="smart_downloads_kept">%1$d canciones, %2$d MB</string>
+    <string name="smart_downloads_working">Descargando…</string>
+    <string name="smart_downloads_waiting">Esperando una red sin límite de datos</string>
+    <string name="offline_banner">Sin conexión: lo que hay en este dispositivo sigue sonando</string>
+    <string name="home_listen_again">Volver a escuchar</string>
+    <string name="home_local_music">Música local</string>
 </resources>

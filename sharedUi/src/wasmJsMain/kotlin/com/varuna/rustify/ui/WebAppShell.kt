@@ -46,7 +46,7 @@ import kotlinx.coroutines.await
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-private fun pageOrigin(): String = js("window.location.origin")
+internal fun pageOrigin(): String = js("window.location.origin")
 
 /** Whether the server can open the Spotify window (`GET /api/spotify-window`). */
 private fun windowAvailable(): Promise<JsBoolean> = js(
@@ -210,8 +210,7 @@ class WebAppShell(private val onLanguage: (String) -> Unit) : AppShell {
                 ),
                 color = Color.Gray
             )
-            SettingsSlot.INTEGRATIONS ->
-                Text(stringResource(Res.string.feature_not_on_platform), color = Color.Gray)
+            SettingsSlot.INTEGRATIONS -> WebMcpSection()
             SettingsSlot.ADVANCED -> {
                 com.varuna.rustify.ui.screens.DiagnosticsSection(onViewLogs = { host.navigate(Screen.LogViewer) })
                 com.varuna.rustify.ui.screens.SpotifyHashInspectorSection()

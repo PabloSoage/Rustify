@@ -67,6 +67,7 @@ class McpTest {
     private class Host(override val player: PlayerController) : McpHost {
         var volumeSet: Float? = null
         val links = mutableListOf<String>()
+        override val filesDir: File = kotlin.io.path.createTempDirectory("rustify-mcp-files").toFile()
         override fun repository(): SpotifyRepository? = null
         override fun openLink(url: String): Boolean = url.startsWith("https://open.spotify.com/").also { if (it) links += url }
         override val volume: Float = 0.5f
@@ -210,6 +211,38 @@ class McpTest {
         val lyrics = call("get_lyrics")["structuredContent"]!!.jsonObject
         assertEquals(1, lyrics["current_line"]!!.jsonPrimitive.int)
         assertEquals(1_000, lyrics["synced"]!!.jsonArray[1].jsonObject["time_ms"]!!.jsonPrimitive.long)
+    }
+
+    // Written on the main thread, as in the app: the favourites are the screens' own state.
+    private fun onMain(tool: String, args: String): JsonObject = runBlocking(kotlinx.coroutines.Dispatchers.Main) {
+        val answer = server.handle("""{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"$tool","arguments":$args}}""")
+        Json.parseToJsonElement(answer!!).jsonObject["result"]!!.jsonObject
+    }
+
+    @Test
+    fun youtube_music_likes_and_playlists_work_without_an_account() {
+        val song = FullTrack(id = "ytm:dQw4w9WgXcQ", name = "Song", artists = listOf(SimpleArtist(name = "Someone")), durationMs = 200_000)
+        fake.state.value = AudioPlayerState(currentTrack = song, queue = listOf(song, a))
+        fun ok(result: JsonObject) = result.also { assertFalse(it["isError"]!!.jsonPrimitive.boolean, it.toString()) }["structuredContent"]!!.jsonObject
+
+        ok(onMain("set_liked", """{"liked":true}"""))
+        val liked = ok(onMain("list_liked_tracks", """{"source":"youtube_music"}"""))
+        assertEquals("ytm:dQw4w9WgXcQ", liked["tracks"]!!.jsonArray.first().jsonObject["id"]!!.jsonPrimitive.content)
+        ok(onMain("set_liked", """{"liked":true}"""))
+        assertEquals(liked["total"], ok(onMain("list_liked_tracks", """{"source":"youtube_music"}"""))["total"], "liking twice is once")
+        ok(onMain("set_liked", """{"liked":false}"""))
+
+        val made = ok(onMain("add_to_playlist", """{"track_ids":["ytm:dQw4w9WgXcQ"],"new_playlist":"Agent"}"""))
+        assertEquals(1, made["added"]!!.jsonPrimitive.int)
+        val id = made["playlist_id"]!!.jsonPrimitive.content
+        val again = ok(onMain("add_to_playlist", """{"track_ids":["ytm:dQw4w9WgXcQ"],"playlist_id":"$id"}"""))
+        assertEquals(1, again["already_there"]!!.jsonPrimitive.int)
+        ok(onMain("play_collection", """{"kind":"playlist","id":"$id"}"""))
+        assertTrue(fake.calls.last().startsWith("loadPlaylist([ytm:dQw4w9WgXcQ]"), fake.calls.toString())
+
+        // One service's tracks to a playlist, and never both ways of naming it.
+        assertTrue(onMain("add_to_playlist", """{"track_ids":["ytm:dQw4w9WgXcQ","a"],"playlist_id":"$id"}""")["isError"]!!.jsonPrimitive.boolean)
+        assertTrue(onMain("add_to_playlist", """{"track_ids":["a"]}""")["isError"]!!.jsonPrimitive.boolean)
     }
 
     @Test

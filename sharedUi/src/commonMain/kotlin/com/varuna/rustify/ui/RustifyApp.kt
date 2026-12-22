@@ -100,6 +100,7 @@ import com.varuna.rustify.util.deepLinkToken
 import com.varuna.rustify.util.bouncingMarquee
 import kotlinx.coroutines.launch
 import com.varuna.rustify.Screen
+import com.varuna.rustify.bridge.toFullTrack
 import com.varuna.rustify.homeError
 import com.varuna.rustify.navigateDeepLink
 import com.varuna.rustify.resumeListening
@@ -155,6 +156,8 @@ fun RustifyApp(
     var continueListening by remember {
         mutableStateOf<List<com.varuna.rustify.bridge.ListeningSession>>(emptyList())
     }
+    var listenAgain by remember { mutableStateOf(com.varuna.rustify.bridge.ListenAgain()) }
+    LaunchedEffect(Unit) { com.varuna.rustify.bridge.SmartDownloads.start(platform, ytmRepo) }
     /** The row being resumed, if any — it refetches the context, which is not instant. */
     var resumingSessionId by remember { mutableStateOf<String?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -349,6 +352,7 @@ fun RustifyApp(
         bottomBar = {
             if (isTravelScreen) return@Scaffold // Travel draws its own miniplayer over the map.
             Column(modifier = Modifier.fillMaxWidth()) {
+                OfflineBanner(platform)
                 ResumedNotice(audioPlayerService)
                 if (currentTrack != null && currentScreen !is Screen.TrackDetail) {
                     val queueIndex = playerState.queue.indexOfFirst { it.id == currentTrack!!.id }
@@ -503,6 +507,18 @@ fun RustifyApp(
                         LaunchedEffect(currentScreen) {
                             continueListening = com.varuna.rustify.bridge.ContinueListening.list()
                         }
+                        LaunchedEffect(currentScreen) {
+                            runCatching {
+                                com.varuna.rustify.metrics.ListeningTracker.migrateLegacyFile(platform)
+                                com.varuna.rustify.bridge.CoreRequests.listenAgain(com.varuna.rustify.util.deviceZoneOffsetsJson(), songs = 20, shortcuts = 8)
+                            }.onSuccess { listenAgain = it }
+                                .onFailure { com.varuna.rustify.platform.Log.w("RustifyApp", "nothing to listen to again", it) }
+                        }
+                        val openLibrary = { tab: com.varuna.rustify.ui.screens.LibraryTab ->
+                            librarySelectedTab = tab
+                            navigationStack.removeAll { it in bottomNavScreens }
+                            navigationStack.add(Screen.Library)
+                        }
                         // Without an account Home is built from the public catalogue and your history.
                         var publicSections by remember { mutableStateOf<List<BrowseSection>>(emptyList()) }
                         LaunchedEffect(isLoggedIn) {
@@ -564,6 +580,24 @@ fun RustifyApp(
                             onWebPlayerClick = {
                                 navigationStack.add(Screen.WebPlayer)
                             },
+                            again = listenAgain,
+                            againActions = com.varuna.rustify.ui.screens.HomeAgainActions(
+                                onPlay = { songs, index -> audioPlayerService.loadPlaylist(songs.map { it.toFullTrack() }, index) },
+                                onOpen = { s ->
+                                    navigationStack.add(
+                                        when {
+                                            s.kind == "album" && s.youtubeMusic -> Screen.YtmAlbumDetail(s.id, s.name)
+                                            s.kind == "album" -> Screen.AlbumDetail(
+                                                s.id, s.name, listOfNotNull(s.imageUrl.ifBlank { null }?.let { com.varuna.rustify.bridge.SpotifyImage(it, 640, 640) })
+                                            )
+                                            s.youtubeMusic -> Screen.YtmArtistDetail(s.id, s.name)
+                                            else -> Screen.ArtistDetail(s.id)
+                                        }
+                                    )
+                                },
+                                onLiked = if (isLoggedIn) ({ openLibrary(com.varuna.rustify.ui.screens.LibraryTab.TRACKS) }) else null,
+                                onLocalMusic = if (spotifyRepo.localTracks.isNotEmpty()) ({ openLibrary(com.varuna.rustify.ui.screens.LibraryTab.LOCAL) }) else null,
+                            ),
                             continueListening = continueListening,
                             resumingId = resumingSessionId,
                             onResumeListening = { session ->
@@ -1036,6 +1070,32 @@ fun RustifyApp(
             }
         }
     }
+}
+
+/**
+ * Said while there is no network, over whatever screen it is. The platforms answer whether there is
+ * one but do not all tell when that changes, so it is asked; twice in a row, or changing from wifi to
+ * mobile data would flash it.
+ */
+@Composable
+private fun OfflineBanner(platform: AppPlatform) {
+    val offline by androidx.compose.runtime.produceState(false, platform) {
+        var missed = 0
+        while (true) {
+            val online = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { platform.isOnline() }
+            missed = if (online) 0 else missed + 1
+            value = missed >= 2
+            kotlinx.coroutines.delay(if (missed == 1) 1_000 else 4_000)
+        }
+    }
+    if (!offline) return
+    Text(
+        stringResource(Res.string.offline_banner),
+        color = Color.White,
+        fontSize = 12.sp,
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().background(Color(0xFF424242)).padding(horizontal = 12.dp, vertical = 6.dp),
+    )
 }
 
 /**

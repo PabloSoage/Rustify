@@ -90,7 +90,10 @@ fun HomeScreen(
     sessionExpired: Boolean = false,
     onSignIn: () -> Unit = {},
     /** What Home shows without an account: recent albums, charts, moods (see PublicHome). */
-    publicSections: List<BrowseSection> = emptyList()
+    publicSections: List<BrowseSection> = emptyList(),
+    /** What the history offers again; nothing on a fresh install. */
+    again: com.varuna.rustify.bridge.ListenAgain = com.varuna.rustify.bridge.ListenAgain(),
+    againActions: HomeAgainActions? = null
 ) {
     val darkBackground = Color(0xFF121212)
     val gradientColor = Color(0xFF2E2E2E)
@@ -269,6 +272,10 @@ fun HomeScreen(
                     }
                 }
 
+                if (againActions != null) {
+                    item(key = "quick-access") { QuickAccess(again.shortcuts, againActions) }
+                }
+
                 // "Continue listening" — before the browse sections, because it is the only row
                 // that is about what *you* were doing rather than what Spotify suggests.
                 if (continueListening.isNotEmpty()) {
@@ -280,6 +287,10 @@ fun HomeScreen(
                             onForget = onForgetListening
                         )
                     }
+                }
+
+                if (againActions != null && again.songs.isNotEmpty()) {
+                    item(key = "listen-again") { ListenAgainRow(again.songs, againActions) }
                 }
 
                 when {

@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.StateFlow
 // A star import, as in IosLocale: Foundation declares much of these in categories.
 import platform.Foundation.*
 import platform.Network.nw_path_get_status
+import platform.Network.nw_path_is_constrained
+import platform.Network.nw_path_is_expensive
 import platform.Network.nw_path_monitor_create
 import platform.Network.nw_path_monitor_set_queue
 import platform.Network.nw_path_monitor_set_update_handler
@@ -103,6 +105,7 @@ class IosAppPlatform(private val secrets: SecretStorage) : AppPlatform {
     override fun readClipboard(): String? = UIPasteboard.generalPasteboard.string
 
     override fun isOnline(): Boolean = IosNetworkMonitor.isOnline
+    override fun isMetered(): Boolean = IosNetworkMonitor.isMetered
 
     private companion object {
         const val TAG = "IosAppPlatform"
@@ -119,6 +122,11 @@ private object IosNetworkMonitor {
     var isOnline: Boolean = true
         private set
 
+    /** Mobile data or a phone's hotspot, or Low Data Mode. */
+    @Volatile
+    var isMetered: Boolean = false
+        private set
+
     private val monitor: nw_path_monitor_t = nw_path_monitor_create()
 
     fun start() {
@@ -128,6 +136,7 @@ private object IosNetworkMonitor {
     init {
         nw_path_monitor_set_update_handler(monitor) { path ->
             isOnline = path != null && nw_path_get_status(path) == nw_path_status_satisfied
+            isMetered = path != null && (nw_path_is_expensive(path) || nw_path_is_constrained(path))
         }
         nw_path_monitor_set_queue(monitor, dispatch_get_main_queue())
         nw_path_monitor_start(monitor)

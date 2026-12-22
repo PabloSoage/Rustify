@@ -10,6 +10,7 @@
 
 use super::stats::Zone;
 use super::Event;
+use crate::types::id::TrackId;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 
@@ -31,6 +32,8 @@ pub struct Shortcut {
     pub name: String,
     pub subtitle: String,
     pub image_url: String,
+    /// The id is YouTube Music's: it opens there, and nothing in it says so.
+    pub youtube_music: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -72,6 +75,12 @@ pub fn compute(events: &[Event], now: i64, zone: &Zone, songs: usize, shortcuts:
             }
         }
         let artist = e.artist_names.first().cloned().unwrap_or_default();
+        let youtube_music = match e.track_id.parse::<TrackId>() {
+            Ok(TrackId::Ytm(_)) => true,
+            Ok(TrackId::Spotify(_)) => false,
+            // A file's album and artist are its tags: there is no page of theirs to go back to.
+            _ => continue,
+        };
         let candidates = [
             ("album", e.album_id.as_str(), e.album_name.as_str(), artist.as_str(), 1.0),
             // An album is where someone goes back to; its artist is on every song of it too.
@@ -90,6 +99,7 @@ pub fn compute(events: &[Event], now: i64, zone: &Zone, songs: usize, shortcuts:
                     name: name.into(),
                     subtitle: subtitle.into(),
                     image_url: String::new(),
+                    youtube_music,
                 },
             });
             s.score += weight * factor;

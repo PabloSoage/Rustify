@@ -875,6 +875,13 @@ class QueuePlayer(
             resolver.sources = value
         }
 
+    /** See [StreamResolver.keptCopy]. */
+    var keptCopy: ((FullTrack) -> StreamResolver.Stream?)?
+        get() = resolver.keptCopy
+        set(value) {
+            resolver.keptCopy = value
+        }
+
     private suspend fun resolve(track: FullTrack, hint: String? = null): StreamResolver.Stream? =
         resolver.resolve(track, localCopy, hint)
 

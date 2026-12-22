@@ -64,6 +64,7 @@ private class DesktopMcpHost(
 ) : com.varuna.rustify.mcp.McpHost {
     val repo = java.util.concurrent.atomic.AtomicReference<com.varuna.rustify.bridge.SpotifyRepository?>(null)
     override fun repository() = repo.get()
+    override val filesDir: java.io.File get() = AppDirs.data
     override fun openLink(url: String): Boolean = DesktopLinks.offer(url).also { if (it) DesktopLinks.raise() }
     override val volume: Float get() = queuePlayer.ui.value.volume
     override fun setVolume(level: Float): Boolean {

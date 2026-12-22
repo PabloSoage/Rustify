@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
 import com.varuna.rustify.bridge.LocalStreamServer
+import com.varuna.rustify.bridge.SmartDownloads
 import com.varuna.rustify.bridge.SpotifyRepository
 import com.varuna.rustify.bridge.TrackRef
 import com.varuna.rustify.cast.CastDiscovery
@@ -160,7 +161,11 @@ class EnginePlayerController(
         val i = fallbackTrackId?.let { id -> ui.queue.indexOfFirst { it.id == id }.takeIf { it >= 0 } } ?: ui.index
         val track = ui.queue.getOrNull(i) ?: return
         // A forced re-resolution: the source that served it last is not trusted as the good one.
-        track.id?.let { com.varuna.rustify.audio.AudioSourceRegistry.invalidateLastGood(it) }
+        track.id?.let {
+            com.varuna.rustify.audio.AudioSourceRegistry.invalidateLastGood(it)
+            // A kept copy wins over everything, so it is what just failed.
+            SmartDownloads.forget(platform, it)
+        }
         val sameTrack = fallbackTrackId == null || fallbackTrackId == ui.current?.id
         player.jumpTo(i, startMs = if (sameTrack) ui.positionMs.coerceAtLeast(0) else 0, youtubeId = youtubeId, isAutoRetry = isAutoRetry)
     }
@@ -389,11 +394,13 @@ class EnginePlayerController(
     override fun chooseRecording(trackId: String, youtubeId: String) {
         com.varuna.rustify.bridge.NativeEngine.setAlternativeTrackNative(trackId, youtubeId)
         com.varuna.rustify.bridge.UserAlternatives.add(platform.filesDir, trackId)
+        SmartDownloads.forget(platform, trackId)
         com.varuna.rustify.audio.AudioSourceRegistry.invalidateLastGood(trackId)
     }
 
     override fun clearRecording(trackId: String) {
         com.varuna.rustify.bridge.UserAlternatives.remove(platform.filesDir, trackId)
+        SmartDownloads.forget(platform, trackId)
     }
 
     override fun dismissResumed() = player.dismissResumed()
@@ -448,6 +455,7 @@ class EnginePlayerController(
         // the user chose beats the local copy, and the copy is the core's match, never a name
         // compared here.
         player.localCopy = { track -> localCopyOf(platform, track) }
+        player.keptCopy = { track -> SmartDownloads.streamFor(platform, track) }
         // The phone's audio sources, in the order and with the settings chosen in Settings.
         player.sources = sources
         // ListenBrainz and Last.fm, by the phone's rule; the history itself the player keeps.
@@ -610,6 +618,7 @@ class EnginePlayerController(
             val file = appFileOfUri(match)
             if (file != null && file.fileExists()) return file.fullPath
         }
+        SmartDownloads.fileFor(platform, track)?.let { return it.fullPath }
         val localMatch = withContext(Dispatchers.IO) {
             SpotifyRepository.findLocalMatch(platform.filesDir, track)
         }
