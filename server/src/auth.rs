@@ -38,14 +38,14 @@ const SESSION_DAYS: u64 = 365;
 const MIN_PASSWORD: usize = 6;
 
 /// 32 random bytes as base64url: unguessable, and safe in a cookie as it is.
-fn random_text() -> std::io::Result<String> {
+pub fn random_text() -> std::io::Result<String> {
     let mut bytes = [0u8; 32];
     getrandom::getrandom(&mut bytes).map_err(|e| std::io::Error::other(e.to_string()))?;
     Ok(base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes))
 }
 
 #[cfg(unix)]
-fn write_private(path: &Path, text: &str) -> std::io::Result<()> {
+pub fn write_private(path: &Path, text: &str) -> std::io::Result<()> {
     use std::io::Write as _;
     use std::os::unix::fs::OpenOptionsExt as _;
     let mut file = std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(path)?;
@@ -53,7 +53,7 @@ fn write_private(path: &Path, text: &str) -> std::io::Result<()> {
 }
 
 #[cfg(not(unix))]
-fn write_private(path: &Path, text: &str) -> std::io::Result<()> {
+pub fn write_private(path: &Path, text: &str) -> std::io::Result<()> {
     std::fs::write(path, text)
 }
 
@@ -170,7 +170,7 @@ impl Sessions {
 }
 
 /// Equal without saying, through the time it took, how much of it was.
-fn same(a: &[u8], b: &[u8]) -> bool {
+pub fn same(a: &[u8], b: &[u8]) -> bool {
     if a.len() != b.len() {
         return false;
     }
@@ -251,7 +251,7 @@ fn may_make_account(extensions: &axum::http::Extensions, headers: &HeaderMap) ->
     !proxied(headers) && peer_of(extensions).is_some_and(home_network)
 }
 
-/// Lets through what needs no session (`/healthz`, `/login`, `/drive-callback.html`) and what has one, and gives one to a
+/// Lets through what needs no session (`/healthz`, `/login`, `/drive-callback.html`, `/mcp`) and what has one, and gives one to a
 /// page opened at this machine (unless `--password-on-this-machine`); the API answers 401 to
 /// anything else and a page is sent to the login.
 pub async fn require(State(app): State<App>, request: Request, next: Next) -> Response {
@@ -259,7 +259,8 @@ pub async fn require(State(app): State<App>, request: Request, next: Next) -> Re
     // drive-callback.html is a static page with nothing in it but a script that hands Google's answer
     // to the tab that asked; it arrives from the https redirect page, a navigation from another
     // site, which carries no SameSite=Strict cookie.
-    if path == "/healthz" || path == "/login" || path == "/drive-callback.html" {
+    // `/mcp` has its own token (mcp.rs): an agent has no session.
+    if path == "/healthz" || path == "/mcp" || path == "/login" || path == "/drive-callback.html" {
         return next.run(request).await;
     }
     if session_of(request.headers()).is_some_and(|id| app.sessions.contains(&id)) {
