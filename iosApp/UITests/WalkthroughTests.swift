@@ -192,14 +192,20 @@ final class WalkthroughTests: XCTestCase {
             guard tap("More options") else { return }
         }
         guard scrollTo(element("Download track")) else { return }
-        // Since Compose Multiplatform 1.13 the sheet can drop this tap too (seen in CI for 5.8: the menu
-        // still open a minute later, nothing asked of the server). A tap that landed closes the sheet.
+        // A tap that landed closes the sheet. (Dragged up half-open, a Compose Multiplatform 1.13 sheet
+        // ignored every tap; it opens expanded now, so this should not be needed.)
         element("Download track").tap()
         for _ in 0..<3 where !element("Track downloaded").waitForExistence(timeout: 4) && element("Download track").exists {
             record("download-tap-again")
             if element("Download track").isHittable { element("Download track").tap() }
         }
-        step("own-server-downloaded", shows: "Track downloaded", timeout: 60)
+        // The toast lasts 2 s, and since Compose Multiplatform 1.13 the accessibility tree can miss it
+        // altogether (CI for 5.8.1: the file downloaded and local music rescanned, no "Track downloaded"
+        // in a minute of asking). What decides is the file, which simulator-check.sh looks for in
+        // Documents; the toast is recorded either way.
+        let toast = element("Track downloaded").waitForExistence(timeout: 30)
+        record(toast ? "own-server-downloaded" : "own-server-downloaded-no-toast")
+        XCTAssertFalse(element("Download track").exists, "the menu stayed open: the download was never asked for")
     }
 
     /// Dismisses any system permission alerts (Location, Microphone, Speech) via SpringBoard.

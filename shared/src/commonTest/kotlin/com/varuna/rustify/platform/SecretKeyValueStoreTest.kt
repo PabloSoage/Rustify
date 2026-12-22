@@ -1,4 +1,4 @@
-// shared/src/iosSimulatorArm64Test/kotlin/com/varuna/rustify/platform/KeychainKeyValueStoreTest.kt
+// shared/src/commonTest/kotlin/com/varuna/rustify/platform/SecretKeyValueStoreTest.kt
 package com.varuna.rustify.platform
 
 import kotlin.test.Test
@@ -7,7 +7,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** A Keychain in memory, which can be told to refuse every write. */
+/** A Keychain (or Keystore) in memory, which can be told to refuse every write. */
 private class FakeKeychain(var refuse: Boolean = false) : SecretStorage {
     val values = mutableMapOf<String, String>()
 
@@ -26,14 +26,14 @@ private class FakeKeychain(var refuse: Boolean = false) : SecretStorage {
     }
 }
 
-class KeychainKeyValueStoreTest {
+class SecretKeyValueStoreTest {
     private val secretKeys = setOf("sp_dc_cookie", "access_token")
 
     @Test
     fun secretsGoToTheKeychainAndTheRestStaysPlain() {
         val keychain = FakeKeychain()
         val plain = MemoryStore()
-        val store = KeychainKeyValueStore(secretKeys, keychain, plain)
+        val store = SecretKeyValueStore(secretKeys, keychain, plain)
 
         store.putString("sp_dc_cookie", "cookie")
         store.putLong("expiration_timestamp", 42)
@@ -53,7 +53,7 @@ class KeychainKeyValueStoreTest {
             putLong("expiration_timestamp", 7)
         }
 
-        val store = KeychainKeyValueStore(secretKeys, keychain, plain)
+        val store = SecretKeyValueStore(secretKeys, keychain, plain)
 
         assertEquals("old cookie", keychain.values["sp_dc_cookie"])
         assertEquals("old token", keychain.values["access_token"])
@@ -67,12 +67,12 @@ class KeychainKeyValueStoreTest {
     fun aRefusedWriteIsKeptPlainAndMovedOnALaterRun() {
         val keychain = FakeKeychain(refuse = true)
         val plain = MemoryStore()
-        KeychainKeyValueStore(secretKeys, keychain, plain).putString("access_token", "token")
+        SecretKeyValueStore(secretKeys, keychain, plain).putString("access_token", "token")
 
         assertEquals("token", plain.getString("access_token"), "nothing is lost when the Keychain refuses")
 
         keychain.refuse = false
-        val later = KeychainKeyValueStore(secretKeys, keychain, plain)
+        val later = SecretKeyValueStore(secretKeys, keychain, plain)
 
         assertEquals("token", keychain.values["access_token"])
         assertNull(plain.getString("access_token"))
@@ -83,7 +83,7 @@ class KeychainKeyValueStoreTest {
     fun removingASecretClearsBothPlaces() {
         val keychain = FakeKeychain()
         val plain = MemoryStore()
-        val store = KeychainKeyValueStore(secretKeys, keychain, plain)
+        val store = SecretKeyValueStore(secretKeys, keychain, plain)
         store.putString("sp_dc_cookie", "cookie")
 
         store.remove("sp_dc_cookie")
@@ -95,7 +95,7 @@ class KeychainKeyValueStoreTest {
     @Test
     fun writingNullRemovesTheSecret() {
         val keychain = FakeKeychain()
-        val store = KeychainKeyValueStore(secretKeys, keychain, MemoryStore())
+        val store = SecretKeyValueStore(secretKeys, keychain, MemoryStore())
         store.putString("access_token", "token")
 
         store.putString("access_token", null)

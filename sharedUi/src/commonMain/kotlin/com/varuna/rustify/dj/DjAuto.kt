@@ -20,11 +20,12 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 
 /**
- * A mood of the autonomous DJ: a vibe with its search query (English keywords, which match best on
- * Spotify/YouTube) and its i18n labels.
+ * A mood of the autonomous DJ: a vibe with its search query (in English, which matches best on
+ * Spotify) and its i18n labels.
  */
 data class DjMood(
     val id: String,
+    /** What its playlists are searched by ([DjMoodTracks]): a playlist's name, not a pile of keywords. */
     val query: String,
     val labelRes: StringResource
 ) {
@@ -34,11 +35,11 @@ data class DjMood(
 
 object DjMoods {
     val MOODS: List<DjMood> = listOf(
-        DjMood("chill", "chill relax calm lofi", Res.string.dj_mood_chill),
-        DjMood("energetic", "energetic upbeat dance workout", Res.string.dj_mood_energetic),
-        DjMood("happy", "happy feel good upbeat", Res.string.dj_mood_happy),
-        DjMood("focus", "focus study instrumental concentration", Res.string.dj_mood_focus),
-        DjMood("melancholic", "melancholic sad emotional", Res.string.dj_mood_melancholic),
+        DjMood("chill", "chill", Res.string.dj_mood_chill),
+        DjMood("energetic", "energy boost", Res.string.dj_mood_energetic),
+        DjMood("happy", "happy hits", Res.string.dj_mood_happy),
+        DjMood("focus", "focus", Res.string.dj_mood_focus),
+        DjMood("melancholic", "melancholy", Res.string.dj_mood_melancholic),
     )
 }
 
@@ -189,7 +190,7 @@ object DjAutoController {
         val source = DjSettings.autoSource(platform)
         val favs = runCatching { favoritesProvider?.invoke() ?: emptyList() }.getOrDefault(emptyList())
         // Shuffle the suggestions so we do not always serve Spotify's first results.
-        val suggestions = runCatching { repo.searchTracks(mood.query, limit = 20).items }
+        val suggestions = runCatching { DjMoodTracks.of(repo, mood.query) }
             .getOrDefault(emptyList()).shuffled()
 
         // Without Spotify audio features (API unavailable), we classify the cached favorites by artist

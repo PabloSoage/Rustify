@@ -251,6 +251,135 @@ class DriveSyncTest {
         assertTrue(merged["places"] is JsonObject, "and the places block, even from containers without one")
     }
 
+    /** A Drive with any number of files, by name. */
+    private class FakeDrive {
+        val files = linkedMapOf<String, String>()
+        fun answer(method: String, path: String, query: String, body: String): Pair<Int, String> {
+            val name = path.substringAfterLast('/')
+            return when {
+                method == "GET" && path == "/files" -> {
+                    val asked = Regex("name = '([^']+)'").find(URLDecoder.decode(query, "UTF-8"))!!.groupValues[1]
+                    200 to if (asked in files) """{"files":[{"id":"$asked"}]}""" else """{"files":[]}"""
+                }
+                method == "GET" -> 200 to files.getValue(name)
+                method == "DELETE" -> { files.remove(name); 204 to "" }
+                method == "PATCH" -> { files[name] = body; 200 to "{}" }
+                else -> {
+                    val made = Regex(""""name":"([^"]+)"""").find(body)!!.groupValues[1]
+                    files[made] = body.split("\r\n\r\n")[2].substringBefore("\r\n--")
+                    200 to """{"id":"$made"}"""
+                }
+            }
+        }
+    }
+
+    /** One of the person's devices, which is only its favourites here. */
+    private class TestDevice(drive: String, val name: String, vararg own: String) {
+        val prefs = MemoryStore()
+        var favorites = own.toSet()
+        private val platform = java.lang.reflect.Proxy.newProxyInstance(
+            AppPlatform::class.java.classLoader, arrayOf(AppPlatform::class.java)
+        ) { _, method, _ -> if (method.name == "prefs") prefs else error("not used: ${method.name}") } as AppPlatform
+        val sync = DriveSync(platform, RustifyBackup.Device(name, name), null, null, DriveApi("$drive/files", "$drive/upload")).apply {
+            local = {
+                buildJsonObject {
+                    put("schema", RustifyBackup.SCHEMA); put("updatedAt", 1); put("device", name); put("deviceName", name)
+                    putJsonObject("local") { putJsonArray("favorites") { favorites.forEach { add(JsonPrimitive(it)) } } }
+                }
+            }
+            apply = { c -> favorites = c["local"]!!.jsonObject["favorites"]!!.jsonArray.map { it.jsonPrimitive.content }.toSet() }
+        }
+        val encrypts get() = BackupVault(prefs).key != null
+    }
+
+    private val plainFile = RustifyBackup.DRIVE_FILE_NAME
+    private val sealedFile = RustifyBackup.DRIVE_SEALED_NAME
+
+    @Test
+    fun anEncryptedCopyLetsInOnlyWhoHasThePassphrase(): Unit = runBlocking {
+        val drive = FakeDrive()
+        val url = serve(drive::answer)
+        val phone = TestDevice(url, "phone", "jóga")
+        val tablet = TestDevice(url, "tablet", "hyperballad")
+        phone.sync.syncNow("t")
+        phone.sync.encryptWith("t", "correct horse")
+        assertEquals(setOf(sealedFile), drive.files.keys, "the plain copy does not stay behind")
+        assertTrue("jóga" !in drive.files.getValue(sealedFile))
+
+        val before = drive.files.toMap()
+        assertFailsWith<PassphraseNeeded> { tablet.sync.syncNow("t") }
+        assertFailsWith<WrongPassphrase> { tablet.sync.encryptWith("t", "wrong horse") }
+        assertEquals(before, drive.files.toMap(), "nothing written by who could not open it")
+        assertEquals(setOf("hyperballad"), tablet.favorites)
+        assertTrue(!tablet.encrypts)
+
+        tablet.sync.encryptWith("t", "correct horse")
+        phone.sync.syncNow("t")
+        assertEquals(setOf("jóga", "hyperballad"), phone.favorites)
+    }
+
+    @Test
+    fun whatAnOldVersionWroteInPlainIsMergedAndSealed(): Unit = runBlocking {
+        val drive = FakeDrive()
+        val url = serve(drive::answer)
+        val phone = TestDevice(url, "phone", "a")
+        phone.sync.encryptWith("t", "correct horse")
+        // An older Rustify sees no file by the name it knows and makes one.
+        TestDevice(url, "old", "b").sync.local().let { drive.files[plainFile] = RustifyBackup.encode(it) }
+        phone.sync.syncNow("t")
+        assertEquals(setOf("a", "b"), phone.favorites)
+        assertEquals(setOf(sealedFile), drive.files.keys)
+        assertTrue(phone.encrypts, "a plain file does not turn the encryption off")
+    }
+
+    @Test
+    fun turningItOffIsFollowedAndASwappedFileIsNot(): Unit = runBlocking {
+        val drive = FakeDrive()
+        val url = serve(drive::answer)
+        val phone = TestDevice(url, "phone", "a")
+        val tablet = TestDevice(url, "tablet", "b")
+        phone.sync.encryptWith("t", "correct horse")
+        tablet.sync.encryptWith("t", "correct horse")
+
+        // Someone in the Drive account replaces the encrypted copy with an empty plain one.
+        drive.files.clear()
+        drive.files[plainFile] = """{"schema":"${RustifyBackup.SCHEMA}","updatedAt":9}"""
+        phone.sync.syncNow("t")
+        assertTrue(phone.encrypts)
+        assertEquals(setOf(sealedFile), drive.files.keys, "still encrypted")
+
+        phone.sync.stopEncrypting("t")
+        assertEquals(setOf(plainFile), drive.files.keys)
+        tablet.sync.syncNow("t")
+        assertTrue(!tablet.encrypts && !phone.encrypts, "the other device follows")
+        assertEquals(setOf(plainFile), drive.files.keys)
+        assertEquals(setOf("a", "b"), tablet.favorites)
+    }
+
+    @Test
+    fun aForgottenPassphraseStartsAgain(): Unit = runBlocking {
+        val drive = FakeDrive()
+        val url = serve(drive::answer)
+        TestDevice(url, "phone", "a").sync.encryptWith("t", "correct horse")
+        val tablet = TestDevice(url, "tablet", "b")
+        tablet.sync.startOver("t")
+        assertEquals(setOf(plainFile), drive.files.keys)
+        assertEquals(setOf("b"), tablet.favorites)
+    }
+
+    @Test
+    fun twoDevicesKeepTheOlderKey() {
+        fun with(key: String, at: Long, updated: Long) = buildJsonObject {
+            put("schema", RustifyBackup.SCHEMA); put("updatedAt", updated)
+            putJsonObject("devices") { put("key", key); put("createdAt", at) }
+        }
+        val merged = listOf(
+            RustifyBackup.merge(with("new", 20, 1), with("old", 10, 2)),
+            RustifyBackup.merge(with("old", 10, 2), with("new", 20, 1)),
+        )
+        merged.forEach { assertEquals("old", it["devices"]!!.jsonObject["key"]!!.jsonPrimitive.content) }
+    }
+
     private object NoPlatform : AppPlatform by unusedPlatform()
 }
 

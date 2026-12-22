@@ -1,7 +1,9 @@
 [package]
 name = "core_engine"
-version = "5.8.0"
+version = "5.8.1"
 edition = "2021"
+license = "GPL-3.0-only"
+publish = false
 
 [lib]
 name = "core_engine"
@@ -100,7 +102,8 @@ regex = "1.10.6"
 # YouTube / YouTube Music InnerTube client — handles n-param deobfuscation,
 # stream URL extraction, search, and caching automatically.
 # rustls-tls: avoid native system TLS (not reliably available on Android)
-rustypipe = { version = "0.11", default-features = false, features = ["rustls-tls-webpki-roots"] }
+# userdata: reading the person's own library (youtube/account.rs); it brings no dependency.
+rustypipe = { version = "0.11", default-features = false, features = ["rustls-tls-webpki-roots", "userdata"] }
 
 # Brave's adblock-rust (MPL-2.0): parses EasyList / uBlock Origin filter syntax and answers network
 # blocking queries. Used by the in-app Spotify Web Player, since Android's WebView cannot run
@@ -109,6 +112,14 @@ adblock = { version = "0.13", default-features = false, features = ["embedded-do
 lofty = "0.25.5"
 webpki-roots = "1.0.11"
 chacha20poly1305 = "0.10"
+# The Drive copy's passphrase to a key (backup.rs). The server's crate has it already, for its account.
+argon2 = { version = "0.5", default-features = false, features = ["alloc"] }
+unicode-normalization = "0.1"
+# YouTube Music signs its own requests with SHA-1 (youtube/account.rs); in the tree through totp-rs.
+sha1 = "0.10"
+# Romanised lyrics (romanize.rs): a 1.4 MB dictionary for Japanese, a table for Chinese.
+kakasi = "0.1"
+pinyin = { version = "0.11", default-features = false, features = ["with_tone"] }
 hkdf = "0.12"
 # Already in the tree through reqwest; Jam deflates its payloads with it.
 flate2 = "1.1"
@@ -175,12 +186,6 @@ opt-level = "s"
 lto = true          # Link Time Optimization: removes dead code
 codegen-units = 1   # Slower compilation, but smaller/faster binary
 strip = true        # Strips debugging symbols
-
-[dev-dependencies]
-# One test needs to set a file's modification time, and `std` has no setter. Writing three files in
-# a row and hoping the filesystem can tell them apart is how a cache-eviction test becomes flaky on
-# whichever machine has one-second timestamp resolution.
-filetime = "0.2"
 
 # The end-to-end tests drive the engine through `MockEnv`, which only exists outside `cfg(test)`
 # with this feature. Declared so a plain `cargo test` skips them instead of failing to compile them —

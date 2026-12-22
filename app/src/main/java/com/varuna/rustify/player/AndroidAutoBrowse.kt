@@ -87,7 +87,7 @@ object AndroidAutoBrowse {
 
             // ── YouTube Music ──
             parentId == "cat_ytm" -> ytmSections(context)
-            parentId == "ytm_favs" -> ytmRepo.favorites.map { trackNode(it.toFullTrack(), imageUrl = it.thumbnailUrl) }
+            parentId == "ytm_favs" -> ytmRepo.allFavorites.map { trackNode(it.toFullTrack(), imageUrl = it.thumbnailUrl) }
             parentId == "ytm_playlists" -> ytmRepo.playlists.map {
                 Node("ytmpl:${it.localId}", it.name, "", true, null, it.items.firstOrNull()?.thumbnailUrl)
             }
@@ -182,9 +182,9 @@ object AndroidAutoBrowse {
                 val id = mediaId.removePrefix("queue:")
                 repo.likedTracks.firstOrNull { it.id == id }
                     ?: repo.localTracks.firstOrNull { it.id == id }
-                    ?: ytmRepo.favorites.firstOrNull { "ytm:${it.videoId}" == id }?.toFullTrack()
+                    ?: ytmRepo.allFavorites.firstOrNull { "ytm:${it.videoId}" == id }?.toFullTrack()
             }
-            TrackRef.isYtm(mediaId) -> ytmRepo.favorites.firstOrNull { "ytm:${it.videoId}" == mediaId }?.toFullTrack()
+            TrackRef.isYtm(mediaId) -> ytmRepo.allFavorites.firstOrNull { "ytm:${it.videoId}" == mediaId }?.toFullTrack()
             TrackRef.isLocal(mediaId) -> repo.localTracks.firstOrNull { it.id == mediaId }
             else -> repo.likedTracks.firstOrNull { it.id == mediaId }
         }

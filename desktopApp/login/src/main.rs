@@ -7,11 +7,13 @@
 // A process of its own, not a library inside the JVM: a webview needs the main thread's event loop,
 // and in the app that thread belongs to AWT and Compose. Here nothing else wants it.
 //
-//   rustify-login [--lang en] [--title "Rustify — Spotify"] [--watch-stdin]
+//   rustify-login [--lang en] [--title "Rustify — Spotify"] [--watch-stdin] [--youtube-music]
 //
 // What it answers, on standard output, is exactly one line or nothing:
 //
 //   {"sp_dc":"…"}    exit 0   signed in
+//   {"cookie":"…"}   exit 0   signed in, with --youtube-music: Google's page instead of Spotify's, and
+//                             every cookie music.youtube.com is sent
 //   (nothing)        exit 1   the window was closed (or, with --watch-stdin, stdin reached its end)
 //   {"error":"…"}    exit 2   it could not start: bad arguments, no webview, no display
 //
@@ -62,6 +64,7 @@ struct Args {
     lang: String,
     title: String,
     watch_stdin: bool,
+    youtube_music: bool,
 }
 
 fn main() {
@@ -90,8 +93,7 @@ fn main() {
     let mut context = WebContext::new(Some(data_dir.clone()));
     let on_load = proxy.clone();
     let builder = WebViewBuilder::new_with_web_context(&mut context)
-        .with_url(login_url(&args.lang))
-        .with_user_agent(USER_AGENT)
+        .with_url(if args.youtube_music { GOOGLE_LOGIN.to_string() } else { login_url(&args.lang) })
         .with_incognito(true)
         // A password manager's paste.
         .with_clipboard(true)
@@ -103,6 +105,9 @@ fn main() {
                 let _ = on_load.send_event(UserEvent::Check);
             }
         });
+
+    // Google refuses a browser whose name is not what the rest of it says; the webview's own is.
+    let builder = if args.youtube_music { builder } else { builder.with_user_agent(USER_AGENT) };
 
     #[cfg(any(target_os = "windows", target_os = "macos", target_os = "ios", target_os = "android"))]
     let built = builder.build(&window);
@@ -159,9 +164,12 @@ fn main() {
         // Not once an exit was asked for: the code is sticky, and a closed window must not answer.
         let exiting = matches!(*control_flow, ControlFlow::ExitWithCode(_));
         if check && !exiting && !SIGNED_IN.load(Ordering::SeqCst) {
-            if let Some(sp_dc) = webview.as_ref().and_then(find_sp_dc) {
+            let found = webview.as_ref().and_then(|w| {
+                if args.youtube_music { find_youtube(w).map(|c| ("cookie", c)) } else { find_sp_dc(w).map(|c| ("sp_dc", c)) }
+            });
+            if let Some((name, cookie)) = found {
                 SIGNED_IN.store(true, Ordering::SeqCst);
-                answer(&format!("{{\"sp_dc\":{}}}", json_string(&sp_dc)));
+                answer(&format!("{{\"{name}\":{}}}", json_string(&cookie)));
                 if let Some(w) = window.as_ref() {
                     w.set_visible(false);
                 }
@@ -183,6 +191,7 @@ fn parse_args() -> Result<Args, String> {
         lang: "en".to_string(),
         title: "Rustify — Spotify".to_string(),
         watch_stdin: false,
+        youtube_music: false,
     };
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
@@ -190,6 +199,10 @@ fn parse_args() -> Result<Args, String> {
             "--lang" => args.lang = it.next().ok_or("--lang needs a language code")?,
             "--title" => args.title = it.next().ok_or("--title needs a title")?,
             "--watch-stdin" => args.watch_stdin = true,
+            "--youtube-music" => {
+                args.youtube_music = true;
+                args.title = "Rustify — YouTube Music".to_string();
+            }
             other => return Err(format!("unknown argument: {other}")),
         }
     }
@@ -224,6 +237,24 @@ fn find_sp_dc(webview: &WebView) -> Option<String> {
                 })
         })
         .map(|c| c.value().to_string())
+}
+
+const GOOGLE_LOGIN: &str = "https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fmusic.youtube.com%2F";
+
+/// Every cookie of youtube.com, once the page is back on the site signed in: Google sets part of them
+/// before the sign-in ends.
+fn find_youtube(webview: &WebView) -> Option<String> {
+    if !webview.url().ok()?.starts_with("https://music.youtube.com") {
+        return None;
+    }
+    let cookies = webview.cookies().ok()?;
+    let ours: Vec<_> = cookies
+        .iter()
+        .filter(|c| c.domain().is_some_and(|d| d.trim_start_matches('.') == "youtube.com" || d.ends_with(".youtube.com")))
+        .collect();
+    ours.iter().any(|c| c.name() == "SAPISID" && !c.value().is_empty()).then(|| {
+        ours.iter().map(|c| format!("{}={}", c.name(), c.value())).collect::<Vec<_>>().join("; ")
+    })
 }
 
 /// The one line on standard output; a second call (a panic on the way out) writes nothing.

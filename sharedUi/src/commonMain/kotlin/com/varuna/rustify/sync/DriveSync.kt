@@ -1,5 +1,7 @@
 package com.varuna.rustify.sync
 
+import com.varuna.rustify.bridge.CoreRequests
+import com.varuna.rustify.bridge.SpotifyEngineException
 import com.varuna.rustify.bridge.SpotifyRepository
 import com.varuna.rustify.bridge.YtMusicRepository
 import com.varuna.rustify.platform.IO
@@ -10,6 +12,7 @@ import com.varuna.rustify.platform.httpClient
 import com.varuna.rustify.ui.AppPlatform
 import com.varuna.rustify.util.parseObject
 import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.patch
@@ -86,9 +89,9 @@ class DriveApi(
         }
     }
 
-    /** Finds the backup file in appDataFolder. Returns its fileId or null. */
-    suspend fun findBackupFileId(accessToken: String): String? {
-        val q = formUrlEncode("name = '${RustifyBackup.DRIVE_FILE_NAME}'")
+    /** Finds the backup file (or the one called [name]) in appDataFolder. Returns its fileId or null. */
+    suspend fun findBackupFileId(accessToken: String, name: String = RustifyBackup.DRIVE_FILE_NAME): String? {
+        val q = formUrlEncode("name = '$name'")
         val url = "$filesUrl?spaces=appDataFolder&q=$q&fields=${formUrlEncode("files(id,name,modifiedTime)")}&pageSize=10"
         val body = http.get(url) { bearer(accessToken) }.okText()
         val files = parseObject(body)["files"] as? JsonArray ?: return null
@@ -98,17 +101,24 @@ class DriveApi(
 
     /** Downloads and parses the container. Returns null if it does not exist in Drive. */
     suspend fun download(accessToken: String, fileId: String?): JsonObject? {
-        val id = fileId ?: return null
-        val body = http.get("$filesUrl/$id?alt=media") { bearer(accessToken) }.okText()
-        return RustifyBackup.decode(body)
+        return RustifyBackup.decode(downloadText(accessToken, fileId ?: return null))
+    }
+
+    suspend fun downloadText(accessToken: String, fileId: String): String =
+        http.get("$filesUrl/$fileId?alt=media") { bearer(accessToken) }.okText()
+
+    suspend fun delete(accessToken: String, fileId: String) {
+        http.delete("$filesUrl/$fileId") { bearer(accessToken) }.okText()
     }
 
     /**
      * Uploads the container: creates the file (multipart, with `parents:[appDataFolder]`) if it
      * does not exist, or updates it (PATCH media) if it already does. Returns the fileId.
      */
-    suspend fun upload(accessToken: String, container: JsonObject, existingFileId: String?): String {
-        val json = RustifyBackup.encode(container)
+    suspend fun upload(accessToken: String, container: JsonObject, existingFileId: String?): String =
+        uploadText(accessToken, RustifyBackup.DRIVE_FILE_NAME, RustifyBackup.encode(container), existingFileId)
+
+    suspend fun uploadText(accessToken: String, name: String, json: String, existingFileId: String?): String {
         if (existingFileId != null) {
             // UPDATE — PATCH media
             http.patch("$uploadUrl/$existingFileId?uploadType=media&fields=id") {
@@ -120,7 +130,7 @@ class DriveApi(
         }
         // CREATE — multipart/related: metadata, then the media.
         val boundary = "rustify-${currentTimeMillis()}"
-        val metadata = """{"name":"${RustifyBackup.DRIVE_FILE_NAME}","parents":["appDataFolder"]}"""
+        val metadata = """{"name":"$name","parents":["appDataFolder"]}"""
         val body = buildString {
             append("--$boundary\r\nContent-Type: application/json; charset=utf-8\r\n\r\n$metadata\r\n")
             append("--$boundary\r\nContent-Type: application/json; charset=utf-8\r\n\r\n$json\r\n")
@@ -148,11 +158,16 @@ class DriveException(message: String) : Exception(message)
 
 /**
  * A full (bidirectional) sync against Drive:
- *   1. downloads the remote container (if it exists),
+ *   1. downloads the remote container (if it exists), opening it when it is encrypted,
  *   2. builds the local container from disk,
  *   3. performs a **merge** (union + last-write-wins),
  *   4. applies the result to disk/repos (reloads in-memory state),
  *   5. uploads the merged container.
+ *
+ * The encrypted copy ([BackupVault]) is a file of its own name, so a version of Rustify that does not
+ * know about it cannot take it for an empty one and replace it. There may be both for a while — an old
+ * version on another device wrote the plain one — and then both are merged and the one that should not
+ * be there is deleted, always after the other has been written.
  *
  * Requires a valid access token with the `drive.appdata` scope (the platform's [DriveAuth]).
  */
@@ -163,21 +178,76 @@ class DriveSync(
     private val ytmRepo: YtMusicRepository?,
     private val drive: DriveApi = DriveApi(),
 ) {
-    /** Runs the sync. Throws (IO/parse) if anything fails; the caller turns it into an error state. */
-    suspend fun syncNow(accessToken: String) = withContext(Dispatchers.IO) {
-        val fileId = drive.findBackupFileId(accessToken)
-        val remote: JsonObject? = fileId?.let { drive.download(accessToken, it) }
-        val local: JsonObject = RustifyBackup.build(platform, device)
+    /** This device and the other copy in one, by the caller's rules; a test has its own. */
+    internal var local: suspend () -> JsonObject = { RustifyBackup.build(platform, device) }
+    internal var apply: suspend (JsonObject) -> Unit = { RustifyBackup.apply(platform, it, spotifyRepo, ytmRepo) }
 
-        val merged: JsonObject = if (remote != null) RustifyBackup.merge(local, remote) else local
+    /**
+     * Runs the sync. Throws (IO/parse) if anything fails; the caller turns it into an error state.
+     * [PassphraseNeeded] when the copy is encrypted and this device cannot open it: nothing was
+     * changed, on either side.
+     */
+    suspend fun syncNow(accessToken: String) = sync(accessToken, stopEncrypting = false)
+
+    /**
+     * Encrypts the copy with [passphrase] from now on or, when it already is encrypted, lets this
+     * device in. Fails when the passphrase is not the copy's.
+     */
+    suspend fun encryptWith(accessToken: String, passphrase: String) = withContext(Dispatchers.IO) {
+        val vault = BackupVault(platform.prefs())
+        val existing = drive.findBackupFileId(accessToken, RustifyBackup.DRIVE_SEALED_NAME)
+            ?.let { drive.downloadText(accessToken, it) }
+        vault.key = try {
+            CoreRequests.backupKey(passphrase, existing)
+        } catch (e: SpotifyEngineException) {
+            throw if (existing != null) WrongPassphrase() else e
+        }
+        syncNow(accessToken)
+    }
+
+    /** Back to a plain copy, for this device and, at their next sync, for the others. */
+    suspend fun stopEncrypting(accessToken: String) = sync(accessToken, stopEncrypting = true)
+
+    /** The passphrase is lost: deletes the copy nobody can open and starts again from this device. */
+    suspend fun startOver(accessToken: String) = withContext(Dispatchers.IO) {
+        BackupVault(platform.prefs()).key = null
+        drive.findBackupFileId(accessToken, RustifyBackup.DRIVE_SEALED_NAME)?.let { drive.delete(accessToken, it) }
+        syncNow(accessToken)
+    }
+
+    private suspend fun sync(accessToken: String, stopEncrypting: Boolean) = withContext(Dispatchers.IO) {
+        val prefs = DriveSyncPrefs.of(platform)
+        val vault = BackupVault(platform.prefs())
+        val plainId = drive.findBackupFileId(accessToken)
+        val sealedId = drive.findBackupFileId(accessToken, RustifyBackup.DRIVE_SEALED_NAME)
+        val plain = drive.download(accessToken, plainId)
+        val turnedOff = stopEncrypting || (plain != null && vault.saysFarewell(plain))
+        val sealed = when {
+            sealedId == null -> null
+            else -> vault.open(drive.downloadText(accessToken, sealedId))
+        }
+        val remote = when {
+            plain != null && sealed != null -> RustifyBackup.merge(sealed, plain)
+            else -> sealed ?: plain
+        }
+        val mine = local()
+        val merged = if (remote != null) RustifyBackup.merge(mine, remote) else mine
 
         // Apply the result locally (writes files + reloads repos).
-        RustifyBackup.apply(platform, merged, spotifyRepo, ytmRepo)
+        apply(merged)
 
-        // Upload the merged container (create or update).
-        drive.upload(accessToken, merged, fileId)
+        if (vault.key != null && !turnedOff) {
+            drive.uploadText(accessToken, RustifyBackup.DRIVE_SEALED_NAME, vault.seal(merged), sealedId)
+            plainId?.let { drive.delete(accessToken, it) }
+        } else {
+            // The other devices' word that this was on purpose; kept while the copy stays plain.
+            val farewell = if (vault.key != null) JsonPrimitive(vault.farewell()) else plain?.get(BackupVault.FAREWELL_FIELD)
+            val copy = if (farewell == null) merged else JsonObject(merged + (BackupVault.FAREWELL_FIELD to farewell))
+            drive.upload(accessToken, copy, plainId)
+            sealedId?.let { drive.delete(accessToken, it) }
+            vault.key = null
+        }
 
-        val prefs = DriveSyncPrefs.of(platform)
         prefs.lastSyncMs = currentTimeMillis()
         // Which device had written what this sync pulled in, so the screen can say that the
         // tablet's changes arrived. A container from before 4.7 has no name: say nothing then.

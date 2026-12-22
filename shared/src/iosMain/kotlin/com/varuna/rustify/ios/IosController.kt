@@ -10,7 +10,7 @@ import com.varuna.rustify.bridge.decodeWire
 import com.varuna.rustify.engine.IosPlayerBackend
 import com.varuna.rustify.engine.PlayerUi
 import com.varuna.rustify.engine.QueuePlayer
-import com.varuna.rustify.platform.KeychainKeyValueStore
+import com.varuna.rustify.platform.SecretKeyValueStore
 import com.varuna.rustify.platform.SecretStorage
 import com.varuna.rustify.platform.UserDefaultsStore
 import com.varuna.rustify.platform.defaultLanguage
@@ -35,7 +35,7 @@ import kotlinx.coroutines.withContext
  * [NativeEngine] and [CoreCall].
  *
  * [secrets] is the Keychain, which the app implements in Swift: the Spotify cookie and token go
- * there, the rest of the session stays in `NSUserDefaults` (see [KeychainKeyValueStore]).
+ * there, the rest of the session stays in `NSUserDefaults` (see [SecretKeyValueStore]).
  */
 class IosController(val secrets: SecretStorage) {
     /** What everything on the main queue runs in; the interface's player and Jam run in it too. */
@@ -45,7 +45,7 @@ class IosController(val secrets: SecretStorage) {
     val player = QueuePlayer(scope, IosPlayerBackend, UserDefaultsStore()).also { it.restore() }
     private val spotify = SpotifyLibrary(
         IosSpotifyCore,
-        KeychainKeyValueStore(KeychainKeyValueStore.SPOTIFY_SECRETS, secrets, UserDefaultsStore()),
+        SecretKeyValueStore(SecretKeyValueStore.SPOTIFY_SECRETS, secrets, UserDefaultsStore()),
     )
 
     private val _ready = MutableStateFlow(false)

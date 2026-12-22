@@ -1307,7 +1307,8 @@ pub(crate) fn dispatch(method: &str, args: &Value) -> String {
             }
         }
 
-        _ => unknown(method),
+        // requestNative: what has no bridge of its own.
+        _ => crate::request::answer(method, args).unwrap_or_else(|| unknown(method)),
     }
 }
 
@@ -1493,7 +1494,7 @@ mod tests {
             assert!(!call(method, "{}").contains("unknown method"), "{method}");
         }
         let mut seen = std::collections::HashSet::new();
-        for method in METHODS {
+        for method in METHODS.iter().chain(crate::request::METHODS) {
             assert!(seen.insert(*method), "{method} listed twice");
         }
     }
@@ -1501,7 +1502,7 @@ mod tests {
     #[test]
     fn the_header_lists_every_method() {
         let header = include_str!("../include/rustify.h");
-        for method in METHODS {
+        for method in METHODS.iter().chain(crate::request::METHODS) {
             assert!(header.contains(&format!(" {method} {{")), "{method} is not in rustify.h");
         }
     }

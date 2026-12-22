@@ -109,18 +109,18 @@ jobs:
   # Unsigned .ipa for AltStore/SideStore, which sign it with the user's own Apple ID (docs 25 §6).
   ios:
     runs-on: macos-latest
+    env:
+      IOS_TARGETS: iosArm64
     steps:
       - uses: actions/checkout@v5
         with:
           ref: ${{ env.TAG }}
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-apple-ios,aarch64-apple-ios-sim
+          targets: aarch64-apple-ios
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: |
-            core_engine -> target/ios-build/iosArm64
-            core_engine -> target/ios-build/iosSimulatorArm64
+          workspaces: core_engine -> target/ios-build/iosArm64
           key: release-ios
       - uses: actions/setup-java@v5
         with:

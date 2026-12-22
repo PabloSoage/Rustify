@@ -799,10 +799,6 @@ val localAlbumTracks = mutableMapOf<String, List<FullTrack>>()
     init {
         instance = this
 
-        // Trigger background hash check/warmup. Returns immediately — the scrape runs on the Rust
-        // runtime — so it is the one thing here that can stay on the constructor's thread.
-        NativeEngine.warmupSpotifyHashesNative()
-
         val cacheDirPath = platform.filesDir.fullPath
 
         // Load cache and trigger background sync
@@ -811,6 +807,8 @@ val localAlbumTracks = mutableMapOf<String, List<FullTrack>>()
             // disk, synchronously, inside the JNI call. This is a repository constructed from a
             // composable, so until 3.1 that file read happened on the main thread on every launch.
             NativeEngine.initSpotifyCacheDir(cacheDirPath)
+            // After it: with the hashes on disk read, it only checks that they are still the current ones.
+            NativeEngine.warmupSpotifyHashesNative()
 
             withContext(Dispatchers.IO) {
                 loadLikedTracksFromCache()

@@ -9,6 +9,11 @@ on:
   pull_request:
   workflow_dispatch:
 
+# A newer push makes the older run's answer worthless.
+concurrency:
+  group: multiplatform-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   # The core with the features the APK does not build: the engine, its device output, the C ABI.
   core-features:
@@ -126,38 +131,85 @@ jobs:
           path: desktopApp/build/compose/binaries/main/
           if-no-files-found: error
 
-  # The core as an iOS static library, the Kotlin framework linked against it, and the app itself
-  # built unsigned into an .ipa for AltStore/SideStore (docs 25 §6, T4.4) — which is also what
-  # compiles the Swift.
-  ios:
-    runs-on: macos-latest
-    # A link prints nothing while it runs, so a hang looks like progress; without this it lasts 6 hours.
-    timeout-minutes: 120
+  # Every push: the shared code and iosMain compiled for iOS, on Linux, in minutes. Only the core's
+  # cinterop needs a Mac, and src/iosCheck stands in for it (shared/build.gradle.kts). What this cannot
+  # see (the link, the Swift, the app running) is the `ios` job's.
+  ios-compile:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-ios,aarch64-apple-ios-sim
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: |
-            core_engine -> target/ios-build/iosArm64
-            core_engine -> target/ios-build/iosSimulatorArm64
-          key: ios
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v5
+      - run: |
+          ./gradlew -Prustify.ioscheck=true -Pkotlin.native.enableKlibsCrossCompilation=true --no-daemon \
+            :sharedUi:compileKotlinIosSimulatorArm64 :sharedUi:compileTestKotlinIosSimulatorArm64 | tee ios.log
+      # A target a host cannot build is SKIPPED in a build that says SUCCESSFUL.
+      - run: '! grep -E "compileKotlinIos.* SKIPPED" ios.log'
+
+  # Whether this push needs a Mac. A release branch's does only when it touched what only a Mac can
+  # check; main, a pull request and a run by hand always do. Run it by hand before merging a release.
+  ios-needed:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.decide.outputs.run }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: decide
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          run=true
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" != refs/heads/main ]; then
+            git cat-file -e "$BEFORE^{commit}" 2>/dev/null || BEFORE="$(git merge-base origin/main HEAD)"
+            git diff --name-only "$BEFORE" HEAD > changed.txt
+            grep -E '^(iosApp/|tools/ios/|shared/src/(ios|nativeInterop)|sharedUi/src/ios|gradle/libs\.versions\.toml)' changed.txt || run=false
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
+  # The core as an iOS static library, the framework linked against it, and the app itself up in a
+  # simulator, used as a person would: nothing else here runs the interface.
+  ios:
+    needs: ios-needed
+    if: needs.ios-needed.outputs.run == 'true'
+    runs-on: macos-latest
+    # A link prints nothing while it runs, so a hang looks like progress; without this it lasts 6 hours.
+    timeout-minutes: 75
+    env:
+      # The device's library is the .ipa's (below, and release.yml).
+      IOS_TARGETS: iosSimulatorArm64
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios-sim
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core_engine -> target/ios-build/iosSimulatorArm64
+          key: ios-sim
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v5
+      # The compiler, its LLVM and, what matters, every library precompiled for the simulator: the
+      # first link spent 11 of its 15 minutes building those, to be thrown away with the runner.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-sim-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: konan-sim-
       # One link at a time: this runner has 7 GB, and the Gradle started by Xcode reads this file too.
       - run: |
           mkdir -p ~/.gradle
           echo 'org.gradle.workers.max=1' >> ~/.gradle/gradle.properties
       - run: tools/ios/build-core.sh
-      # The device's link is left to the .ipa below, in Release: on this runner each one takes minutes.
       - run: ./gradlew :sharedUi:linkDebugFrameworkIosSimulatorArm64 --no-daemon
       - run: brew install xcodegen
-      # The app itself, up in a simulator, with what it drew: nothing else here runs the interface.
       - run: tools/ios/simulator-check.sh build/ios-check
       - uses: actions/upload-artifact@v7
         if: always()
@@ -176,21 +228,47 @@ jobs:
           name: rustify-ios-test-results
           path: '*/build/test-results/iosSimulatorArm64Test/*.xml'
           if-no-files-found: error
-      # Unsigned: an .ipa from this is installed by AltStore/SideStore, which sign it with the user's
-      # own Apple ID. The pre-build script in project.yml builds the Kotlin framework for Release.
-      # Not when a working branch is run by hand to see the app up: it is the job's slowest step, and
-      # any Mac, Intel too, can build it.
-      - if: github.event_name != 'workflow_dispatch'
-        working-directory: iosApp
+
+  # The Release build for devices, unsigned: 20 minutes of optimised link, beside the simulator's job
+  # rather than after it. Not on a release branch's pushes: release.yml builds the one that ships.
+  ios-ipa:
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    runs-on: macos-latest
+    timeout-minutes: 75
+    env:
+      IOS_TARGETS: iosArm64
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core_engine -> target/ios-build/iosArm64
+          key: ios-device
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v5
+      - run: |
+          mkdir -p ~/.gradle
+          echo 'org.gradle.workers.max=1' >> ~/.gradle/gradle.properties
+      - run: tools/ios/build-core.sh
+      - run: brew install xcodegen
+      # Installed by AltStore/SideStore, which sign it with the user's own Apple ID. The pre-build
+      # script in project.yml builds the Kotlin framework for Release.
+      - working-directory: iosApp
         run: |
+          set -euo pipefail
+          xcodegen generate
           xcodebuild -project Rustify.xcodeproj -target Rustify -configuration Release -sdk iphoneos \
             SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
           mkdir -p Payload
           cp -R build/Release-iphoneos/Rustify.app Payload/
           zip -qr Rustify-unsigned.ipa Payload
           ls -l Rustify-unsigned.ipa
-      - if: github.event_name != 'workflow_dispatch'
-        uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@v7
         with:
           name: rustify-ios-unsigned
           path: iosApp/Rustify-unsigned.ipa

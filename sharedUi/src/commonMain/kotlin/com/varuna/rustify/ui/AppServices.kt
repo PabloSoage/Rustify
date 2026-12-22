@@ -76,6 +76,9 @@ interface AppServices {
     @Composable
     fun inJam(): Boolean
 
+    /** The same Jam, for "My devices" to open and enter by itself. */
+    val jamRoom: com.varuna.rustify.jam.JamRoom? get() = null
+
     /** Whether an autonomous DJ session is running (its button shows on the player). */
     @Composable
     fun djActive(): Boolean

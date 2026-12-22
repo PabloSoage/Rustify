@@ -17,6 +17,12 @@ interface AppShell {
     @Composable
     fun SignIn(onLogin: (String) -> Unit, onCancel: () -> Unit)
 
+    /**
+     * Google's own sign-in page for the YouTube Music account, answering the cookies it leaves for
+     * music.youtube.com; null where the platform has no page to show, and then they are pasted.
+     */
+    val ytmSignIn: (@Composable (onCookie: (String) -> Unit, onCancel: () -> Unit) -> Unit)? get() = null
+
     /** A sign-in that failed: Android clears the WebView's cookies so the next one starts clean. */
     fun onLoginFailed()
 

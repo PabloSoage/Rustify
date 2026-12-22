@@ -1,0 +1,9 @@
+{
+  "key": "a2V5",
+  "salt": "c2FsdA==",
+  "cost": {
+    "memoryKib": 65536,
+    "passes": 3,
+    "lanes": 1
+  }
+}

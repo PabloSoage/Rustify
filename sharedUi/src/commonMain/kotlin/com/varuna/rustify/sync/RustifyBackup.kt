@@ -52,7 +52,8 @@ import kotlinx.serialization.json.put
  *   "local":    { "playlists": [...], "favorites": ["id", ...] },
  *   "ytm":      { "version": 1, "favorites": [...], "playlists": [...], ... },
  *   "metrics":  [ { event }, ... ],
- *   "places":   { "sessions": [...], "bookmarks": [...], "forgotten": [...] }
+ *   "places":   { "sessions": [...], "bookmarks": [...], "forgotten": [...] },
+ *   "devices":  { "key": "<base64>", "createdAt": 1720000000000 }   // 5.8.1, "My devices"
  * }
  * ```
  *
@@ -68,6 +69,9 @@ object RustifyBackup {
 
     /** Name of the single file stored in Drive's `appDataFolder`. */
     const val DRIVE_FILE_NAME = "rustify-backup.json"
+
+    /** The same container encrypted ([BackupVault]), under another name on purpose. */
+    const val DRIVE_SEALED_NAME = "rustify-backup.enc.json"
 
     private const val F_MAPPINGS = "youtube_mappings.json"
     // Which mappings the user picked by hand. Without it a restored device keeps the right
@@ -120,6 +124,9 @@ object RustifyBackup {
             put("metrics", metrics)
 
             put("places", places)
+
+            // devices: the key "My devices" meets by, once some device turned it on.
+            DevicesKey.stored(platform.prefs())?.let { put("devices", it) }
         }
     }
 
@@ -207,6 +214,12 @@ object RustifyBackup {
                 .onFailure { Log.w(TAG, "places not applied", it) }
         }
 
+        // devices — the group's key, for this device to meet the others by.
+        (container["devices"] as? JsonObject)?.let {
+            DevicesKey.store(platform.prefs(), it)
+            com.varuna.rustify.devices.MyDevices.keyChanged()
+        }
+
         // metrics — dedupe import (union, not replace)
         (container["metrics"] as? JsonArray)?.let { metrics ->
             runCatching { ListeningTracker.importEvents(platform, metrics.toString()) }
@@ -275,6 +288,11 @@ object RustifyBackup {
                 runCatching { parseObject(NativeEngine.placesMerge(a.obj("places").toString(), b.obj("places").toString())) }
                     .getOrDefault(JsonObject(emptyMap()))
             )
+
+            // devices — two made before they met: the older one, so both sides choose the same.
+            listOfNotNull(a["devices"] as? JsonObject, b["devices"] as? JsonObject)
+                .minWithOrNull(compareBy({ it.long("createdAt") }, { it.text("key") }))
+                ?.let { put("devices", it) }
         }
     }
 

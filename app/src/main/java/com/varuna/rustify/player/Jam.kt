@@ -5,6 +5,7 @@ import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.NativeEngine
 import com.varuna.rustify.bridge.fromJson
 import com.varuna.rustify.bridge.toJson
+import com.varuna.rustify.jam.JamRoom
 import com.varuna.rustify.player.Jam.DRIFT_MS
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -97,8 +98,37 @@ object Jam {
 
     suspend fun join(context: Context, code: String): String? = start(context, code, host = false)
 
-    private suspend fun start(context: Context, code: String, host: Boolean): String? {
-        leave()
+    /** This Jam as "My devices" uses it. */
+    fun room(context: Context): JamRoom = object : JamRoom {
+        private val app = context.applicationContext
+        override val part: JamRoom.Part
+            get() = when (_ui.value.role) {
+                Role.NONE -> JamRoom.Part.NONE
+                Role.HOST -> JamRoom.Part.HOST
+                Role.GUEST -> JamRoom.Part.GUEST
+            }
+        override val broker: String get() = broker(app)
+        override val port: Int get() = port(app)
+        override val code: String get() = _ui.value.code
+        override suspend fun open(): String? = host(app)
+        override suspend fun enter(code: String): String? = join(app, code)
+        override suspend fun exit() = leaveNow()
+
+        // Counting on from the last state heard: the others ignore anything older than what they have.
+        override suspend fun takeOver(): String? = start(app, code, host = true, after = lastApplied.coerceAtLeast(0))
+    }
+
+    private suspend fun leaveNow() {
+        val inRoom = _ui.value.role != Role.NONE
+        jobs.forEach { it.cancel() }
+        jobs.clear()
+        _ui.value = Ui()
+        if (inRoom) NativeEngine.jamLeave()
+    }
+
+    private suspend fun start(context: Context, code: String, host: Boolean, after: Long = 0): String? {
+        // Waited for, not launched: a leave still on its way would close the room being entered.
+        leaveNow()
         val cfg = JSONObject()
             .put("brokerHost", broker(context)).put("brokerPort", port(context)).put("tls", port(context) == 8883)
             .put("code", code).put("id", participantId(context)).put("name", name(context)).put("host", host)
@@ -108,7 +138,7 @@ object Jam {
             _ui.value = Ui(error = why)
             return why
         }
-        revision = 0; lastApplied = -1
+        revision = after; lastApplied = -1
         _ui.value = Ui(role = if (host) Role.HOST else Role.GUEST, code = pretty(code), connected = true)
         jobs += scope.launch { pollLoop(context) }
         if (host) jobs += scope.launch { publishLoop(context) }

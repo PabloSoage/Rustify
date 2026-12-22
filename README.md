@@ -10,7 +10,7 @@ account; your own Spotify session brings in your library and Home, plus whatever
 you pick asks for. It keeps everything it knows about you on your own devices, and Google Drive (your
 own, private app folder) can keep them in sync.
 
-> **Current:** app `5.8.0b` · core `5.8.0` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV
+> **Current:** app `5.8.1b` · core `5.8.1` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV
 >
 > The Rust core is built from the same commit as every app and carries the same version number.
 
@@ -274,6 +274,9 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 ### 📱 Outside the App
 - **Home-screen widget, Quick Settings tile and launcher shortcuts.**
 - **Headphone button** — Two and three presses do what you choose.
+- **AI agents (MCP, desktop)** — Turn it on in Settings and Claude, Cursor or any MCP client on the
+  same computer can see what plays, search, queue, seek, set the volume, read the lyrics and open links in
+  the running Rustify (`Rustify --mcp` for stdio, or the loopback HTTP endpoint).
 
 ### 🎨 Interface & UX
 - **Jetpack Compose + Material 3** — Reactive state via `StateFlow`, navigation over a manual stack
@@ -396,6 +399,10 @@ impossible.
 front of everything, and every core method that takes a path or opens a port refused from the
 browser. A page opened at the server's own machine needs nothing (the connection, the `Host` and the
 browser all have to say so); anything else needs the account.
+
+The desktop's MCP endpoint for AI agents is not a door to the network: off until Settings turns it on,
+bound to 127.0.0.1, every request needs a token only your user can read, and a request with a
+non-loopback `Host` or a web page's `Origin` is refused before the token is looked at.
 
 ### 4. What deliberately stays in Kotlin
 

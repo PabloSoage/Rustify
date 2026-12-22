@@ -40,8 +40,12 @@ kotlin {
     //
     // No framework here: the iOS app links :sharedUi's (RustifyKit), which exports this module. Two
     // Kotlin frameworks in one app would be two runtimes, each with its own copy of this code.
+    //
+    // -Prustify.ioscheck=true compiles the iOS Kotlin on Windows or Linux (tools/check.ps1): the one
+    // thing that needs a Mac before the link is the cinterop, whose three functions src/iosCheck fakes.
+    val iosCheck = providers.gradleProperty("rustify.ioscheck").orNull.toBoolean()
     listOf(iosArm64(), iosSimulatorArm64(), iosX64()).forEach { target ->
-        target.compilations.getByName("main") {
+        if (!iosCheck) target.compilations.getByName("main") {
             cinterops.create("rustify") {
                 definitionFile.set(project.file("src/nativeInterop/cinterop/rustify.def"))
                 includeDirs(rootProject.file("core_engine/include"))
@@ -89,6 +93,7 @@ kotlin {
         // Where the core is one JSON call away ([NativeEngine] over CoreCall): iOS and the web.
         val coreCallMain = maybeCreate("coreCallMain").apply { dependsOn(commonMain.get()) }
         val iosMain = maybeCreate("iosMain").apply { dependsOn(coreCallMain) }
+        if (iosCheck) iosMain.kotlin.srcDir("src/iosCheck/kotlin")
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
         }

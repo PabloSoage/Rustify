@@ -156,6 +156,16 @@ class SingleInstance private constructor(
             }
         }
 
+        /**
+         * Whether an instance is listening over [dir]: its port takes a connection. Nothing is sent,
+         * so the instance only logs a message it could not read; the window is not raised.
+         */
+        fun isRunning(dir: File): Boolean {
+            val lines = runCatching { File(dir, PORT_FILE).takeIf { it.isFile }?.readLines() }.getOrNull() ?: return false
+            val port = lines.getOrNull(0)?.trim()?.toIntOrNull()?.takeIf { it in 1..65535 } ?: return false
+            return runCatching { Socket().use { it.connect(InetSocketAddress(LOOPBACK, port), 500) }; true }.getOrDefault(false)
+        }
+
         private fun send(dir: File, args: List<String>): Boolean {
             val lines = runCatching { File(dir, PORT_FILE).takeIf { it.isFile }?.readLines() }.getOrNull() ?: return false
             val port = lines.getOrNull(0)?.trim()?.toIntOrNull()?.takeIf { it in 1..65535 } ?: return false

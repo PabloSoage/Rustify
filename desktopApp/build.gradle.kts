@@ -155,7 +155,8 @@ compose.desktop {
             // What jlink keeps besides the modules Compose already needs: Preferences backs the
             // settings (PreferencesStore). Check with ./gradlew :desktopApp:suggestRuntimeModules.
             // java.net.http: the covers (ui/RemoteImage.kt) are fetched with the JDK's client.
-            modules("java.prefs", "java.net.http")
+            // jdk.httpserver: the loopback MCP endpoint for AI agents (DesktopMcp, docs serie-4.x/34).
+            modules("java.prefs", "java.net.http", "jdk.httpserver")
 
             windows {
                 menuGroup = "Rustify"

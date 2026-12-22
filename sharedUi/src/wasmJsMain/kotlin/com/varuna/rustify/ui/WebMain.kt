@@ -29,10 +29,10 @@ import com.varuna.rustify.ui.theme.RustifyTheme
 import com.varuna.rustify.util.WebLogBook
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
-private const val VERSION = "5.8.0"
+private const val VERSION = "5.8.1"
 
 /** The phone's app in a browser, the same [RustifyApp] the phone and the desktop draw (docs serie-4.x/28). */
 @OptIn(ExperimentalComposeUiApi::class)
@@ -75,6 +75,11 @@ fun main() {
         refreshOutput = {},
     )
     val jam = JamSession(scope, JvmJamCore, queue, platform.prefs(), "Browser")
+    // Links an agent opens go where a link handed to the app goes.
+    val links = kotlinx.coroutines.channels.Channel<String>(kotlinx.coroutines.channels.Channel.UNLIMITED)
+    scope.launch {
+        WebMcp.serve(WebMcpHost(player, queue, platform.filesDir) { links.trySend(it) }, VERSION)
+    }
     var volumeBeforeVoice = 1f
     val services = WebAppServices(platform, jam, onVoice = { speaking ->
         if (speaking) {
@@ -84,6 +89,7 @@ fun main() {
             queue.setVolume(volumeBeforeVoice)
         }
     })
+    val agentLinks = links.receiveAsFlow()
     ComposeViewport {
         // The canvas draws with Compose's own font, which has no kana or kanji: with the browser in
         // Japanese the whole interface was empty boxes, and so was every Japanese title in any
@@ -123,7 +129,7 @@ fun main() {
                 RememberStringEnvironment()
                 RustifyTheme {
                     Box {
-                        RustifyApp(spotifyRepo = repo, shell = shell, intentFlow = emptyFlow())
+                        RustifyApp(spotifyRepo = repo, shell = shell, intentFlow = agentLinks)
                         Toasts(platform.toasts, Modifier.align(Alignment.BottomCenter))
                     }
                 }

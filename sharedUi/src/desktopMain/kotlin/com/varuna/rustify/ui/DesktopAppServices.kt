@@ -43,6 +43,7 @@ class DesktopAppServices(
     private val jamDialog: @Composable (onDismiss: () -> Unit) -> Unit = {},
     /** Whether the JamSession is in a room. */
     private val inJam: @Composable () -> Boolean = { false },
+    override val jamRoom: com.varuna.rustify.jam.JamRoom? = null,
 ) : AppServices {
     /** The downloads, into the folder Settings names, for the shared Downloads screen. */
     private val downloader = DesktopDownloads(platform)

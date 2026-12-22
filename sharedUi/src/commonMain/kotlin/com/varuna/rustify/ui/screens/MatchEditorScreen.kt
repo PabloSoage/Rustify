@@ -184,7 +184,7 @@ fun MatchEditorScreen(
                 )
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(0 to "Todos", 1 to "Elegidos", 2 to "Automáticos").forEach { (f, label) ->
+                    listOf(0 to stringResource(Res.string.match_filter_all), 1 to stringResource(Res.string.match_filter_chosen), 2 to stringResource(Res.string.match_filter_auto)).forEach { (f, label) ->
                         FilterChip(
                             selected = filter == f,
                             onClick = { filter = f },
@@ -226,7 +226,7 @@ fun MatchEditorScreen(
                             color = Color.Gray, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            "YT: $ytId · " + if (isUser) "elegido" else "auto",
+                            "YT: $ytId · " + stringResource(if (isUser) Res.string.match_chosen else Res.string.match_auto),
                             color = if (isUser) green else Color(0xFF888888), fontSize = 11.sp, maxLines = 1
                         )
                     }
@@ -266,11 +266,11 @@ fun MatchEditorScreen(
                             durationMs = 0, isrc = "", artists = emptyList(), album = null
                         )
                     }) {
-                        Icon(Icons.Default.Edit, contentDescription = "Editar", tint = Color.White)
+                        Icon(Icons.Default.Edit, contentDescription = stringResource(Res.string.match_edit), tint = Color.White)
                     }
                     // Delete.
                     IconButton(onClick = { editorScope.launch { MatchStore.remove(platform.filesDir, audioPlayerService, tid); mappings = MatchStore.readAll(platform.filesDir).toList() } }) {
-                        Icon(Icons.Default.Delete, contentDescription = "Borrar", tint = Color(0xFFCC3333))
+                        Icon(Icons.Default.Delete, contentDescription = stringResource(Res.string.match_delete), tint = Color(0xFFCC3333))
                     }
                 }
             }
@@ -278,8 +278,8 @@ fun MatchEditorScreen(
             if (filtered.isEmpty()) {
                 item {
                     Text(
-                        if (mappings.isEmpty()) "No hay matches guardados. Usa “Añadir” o el botón de alternativas de una canción."
-                        else "Ningún match coincide con el filtro/búsqueda.",
+                        if (mappings.isEmpty()) stringResource(Res.string.match_none_saved)
+                        else stringResource(Res.string.match_none_found),
                         color = Color.Gray, fontSize = 13.sp, modifier = Modifier.padding(vertical = 24.dp)
                     )
                 }

@@ -92,6 +92,8 @@ class AndroidAppServices(context: Context) : AppServices {
     @Composable
     override fun inJam(): Boolean = Jam.ui.collectAsState().value.role != Jam.Role.NONE
 
+    override val jamRoom: com.varuna.rustify.jam.JamRoom = Jam.room(app)
+
     @Composable
     override fun djActive(): Boolean = DjAutoController.state.collectAsState().value != null
 

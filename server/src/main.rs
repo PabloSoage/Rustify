@@ -12,6 +12,7 @@ mod auth;
 mod core;
 mod fetch;
 mod files;
+mod mcp;
 mod spotify_window;
 mod stream;
 
@@ -82,6 +83,8 @@ pub struct Inner {
     pub token: Option<String>,
     pub account: auth::Account,
     pub sessions: auth::Sessions,
+    /// AI agents, handed to the page that is open.
+    pub mcp: mcp::Mcp,
     pub secure_cookies: bool,
     /// A page opened at this machine needs no password (`--password-on-this-machine` turns it off).
     pub trust_this_machine: bool,
@@ -182,6 +185,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         token: args.token.clone().map(|t| t.trim().to_string()).filter(|t| !t.is_empty()),
         account: auth::Account::load(&data),
         sessions: auth::Sessions::load(&data),
+        mcp: mcp::Mcp::load(&data),
         secure_cookies: args.secure_cookies,
         trust_this_machine: !args.password_on_this_machine,
         stream_port,
@@ -204,6 +208,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .layer::<_, std::convert::Infallible>(CompressionLayer::new())
                 .layer(DefaultBodyLimit::max(MAX_CALL_BYTES)),
         )
+        .route("/mcp", post(mcp::serve).layer(DefaultBodyLimit::max(mcp::MAX_BODY)))
+        .route("/api/mcp", get(mcp::state).post(mcp::set))
+        .route("/api/mcp/next", get(mcp::next))
+        .route("/api/mcp/answer/{id}", post(mcp::answer))
         .route("/api/spotify-window", get(spotify_window::available).post(spotify_window::open))
         .route("/api/stream/{handle}", get(stream::forward))
         .route("/api/file", post(files::handle).layer(DefaultBodyLimit::max(MAX_CALL_BYTES)))

@@ -74,6 +74,9 @@ interface AppPlatform {
     /** Whether there is a network to try at all; "no" turns an error into "you are offline". */
     fun isOnline(): Boolean
 
+    /** Whether the network now is one to be sparing with (mobile data, a shared connection). */
+    fun isMetered(): Boolean = false
+
     /**
      * Ensures the app has permission to communicate with devices or servers on the local network.
      * On Android 17+ (SDK 37), prompts for ACCESS_LOCAL_NETWORK; on older Android and other platforms,

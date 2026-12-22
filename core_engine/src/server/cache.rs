@@ -162,7 +162,8 @@ mod tests {
             let path = dir.join(name);
             tokio::fs::write(&path, vec![0u8; 1000]).await.unwrap();
             let when = std::time::SystemTime::now() - std::time::Duration::from_secs(age_secs);
-            filetime::set_file_mtime(&path, filetime::FileTime::from_system_time(when)).unwrap();
+            let file = std::fs::File::options().write(true).open(&path).unwrap();
+            file.set_times(std::fs::FileTimes::new().set_modified(when)).unwrap();
         }
 
         // Budget fits two of the three files.

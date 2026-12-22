@@ -104,6 +104,39 @@ class IosAppShell(private val onLanguage: (String) -> Unit) : AppShell {
         }
     }
 
+    /** Google's page for the YouTube Music account, over a jar that dies with it. */
+    override val ytmSignIn: @Composable (onCookie: (String) -> Unit, onCancel: () -> Unit) -> Unit = { onCookie, onCancel ->
+        val signedIn by rememberUpdatedState(onCookie)
+        val web = remember {
+            val config = WKWebViewConfiguration().apply { websiteDataStore = WKWebsiteDataStore.nonPersistentDataStore() }
+            WKWebView(frame = cValue { CGRectZero }, configuration = config).apply {
+                val url = "https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fmusic.youtube.com%2F"
+                loadRequest(NSURLRequest(uRL = NSURL(string = url)))
+            }
+        }
+        LaunchedEffect(web) {
+            var done = false
+            while (!done) {
+                // Only once back on the site: Google sets part of them before the sign-in ends.
+                if (web.URL?.host == "music.youtube.com") {
+                    web.configuration.websiteDataStore.httpCookieStore.getAllCookies { cookies ->
+                        val ofSite = cookies.orEmpty().mapNotNull { it as? NSHTTPCookie }.filter { it.domain.endsWith("youtube.com") }
+                        if (!done && ofSite.any { it.name == "SAPISID" }) {
+                            done = true
+                            signedIn(ofSite.joinToString("; ") { "${it.name}=${it.value}" })
+                        }
+                    }
+                }
+                delay(500)
+            }
+        }
+        DisposableEffect(web) { onDispose { web.stopLoading() } }
+        Column(Modifier.fillMaxSize().background(Background).statusBarsPadding()) {
+            TextButton(onClick = onCancel) { Text(stringResource(Res.string.cancel), color = Accent) }
+            UIKitView(factory = { web }, modifier = Modifier.fillMaxSize())
+        }
+    }
+
     /** The `sp_dc` cookie pasted by hand. */
     @Composable
     private fun PasteSignIn(onLogin: (String) -> Unit, onCancel: () -> Unit) {

@@ -524,7 +524,7 @@ fn all_fixtures() -> Vec<String> {
             top_tracks: vec![row("4cOdK2wGLETKBW3PvgPWqT", "Jóga")],
             top_artists: vec![row("7w29UYBi0qsHi5RTcv3lmA", "Björk")],
             top_albums: vec![row("1DFixLWuPkv3KT3TnV35m3", "Homogenic")],
-            recent: vec![play],
+            recent: vec![play.clone()],
             current_streak_days: 4,
             longest_streak_days: 11,
             milestones: vec![crate::metrics::stats::Milestone {
@@ -535,6 +535,52 @@ fn all_fixtures() -> Vec<String> {
             }],
             previous_plays: 25,
             previous_ms: 5_000_000,
+        },
+    ));
+
+    // ─── Through `request` (5.8.1) ───
+    check(golden(
+        "ListenAgain",
+        &crate::metrics::again::Again {
+            songs: vec![play],
+            shortcuts: vec![crate::metrics::again::Shortcut {
+                kind: "album".to_string(),
+                id: "1DFixLWuPkv3KT3TnV35m3".to_string(),
+                name: "Homogenic".to_string(),
+                subtitle: "Björk".to_string(),
+                image_url: "https://i.scdn.co/image/again".to_string(),
+                youtube_music: true,
+            }],
+        },
+    ));
+    check(golden(
+        "BackupKey",
+        &crate::backup::BackupKey {
+            key: "a2V5".to_string(),
+            salt: "c2FsdA==".to_string(),
+            cost: crate::backup::Cost { memory_kib: 65_536, passes: 3, lanes: 1 },
+        },
+    ));
+    check(golden(
+        "YtmAccount",
+        &crate::youtube::account::YtmAccount {
+            name: "Björk".to_string(),
+            handle: "@bjork".to_string(),
+            image_url: "https://yt3.ggpht.com/me=s108".to_string(),
+        },
+    ));
+    check(golden(
+        "YtmAccountLibrary",
+        &crate::youtube::account::YtmAccountLibrary {
+            tracks: vec![ytm_track()],
+            albums: vec![ytm_album_slim()],
+            artists: vec![YtmArtistItem {
+                id: "UCartist".to_string(),
+                name: "Björk".to_string(),
+                thumbnail_url: "https://lh3.googleusercontent.com/avatar=w120-h120".to_string(),
+            }],
+            playlists: vec![],
+            missing: vec!["playlists".to_string()],
         },
     ));
 

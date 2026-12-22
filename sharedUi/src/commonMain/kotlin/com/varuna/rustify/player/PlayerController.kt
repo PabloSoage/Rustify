@@ -31,6 +31,9 @@ interface PlayerController {
     val sleepTimer: StateFlow<Long?>
     val isWebPlayerMode: Boolean
 
+    /** The album, playlist or radio the queue came from; null for a queue of the user's own. */
+    val queueContext: PlaybackContext? get() = null
+
     fun can(feature: PlayerFeature): Boolean
 
     fun loadPlaylist(

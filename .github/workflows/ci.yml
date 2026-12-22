@@ -6,6 +6,8 @@ on:
     # main): every step of it has to keep the APK's checks green.
     branches: [main, 'release/**']
   pull_request:
+  schedule:
+    - cron: '17 6 * * 1'
 
 jobs:
   core:
@@ -49,3 +51,31 @@ jobs:
       # only here. It did in 4.9 (WorkManager) and again with Ktor 3.2 (a field with spaces in its name,
       # refused below DEX 040, which minSdk 29 is). Also without the NDK: the classes are all it reads.
       - run: ./gradlew :app:minifyBenchmarkWithR8 --no-daemon
+
+  # Known vulnerabilities, yanked versions, licences and where the crates come from (deny.toml).
+  audit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        crate: [core_engine, server, desktopApp/login]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny
+      - run: cargo deny --manifest-path ${{ matrix.crate }}/Cargo.toml --config deny.toml check --hide-inclusion-graph
+
+  # Gradle's resolved dependencies, handed to GitHub so its alerts cover the Kotlin side too.
+  gradle-dependencies:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/dependency-submission@v5

@@ -37,32 +37,37 @@ build() {
   cp "target/ios-build/$kn_target/$rust_target/release/libcore_engine.a" "target/ios/$kn_target/"
 }
 
+# IOS_TARGETS names the ones to build (CI's jobs each need one); by default both, plus iosX64 on an
+# Intel Mac, whose simulator runs x86_64 apps, or with IOS_X64=1.
+targets="${IOS_TARGETS:-iosArm64 iosSimulatorArm64}"
+if [ -z "${IOS_TARGETS:-}" ] && { [ "$(uname -m)" = "x86_64" ] || [ "${IOS_X64:-0}" = "1" ]; }; then
+  targets="$targets iosX64"
+fi
+rust_target() {
+  case "$1" in
+    iosArm64) echo aarch64-apple-ios ;;
+    iosSimulatorArm64) echo aarch64-apple-ios-sim ;;
+    iosX64) echo x86_64-apple-ios ;;
+    *) echo "unknown iOS target $1" >&2; return 1 ;;
+  esac
+}
+
 # One after the other: rustup installing two targets at once fails on files they share ("detected
 # conflict"), and the build that lost then fails with it.
-rustup target add aarch64-apple-ios aarch64-apple-ios-sim >/dev/null
-if [ "$(uname -m)" = "x86_64" ] || [ "${IOS_X64:-0}" = "1" ]; then
-  rustup target add x86_64-apple-ios >/dev/null
-fi
+for t in $targets; do rustup target add "$(rust_target "$t")" >/dev/null; done
 
-build aarch64-apple-ios iosArm64 &
-device=$!
-build aarch64-apple-ios-sim iosSimulatorArm64 &
-simulator=$!
-
-# An Intel Mac's simulator runs x86_64 apps. Not built elsewhere: nobody else needs it, and it is a
-# third full build of the core.
-intel=""
-if [ "$(uname -m)" = "x86_64" ] || [ "${IOS_X64:-0}" = "1" ]; then
-  build x86_64-apple-ios iosX64 &
-  intel=$!
-fi
+pids=""
+for t in $targets; do
+  build "$(rust_target "$t")" "$t" &
+  pids="$pids $!:$t"
+done
 
 # `wait` with no arguments answers 0 whatever the builds did; waiting on each one is what makes a
 # failed build fail the script (it did not, the first time CI ran this).
 status=0
-wait "$device" || { echo "iOS device build failed" >&2; status=1; }
-wait "$simulator" || { echo "iOS simulator build failed" >&2; status=1; }
-[ -z "$intel" ] || wait "$intel" || { echo "iOS Intel simulator build failed" >&2; status=1; }
+for p in $pids; do
+  wait "${p%%:*}" || { echo "iOS build failed: ${p#*:}" >&2; status=1; }
+done
 [ "$status" -eq 0 ] || exit "$status"
 
 ls -l target/ios/*/libcore_engine.a

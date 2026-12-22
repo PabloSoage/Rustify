@@ -50,6 +50,9 @@ class AndroidAppShell(context: Context) : AppShell {
     override fun SignIn(onLogin: (String) -> Unit, onCancel: () -> Unit) =
         SpotifyLoginWebView(onLoginSuccess = onLogin, onCancel = onCancel)
 
+    override val ytmSignIn: @Composable (onCookie: (String) -> Unit, onCancel: () -> Unit) -> Unit =
+        { onCookie, onCancel -> com.varuna.rustify.ui.YtmLoginWebView(onCookie, onCancel) }
+
     // A stale `sp_dc` that persists in the WebView (from closing the app mid-login) can auto-trigger
     // the login and fail repeatedly; cleared, the next attempt shows a clean form.
     override fun onLoginFailed() {

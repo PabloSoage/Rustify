@@ -46,7 +46,42 @@ private fun applyLocale(code: String) {
     java.util.Locale.setDefault(if (code == "system") systemLocale else java.util.Locale.forLanguageTag(code))
 }
 
+// The app itself, started by the MCP relay when it was not running: its own process, not holding the
+// agent's pipes, outliving the relay. Only from an installed launcher; a Gradle run has none.
+private fun launchDetached() {
+    val launcher = System.getProperty("jpackage.app-path") ?: return
+    ProcessBuilder(launcher)
+        .redirectInput(ProcessBuilder.Redirect.from(File(if (System.getProperty("os.name").startsWith("Windows")) "NUL" else "/dev/null")))
+        .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+        .redirectError(ProcessBuilder.Redirect.DISCARD)
+        .start()
+}
+
+/** What the MCP tools act on: the window's own player and repository (docs serie-4.x/34). */
+private class DesktopMcpHost(
+    override val player: com.varuna.rustify.player.PlayerController,
+    private val queuePlayer: QueuePlayer,
+) : com.varuna.rustify.mcp.McpHost {
+    val repo = java.util.concurrent.atomic.AtomicReference<com.varuna.rustify.bridge.SpotifyRepository?>(null)
+    override fun repository() = repo.get()
+    override val filesDir: java.io.File get() = AppDirs.data
+    override fun openLink(url: String): Boolean = DesktopLinks.offer(url).also { if (it) DesktopLinks.raise() }
+    override val volume: Float get() = queuePlayer.ui.value.volume
+    override fun setVolume(level: Float): Boolean {
+        queuePlayer.setVolume(level)
+        return true
+    }
+}
+
 fun main(args: Array<String>) {
+    // `--mcp`: the stdio relay an AI agent starts (docs serie-4.x/34). It talks to the Rustify already
+    // running — starting it if need be — and loads neither the core nor a window of its own.
+    if ("--mcp" in args) {
+        com.varuna.rustify.mcp.StdioBridge(AppDirs.data, launchApp = ::launchDetached)
+            .run(System.`in`.bufferedReader(Charsets.UTF_8), java.io.PrintStream(java.io.FileOutputStream(java.io.FileDescriptor.out), true, Charsets.UTF_8))
+        exitProcess(0)
+    }
+
     // One Rustify per data folder. A second launch (the browser opening a rustify:// link, a link on
     // the command line) hands its arguments to the first and leaves, before loading anything.
     val instance = SingleInstance.claim(AppDirs.data)
@@ -98,6 +133,14 @@ fun main(args: Array<String>) {
             com.varuna.rustify.ui.DesktopAppPlatform(systemCountry = systemLocale.country).also { DesktopLinks.toasts = it }
         }
         val controller = remember { com.varuna.rustify.player.DesktopPlayerController(player, scope, appPlatform) }
+        // AI agents' tools over the same player (off until Settings turns the endpoint on).
+        val mcpHost = remember {
+            DesktopMcpHost(controller, player).also { host ->
+                com.varuna.rustify.mcp.DesktopMcp.install(AppDirs.data) {
+                    com.varuna.rustify.mcp.rustifyMcpServer(host, appPlatform.appVersion)
+                }
+            }
+        }
 
         // The language picked in Settings ("system" = the computer's), the phone's `app_language`.
         // Applied as the JVM's default locale, which is what Compose's resources read; the window's
@@ -130,7 +173,7 @@ fun main(args: Array<String>) {
                 } else {
                     player.setVolume(volumeBeforeVoice)
                 }
-            }, inJam = { jam.ui.collectAsState().value.role != JamSession.Role.NONE }, jamDialog = { onDismiss ->
+            }, jamRoom = jam, inJam = { jam.ui.collectAsState().value.role != JamSession.Role.NONE }, jamDialog = { onDismiss ->
                 androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
                     androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)) {
                         androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.size(560.dp, 640.dp)) {
@@ -158,6 +201,7 @@ fun main(args: Array<String>) {
             runCatching { WindowMemory.save(windowState) }
             // The next launch is the first again.
             instance?.close()
+            com.varuna.rustify.mcp.DesktopMcp.stop()
             // The DJ's model server is a child process: it goes with the window.
             appServices.close()
             runBlocking {
@@ -180,6 +224,7 @@ fun main(args: Array<String>) {
             NativeEngine.setLanguageNative(defaultLanguage())
             player.start()
             ready = true
+            com.varuna.rustify.mcp.DesktopMcp.apply(appPlatform.prefs().getBoolean(com.varuna.rustify.mcp.DesktopMcp.ENABLED, false))
         }
 
         // Closing quits, as it always did, unless Settings says to keep playing (and there is a tray
@@ -259,6 +304,7 @@ fun main(args: Array<String>) {
                 val repo = remember(ready) {
                     if (ready) com.varuna.rustify.bridge.SpotifyRepository(appPlatform, com.varuna.rustify.ui.DesktopLocalMusicScanner()) else null
                 }
+                androidx.compose.runtime.SideEffect { mcpHost.repo.set(repo) }
                 androidx.compose.runtime.key(language) {
                     com.varuna.rustify.ui.RememberStringEnvironment()
                     RustifyTheme {

@@ -1,0 +1,36 @@
+# cargo-deny over core_engine and server (CI's `audit` job, tools/check.ps1): known vulnerabilities,
+# licences that do not fit a GPL-3.0 program, and crates from anywhere but crates.io.
+[graph]
+all-features = true
+
+[advisories]
+version = 2
+yanked = "deny"
+# All five are about rustls-webpki 0.102. An exception here is by advisory, not by version, so [bans]
+# below refuses the 0.103 releases that 0382 also names: that is the copy that does the verifying.
+ignore = [
+    { id = "RUSTSEC-2026-0049", reason = "rumqttc 0.25.1 names this webpki only as an error type (tls.rs); certificates are verified by rustls 0.23 with webpki 0.103" },
+    { id = "RUSTSEC-2026-0098", reason = "rumqttc 0.25.1 names this webpki only as an error type (tls.rs); certificates are verified by rustls 0.23 with webpki 0.103" },
+    { id = "RUSTSEC-2026-0099", reason = "rumqttc 0.25.1 names this webpki only as an error type (tls.rs); certificates are verified by rustls 0.23 with webpki 0.103" },
+    { id = "RUSTSEC-2026-0104", reason = "rumqttc 0.25.1 names this webpki only as an error type (tls.rs); certificates are verified by rustls 0.23 with webpki 0.103" },
+    { id = "RUSTSEC-2026-0382", reason = "rumqttc 0.25.1 names this webpki only as an error type (tls.rs); certificates are verified by rustls 0.23 with webpki 0.103" },
+]
+
+[licenses]
+version = 2
+confidence-threshold = 0.8
+# "GPL-3.0" is how rustypipe writes it; the licence's current name is the second.
+allow = [
+    "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "BSL-1.0", "CC0-1.0",
+    "CDLA-Permissive-2.0", "GPL-3.0", "GPL-3.0-only", "ISC", "MIT", "MIT-0", "MPL-2.0", "Unicode-3.0", "Unlicense", "Zlib",
+]
+private = { ignore = true }
+
+[bans]
+multiple-versions = "allow"
+wildcards = "allow"
+deny = [{ name = "rustls-webpki", version = ">=0.103, <0.103.16", reason = "RUSTSEC-2026-0382" }]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

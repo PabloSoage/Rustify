@@ -29,6 +29,12 @@ package com.varuna.rustify.bridge
  */
 expect object NativeEngine {
 
+    /**
+     * Any method of the core's `request` module by name, with its arguments as a JSON object: what has
+     * no bridge of its own. May touch the network or the disk. Call it through [CoreRequests].
+     */
+    suspend fun request(method: String, argsJson: String): String
+
     // ── Listening history (4.0). Storage, so `suspend`. ─────────────────────────────────────────
 
     /** Appends one of the app's own plays. */

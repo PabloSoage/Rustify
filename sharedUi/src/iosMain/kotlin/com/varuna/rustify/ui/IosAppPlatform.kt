@@ -1,7 +1,7 @@
 // sharedUi/src/iosMain/kotlin/com/varuna/rustify/ui/IosAppPlatform.kt
 package com.varuna.rustify.ui
 
-import com.varuna.rustify.platform.KeychainKeyValueStore
+import com.varuna.rustify.platform.SecretKeyValueStore
 import com.varuna.rustify.platform.KeyValueStore
 import com.varuna.rustify.platform.Log
 import com.varuna.rustify.platform.SecretStorage
@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.StateFlow
 // A star import, as in IosLocale: Foundation declares much of these in categories.
 import platform.Foundation.*
 import platform.Network.nw_path_get_status
+import platform.Network.nw_path_is_constrained
+import platform.Network.nw_path_is_expensive
 import platform.Network.nw_path_monitor_create
 import platform.Network.nw_path_monitor_set_queue
 import platform.Network.nw_path_monitor_set_update_handler
@@ -53,9 +55,10 @@ class IosAppPlatform(private val secrets: SecretStorage) : AppPlatform {
 
     private fun open(name: String): KeyValueStore =
         if (name == SPOTIFY_PREFS) {
-            KeychainKeyValueStore(KeychainKeyValueStore.SPOTIFY_SECRETS, secrets, UserDefaultsStore())
+            SecretKeyValueStore(SecretKeyValueStore.SPOTIFY_SECRETS, secrets, UserDefaultsStore())
         } else {
-            UserDefaultsStore(NSUserDefaults(suiteName = "com.varuna.rustify.$name"))
+            val suite = UserDefaultsStore(NSUserDefaults(suiteName = "com.varuna.rustify.$name"))
+            if (name == AppPlatform.SETTINGS) SecretKeyValueStore(SecretKeyValueStore.SETTINGS_SECRETS, secrets, suite) else suite
         }
 
     private fun folder(directory: NSSearchPathDirectory): AppFile {
@@ -102,6 +105,7 @@ class IosAppPlatform(private val secrets: SecretStorage) : AppPlatform {
     override fun readClipboard(): String? = UIPasteboard.generalPasteboard.string
 
     override fun isOnline(): Boolean = IosNetworkMonitor.isOnline
+    override fun isMetered(): Boolean = IosNetworkMonitor.isMetered
 
     private companion object {
         const val TAG = "IosAppPlatform"
@@ -118,6 +122,11 @@ private object IosNetworkMonitor {
     var isOnline: Boolean = true
         private set
 
+    /** Mobile data or a phone's hotspot, or Low Data Mode. */
+    @Volatile
+    var isMetered: Boolean = false
+        private set
+
     private val monitor: nw_path_monitor_t = nw_path_monitor_create()
 
     fun start() {
@@ -127,6 +136,7 @@ private object IosNetworkMonitor {
     init {
         nw_path_monitor_set_update_handler(monitor) { path ->
             isOnline = path != null && nw_path_get_status(path) == nw_path_status_satisfied
+            isMetered = path != null && (nw_path_is_expensive(path) || nw_path_is_constrained(path))
         }
         nw_path_monitor_set_queue(monitor, dispatch_get_main_queue())
         nw_path_monitor_start(monitor)

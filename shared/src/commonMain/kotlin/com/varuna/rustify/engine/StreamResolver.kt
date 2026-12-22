@@ -21,6 +21,11 @@ class StreamResolver(
     /** The platform's chain of audio sources, when it has one. */
     var sources: Sources? = null,
 ) {
+    /**
+     * The app's own copy of a track, kept for when there is no network (smart downloads). Asked for
+     * the song, so never with a hint; the user's local music goes first.
+     */
+    var keptCopy: ((FullTrack) -> Stream?)? = null
 
     /** What `resolveInnertubeAudio` answers (`youtube::innertube::InnertubeAudio`), the fields used here. */
     @Serializable
@@ -68,9 +73,12 @@ class StreamResolver(
             // core's local server either, which would add a hop to something that has no problem.
             // Only a file:// URI names one; a phone's content:// track has nothing here to open.
             is TrackRef.Local -> return if (ref.uri.startsWith("file:")) Stream(url = ref.uri) else null
-            is TrackRef.Ytm -> Unit
+            is TrackRef.Ytm -> if (chosen == null) keptCopy?.invoke(track)?.let { return it }
             is TrackRef.Spotify, is TrackRef.SpotifyLocal -> {
-                if (chosen == null) localCopy?.invoke(track)?.let { return Stream(url = it) }
+                if (chosen == null) {
+                    localCopy?.invoke(track)?.let { return Stream(url = it) }
+                    keptCopy?.invoke(track)?.let { return it }
+                }
                 // The resolvers match a Spotify track by its metadata, so they need it first.
                 backend.registerTrackMetadata(track)
             }

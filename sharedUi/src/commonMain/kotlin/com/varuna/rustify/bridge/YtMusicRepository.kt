@@ -114,13 +114,42 @@ class YtMusicRepository(private val filesDir: AppFile) {
         }
     }
 
-    fun isFavorite(videoId: String) = favorites.any { it.videoId == videoId }
+    fun isFavorite(videoId: String) = favorites.any { it.videoId == videoId } || YtmAccountSession.likes(videoId)
 
+    // The device's and, with an account connected, the account's: each song once, oldest like first,
+    // as the device's own list is.
+    val allFavorites: List<YtmTrack>
+        get() {
+            val account = YtmAccountSession.library.tracks
+            if (account.isEmpty()) return favorites.toList()
+            val here = favorites.mapTo(HashSet()) { it.videoId }
+            return account.asReversed().filter { it.videoId !in here } + favorites
+        }
+    val allAlbums: List<YtmAlbumSlim>
+        get() = (savedAlbums + YtmAccountSession.library.albums).distinctBy { it.browseId }
+    val allArtists: List<YtmArtistRef>
+        get() = (savedArtists + YtmAccountSession.library.artists.map { YtmArtistRef(it.id, it.name) }).distinctBy { it.id }
+
+    /** Likes or unlikes [track] here, and in the account when one is connected. */
     fun toggleFavorite(track: YtmTrack) {
-        val idx = favorites.indexOfFirst { it.videoId == track.videoId }
-        if (idx >= 0) favorites.removeAt(idx) else favorites.add(track)
+        val liked = !isFavorite(track.videoId)
+        if (liked) favorites.add(track) else favorites.removeAll { it.videoId == track.videoId }
+        YtmAccountSession.setLiked(track, liked)
         scope.launch { saveLibrary() }
         LibraryChanges.notifyChanged()
+    }
+
+    /** Adds what is not there yet, in one write; answers how much that was. */
+    fun keep(tracks: List<YtmTrack>, albums: List<YtmAlbumSlim>, artists: List<YtmArtistRef>): Int {
+        val newTracks = tracks.asReversed().filter { t -> favorites.none { it.videoId == t.videoId } }
+        val newAlbums = albums.filterNot { isAlbumSaved(it.browseId) }
+        val newArtists = artists.filterNot { isArtistSaved(it.id) }
+        favorites.addAll(newTracks)
+        savedAlbums.addAll(newAlbums)
+        savedArtists.addAll(newArtists)
+        scope.launch { saveLibrary() }
+        LibraryChanges.notifyChanged()
+        return newTracks.size + newAlbums.size + newArtists.size
     }
 
     // Kotlin's Uuid prints as java.util.UUID did: 36 lowercase characters, version 4.
@@ -207,6 +236,8 @@ class YtMusicRepository(private val filesDir: AppFile) {
     }
 
     suspend fun getPlaylist(playlistId: String): YtmPlaylist? = withContext(Dispatchers.IO) {
+        // One of the account's may be private: only the account can read it.
+        if (YtmAccountSession.playlist(playlistId) != null) YtmAccountSession.songsOf(playlistId)?.let { return@withContext it }
         runCatching {
             val json = NativeEngine.getYtmPlaylist(playlistId)
             if (json == "null" || json.isBlank()) null else decodeWire<YtmPlaylist>(json)

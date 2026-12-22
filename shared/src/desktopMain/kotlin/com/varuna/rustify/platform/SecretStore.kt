@@ -19,7 +19,44 @@ object SecretStore {
     private external fun setNative(key: String, value: String): String
     private external fun removeNative(key: String): String
 
+    /**
+     * Credential Manager takes 2 560 bytes a value, 1 280 characters: a Google cookie is longer. A long
+     * value goes in pieces under `key#0`, `key#1`…, and [key] says how many.
+     */
     fun get(key: String): String? {
+        val whole = getOne(key) ?: return null
+        val pieces = whole.removePrefix(PIECES).takeIf { it != whole }?.toIntOrNull() ?: return whole
+        val parts = List(pieces) { getOne("$key#$it") }
+        // Half a cookie is no cookie: a piece someone removed by hand makes the whole value absent.
+        return if (null in parts) null else parts.joinToString("")
+    }
+
+    fun set(key: String, value: String) {
+        val before = pieces(key)
+        if (value.length <= PIECE) {
+            setOne(key, value)
+        } else {
+            val parts = value.chunked(PIECE)
+            parts.forEachIndexed { i, part -> setOne("$key#$i", part) }
+            setOne(key, "$PIECES${parts.size}")
+        }
+        val now = if (value.length <= PIECE) 0 else (value.length + PIECE - 1) / PIECE
+        for (i in now until before) removeOne("$key#$i")
+    }
+
+    fun remove(key: String) {
+        val before = pieces(key)
+        removeOne(key)
+        for (i in 0 until before) removeOne("$key#$i")
+    }
+
+    private fun pieces(key: String): Int =
+        getOne(key)?.takeIf { it.startsWith(PIECES) }?.removePrefix(PIECES)?.toIntOrNull() ?: 0
+
+    private const val PIECE = 1_000
+    private const val PIECES = "\u0001pieces:"
+
+    private fun getOne(key: String): String? {
         NativeLibrary.load()
         return when (val answer = RustifyJson.parseToJsonElement(getNative(key))) {
             JsonNull -> null
@@ -29,9 +66,9 @@ object SecretStore {
         }
     }
 
-    fun set(key: String, value: String) = check(setNative(key, value))
+    private fun setOne(key: String, value: String) = check(setNative(key, value))
 
-    fun remove(key: String) = check(removeNative(key))
+    private fun removeOne(key: String) = check(removeNative(key))
 
     private fun check(answer: String) {
         if (!answer.contains("\"success\":true")) error("credential store: $answer")

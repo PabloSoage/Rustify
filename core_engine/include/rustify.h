@@ -84,6 +84,12 @@ extern "C" {
  *   engineStart {}  engineSend {command}  enginePoll {timeoutMs}  engineStop {}  engineOutputDevice {}  engineTap {n}
  *   decodeToWav {src, dst}
  *   secretGet {key}  secretSet {key, value}  secretRemove {key}
+ *   romanize {lines: [string]}         listenAgain {zone, songs, shortcuts}
+ *   backupKey {passphrase, copy}  backupSeal {key, text}  backupOpen {key, text}
+ *   devicesNewKey {}  devicesJoin {config}  devicesPoll {timeoutMs}  devicesPublish {status}
+ *   devicesSend {to, body}  devicesLeave {}
+ *   ytmSignIn {cookie}  ytmSignOut {}  ytmLibrary {}  ytmPlaylist {id}  ytmLike {videoId, liked}
+ *   ytmCreatePlaylist {title, videoIds}  ytmAddToPlaylist {id, videoIds}
  *   dspInfo {}  dspBench {n, iterations}  dspMatBench {n, iterations}
  *   dspAnalyze {samples, sampleRate, bands, kernel}  dspTonal {samples, sampleRate, reset}
  *
@@ -94,7 +100,7 @@ extern "C" {
  * JSON (an id list, a session, a config) are passed as JSON values. engine* need the
  * `desktop-audio` feature and secret* the `secure-store` one; without it they answer a failure.
  *
- * The list is kept in step with ffi::METHODS by the tests in src/ffi.rs.
+ * The list is kept in step with ffi::METHODS and request::METHODS by the tests in src/ffi.rs.
  */
 char *rustify_call(const char *method, const char *args_json);
 

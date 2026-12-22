@@ -143,6 +143,10 @@ fn current() -> Option<Arc<Live>> {
     SESSION.lock().unwrap().clone()
 }
 
+// rustls marks ring's provider as deprecated for having no post-quantum key exchange. The one that has
+// it is aws-lc, which needs CMake and NASM to cross-compile for Android; and what a recorded session
+// would show, once such a computer exists, is payloads sealed with a key that never crossed it.
+#[allow(deprecated)]
 fn tls_config() -> rustls::ClientConfig {
     let mut roots = rustls::RootCertStore::empty();
     roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
@@ -151,6 +155,29 @@ fn tls_config() -> rustls::ClientConfig {
         .expect("ring supports the default versions")
         .with_root_certificates(roots)
         .with_no_client_auth()
+}
+
+/// How every connection of ours to a broker is set up; "My devices" makes one of its own with it.
+pub(crate) fn broker_options(client_id: &str, host: &str, port: u16, tls: bool) -> MqttOptions {
+    let mut opts = MqttOptions::new(client_id, host, port);
+    opts.set_keep_alive(KEEP_ALIVE);
+    opts.set_clean_session(true);
+    opts.set_max_packet_size(MAX_PACKET, MAX_PACKET);
+    if tls {
+        opts.set_transport(Transport::tls_with_config(TlsConfiguration::Rustls(
+            Arc::new(tls_config()),
+        )));
+    }
+    opts
+}
+
+pub(crate) fn connection(opts: MqttOptions) -> (AsyncClient, EventLoop) {
+    let (client, mut eventloop) = AsyncClient::new(opts, 64);
+    let mut net = rumqttc::NetworkOptions::new();
+    net.set_connection_timeout(ATTEMPT_SECS);
+    net.set_tcp_nodelay(true);
+    eventloop.set_network_options(net);
+    (client, eventloop)
 }
 
 /// Joins (or, as host, opens) the room and waits until the broker has accepted the connection.
@@ -164,30 +191,19 @@ pub async fn join(cfg: Config) -> Result<(), String> {
         host: cfg.host,
     };
 
-    let mut opts = MqttOptions::new(
-        format!("rustify-{}", cfg.id),
-        cfg.broker_host.clone(),
+    let mut opts = broker_options(
+        &format!("rustify-{}", cfg.id),
+        &cfg.broker_host,
         cfg.broker_port,
+        cfg.tls,
     );
-    opts.set_keep_alive(KEEP_ALIVE);
-    opts.set_clean_session(true);
-    opts.set_max_packet_size(MAX_PACKET, MAX_PACKET);
     opts.set_last_will(LastWill::new(
         format!("{}/presence/{}", room.topic, cfg.id),
         Vec::<u8>::new(),
         QoS::AtLeastOnce,
         true,
     ));
-    if cfg.tls {
-        opts.set_transport(Transport::tls_with_config(TlsConfiguration::Rustls(
-            Arc::new(tls_config()),
-        )));
-    }
-    let (client, mut eventloop) = AsyncClient::new(opts, 64);
-    let mut net = rumqttc::NetworkOptions::new();
-    net.set_connection_timeout(ATTEMPT_SECS);
-    net.set_tcp_nodelay(true);
-    eventloop.set_network_options(net);
+    let (client, eventloop) = connection(opts);
 
     let live = Arc::new(Live {
         client,
