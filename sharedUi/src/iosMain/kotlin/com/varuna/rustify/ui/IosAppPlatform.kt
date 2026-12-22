@@ -1,7 +1,7 @@
 // sharedUi/src/iosMain/kotlin/com/varuna/rustify/ui/IosAppPlatform.kt
 package com.varuna.rustify.ui
 
-import com.varuna.rustify.platform.KeychainKeyValueStore
+import com.varuna.rustify.platform.SecretKeyValueStore
 import com.varuna.rustify.platform.KeyValueStore
 import com.varuna.rustify.platform.Log
 import com.varuna.rustify.platform.SecretStorage
@@ -53,9 +53,10 @@ class IosAppPlatform(private val secrets: SecretStorage) : AppPlatform {
 
     private fun open(name: String): KeyValueStore =
         if (name == SPOTIFY_PREFS) {
-            KeychainKeyValueStore(KeychainKeyValueStore.SPOTIFY_SECRETS, secrets, UserDefaultsStore())
+            SecretKeyValueStore(SecretKeyValueStore.SPOTIFY_SECRETS, secrets, UserDefaultsStore())
         } else {
-            UserDefaultsStore(NSUserDefaults(suiteName = "com.varuna.rustify.$name"))
+            val suite = UserDefaultsStore(NSUserDefaults(suiteName = "com.varuna.rustify.$name"))
+            if (name == AppPlatform.SETTINGS) SecretKeyValueStore(SecretKeyValueStore.SETTINGS_SECRETS, secrets, suite) else suite
         }
 
     private fun folder(directory: NSSearchPathDirectory): AppFile {

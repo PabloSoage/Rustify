@@ -5,15 +5,18 @@
    Settings and the library travel; the Spotify session does not. rustify_spotify_prefs holds the
    sp_dc cookie, which is the whole account, and app_webview the sign-in WebView's cookies: both
    stayed readable in every cloud backup. A restored phone signs in again instead.
+   rustify_secrets is the same session and Drive's, sealed with a key that stays in this phone.
    https://developer.android.com/about/versions/12/backup-restore#xml-changes
 -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="rustify_spotify_prefs.xml" />
+        <exclude domain="sharedpref" path="rustify_secrets.xml" />
         <exclude domain="root" path="app_webview/" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="rustify_spotify_prefs.xml" />
+        <exclude domain="sharedpref" path="rustify_secrets.xml" />
         <exclude domain="root" path="app_webview/" />
     </device-transfer>
 </data-extraction-rules>

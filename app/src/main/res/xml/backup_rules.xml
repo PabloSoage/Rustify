@@ -6,5 +6,6 @@
 -->
 <full-backup-content>
     <exclude domain="sharedpref" path="rustify_spotify_prefs.xml" />
+    <exclude domain="sharedpref" path="rustify_secrets.xml" />
     <exclude domain="root" path="app_webview/" />
 </full-backup-content>

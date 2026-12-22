@@ -111,4 +111,17 @@
     <string name="desktop_mcp_listening">待ち受け中: %1$s</string>
     <string name="desktop_mcp_copy_config">エージェント設定をコピー</string>
     <string name="desktop_mcp_copied">設定をコピーしました。エージェントの MCP サーバー設定に貼り付けてください</string>
+    <string name="lyrics_romanize">歌詞をローマ字で表示</string>
+    <string name="drive_encrypt">コピーを暗号化</string>
+    <string name="drive_encrypt_desc">あなただけが知るパスフレーズで暗号化します。Google には読めません。</string>
+    <string name="drive_encrypt_warning">パスフレーズを忘れると Drive のコピーは失われ、誰にも復元できません。この端末のデータは残ります。ほかの端末では一度だけ入力を求められます。5.8.1 より古い版の端末は、更新するまで同期されません。</string>
+    <string name="drive_passphrase">パスフレーズ</string>
+    <string name="drive_passphrase_repeat">パスフレーズを再入力</string>
+    <string name="drive_passphrase_short">8 文字以上</string>
+    <string name="drive_passphrase_differs">一致しません</string>
+    <string name="drive_passphrase_wrong">Drive のコピーのパスフレーズと違います</string>
+    <string name="drive_passphrase_needed">Drive のコピーは暗号化されています。この端末を同期するにはパスフレーズを入力してください。</string>
+    <string name="drive_passphrase_forgotten">忘れました</string>
+    <string name="drive_start_over_desc">Drive の暗号化コピーを削除し、この端末の内容から暗号化なしの新しいコピーを作ります。そのコピーにしかなかったものは失われます。</string>
+    <string name="drive_start_over">削除してやり直す</string>
 </resources>

@@ -50,9 +50,11 @@ object DjPrompt {
             val v = item.optString().trim()
             if (v.isNotBlank()) seeds += DjSeed(DjSeed.Type.QUERY, v)
         }
+        // Moods and genres, as the prompt asks for them: searched as titles, "sunset drive" brought back
+        // whatever songs are called that.
         (obj["queries"] as? JsonArray)?.forEach { item ->
             val v = item.optString().trim()
-            if (v.isNotBlank()) seeds += DjSeed(DjSeed.Type.QUERY, v)
+            if (v.isNotBlank()) seeds += DjSeed(DjSeed.Type.MOOD, v)
         }
         if (intro.isBlank() && seeds.isEmpty()) return null
         return DjPlan(

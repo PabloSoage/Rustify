@@ -3,7 +3,6 @@ package com.varuna.rustify.sync
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import androidx.core.content.edit
 import androidx.core.net.toUri
 import com.varuna.rustify.R
 import net.openid.appauth.AuthState
@@ -50,19 +49,20 @@ class AppAuthDriveAuth(private val appContext: Context) {
     /** true if at least a Client ID is configured (without it, this method cannot work). */
     fun isConfigured(): Boolean = clientId().isNotEmpty()
 
-    private fun prefs() = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    // The refresh token is in there: sealed (KeystoreSecrets), as the Spotify session is.
+    private val prefs by lazy { com.varuna.rustify.platform.KeystoreSecrets.prefs(appContext, PREFS) }
 
     private fun loadState(): AuthState {
-        val raw = prefs().getString(K_STATE, null) ?: return AuthState()
+        val raw = prefs.getString(K_STATE) ?: return AuthState()
         return runCatching { AuthState.jsonDeserialize(raw) }.getOrDefault(AuthState())
     }
 
     private fun saveState(state: AuthState) {
-        prefs().edit { putString(K_STATE, state.jsonSerializeString()) }
+        prefs.putString(K_STATE, state.jsonSerializeString())
     }
 
     /** Forgets the local authorization (the user can revoke the permission from their Google account). */
-    fun signOut() { prefs().edit { remove(K_STATE) } }
+    fun signOut() = prefs.remove(K_STATE)
 
     private fun serviceConfig() = AuthorizationServiceConfiguration(AUTH_ENDPOINT, TOKEN_ENDPOINT)
 

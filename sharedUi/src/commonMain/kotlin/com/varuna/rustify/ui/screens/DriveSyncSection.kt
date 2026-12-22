@@ -10,12 +10,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Switch
@@ -34,15 +37,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.varuna.rustify.bridge.SpotifyRepository
 import com.varuna.rustify.bridge.YtMusicRepository
 import com.varuna.rustify.platform.IO
 import com.varuna.rustify.platform.Log
+import com.varuna.rustify.sync.BackupVault
 import com.varuna.rustify.sync.DriveAuth
 import com.varuna.rustify.sync.DriveSync
 import com.varuna.rustify.sync.DriveSyncPrefs
+import com.varuna.rustify.sync.PassphraseNeeded
+import com.varuna.rustify.sync.WrongPassphrase
 import com.varuna.rustify.sync.RustifyBackup
 import com.varuna.rustify.ui.LocalAppPlatform
 import com.varuna.rustify.ui.LocalAppServices
@@ -90,12 +98,20 @@ fun DriveSyncSection(spotifyRepository: SpotifyRepository?, ytmRepository: YtMus
         platform.toast(driveStatus, long = true)
     }
 
-    // Runs a full sync with an already obtained access token.
-    fun runDriveSync(token: String) {
+    val vault = remember { BackupVault(platform.prefs()) }
+    var driveEncrypted by remember { mutableStateOf(vault.key != null) }
+    // The passphrase dialog: to encrypt a copy, or to let this device into one that already is.
+    var askPassphrase by remember { mutableStateOf<PassphraseFor?>(null) }
+    val passphraseNeededMsg = stringResource(Res.string.drive_passphrase_needed)
+    val passphraseWrongMsg = stringResource(Res.string.drive_passphrase_wrong)
+
+    // Runs a full sync (or [work], which ends in one) with an already obtained access token.
+    fun runDriveSync(token: String, work: suspend DriveSync.(String) -> Unit = { syncNow(it) }) {
         driveSyncing = true
         scope.launch {
-            val result = runCatching { withContext(Dispatchers.IO) { syncManager.syncNow(token) } }
+            val result = runCatching { withContext(Dispatchers.IO) { syncManager.work(token) } }
             driveSyncing = false
+            driveEncrypted = vault.key != null
             result.fold(
                 onSuccess = {
                     driveLastSync = prefs.lastSyncMs
@@ -103,7 +119,14 @@ fun DriveSyncSection(spotifyRepository: SpotifyRepository?, ytmRepository: YtMus
                     driveStatus = driveSyncOkMsg
                     platform.toast(driveSyncOkMsg)
                 },
-                onFailure = { e -> if (e !is CancellationException) fail(e) }
+                onFailure = { e ->
+                    when (e) {
+                        is CancellationException -> Unit
+                        is PassphraseNeeded -> { driveStatus = passphraseNeededMsg; askPassphrase = PassphraseFor.OPENING }
+                        is WrongPassphrase -> { driveStatus = passphraseWrongMsg; platform.toast(passphraseWrongMsg, long = true) }
+                        else -> fail(e)
+                    }
+                }
             )
         }
     }
@@ -229,6 +252,44 @@ fun DriveSyncSection(spotifyRepository: SpotifyRepository?, ytmRepository: YtMus
                 )
             }
 
+            // Encryption (5.8.1): optional, and off until the person chooses a passphrase.
+            if (driveLinked) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(stringResource(Res.string.drive_encrypt), color = Color.White, fontSize = 14.sp)
+                        Text(stringResource(Res.string.drive_encrypt_desc), color = Color.Gray, fontSize = 12.sp)
+                    }
+                    Switch(
+                        checked = driveEncrypted,
+                        enabled = !driveSyncing,
+                        onCheckedChange = { on ->
+                            if (on) askPassphrase = PassphraseFor.ENCRYPTING
+                            else driveAuthorizeThen { token -> runDriveSync(token) { stopEncrypting(it) } }
+                        },
+                        colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = Color(0xFF1DB954))
+                    )
+                }
+            }
+            askPassphrase?.let { purpose ->
+                PassphraseDialog(
+                    purpose = purpose,
+                    onDismiss = { askPassphrase = null },
+                    onPassphrase = { phrase ->
+                        askPassphrase = null
+                        driveAuthorizeThen { token -> runDriveSync(token) { encryptWith(it, phrase) } }
+                    },
+                    onStartOver = {
+                        askPassphrase = null
+                        driveAuthorizeThen { token -> runDriveSync(token) { startOver(it) } }
+                    }
+                )
+            }
+
             // "What gets synced": shows the per-category count of what would be uploaded now,
             // and lets the user force a sync from there.
             Spacer(modifier = Modifier.height(8.dp))
@@ -269,6 +330,84 @@ fun DriveSyncSection(spotifyRepository: SpotifyRepository?, ytmRepository: YtMus
             }
         }
     }
+}
+
+private enum class PassphraseFor { ENCRYPTING, OPENING }
+
+@Composable
+private fun PassphraseDialog(
+    purpose: PassphraseFor,
+    onDismiss: () -> Unit,
+    onPassphrase: (String) -> Unit,
+    onStartOver: () -> Unit,
+) {
+    var phrase by remember { mutableStateOf("") }
+    var again by remember { mutableStateOf("") }
+    var forgotten by remember { mutableStateOf(false) }
+    val encrypting = purpose == PassphraseFor.ENCRYPTING
+    val problem = when {
+        phrase.length < BackupVault.MIN_PASSPHRASE -> Res.string.drive_passphrase_short
+        encrypting && phrase != again -> Res.string.drive_passphrase_differs
+        else -> null
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color(0xFF1E1E1E),
+        title = { Text(stringResource(Res.string.drive_encrypt), color = Color.White) },
+        text = {
+            Column {
+                Text(
+                    stringResource(
+                        when {
+                            forgotten -> Res.string.drive_start_over_desc
+                            encrypting -> Res.string.drive_encrypt_warning
+                            else -> Res.string.drive_passphrase_needed
+                        }
+                    ),
+                    color = Color.LightGray, fontSize = 13.sp
+                )
+                if (!forgotten) {
+                    PassphraseField(phrase, stringResource(Res.string.drive_passphrase)) { phrase = it }
+                    if (encrypting) PassphraseField(again, stringResource(Res.string.drive_passphrase_repeat)) { again = it }
+                    if (problem != null && phrase.isNotEmpty()) {
+                        Text(stringResource(problem), color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                    }
+                    if (!encrypting) {
+                        TextButton(onClick = { forgotten = true }) {
+                            Text(stringResource(Res.string.drive_passphrase_forgotten), color = Color.Gray, fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (forgotten) {
+                TextButton(onClick = onStartOver) { Text(stringResource(Res.string.drive_start_over), color = Color(0xFFE57373)) }
+            } else {
+                TextButton(onClick = { onPassphrase(phrase) }, enabled = problem == null) {
+                    Text(stringResource(Res.string.settings_drive_sync_now), color = if (problem == null) Color(0xFF1DB954) else Color.Gray)
+                }
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.settings_close), color = Color.Gray) } }
+    )
+}
+
+@Composable
+private fun PassphraseField(value: String, label: String, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        label = { Text(label) },
+        singleLine = true,
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+            focusedBorderColor = Color(0xFF1DB954), focusedLabelColor = Color(0xFF1DB954)
+        ),
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+    )
 }
 
 private fun labelOf(kind: RustifyBackup.Kind): StringResource = when (kind) {

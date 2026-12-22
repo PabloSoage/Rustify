@@ -206,8 +206,10 @@ class DriveFirstSyncMergeTest {
             }
         }
 
-        val driveUrl = serve { method, path, _, body ->
+        val driveUrl = serve { method, path, query, body ->
             when {
+                // The encrypted copy is looked for too, and this Drive has none.
+                method == "GET" && path == "/files" && ".enc." in query -> 200 to """{"files":[]}"""
                 method == "GET" && path == "/files" -> {
                     200 to """{"files":[{"id":"f_backup_1","name":"rustify-backup.json"}]}"""
                 }

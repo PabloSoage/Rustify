@@ -111,4 +111,17 @@
     <string name="desktop_mcp_listening">Escuchando en %1$s</string>
     <string name="desktop_mcp_copy_config">Copiar configuración del agente</string>
     <string name="desktop_mcp_copied">Configuración copiada: pégala en los servidores MCP de tu agente</string>
+    <string name="lyrics_romanize">Mostrar la letra en alfabeto latino</string>
+    <string name="drive_encrypt">Cifrar la copia</string>
+    <string name="drive_encrypt_desc">Con una contraseña que solo sabes tú. Google guarda algo que no puede leer.</string>
+    <string name="drive_encrypt_warning">Si olvidas la contraseña, la copia de Drive se pierde: nadie puede recuperarla. Lo que hay en este dispositivo se queda. Tus otros dispositivos la pedirán una vez. Los que tengan una versión anterior a la 5.8.1 dejarán de sincronizar hasta que los actualices.</string>
+    <string name="drive_passphrase">Contraseña</string>
+    <string name="drive_passphrase_repeat">Repite la contraseña</string>
+    <string name="drive_passphrase_short">Al menos 8 caracteres</string>
+    <string name="drive_passphrase_differs">No coinciden</string>
+    <string name="drive_passphrase_wrong">Esa no es la contraseña de la copia de Drive</string>
+    <string name="drive_passphrase_needed">La copia de Drive está cifrada. Escribe su contraseña para sincronizar este dispositivo.</string>
+    <string name="drive_passphrase_forgotten">La he olvidado</string>
+    <string name="drive_start_over_desc">Se borrará la copia cifrada de Drive y se hará una nueva, sin cifrar, con lo que hay en este dispositivo. Lo que solo estuviera en esa copia se pierde.</string>
+    <string name="drive_start_over">Borrar y empezar de nuevo</string>
 </resources>

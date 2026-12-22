@@ -8,7 +8,7 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import com.varuna.rustify.platform.KeyValueStore
-import com.varuna.rustify.platform.SharedPreferencesStore
+import com.varuna.rustify.platform.KeystoreSecrets
 import java.io.File
 
 /** [AppPlatform] over the application's `Context`: the same preference files and folders as before. */
@@ -31,8 +31,10 @@ class AndroidAppPlatform(context: Context) : AppPlatform {
     override val systemCountry: String
         get() = runCatching { android.content.res.Resources.getSystem().configuration.locales[0].country }.getOrNull() ?: ""
 
-    override fun prefs(name: String): KeyValueStore =
-        SharedPreferencesStore(app.getSharedPreferences(name, Context.MODE_PRIVATE))
+    // Once per name: opening one looks for secrets still in clear to move.
+    private val stores = java.util.concurrent.ConcurrentHashMap<String, KeyValueStore>()
+
+    override fun prefs(name: String): KeyValueStore = stores.getOrPut(name) { KeystoreSecrets.prefs(app, name) }
 
     override val filesDir: File get() = app.filesDir
     override val cacheDir: File get() = app.cacheDir

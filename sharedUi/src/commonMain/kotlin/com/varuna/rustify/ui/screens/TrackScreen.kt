@@ -1809,7 +1809,22 @@ fun LyricsView(
         }
     }
     val translated = ((translation ?: partialTranslation) as? LyricsTranslation.Translated)?.lines?.takeIf { translateOn }
-    // Say why nothing appeared (4.7.1): the icon only turning grey read as "the button does nothing".
+    // Romanised lines (5.8.1), by the core and offline. Remembered for every song: whoever wants to read
+    // along with one Japanese song wants it with the next.
+    val prefs = remember { platform.prefs() }
+    var romanizeOn by remember { mutableStateOf(prefs.getBoolean("lyrics_romanize", false)) }
+    var romanized by remember(sourceLines) { mutableStateOf<List<String?>?>(null) }
+    LaunchedEffect(sourceLines) {
+        // Greek is the first script the core reads: a song in Latin letters costs no call.
+        if (sourceLines.any { line -> line.any { it.code >= 0x370 && it.isLetter() } }) {
+            romanized = runCatching { com.varuna.rustify.bridge.CoreRequests.romanize(sourceLines) }.getOrNull()
+                ?.takeIf { lines -> lines.any { it != null } }
+        }
+    }
+    // What goes under each line: how it is said, then what it means.
+    val under: List<List<String>>? = listOfNotNull(romanized?.takeIf { romanizeOn }, translated)
+        .takeIf { it.isNotEmpty() }
+        ?.let { sets -> sourceLines.indices.map { i -> sets.mapNotNull { it.getOrNull(i)?.takeIf(String::isNotBlank) } } }    // Say why nothing appeared (4.7.1): the icon only turning grey read as "the button does nothing".
     LaunchedEffect(translation, partialTranslation, translateOn) {
         if (!translateOn) return@LaunchedEffect
         fun name(code: String) = languageDisplayName(code.substringBefore('-'))
@@ -1875,9 +1890,9 @@ fun LyricsView(
                             textAlign = TextAlign.Center,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = if (isActive) 8.dp else 4.dp, bottom = if (translated != null) 0.dp else if (isActive) 8.dp else 4.dp)
+                                .padding(top = if (isActive) 8.dp else 4.dp, bottom = if (!under?.getOrNull(index).isNullOrEmpty()) 0.dp else if (isActive) 8.dp else 4.dp)
                         )
-                        translated?.getOrNull(index)?.takeIf { it.isNotBlank() }?.let { t ->
+                        under?.getOrNull(index)?.takeIf { it.isNotEmpty() }?.joinToString("\n")?.let { t ->
                             Text(
                                 text = t,
                                 color = if (isActive) spotifyGreen else Color.Gray.copy(alpha = 0.45f),
@@ -1893,9 +1908,9 @@ fun LyricsView(
             lyricsResult.plain != null -> {
                 val scrollState = rememberScrollState()
                 Text(
-                    text = if (translated != null) {
+                    text = if (under != null) {
                         lyricsResult.plain.orEmpty().lines().mapIndexed { i, l ->
-                            val t = translated.getOrNull(i).orEmpty()
+                            val t = under.getOrNull(i).orEmpty().joinToString("\n")
                             if (t.isBlank()) l else "$l\n($t)"
                         }.joinToString("\n")
                     } else lyricsResult.plain.orEmpty(),
@@ -1918,6 +1933,17 @@ fun LyricsView(
                         textAlign = TextAlign.Center
                     )
                 }
+            }
+        }
+        if (romanized != null && !isLoading) {
+            val label = stringResource(Res.string.lyrics_romanize)
+            androidx.compose.material3.TextButton(
+                onClick = { romanizeOn = !romanizeOn; prefs.putBoolean("lyrics_romanize", romanizeOn) },
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                modifier = Modifier.align(Alignment.TopStart).size(32.dp)
+                    .semantics { contentDescription = label }
+            ) {
+                Text("Aa", color = if (romanizeOn) spotifyGreen else Color.White.copy(alpha = 0.7f), fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
         }
         if (sourceLines.isNotEmpty() && !isLoading) {

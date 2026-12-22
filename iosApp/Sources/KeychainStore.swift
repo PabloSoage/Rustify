@@ -1,6 +1,6 @@
 // iosApp/Sources/KeychainStore.swift
 //
-// The Keychain behind SecretStorage (shared/src/iosMain/.../platform/KeychainKeyValueStore.kt): where
+// The Keychain behind SecretStorage (shared/src/commonMain/.../platform/SecretKeyValueStore.kt): where
 // the Spotify cookie and token live on iOS, instead of NSUserDefaults. Written here rather than in
 // Kotlin because every Security call takes and answers a CFDictionary, which Swift bridges for free.
 

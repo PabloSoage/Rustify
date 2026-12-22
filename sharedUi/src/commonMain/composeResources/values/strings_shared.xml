@@ -113,4 +113,17 @@
     <string name="desktop_mcp_listening">Listening at %1$s</string>
     <string name="desktop_mcp_copy_config">Copy agent configuration</string>
     <string name="desktop_mcp_copied">Configuration copied: paste it into your agent's MCP servers</string>
+    <string name="lyrics_romanize">Show the lyrics in Latin letters</string>
+    <string name="drive_encrypt">Encrypt the copy</string>
+    <string name="drive_encrypt_desc">With a passphrase only you know. Google stores something it cannot read.</string>
+    <string name="drive_encrypt_warning">If you forget the passphrase, the copy in Drive is lost: nobody can recover it. What is on this device stays. Your other devices will ask for it once. Devices with a version older than 5.8.1 will stop syncing until you update them.</string>
+    <string name="drive_passphrase">Passphrase</string>
+    <string name="drive_passphrase_repeat">Repeat the passphrase</string>
+    <string name="drive_passphrase_short">At least 8 characters</string>
+    <string name="drive_passphrase_differs">The two do not match</string>
+    <string name="drive_passphrase_wrong">That is not the passphrase of the copy in Drive</string>
+    <string name="drive_passphrase_needed">The copy in Drive is encrypted. Enter its passphrase to sync this device.</string>
+    <string name="drive_passphrase_forgotten">I forgot it</string>
+    <string name="drive_start_over_desc">The encrypted copy in Drive will be deleted and a new one made, not encrypted, from what is on this device. What was only in that copy is lost.</string>
+    <string name="drive_start_over">Delete and start again</string>
 </resources>
