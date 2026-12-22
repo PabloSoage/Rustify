@@ -108,10 +108,26 @@ class DjEngine(
                         add(found)
                         moodResolved = moodResolved || found.isNotEmpty()
                     }
-                    DjSeed.Type.TRACK, DjSeed.Type.QUERY -> {
-                        val found = repo.searchTracks(seed.value, limit = 8).items
+                    DjSeed.Type.TRACK -> {
+                        // That one song: the rest of the results are songs with a title like it.
+                        val found = repo.searchTracks(seed.value, limit = 1).items
                         add(found)
                         if (radioSeedTrackId == null) radioSeedTrackId = found.firstOrNull()?.id
+                    }
+                    DjSeed.Type.QUERY -> {
+                        // An artist by name, or else a mood or a genre in the person's own words; a
+                        // title only when it is neither.
+                        val artist = repo.searchArtists(seed.value, limit = 1).items.firstOrNull()
+                            ?.takeIf { it.name.trim().equals(seed.value.trim(), ignoreCase = true) }
+                        val listed = if (artist == null) DjMoodTracks.of(repo, seed.value) else emptyList()
+                        val found = when {
+                            artist != null -> repo.getArtistTopTracks(artist.id, limit = 10).items
+                            listed.isNotEmpty() -> listed
+                            else -> repo.searchTracks(seed.value, limit = 8).items
+                        }
+                        add(found)
+                        moodResolved = moodResolved || listed.isNotEmpty()
+                        if (listed.isEmpty() && radioSeedTrackId == null) radioSeedTrackId = found.firstOrNull()?.id
                     }
                 }
             }

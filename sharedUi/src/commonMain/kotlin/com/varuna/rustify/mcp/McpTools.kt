@@ -89,7 +89,9 @@ class McpTools(private val host: McpHost) {
             },
         ) { args ->
             val p = host.player
-            when (val action = args.string("action")) {
+            val before = p.state.value
+            val action = args.string("action")
+            when (action) {
                 "play" -> p.play()
                 "pause" -> p.pause()
                 "toggle" -> p.togglePlayPause()
@@ -97,6 +99,16 @@ class McpTools(private val host: McpHost) {
                 "previous" -> p.skipToPrevious()
                 "cycle_mode" -> p.cyclePlaybackMode()
                 else -> throw McpToolError("Unknown action: $action")
+            }
+            // The player acts a moment later: answered at once, "next" named the song just left.
+            settled {
+                when (action) {
+                    "play" -> it.isPlaying
+                    "pause" -> !it.isPlaying
+                    "toggle" -> it.isPlaying != before.isPlaying
+                    "cycle_mode" -> it.isShuffle != before.isShuffle || it.isRepeat != before.isRepeat
+                    else -> it.currentTrack?.id != before.currentTrack?.id || it.positionMs < before.positionMs
+                }
             }
             playback()
         },
@@ -111,7 +123,9 @@ class McpTools(private val host: McpHost) {
             st.currentTrack ?: throw McpToolError("Nothing is playing")
             val position = args.long("position_ms") ?: throw McpToolError("position_ms is required")
             val end = st.durationMs.takeIf { it > 0 } ?: Long.MAX_VALUE
-            host.player.seekTo(position.coerceIn(0, end))
+            val to = position.coerceIn(0, end)
+            host.player.seekTo(to)
+            settled { it.positionMs in to..to + SEEK_NEAR_MS }
             playback()
         },
         McpTool(
@@ -221,6 +235,8 @@ class McpTools(private val host: McpHost) {
             } else {
                 host.player.loadPlaylist(tracks, (args.int("start_index") ?: 0).coerceIn(0, tracks.lastIndex))
             }
+            val ids = tracks.map { it.id }
+            settled { st -> st.queue.size == tracks.size && st.currentTrack?.id in ids }
             playback()
         },
         McpTool(
@@ -612,6 +628,7 @@ class McpTools(private val host: McpHost) {
     companion object {
         private const val KNOWN_MAX = 2_000
         private const val SETTLE_MS = 2_000L
+        private const val SEEK_NEAR_MS = 2_000L
         private const val MAX_TRACKS = 500
 
         /** One write to Spotify each, so few at a time. */

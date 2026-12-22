@@ -44,6 +44,13 @@ class HeuristicDjProvider : DjProvider {
             introParts += l("Volviendo a lo que ya te gusta", "Back to what you already love")
         }
 
+        // Anything else asked for is asked for as it was written; it used to be ignored in silence, and
+        // "sunset drive" got more of whatever was playing.
+        if (seeds.isEmpty() && req.isNotBlank()) {
+            seeds += DjSeed(DjSeed.Type.QUERY, request.trim())
+            introParts += l("Buscando música para «${request.trim()}»", "Finding music for “${request.trim()}”")
+        }
+
         // 4) Base seed: now playing, or the user's top tracks if nothing is playing.
         if (seeds.isEmpty()) {
             context.nowPlaying?.let {
@@ -92,7 +99,7 @@ class HeuristicDjProvider : DjProvider {
      * Returns the text after the marker, or null if it does not apply.
      */
     private fun extractMoreOf(req: String): String? {
-        val markers = listOf("más de ", "mas de ", "more of ", "more ", "like ", "similar a ", "parecido a ")
+        val markers = listOf("más de ", "mas de ", "más como ", "mas como ", "more of ", "more like ", "more from ", "more ", "like ", "similar a ", "parecido a ")
         for (m in markers) {
             val i = req.indexOf(m)
             if (i >= 0) {
