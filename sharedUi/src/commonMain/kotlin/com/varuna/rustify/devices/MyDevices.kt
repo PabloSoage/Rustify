@@ -51,7 +51,7 @@ import kotlin.uuid.Uuid
  * Runs on the main thread, which is the player's.
  */
 object MyDevices {
-    enum class Problem { NO_ANSWER, FILE_OF_ITS_OWN, COULD_NOT_PLAY, NO_ROOM }
+    enum class Problem { NO_ANSWER, NOTHING_THERE, FILE_OF_ITS_OWN, COULD_NOT_PLAY, NO_ROOM }
 
     data class Ui(
         val on: Boolean = false,
@@ -280,7 +280,7 @@ object MyDevices {
             "give" -> {
                 val session = session()
                 if (session == null) {
-                    say(from, "cannot", request) { put("why", Problem.FILE_OF_ITS_OWN.name) }
+                    say(from, "cannot", request) { put("why", (if (player.state.value.currentTrack == null) Problem.NOTHING_THERE else Problem.FILE_OF_ITS_OWN).name) }
                 } else {
                     handedOut += request
                     say(from, "session", request) { put("session", RustifyJson.encodeToJsonElement(HandedSession.serializer(), session)) }

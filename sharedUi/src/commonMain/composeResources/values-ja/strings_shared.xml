@@ -190,4 +190,5 @@
     <string name="match_none_found">フィルターや検索に合う対応はありません。</string>
     <string name="songs_count">%1$d 曲</string>
     <string name="songs_count_one">1 曲</string>
+    <string name="my_devices_problem_nothing">そちらでは何も再生されていません。</string>
 </resources>

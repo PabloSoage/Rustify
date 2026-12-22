@@ -160,7 +160,8 @@ private fun DeviceList(ui: MyDevices.Ui) {
             stringResource(
                 when (it) {
                     MyDevices.Problem.NO_ANSWER -> Res.string.my_devices_problem_answer
-                    MyDevices.Problem.FILE_OF_ITS_OWN -> Res.string.my_devices_problem_file
+                    MyDevices.Problem.NOTHING_THERE -> Res.string.my_devices_problem_nothing
+        MyDevices.Problem.FILE_OF_ITS_OWN -> Res.string.my_devices_problem_file
                     MyDevices.Problem.COULD_NOT_PLAY -> Res.string.my_devices_problem_play
                     MyDevices.Problem.NO_ROOM -> Res.string.my_devices_problem_room
                 }

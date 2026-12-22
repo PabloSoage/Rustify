@@ -192,4 +192,5 @@
     <string name="match_none_found">No match fits the filter or the search.</string>
     <string name="songs_count">%1$d songs</string>
     <string name="songs_count_one">1 song</string>
+    <string name="my_devices_problem_nothing">Nothing is playing there.</string>
 </resources>
