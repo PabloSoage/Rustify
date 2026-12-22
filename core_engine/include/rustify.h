@@ -88,6 +88,7 @@ extern "C" {
  *   backupKey {passphrase, copy}  backupSeal {key, text}  backupOpen {key, text}
  *   devicesNewKey {}  devicesJoin {config}  devicesPoll {timeoutMs}  devicesPublish {status}
  *   devicesSend {to, body}  devicesLeave {}
+ *   ytmTrack {id}
  *   ytmSignIn {cookie}  ytmSignOut {}  ytmLibrary {}  ytmPlaylist {id}  ytmLike {videoId, liked}
  *   ytmCreatePlaylist {title, videoIds}  ytmAddToPlaylist {id, videoIds}
  *   dspInfo {}  dspBench {n, iterations}  dspMatBench {n, iterations}

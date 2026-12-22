@@ -81,6 +81,7 @@ import com.varuna.rustify.bridge.YtmArtistRef
 import com.varuna.rustify.bridge.YtmPlaylist
 import com.varuna.rustify.bridge.YtmSearchResults
 import com.varuna.rustify.bridge.YtmTrack
+import com.varuna.rustify.bridge.ytmLinkedTrack
 import com.varuna.rustify.ui.components.TrackRowItem
 import com.varuna.rustify.util.ShareUtils
 import com.varuna.rustify.util.LinkTarget
@@ -134,16 +135,7 @@ fun YtMusicSearchScreen(
             return
         }
         when (val link = LinkTarget.parse(pasted)) {
-            is LinkTarget.YtmTrack -> {
-                // No YtmTrack metadata for a bare link — hand a minimal ytm: FullTrack to the player.
-                val yt = FullTrack(
-                    id = "ytm:${link.id}", name = "YouTube Music",
-                    externalUri = link.canonicalUrl,
-                    explicit = false, durationMs = 0, isrc = "",
-                    artists = emptyList(), album = null
-                )
-                onTrackClick(listOf(yt), 0)
-            }
+            is LinkTarget.YtmTrack -> scope.launch { onTrackClick(listOf(ytmLinkedTrack(link.id)), 0) }
             is LinkTarget.YtmAlbum -> onAlbum(link.id, "")
             is LinkTarget.YtmArtist -> onArtist(link.id, "")
             is LinkTarget.YtmPlaylist -> onPlaylist(link.id, "")

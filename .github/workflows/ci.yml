@@ -21,6 +21,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: core_engine
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       # Unit tests (wire-contract fixtures included) and the end-to-end tests, which drive the engine
       # through MockEnv and need it exposed outside cfg(test).

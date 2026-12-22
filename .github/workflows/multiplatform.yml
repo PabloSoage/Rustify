@@ -30,6 +30,9 @@ jobs:
         with:
           workspaces: core_engine
           key: features
+          # Saved on main only, as every other Rust cache but iOS's (its jobs may be skipped there): GitHub
+          # keeps 10 GB, and past that it threw away ~/.konan, which costs the iOS link ten minutes.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # cpal's ALSA backend links libasound; keyring's Secret Service backend links libdbus.
       - run: sudo apt-get update && sudo apt-get install -y libasound2-dev libdbus-1-dev pkg-config
       - run: cargo test --all-targets --features mock-env,engine,c-api,media-controls,secure-store
@@ -50,6 +53,7 @@ jobs:
         with:
           workspaces: server
           key: server
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo test
       - run: cargo clippy --all-targets -- -D warnings
       # No lock file is checked in yet: this is the one CI resolved, to commit after a look.
@@ -75,6 +79,7 @@ jobs:
         with:
           workspaces: core_engine -> target/desktop
           key: desktop
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: sudo apt-get update && sudo apt-get install -y libasound2-dev libdbus-1-dev pkg-config
       # :sharedUi too: its desktop tests pin how the shared strings read (StringsTest).
       - run: ./gradlew -Prustify.desktop=true :shared:desktopTest :sharedUi:desktopTest --no-daemon
@@ -114,6 +119,7 @@ jobs:
             core_engine -> target/desktop
             desktopApp/login -> ../build/login-target
           key: desktop
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
