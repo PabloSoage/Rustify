@@ -213,6 +213,23 @@ compose.desktop {
 tasks.matching { it.name == "prepareAppResources" || it.name == "run" || it.name.startsWith("package") || it.name.startsWith("createDistributable") }
     .configureEach { dependsOn(copyRustCoreDesktop) }
 
+// jpackage converts JVM startup options using the Windows process code page.
+// Set it before the JVM sees the classpath, including for the installer image.
+if (hostOs == "windows") {
+    val patchLauncher = rootProject.file("tools/desktop/windows-utf8.ps1")
+    val launcher = layout.buildDirectory.file("compose/binaries/main/app/Rustify/Rustify.exe")
+    tasks.matching { it.name == "createDistributable" }.configureEach {
+        inputs.file(patchLauncher)
+        doLast {
+            val result = ProcessBuilder(
+                "powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass",
+                "-File", patchLauncher.absolutePath, launcher.get().asFile.absolutePath
+            ).inheritIO().start().waitFor()
+            check(result == 0) { "Failed to enable UTF-8 in the Windows launcher" }
+        }
+    }
+}
+
 // On Linux the AppImage is written into the same `binaries/main/app` folder the .deb and .rpm read
 // their image from, and Gradle 9.8 fails a build that reads another task's output undeclared. The
 // AppImage goes first; the other two only have to wait for it.
