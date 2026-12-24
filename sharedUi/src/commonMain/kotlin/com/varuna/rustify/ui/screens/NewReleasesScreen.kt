@@ -71,8 +71,12 @@ fun NewReleasesScreen(
 ) {
     val albums = remember { mutableStateListOf<SimpleAlbum>() }
     val withYtm = LocalAppPlatform.current.prefs().let { prefs -> remember { prefs.getBoolean("enable_ytm_music", true) } }
-    val ytmAlbums = if (withYtm) ytmRepo.home?.shelves?.firstOrNull { it.kind == "new_albums" }?.albums.orEmpty() else emptyList()
-    LaunchedEffect(Unit) { if (withYtm) ytmRepo.ensureHome(emptyList()) }
+    val ytmAlbums = if (withYtm) ytmRepo.home?.shelves?.firstOrNull { it.id == "new_albums" }?.albums.orEmpty() else emptyList()
+    var ytmLoading by remember { mutableStateOf(withYtm) }
+    LaunchedEffect(Unit) {
+        // The same seeds YouTube Music's own Home uses: what comes back is kept for it too.
+        try { if (withYtm) ytmRepo.ensureHome(ytmHomeSeeds(null, ytmRepo.favorites)) } finally { ytmLoading = false }
+    }
     var isLoading by remember { mutableStateOf(true) }
     var isLoadingMore by remember { mutableStateOf(false) }
     var nextOffset by remember { mutableStateOf<Int?>(0) }
@@ -135,7 +139,7 @@ fun NewReleasesScreen(
             )
         }
 
-        if (isLoading && ytmAlbums.isEmpty()) {
+        if ((isLoading || ytmLoading) && albums.isEmpty() && ytmAlbums.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = Color(0xFF1DB954))
             }

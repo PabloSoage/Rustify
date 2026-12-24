@@ -17,6 +17,8 @@ use std::collections::{HashMap, HashSet};
 
 const KNOWN_KEY: &str = "genres.known";
 const ARTISTS_KEY: &str = "genres.artists";
+/// Before asking again after a 503.
+const BUSY_WAIT_MS: u64 = if cfg!(test) { 1 } else { 2_000 };
 const API: &str = "https://musicbrainz.org/ws/2";
 const SPACING_MS: i64 = 1_100;
 /// The first tags say what an artist plays; the tail is every fan's nuance.
@@ -133,8 +135,28 @@ fn pick(name: &str, answer: &Value, genres: &HashSet<String>) -> Tags {
         .unwrap_or_default()
 }
 
-/// One request a second, whoever asks.
+/// [`get_once`], again up to four times when MusicBrainz says it is busy: on a bad day it answers one in four.
 async fn get<E: Env>(url: &str) -> Result<crate::env::HttpResponse, crate::env::EnvError> {
+    for _ in 0..4 {
+        let response = get_once::<E>(url).await?;
+        if response.status != 503 {
+            return answered(response);
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(BUSY_WAIT_MS)).await;
+    }
+    answered(get_once::<E>(url).await?)
+}
+
+fn answered(response: crate::env::HttpResponse) -> Result<crate::env::HttpResponse, crate::env::EnvError> {
+    if response.is_success() {
+        Ok(response)
+    } else {
+        Err(crate::env::EnvError::Fetch(format!("MusicBrainz answered {}", response.status)))
+    }
+}
+
+/// One request a second, whoever asks.
+async fn get_once<E: Env>(url: &str) -> Result<crate::env::HttpResponse, crate::env::EnvError> {
     use std::sync::atomic::{AtomicI64, Ordering};
     static NEXT: AtomicI64 = AtomicI64::new(0);
     let now = E::now_ms();
@@ -146,12 +168,7 @@ async fn get<E: Env>(url: &str) -> Result<crate::env::HttpResponse, crate::env::
         tokio::time::sleep(std::time::Duration::from_millis((turn - now) as u64)).await;
     }
     let agent = concat!("Rustify/", env!("CARGO_PKG_VERSION"));
-    let response = E::fetch(HttpRequest::get(url).header("User-Agent", agent).timeout_ms(15_000)).await?;
-    if response.is_success() {
-        Ok(response)
-    } else {
-        Err(crate::env::EnvError::Fetch(format!("MusicBrainz answered {}", response.status)))
-    }
+    E::fetch(HttpRequest::get(url).header("User-Agent", agent).timeout_ms(15_000)).await
 }
 
 #[cfg(test)]
@@ -190,6 +207,14 @@ mod tests {
         let asked = mock::state().requests.len();
         assert_eq!(top::<MockEnv>(&[artist("bjork", 1)], 5).await.unwrap().genres[0].percent, 100.0);
         assert_eq!(mock::state().requests.len(), asked);
+    }
+
+    #[tokio::test]
+    async fn busy_is_asked_again_and_not_for_ever() {
+        let _guard = mock::lock_and_reset();
+        mock::on_prefix("https://musicbrainz.org/ws/2/", HttpResponse { status: 503, ..HttpResponse::ok("busy") });
+        assert!(get::<MockEnv>("https://musicbrainz.org/ws/2/genre/all?fmt=txt").await.is_err());
+        assert_eq!(mock::state().requests.len(), 5);
     }
 
     #[test]

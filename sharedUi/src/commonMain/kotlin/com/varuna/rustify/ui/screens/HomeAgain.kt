@@ -162,7 +162,7 @@ fun MixesRow(mixes: HomeMixes.Mixes, actions: HomeAgainActions) {
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             itemsIndexed(shown) { _, (title, tracks) ->
                 Column(Modifier.width(150.dp).clickable { actions.onPlayTracks(tracks) }) {
-                    val covers = tracks.mapNotNull { it.album?.images?.firstOrNull()?.url?.ifBlank { null } }.distinct().take(4)
+                    val covers = tracks.distinctBy { it.artists.firstOrNull()?.name }.mapNotNull { it.album?.images?.firstOrNull()?.url?.ifBlank { null } }.distinct().take(4)
                     Column(Modifier.size(150.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF2A2A2A))) {
                         covers.chunked(2).take(2).forEach { pair ->
                             Row { pair.forEach { AsyncImage(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(75.dp)) } }
@@ -174,7 +174,7 @@ fun MixesRow(mixes: HomeMixes.Mixes, actions: HomeAgainActions) {
                     )
                     Text(
                         tracks.mapNotNull { it.artists.firstOrNull()?.name }.distinct().take(3).joinToString(", "),
-                        color = Color(0xFF9E9E9E), fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        color = Color(0xFF9E9E9E), fontSize = 11.sp, lineHeight = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

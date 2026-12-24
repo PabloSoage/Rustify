@@ -1,7 +1,8 @@
 name: codeql
 
 # GitHub's code scanning over our own code; what comes from others is cargo-deny's and Dependabot's (ci.yml).
-# Kotlin is the one language it can only read while it compiles: the shared code, which is nearly all of it.
+# Kotlin is missing: CodeQL reads it only while it compiles, and it refuses Kotlin 2.5 ("too recent", 2026-12-24).
+# When it takes it: { language: java-kotlin, build: manual } and :shared and :sharedUi:compileKotlinDesktop, no cache.
 
 on:
   push:
@@ -29,30 +30,21 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { language: actions, build: none }
-          - { language: javascript-typescript, build: none }
-          - { language: python, build: none }
-          - { language: rust, build: none }
-          - { language: java-kotlin, build: manual }
+          - { language: actions }
+          - { language: javascript-typescript }
+          - { language: python }
+          - { language: rust }
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           languages: ${{ matrix.language }}
-          build-mode: ${{ matrix.build }}
+          build-mode: none
           queries: security-extended
           config: |
             paths-ignore:
               - core_engine/vendor
               - '**/*.min.js'
-      - if: matrix.build == 'manual'
-        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
-        with:
-          distribution: temurin
-          java-version: '21'
-      # No cache and no daemon: what is not compiled here is not seen.
-      - if: matrix.build == 'manual'
-        run: ./gradlew --no-daemon --no-build-cache "-Prustify.desktop=true" :shared:compileKotlinDesktop :sharedUi:compileKotlinDesktop
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           category: /language:${{ matrix.language }}
