@@ -10,7 +10,7 @@ account; your own Spotify session brings in your library and Home, plus whatever
 you pick asks for. It keeps everything it knows about you on your own devices, and Google Drive (your
 own, private app folder) can keep them in sync.
 
-> **Current:** app `5.9.0b` · core `5.9.0` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV
+> **Current:** app `5.9.1b` · core `5.9.1` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV
 >
 > The Rust core is built from the same commit as every app and carries the same version number.
 
@@ -307,7 +307,9 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
   interface — the common ones run on the JVM and on iOS too. `scripts/test.ps1` runs the engine and
   the app; CI runs every platform's.
 - **Baseline profiles** — Faster startup via Jetpack ProfileInstaller.
-- **Internationalization** — English, Spanish and Japanese.
+- **Nine languages** — English, Spanish, Brazilian Portuguese, French, German, Italian, Russian, Japanese
+  and Simplified Chinese, for the interface and the DJ's voice. Corrections from native speakers are
+  welcome.
 
 ---
 

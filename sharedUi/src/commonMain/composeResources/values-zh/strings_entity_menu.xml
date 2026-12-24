@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- E30-ctx: entity (album/playlist/artist) context menu strings.
+         Kept in a separate file so we don't touch strings.xml (Android merges all
+         string files under res/values/). -->
+
+    <!-- Share labels per entity type -->
+    <string name="entity_menu_share_album">分享专辑</string>
+    <string name="entity_menu_share_playlist">分享歌单</string>
+    <string name="entity_menu_share_artist">分享艺人</string>
+    <string name="entity_menu_share_rustify">以 Rustify 链接分享</string>
+
+    <!-- Go to artist -->
+    <string name="entity_menu_go_artist">查看艺人</string>
+
+    <!-- Add all tracks to a playlist -->
+    <string name="entity_menu_add_all_playlist">添加到歌单</string>
+    <string name="entity_menu_new_playlist">新建歌单</string>
+    <string name="entity_menu_new_playlist_hint">歌单名称</string>
+    <string name="entity_menu_create">创建</string>
+    <string name="entity_menu_cancel">取消</string>
+
+    <!-- Feedback toasts -->
+    <string name="entity_menu_added_n_to_playlist">已将 %1$d 首歌曲添加到“%2$s”</string>
+    <string name="entity_menu_no_tracks">没有可添加的歌曲</string>
+    <string name="entity_menu_add_error">无法添加歌曲：%1$s</string>
+    <string name="entity_menu_load_playlists_error">无法加载歌单</string>
+</resources>

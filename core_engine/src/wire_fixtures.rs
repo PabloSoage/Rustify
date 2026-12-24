@@ -524,6 +524,8 @@ fn all_fixtures() -> Vec<String> {
             top_tracks: vec![row("4cOdK2wGLETKBW3PvgPWqT", "Jóga")],
             top_artists: vec![row("7w29UYBi0qsHi5RTcv3lmA", "Björk")],
             top_albums: vec![row("1DFixLWuPkv3KT3TnV35m3", "Homogenic")],
+            top_artist_songs: vec![row("4cOdK2wGLETKBW3PvgPWqT", "Jóga")],
+            top_album_songs: vec![row("3ncgNpxLoBQ65ABk4djDyd", "Bachelorette")],
             recent: vec![play.clone()],
             current_streak_days: 4,
             longest_streak_days: 11,

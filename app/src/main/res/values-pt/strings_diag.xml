@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings: Diagnostics / Logs -->
+    <string name="settings_diagnostics">Diagnóstico / Registros</string>
+    <string name="settings_capture_logs">Capturar registros</string>
+    <string name="settings_capture_logs_desc">Grava o logcat deste app para diagnosticar problemas sem ADB.</string>
+    <string name="settings_view_logs">Ver registros</string>
+
+</resources>

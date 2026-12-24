@@ -6,8 +6,8 @@ import com.varuna.rustify.bridge.TrackRef
 
 /**
  * Which song plays behind each recap card, and from where (docs `31` §13.3): the year's top song
- * behind the totals and its own card, the favourite artist's most played song behind theirs, and the
- * next ones behind the lists. Only songs that can be played are chosen, so no card goes silent over a
+ * behind the totals and its own card, the favourite artist's most played song behind theirs, a song by
+ * one of them behind the artists and one from one of them behind the albums. Only songs that can be played are chosen, so no card goes silent over a
  * row an import left without an id. Pure, so it is tested on the JVM.
  */
 object RecapMusic {
@@ -32,12 +32,39 @@ object RecapMusic {
         return when (card) {
             Card.MINUTES, Card.TOP_TRACK, Card.SUMMARY -> top
             Card.TOP_TRACKS -> songs.getOrNull(2) ?: top
-            Card.TOP_ARTIST, Card.TOP_ARTISTS ->
-                r.topArtist?.let { a -> songs.firstOrNull { it.subtitle.contains(a.name, ignoreCase = true) } } ?: top
-            Card.TOP_ALBUMS -> songs.getOrNull(3) ?: top
+            Card.TOP_ARTIST, Card.TOP_ARTISTS, Card.TOP_ALBUMS -> songShown(card, r)
+                ?: r.topArtist?.let { a -> songs.firstOrNull { it.subtitle.contains(a.name, ignoreCase = true) } } ?: top
             Card.WHEN -> songs.getOrNull(1) ?: top
         }
     }
+
+    /**
+     * The song a card about artists or albums plays and names: the favourite artist's most played one;
+     * for the artists, one by another of them; for the albums, one from the first that has it. The
+     * lists skip what an earlier card already played while there is another. Null when none can play.
+     */
+    fun songShown(card: Card, r: Recap): TopRow? {
+        fun List<TopRow>.playable() = filter { trackOf(it) != null }
+        val theirs = r.artistSongs.firstOrNull()?.takeIf { trackOf(it) != null }
+        return when (card) {
+            Card.TOP_ARTIST -> theirs
+            Card.TOP_ARTISTS -> {
+                val others = r.artistSongs.drop(1).playable()
+                val heard = heardBefore(r)
+                others.firstOrNull { it.key !in heard } ?: others.firstOrNull() ?: theirs
+            }
+            Card.TOP_ALBUMS -> {
+                val from = r.albumSongs.playable()
+                val heard = heardBefore(r) + listOfNotNull(songShown(Card.TOP_ARTISTS, r)?.key)
+                from.firstOrNull { it.key !in heard } ?: from.firstOrNull()
+            }
+            else -> null
+        }
+    }
+
+    /** What the cards before the lists of artists and albums play. */
+    private fun heardBefore(r: Recap): Set<String> =
+        listOf(Card.TOP_TRACK, Card.TOP_TRACKS, Card.TOP_ARTIST).mapNotNull { songFor(it, r)?.key }.toSet()
 
     /** Every sample the recap will play and where it starts, in the order they are first heard. */
     fun samples(r: Recap): List<Pair<FullTrack, Long>> = cards(r)

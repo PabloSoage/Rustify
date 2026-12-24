@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings: Diagnostics / Logs -->
+    <string name="settings_diagnostics">Diagnostic / Journaux</string>
+    <string name="settings_capture_logs">Enregistrer les journaux</string>
+    <string name="settings_capture_logs_desc">Enregistre le logcat de cette application pour diagnostiquer des problèmes sans ADB.</string>
+    <string name="settings_view_logs">Voir les journaux</string>
+
+    <!-- Settings: Rustify link (wrapper) -->
+    <string name="settings_rustify_link">Lien Rustify</string>
+    <string name="settings_wrapper_host">Hôte personnel (ex. user.github.io)</string>
+    <string name="settings_wrapper_host_desc">Un domaine à vous qui héberge assetlinks.json. Laissez vide pour utiliser rustify:// (sans vérification forte). L'hôte vérifié est fixé à la compilation.</string>
+    <string name="settings_share_as_rustify">Partager comme lien Rustify</string>
+    <string name="settings_share_as_rustify_desc">Convertit les liens Spotify partagés pour qu'ils s'ouvrent dans Rustify.</string>
+
+    <!-- Log viewer -->
+    <string name="log_viewer_title">Journaux</string>
+    <string name="log_filter_tag">Filtrer par étiquette</string>
+    <string name="log_level_all">Toutes</string>
+    <string name="log_level_help">À propos des niveaux de journal</string>
+    <string name="log_autoscroll">Défilement automatique</string>
+    <string name="log_dump_now">Extraire maintenant</string>
+    <string name="log_share">Partager</string>
+    <string name="log_export">Exporter</string>
+    <string name="log_clear">Effacer</string>
+    <string name="log_exported">Journaux exportés</string>
+    <string name="log_capture_error">Capture des journaux indisponible : %1$s</string>
+</resources>

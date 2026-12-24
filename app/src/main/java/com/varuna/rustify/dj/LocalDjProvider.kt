@@ -33,12 +33,9 @@ class LocalDjProvider(
         if (status != OnDeviceModel.Status.READY) {
             if (status == OnDeviceModel.Status.DOWNLOADABLE) OnDeviceModel.download()
             val plan = fallback.plan(context, request)
-            val why = if (context.language.startsWith("es")) when (status) {
-                OnDeviceModel.Status.DOWNLOADABLE, OnDeviceModel.Status.DOWNLOADING -> "el modelo del móvil se está descargando"
-                else -> "este móvil no tiene IA en el dispositivo"
-            } else when (status) {
-                OnDeviceModel.Status.DOWNLOADABLE, OnDeviceModel.Status.DOWNLOADING -> "the on-device model is downloading"
-                else -> "this phone has no on-device AI"
+            val why = when (status) {
+                OnDeviceModel.Status.DOWNLOADABLE, OnDeviceModel.Status.DOWNLOADING -> DjPhrases.modelDownloading(context.language)
+                else -> DjPhrases.noModelOnPhone(context.language)
             }
             return plan.copy(intro = "${plan.intro} ($why)")
         }

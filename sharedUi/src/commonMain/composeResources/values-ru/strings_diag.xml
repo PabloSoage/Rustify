@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings: Diagnostics / Logs -->
+    <string name="settings_diagnostics">Диагностика / Журналы</string>
+    <string name="settings_capture_logs">Записывать журнал</string>
+    <string name="settings_capture_logs_desc">Записывает logcat этого приложения, чтобы искать проблемы без ADB.</string>
+    <string name="settings_view_logs">Посмотреть журнал</string>
+
+    <!-- Settings: Rustify link (wrapper) -->
+    <string name="settings_rustify_link">Ссылка Rustify</string>
+    <string name="settings_wrapper_host">Свой хост (напр. user.github.io)</string>
+    <string name="settings_wrapper_host_desc">Ваш домен, на котором лежит assetlinks.json. Оставьте пустым, чтобы использовать rustify:// (без строгой проверки). Проверенный хост задаётся при сборке.</string>
+    <string name="settings_share_as_rustify">Делиться ссылкой Rustify</string>
+    <string name="settings_share_as_rustify_desc">Оборачивает ссылки Spotify, чтобы они открывались в Rustify.</string>
+
+    <!-- Log viewer -->
+    <string name="log_viewer_title">Журналы</string>
+    <string name="log_filter_tag">Фильтр по тегу</string>
+    <string name="log_level_all">Все</string>
+    <string name="log_level_help">Об уровнях журнала</string>
+    <string name="log_autoscroll">Автопрокрутка</string>
+    <string name="log_dump_now">Выгрузить сейчас</string>
+    <string name="log_share">Поделиться</string>
+    <string name="log_export">Экспорт</string>
+    <string name="log_clear">Очистить</string>
+    <string name="log_exported">Журнал экспортирован</string>
+    <string name="log_capture_error">Запись журнала недоступна: %1$s</string>
+</resources>

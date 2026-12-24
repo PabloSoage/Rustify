@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- E30-ctx: entity (album/playlist/artist) context menu strings.
+         Kept in a separate file so we don't touch strings.xml (Android merges all
+         string files under res/values/). -->
+
+    <!-- Share labels per entity type -->
+    <string name="entity_menu_share_album">Поделиться альбомом</string>
+    <string name="entity_menu_share_playlist">Поделиться плейлистом</string>
+    <string name="entity_menu_share_artist">Поделиться исполнителем</string>
+    <string name="entity_menu_share_rustify">Поделиться ссылкой Rustify</string>
+
+    <!-- Go to artist -->
+    <string name="entity_menu_go_artist">Открыть исполнителя</string>
+
+    <!-- Add all tracks to a playlist -->
+    <string name="entity_menu_add_all_playlist">Добавить в плейлист</string>
+    <string name="entity_menu_new_playlist">Новый плейлист</string>
+    <string name="entity_menu_new_playlist_hint">Название плейлиста</string>
+    <string name="entity_menu_create">Создать</string>
+    <string name="entity_menu_cancel">Отмена</string>
+
+    <!-- Feedback toasts -->
+    <string name="entity_menu_added_n_to_playlist">Добавлено треков: %1$d, плейлист «%2$s»</string>
+    <string name="entity_menu_no_tracks">Нет треков для добавления</string>
+    <string name="entity_menu_add_error">Не удалось добавить треки: %1$s</string>
+    <string name="entity_menu_load_playlists_error">Не удалось загрузить плейлисты</string>
+</resources>

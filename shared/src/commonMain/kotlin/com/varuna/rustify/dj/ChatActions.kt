@@ -74,7 +74,17 @@ object ChatActions {
      */
     fun isRequest(message: String): Boolean {
         val m = message.lowercase()
-        return REQUEST_WORDS.any { w -> if (w.first().code > 0x2fff) w in m else Regex("(^|\\W)$w").containsMatchIn(m) }
+        return REQUEST_WORDS.any { w -> if (w.first().code > 0x2fff) w in m else startsAWord(m, w) }
+    }
+
+    /** Not a regex: whether `\W` counts "é" or "ж" as a letter is not the same on every platform. */
+    private fun startsAWord(text: String, word: String): Boolean {
+        var at = text.indexOf(word)
+        while (at >= 0) {
+            if (at == 0 || !text[at - 1].isLetterOrDigit()) return true
+            at = text.indexOf(word, at + 1)
+        }
+        return false
     }
 
     private val REQUEST_WORDS = listOf(
@@ -87,6 +97,22 @@ object ChatActions {
         // Japanese
         "再生", "かけて", "流して", "追加", "キュー", "探して", "検索", "スキップ", "次の", "前の", "止めて",
         "一時停止", "再開", "ミックス",
+        // Portuguese
+        "toque", "coloque", "bota ", "adicion", "fila", "procur", "encontr", "pula", "próxima", "pare", "continue", "misture",
+        // French
+        "joue", "jouer", "mets", "mettre", "ajoute", "file d", "cherche", "trouve", "passe", "suivant", "précédent",
+        "arrête", "reprends", "lance",
+        // German
+        "spiel", "leg", "füge", "hinzu", "warteschlange", "such", "finde", "überspring", "nächste", "vorherige",
+        "stopp", "halt", "weiter", "starte",
+        // Italian
+        "riproduci", "suona", "metti", "aggiungi", "coda", "cerca", "trova", "salta", "prossim", "successiv", "precedente",
+        "ferma", "riprendi", "avvia",
+        // Russian
+        "включи", "сыграй", "поставь", "добавь", "очередь", "найди", "поищи", "пропусти", "следующ", "предыдущ",
+        "останови", "пауз", "продолжи", "микс", "запусти",
+        // Chinese
+        "播放", "放一", "来点", "来一", "添加", "加入", "队列", "搜索", "查找", "找一", "跳过", "下一首", "上一首", "暂停", "停止", "继续", "混音",
     )
 
     /** The action a finished answer asks for, or null when there is none or it cannot be read. */

@@ -64,9 +64,6 @@ import com.varuna.rustify.ui.resources.egg_found_msg
 import com.varuna.rustify.ui.resources.egg_found_title
 import com.varuna.rustify.ui.resources.egg_jojo_msg
 import com.varuna.rustify.ui.resources.settings_back
-import com.varuna.rustify.ui.resources.settings_lang_en
-import com.varuna.rustify.ui.resources.settings_lang_es
-import com.varuna.rustify.ui.resources.settings_lang_ja
 import com.varuna.rustify.ui.resources.settings_lang_system
 import com.varuna.rustify.ui.resources.settings_language
 import com.varuna.rustify.ui.resources.settings_logout
@@ -201,6 +198,19 @@ private fun SectionCard(content: @Composable ColumnScope.() -> Unit) {
     }
 }
 
+/** Each language by its own name, which its speakers find whatever language the app is in. */
+private val LANGUAGES = listOf(
+    "en" to "English",
+    "es" to "Español",
+    "pt" to "Português (Brasil)",
+    "fr" to "Français",
+    "de" to "Deutsch",
+    "it" to "Italiano",
+    "ru" to "Русский",
+    "ja" to "日本語",
+    "zh" to "简体中文",
+)
+
 @Composable
 private fun LanguageSection(shell: AppShell, host: ShellHost) {
     val prefs = LocalAppPlatform.current.prefs()
@@ -210,10 +220,7 @@ private fun LanguageSection(shell: AppShell, host: ShellHost) {
         var selectedLang by remember { mutableStateOf(prefs.getString("app_language") ?: "system") }
         val languages = listOf(
             "system" to stringResource(Res.string.settings_lang_system),
-            "en" to stringResource(Res.string.settings_lang_en),
-            "es" to stringResource(Res.string.settings_lang_es),
-            "ja" to stringResource(Res.string.settings_lang_ja)
-        )
+        ) + LANGUAGES
         languages.forEach { (code, name) ->
             Row(
                 modifier = Modifier

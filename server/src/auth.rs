@@ -367,7 +367,7 @@ pub async fn require(State(app): State<App>, request: Request, next: Next) -> Re
     }
 }
 
-/// The page's language, from what the browser asks for: the interface's three.
+/// The page's language, from what the browser asks for: the interface's nine.
 fn language(headers: &HeaderMap) -> Lang {
     let wanted = headers.get(header::ACCEPT_LANGUAGE).and_then(|v| v.to_str().ok()).unwrap_or("");
     for tag in wanted.split(',') {
@@ -375,6 +375,12 @@ fn language(headers: &HeaderMap) -> Lang {
             Some("es") => return Lang::Es,
             Some("ja") => return Lang::Ja,
             Some("en") => return Lang::En,
+            Some("pt") => return Lang::Pt,
+            Some("fr") => return Lang::Fr,
+            Some("de") => return Lang::De,
+            Some("it") => return Lang::It,
+            Some("ru") => return Lang::Ru,
+            Some("zh") => return Lang::Zh,
             _ => {}
         }
     }
@@ -464,6 +470,12 @@ enum Lang {
     En,
     Es,
     Ja,
+    Pt,
+    Fr,
+    De,
+    It,
+    Ru,
+    Zh,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -542,6 +554,90 @@ fn words(lang: Lang) -> Words {
             wait: "間違いが続きました。しばらく待ってからもう一度お試しください。",
             too_short: "名前と、8 文字以上のパスワードを決めてください。",
             not_repeated: "2 つのパスワードが一致しません。",
+        },
+        Lang::Pt => Words {
+            html_lang: "pt-BR",
+            user: "Nome",
+            password: "Senha",
+            repeat: "Repita a senha",
+            enter: "Entrar",
+            make: "Criar a conta",
+            make_intro: "Primeira vez aqui: escolha um nome e uma senha. Eles serão pedidos uma única vez em cada outro celular ou computador; neste, nunca.",
+            only_at_home: "Este servidor ainda não tem conta. Crie-a em um dispositivo na mesma rede que o servidor.",
+            wrong: "Esse nome e essa senha não conferem.",
+            wait: "Muitas tentativas erradas a partir daqui. Espere um pouco e tente de novo.",
+            too_short: "Escolha um nome e uma senha de pelo menos 8 caracteres.",
+            not_repeated: "As duas senhas não são iguais.",
+        },
+        Lang::Fr => Words {
+            html_lang: "fr",
+            user: "Nom",
+            password: "Mot de passe",
+            repeat: "Répétez le mot de passe",
+            enter: "Se connecter",
+            make: "Créer le compte",
+            make_intro: "Première visite : choisissez un nom et un mot de passe. Ils seront demandés une seule fois sur chaque autre téléphone ou ordinateur ; sur celui-ci, jamais.",
+            only_at_home: "Ce serveur n'a pas encore de compte. Créez-le depuis un appareil du même réseau que le serveur.",
+            wrong: "Ce nom et ce mot de passe ne correspondent pas.",
+            wait: "Trop d'essais incorrects depuis cet appareil. Attendez un peu et réessayez.",
+            too_short: "Choisissez un nom et un mot de passe d'au moins 8 caractères.",
+            not_repeated: "Les deux mots de passe ne sont pas identiques.",
+        },
+        Lang::De => Words {
+            html_lang: "de",
+            user: "Name",
+            password: "Passwort",
+            repeat: "Passwort wiederholen",
+            enter: "Anmelden",
+            make: "Konto erstellen",
+            make_intro: "Zum ersten Mal hier: Wähle einen Namen und ein Passwort. Auf jedem anderen Handy oder Computer wirst du einmal danach gefragt, auf diesem nie.",
+            only_at_home: "Dieser Server hat noch kein Konto. Erstelle es von einem Gerät im selben Netz wie der Server.",
+            wrong: "Name und Passwort stimmen nicht überein.",
+            wait: "Zu viele falsche Versuche von hier. Warte eine Weile und versuche es erneut.",
+            too_short: "Wähle einen Namen und ein Passwort mit mindestens 8 Zeichen.",
+            not_repeated: "Die beiden Passwörter sind nicht gleich.",
+        },
+        Lang::It => Words {
+            html_lang: "it",
+            user: "Nome",
+            password: "Password",
+            repeat: "Ripeti la password",
+            enter: "Accedi",
+            make: "Crea l'account",
+            make_intro: "Prima volta qui: scegli un nome e una password. Verranno chiesti una sola volta su ogni altro telefono o computer; su questo, mai.",
+            only_at_home: "Questo server non ha ancora un account. Crealo da un dispositivo nella stessa rete del server.",
+            wrong: "Il nome e la password non corrispondono.",
+            wait: "Troppi tentativi errati da qui. Aspetta un po' e riprova.",
+            too_short: "Scegli un nome e una password di almeno 8 caratteri.",
+            not_repeated: "Le due password non sono uguali.",
+        },
+        Lang::Ru => Words {
+            html_lang: "ru",
+            user: "Имя",
+            password: "Пароль",
+            repeat: "Повторите пароль",
+            enter: "Войти",
+            make: "Создать аккаунт",
+            make_intro: "Вы здесь впервые: придумайте имя и пароль. На каждом другом телефоне или компьютере их спросят один раз, на этом — никогда.",
+            only_at_home: "У этого сервера ещё нет аккаунта. Создайте его с устройства в той же сети, что и сервер.",
+            wrong: "Имя и пароль не совпадают.",
+            wait: "Слишком много неверных попыток. Подождите немного и попробуйте снова.",
+            too_short: "Придумайте имя и пароль не короче 8 символов.",
+            not_repeated: "Пароли не совпадают.",
+        },
+        Lang::Zh => Words {
+            html_lang: "zh-CN",
+            user: "名称",
+            password: "密码",
+            repeat: "再次输入密码",
+            enter: "登录",
+            make: "创建账号",
+            make_intro: "首次使用：请设置名称和密码。在其他手机或电脑上只会询问一次，在这台设备上不会询问。",
+            only_at_home: "此服务器还没有账号。请使用与服务器在同一网络中的设备创建。",
+            wrong: "名称和密码不匹配。",
+            wait: "错误次数过多。请稍候再试。",
+            too_short: "请设置名称，以及至少 8 个字符的密码。",
+            not_repeated: "两次输入的密码不一致。",
         },
     }
 }
@@ -712,8 +808,12 @@ mod tests {
         let mut headers = HeaderMap::new();
         headers.insert(header::ACCEPT_LANGUAGE, HeaderValue::from_static("es-ES,es;q=0.9,en;q=0.8"));
         assert!(page(language(&headers), Screen::SignIn, None).contains("Contraseña"));
-        headers.insert(header::ACCEPT_LANGUAGE, HeaderValue::from_static("fr-FR,ja;q=0.8"));
+        headers.insert(header::ACCEPT_LANGUAGE, HeaderValue::from_static("ko-KR,ja;q=0.8"));
         assert!(page(language(&headers), Screen::SignIn, None).contains("パスワード"));
+        for (tag, word) in [("pt-BR", "Senha"), ("fr-CA", "Mot de passe"), ("de", "Passwort"), ("it-IT", "Ripeti"), ("ru-RU", "Пароль"), ("zh-CN", "密码")] {
+            headers.insert(header::ACCEPT_LANGUAGE, HeaderValue::from_static(tag));
+            assert!(page(language(&headers), Screen::Make, None).contains(word), "{tag}");
+        }
         assert!(page(language(&HeaderMap::new()), Screen::SignIn, None).contains("Password"));
     }
 

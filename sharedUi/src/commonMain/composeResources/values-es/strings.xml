@@ -115,7 +115,7 @@
     <string name="settings_cat_downloads">Descargas</string>
     <string name="settings_cat_integrations">Integraciones</string>
     <string name="settings_cat_advanced">Avanzado</string>
-    
+
     <string name="settings_cache_storage">Caché y Almacenamiento</string>
     <string name="settings_storage">Almacenamiento</string>
     <string name="settings_clear_audio_cache">Limpiar Caché de Audio</string>
@@ -134,13 +134,13 @@
     <string name="settings_no_folder_configured">Ninguna carpeta configurada</string>
     <string name="settings_remove">Eliminar</string>
     <string name="settings_add_folder">Añadir Carpeta</string>
-    
+
     <string name="settings_cleanup">Limpieza</string>
     <string name="settings_cleanup_audio">Vaciar audio</string>
     <string name="settings_cleanup_images">Vaciar imágenes</string>
     <string name="settings_cache_audio_cleared">Caché de audio borrada</string>
     <string name="settings_cache_images_cleared">Caché de imágenes borrada</string>
-    
+
     <string name="settings_advanced_data">Datos (Avanzado)</string>
     <string name="settings_youtube_mappings">Mapeos de YouTube</string>
     <string name="settings_edit_matches">Editar matches</string>
@@ -151,13 +151,10 @@
     <string name="settings_export_error">Error al exportar</string>
     <string name="settings_import_success">Importación exitosa. Reinicia la app.</string>
     <string name="settings_import_error">Error al importar</string>
-    
+
     <string name="settings_language">Idioma</string>
     <string name="settings_lang_system">Sistema</string>
-    <string name="settings_lang_en">Inglés</string>
-    <string name="settings_lang_es">Español</string>
-    <string name="settings_lang_ja">Japonés</string>
-    
+
     <string name="settings_session">Sesión</string>
     <string name="settings_logout">Cerrar Sesión</string>
 
@@ -186,7 +183,7 @@
     <string name="track_menu_download_complete">Descarga completada</string>
     <string name="track_menu_download_error">Error en la descarga</string>
     <string name="track_menu_downloaded_toast">Canción descargada: %1$s</string>
-    
+
     <!-- Library -->
     <string name="library_tab_playlists">Playlists</string>
     <string name="library_tab_albums">Álbumes</string>
@@ -199,7 +196,7 @@
     <string name="library_local_not_configured">Música local no configurada</string>
     <string name="library_local_configure_btn">Configurar en Ajustes</string>
     <string name="library_local_no_tracks">No se encontraron pistas locales.</string>
-    
+
     <!-- General -->
     <string name="general_error">Error</string>
     <string name="general_retry">Reintentar</string>
@@ -218,7 +215,7 @@
     <string name="a11y_downloading">Descargando</string>
     <string name="downloads_clear">Limpiar</string>
     <string name="downloads_no_active">No hay descargas activas</string>
-    
+
     <!-- SearchScreen -->
     <string name="search_placeholder">¿Qué quieres escuchar?</string>
     <string name="search_filter_all">Todo</string>
@@ -254,10 +251,10 @@
     <string name="search_cat_party">Fiesta</string>
     <string name="search_cat_sleep">Dormir</string>
     <string name="search_cat_decades">Años 80</string>
-    
+
     <!-- LibraryScreen extras -->
     <string name="library_tab_liked_tracks">Canciones que te gustan</string>
-    
+
     <!-- Queue and Lyrics -->
     <string name="queue_next_up">Siguiente en la cola</string>
     <string name="queue_empty">La cola está vacía</string>
@@ -662,7 +659,9 @@
     <string name="calendar_this_month">Este mes</string>
     <string name="calendar_this_year">Este año</string>
     <string name="calendar_older">Antes</string>
-    <string name="calendar_undated">Sin fecha</string>    <!-- Casting (E16) -->
+    <string name="calendar_undated">Sin fecha</string>
+
+    <!-- Casting (E16) -->
     <string name="settings_casting">Reproducir en otro dispositivo</string>
     <string name="settings_casting_enabled">Permitir casting</string>
     <string name="settings_casting_desc">Manda la música a un altavoz, una tele o un receptor de tu wifi. Mientras casteas, ese aparato le pide el audio a este móvil — así que Rustify abre una puerta en tu red, solo hacia ese aparato y hacia ningún otro, y la cierra cuando paras. Buscar no abre nada. Apagado salvo que lo enciendas. Ten en cuenta que el móvil tiene que seguir despierto y en la misma wifi: esto no es Spotify Connect, y si el móvil se va, la música para.</string>
@@ -674,7 +673,9 @@
     <string name="settings_casting_stop">Parar</string>
     <string name="settings_local_network_permission_denied">Sin el permiso de dispositivos cercanos, Rustify no puede llegar a tu red local.</string>
     <string name="settings_open_app_settings">Abrir ajustes de la app</string>
-    <string name="cast_track_not_on_device">«%1$s» aún no está en este dispositivo, así que no hay nada que enviar</string>    <!-- Radio automatica al acabar la cola -->
+    <string name="cast_track_not_on_device">«%1$s» aún no está en este dispositivo, así que no hay nada que enviar</string>
+
+    <!-- Radio automatica al acabar la cola -->
     <string name="settings_autoplay_radio">Cuando se acaba la cola</string>
     <string name="settings_autoplay_radio_enabled">Seguir con música parecida</string>
     <string name="settings_autoplay_radio_desc">Cuando termina la última canción de un álbum, una lista o la cola, Rustify sigue con una radio hecha a partir de ella. Desactívalo si prefieres que la música pare donde tú dijiste.</string>

@@ -32,7 +32,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
-private const val VERSION = "5.9.0"
+private const val VERSION = "5.9.1"
 
 /** The phone's app in a browser, the same [RustifyApp] the phone and the desktop draw (docs serie-4.x/28). */
 @OptIn(ExperimentalComposeUiApi::class)
@@ -93,20 +93,24 @@ fun main() {
     ComposeViewport {
         // The canvas draws with Compose's own font, which has no kana or kanji: with the browser in
         // Japanese the whole interface was empty boxes, and so was every Japanese title in any
-        // language. Noto Sans JP (OFL, web-only resources) is preloaded as the fallback before
-        // anything is drawn, since text laid out before it would keep its boxes.
+        // language. Noto Sans (OFL, web-only resources) is preloaded as the fallback before anything
+        // is drawn, since text laid out before it would keep its boxes. The Chinese one goes first for
+        // an interface in Chinese, whose shared characters would otherwise be drawn the Japanese way,
+        // and follows the first draw in the others, where only titles need it.
         val fonts = androidx.compose.ui.platform.LocalFontFamilyResolver.current
         var fontsReady by remember { mutableStateOf(false) }
         androidx.compose.runtime.LaunchedEffect(Unit) {
-            runCatching {
-                val bytes = com.varuna.rustify.ui.resources.Res.readBytes("files/NotoSansJP-Regular.otf")
+            suspend fun preload(name: String) = runCatching {
+                val bytes = com.varuna.rustify.ui.resources.Res.readBytes("files/$name-Regular.otf")
                 fonts.preload(
-                    androidx.compose.ui.text.font.FontFamily(
-                        androidx.compose.ui.text.platform.Font("NotoSansJP", bytes)
-                    )
+                    androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.platform.Font(name, bytes))
                 )
-            }.onFailure { com.varuna.rustify.platform.Log.w("WebMain", "no Japanese font: ${it.message}") }
+            }.onFailure { com.varuna.rustify.platform.Log.w("WebMain", "no $name: ${it.message}") }
+            val inChinese = WebLocale.tag.startsWith("zh")
+            if (inChinese) preload("NotoSansSC")
+            preload("NotoSansJP")
             fontsReady = true
+            if (!inChinese) preload("NotoSansSC")
         }
         if (!fontsReady) return@ComposeViewport
         var language by remember {

@@ -27,6 +27,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 const DAY_MS: i64 = 86_400_000;
 const TOP_LIMIT: usize = 50;
 const RECENT_LIMIT: usize = 40;
+/// How many of the top artists and albums get their own most played song: what the recap shows.
+const SONG_OF_LIMIT: usize = 5;
 
 /// A zone as the offsets it has had: `(from_ms, offset_ms)`, sorted by `from_ms`.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -90,6 +92,10 @@ pub struct Stats {
     pub top_tracks: Vec<TopRow>,
     pub top_artists: Vec<TopRow>,
     pub top_albums: Vec<TopRow>,
+    /// The most played song of each of the first [`SONG_OF_LIMIT`] of `top_artists`, in their order.
+    pub top_artist_songs: Vec<TopRow>,
+    /// The same for `top_albums`.
+    pub top_album_songs: Vec<TopRow>,
     pub recent: Vec<Event>,
     /// Days in a row with at least one counted play, ending today (or yesterday: a streak is not
     /// broken before the day is over).
@@ -264,6 +270,18 @@ fn tally(counted: &[&Event], ids: &Identities, kind: TopKind) -> HashMap<String,
     map
 }
 
+/// The most played song among the plays each of `rows` is about. Every row has one: it is only there
+/// because something of it was played.
+fn songs_of(rows: &[TopRow], counted: &[&Event], ids: &Identities, about: impl Fn(&Event, &str) -> bool) -> Vec<TopRow> {
+    rows.iter()
+        .take(SONG_OF_LIMIT)
+        .filter_map(|row| {
+            let theirs: Vec<&Event> = counted.iter().copied().filter(|e| about(e, &row.key)).collect();
+            top(tally(&theirs, ids, TopKind::Tracks), 1).pop()
+        })
+        .collect()
+}
+
 /// The whole ranking of `[from, to)` as CSV (3.8): every row, not the screen's first 50, for a
 /// spreadsheet. RFC 4180 quoting, CRLF, and a BOM so Excel reads the UTF-8 (Japanese titles).
 pub fn top_csv(events: &[Event], from: i64, to: i64, kind: TopKind) -> String {
@@ -373,6 +391,8 @@ pub fn compute(events: &[Event], from: i64, to: i64, zone: &Zone) -> Stats {
     stats.top_tracks = top(tally(&counted, &ids, TopKind::Tracks), TOP_LIMIT);
     stats.top_artists = top(tally(&counted, &ids, TopKind::Artists), TOP_LIMIT);
     stats.top_albums = top(tally(&counted, &ids, TopKind::Albums), TOP_LIMIT);
+    stats.top_artist_songs = songs_of(&stats.top_artists, &counted, &ids, |e, key| ids.artists(e).any(|(k, _)| k == key));
+    stats.top_album_songs = songs_of(&stats.top_albums, &counted, &ids, |e, key| Identities::album(e).as_deref() == Some(key));
 
     stats.recent = events.iter().rev().take(RECENT_LIMIT).cloned().collect();
 
@@ -439,6 +459,23 @@ mod tests {
         assert_eq!(stats.distinct_artists, 1);
         assert_eq!(stats.top_artists[0].plays, 2);
         assert_eq!(stats.top_artists[0].key, "7w29");
+    }
+
+    #[test]
+    fn each_top_artist_and_album_comes_with_its_own_most_played_song() {
+        let on = |track: &str, artist, album: &str, at| Event { album_name: album.into(), ..play(track, artist, at) };
+        let (x, y) = (("x", "X"), ("y", "Y"));
+        // X's plays are spread over three songs, so none of them is near the top of the songs.
+        let events = vec![
+            on("y1", y, "Yes", 0), on("y1", y, "Yes", 1), on("y1", y, "Yes", 2),
+            on("x1", x, "One", 3), on("x2", x, "Two", 4), on("x2", x, "Two", 5), on("x3", x, "Two", 6), on("x4", x, "Two", 7),
+        ];
+        let stats = compute(&events, 0, i64::MAX, &Zone::default());
+        let keys = |rows: &[TopRow]| rows.iter().map(|r| r.key.clone()).collect::<Vec<_>>();
+        assert_eq!(keys(&stats.top_artists), ["x", "y"]);
+        assert_eq!(keys(&stats.top_artist_songs), ["x2", "y1"]);
+        assert_eq!(stats.top_albums.iter().map(|r| r.name.as_str()).collect::<Vec<_>>(), ["Two", "Yes", "One"]);
+        assert_eq!(keys(&stats.top_album_songs), ["x2", "y1", "x1"]);
     }
 
     #[test]

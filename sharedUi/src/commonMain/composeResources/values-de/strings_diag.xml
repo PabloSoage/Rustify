@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings: Diagnostics / Logs -->
+    <string name="settings_diagnostics">Diagnose / Protokolle</string>
+    <string name="settings_capture_logs">Protokolle aufzeichnen</string>
+    <string name="settings_capture_logs_desc">Zeichnet das logcat dieser App auf, um Probleme ohne ADB zu untersuchen.</string>
+    <string name="settings_view_logs">Protokolle ansehen</string>
+
+    <!-- Settings: Rustify link (wrapper) -->
+    <string name="settings_rustify_link">Rustify-Link</string>
+    <string name="settings_wrapper_host">Eigener Host (z. B. user.github.io)</string>
+    <string name="settings_wrapper_host_desc">Eine eigene Domain mit assetlinks.json. Leer lassen, um rustify:// zu benutzen (ohne starke Prüfung). Der geprüfte Host wird beim Bauen festgelegt.</string>
+    <string name="settings_share_as_rustify">Als Rustify-Link teilen</string>
+    <string name="settings_share_as_rustify_desc">Verpackt geteilte Spotify-Links so, dass sie in Rustify aufgehen.</string>
+
+    <!-- Log viewer -->
+    <string name="log_viewer_title">Protokolle</string>
+    <string name="log_filter_tag">Nach Tag filtern</string>
+    <string name="log_level_all">Alle</string>
+    <string name="log_level_help">Info zu den Protokollstufen</string>
+    <string name="log_autoscroll">Automatisch scrollen</string>
+    <string name="log_dump_now">Jetzt auslesen</string>
+    <string name="log_share">Teilen</string>
+    <string name="log_export">Exportieren</string>
+    <string name="log_clear">Leeren</string>
+    <string name="log_exported">Protokolle exportiert</string>
+    <string name="log_capture_error">Protokollaufzeichnung nicht verfügbar: %1$s</string>
+</resources>

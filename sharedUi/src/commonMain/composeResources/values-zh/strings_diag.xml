@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings: Diagnostics / Logs -->
+    <string name="settings_diagnostics">诊断 / 日志</string>
+    <string name="settings_capture_logs">记录日志</string>
+    <string name="settings_capture_logs_desc">记录此应用的 logcat，无需 ADB 即可诊断问题。</string>
+    <string name="settings_view_logs">查看日志</string>
+
+    <!-- Settings: Rustify link (wrapper) -->
+    <string name="settings_rustify_link">Rustify 链接</string>
+    <string name="settings_wrapper_host">自有主机（例如 user.github.io）</string>
+    <string name="settings_wrapper_host_desc">你控制的、托管 assetlinks.json 的域名。留空则使用 rustify://（无强验证）。已验证的主机在构建时确定。</string>
+    <string name="settings_share_as_rustify">以 Rustify 链接分享</string>
+    <string name="settings_share_as_rustify_desc">包装分享的 Spotify 链接，使其在 Rustify 中打开。</string>
+
+    <!-- Log viewer -->
+    <string name="log_viewer_title">日志</string>
+    <string name="log_filter_tag">按标签筛选</string>
+    <string name="log_level_all">全部</string>
+    <string name="log_level_help">日志级别说明</string>
+    <string name="log_autoscroll">自动滚动</string>
+    <string name="log_dump_now">立即导出日志</string>
+    <string name="log_share">分享</string>
+    <string name="log_export">导出</string>
+    <string name="log_clear">清空</string>
+    <string name="log_exported">日志已导出</string>
+    <string name="log_capture_error">无法记录日志：%1$s</string>
+</resources>

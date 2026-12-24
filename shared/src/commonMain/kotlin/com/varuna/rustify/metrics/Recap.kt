@@ -26,6 +26,10 @@ data class Recap(
     val topAlbums: List<TopRow> = emptyList(),
     val distinctTracks: Int = 0,
     val playsByHour: List<Int> = emptyList(),
+    /** The most played song of each of [topArtists], in their order. */
+    val artistSongs: List<TopRow> = emptyList(),
+    /** The same for [topAlbums]. */
+    val albumSongs: List<TopRow> = emptyList(),
 ) {
     /** The same recap with its rows' pictures (and ids) filled in; the first of each list is the top one. */
     fun withRows(artists: List<TopRow>, tracks: List<TopRow>, albums: List<TopRow>): Recap = copy(
@@ -59,6 +63,8 @@ object RecapBuilder {
             topAlbums = s.topAlbums.take(5),
             distinctTracks = s.distinctTracks,
             playsByHour = s.playsByHour,
+            artistSongs = s.topArtistSongs.take(5),
+            albumSongs = s.topAlbumSongs.take(5),
         )
     }
 

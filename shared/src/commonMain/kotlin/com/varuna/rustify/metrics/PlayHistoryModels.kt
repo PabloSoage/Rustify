@@ -72,6 +72,10 @@ data class PlayStats(
     val topTracks: List<TopRow> = emptyList(),
     val topArtists: List<TopRow> = emptyList(),
     val topAlbums: List<TopRow> = emptyList(),
+    /** The most played song of each of the first five [topArtists], in their order. */
+    val topArtistSongs: List<TopRow> = emptyList(),
+    /** The same for [topAlbums]. */
+    val topAlbumSongs: List<TopRow> = emptyList(),
     val recent: List<PlayEvent> = emptyList(),
     /** Days in a row with a counted play, ending today (or yesterday). */
     val currentStreakDays: Int = 0,

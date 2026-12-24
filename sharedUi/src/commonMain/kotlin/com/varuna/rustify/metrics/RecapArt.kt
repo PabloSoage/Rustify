@@ -26,11 +26,19 @@ object RecapArt {
         r.withRows(r.topArtists, tracks.awaitAll(), r.topAlbums)
     }
 
-    /** Artists and albums, after [songs]. */
+    /** Artists and albums, and the song of each, after [songs]. */
     suspend fun complete(r: Recap, repo: SpotifyRepository): Recap = coroutineScope {
         val artists = r.topArtists.map { async { row(it) { artist(it, r, repo) } } }
         val albums = r.topAlbums.map { async { row(it) { album(it, repo) } } }
-        r.withRows(artists.awaitAll(), r.topTracks, albums.awaitAll())
+        // Mostly the same few songs: each is looked for once.
+        val known = r.topTracks.associateBy { it.name to it.subtitle }
+        val theirs = (r.artistSongs + r.albumSongs).distinctBy { it.key }
+            .map { song -> async { song.key to (known[song.name to song.subtitle] ?: row(song) { track(song, repo) }) } }
+            .awaitAll().toMap()
+        r.withRows(artists.awaitAll(), r.topTracks, albums.awaitAll()).copy(
+            artistSongs = r.artistSongs.map { theirs[it.key] ?: it },
+            albumSongs = r.albumSongs.map { theirs[it.key] ?: it },
+        )
     }
 
     private suspend fun row(row: TopRow, find: suspend () -> TopRow?): TopRow =
@@ -63,7 +71,7 @@ object RecapArt {
     }
 
     private suspend fun artist(row: TopRow, r: Recap, repo: SpotifyRepository): TopRow {
-        val theirs = r.topTracks.filter { it.subtitle.contains(row.name, ignoreCase = true) }
+        val theirs = (r.topTracks + r.artistSongs).filter { it.subtitle.contains(row.name, ignoreCase = true) }
         // The id is YouTube Music's when their songs are; nothing in the id itself says so.
         val onYtm = theirs.isNotEmpty() && theirs.all { TrackRef.isYtm(it.key) }
         val known = RecapMusic.hasId(row)

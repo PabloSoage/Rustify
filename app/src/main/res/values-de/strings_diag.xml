@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings: Diagnostics / Logs -->
+    <string name="settings_diagnostics">Diagnose / Protokolle</string>
+    <string name="settings_capture_logs">Protokolle aufzeichnen</string>
+    <string name="settings_capture_logs_desc">Zeichnet das logcat dieser App auf, um Probleme ohne ADB zu untersuchen.</string>
+    <string name="settings_view_logs">Protokolle ansehen</string>
+
+</resources>

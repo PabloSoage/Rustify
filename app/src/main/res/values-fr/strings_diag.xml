@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings: Diagnostics / Logs -->
+    <string name="settings_diagnostics">Diagnostic / Journaux</string>
+    <string name="settings_capture_logs">Enregistrer les journaux</string>
+    <string name="settings_capture_logs_desc">Enregistre le logcat de cette application pour diagnostiquer des problèmes sans ADB.</string>
+    <string name="settings_view_logs">Voir les journaux</string>
+
+</resources>

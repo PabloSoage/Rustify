@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings: Diagnostics / Logs -->
+    <string name="settings_diagnostics">Диагностика / Журналы</string>
+    <string name="settings_capture_logs">Записывать журнал</string>
+    <string name="settings_capture_logs_desc">Записывает logcat этого приложения, чтобы искать проблемы без ADB.</string>
+    <string name="settings_view_logs">Посмотреть журнал</string>
+
+</resources>

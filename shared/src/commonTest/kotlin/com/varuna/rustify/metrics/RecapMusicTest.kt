@@ -26,6 +26,25 @@ class RecapMusicTest {
     }
 
     @Test
+    fun theArtistsAndAlbumsPlayTheirOwnSongsAlsoOutsideTheTopOnes() {
+        val artistSongs = listOf(
+            row("0VjIjW4GlUZAMYd2vXMi3b", "Theirs", "Ado"),
+            row("4uLU6hMCjMI75M1A2tKUQC", "Song A", "Someone"),
+            row("3n3Ppam7vgaVa1iaRUc9Lp", "Third's", "Third"),
+        )
+        val full = recap.copy(
+            artistSongs = artistSongs,
+            albumSongs = listOf(artistSongs[2], row("n:x|y", "Imported"), row("7qiZfU4dY1lWllzX7mPBI3", "Album's", "Fourth")),
+        )
+        assertEquals("Theirs", RecapMusic.songFor(RecapMusic.Card.TOP_ARTIST, full)?.name)
+        // Not the second artist's: the year's top song has been playing since the first card.
+        assertEquals("Third's", RecapMusic.songFor(RecapMusic.Card.TOP_ARTISTS, full)?.name)
+        // Nor the one the artists' card has just played, nor one that cannot play.
+        assertEquals("Album's", RecapMusic.songFor(RecapMusic.Card.TOP_ALBUMS, full)?.name)
+        assertNull(RecapMusic.songShown(RecapMusic.Card.TOP_ARTIST, recap))
+    }
+
+    @Test
     fun aSongThatCannotPlayIsNeverChosenAndEachIsPreparedOnce() {
         val imported = recap.withRows(emptyList(), listOf(row("n:x|y", "Imported", "Ado")) + recap.topTracks, emptyList())
         assertEquals("Song A", RecapMusic.songFor(RecapMusic.Card.TOP_TRACK, imported)?.name)

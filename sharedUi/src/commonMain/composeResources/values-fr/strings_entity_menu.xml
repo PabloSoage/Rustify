@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- E30-ctx: entity (album/playlist/artist) context menu strings.
+         Kept in a separate file so we don't touch strings.xml (Android merges all
+         string files under res/values/). -->
+
+    <!-- Share labels per entity type -->
+    <string name="entity_menu_share_album">Partager l'album</string>
+    <string name="entity_menu_share_playlist">Partager la playlist</string>
+    <string name="entity_menu_share_artist">Partager l'artiste</string>
+    <string name="entity_menu_share_rustify">Partager comme lien Rustify</string>
+
+    <!-- Go to artist -->
+    <string name="entity_menu_go_artist">Aller à l'artiste</string>
+
+    <!-- Add all tracks to a playlist -->
+    <string name="entity_menu_add_all_playlist">Ajouter à une playlist</string>
+    <string name="entity_menu_new_playlist">Nouvelle playlist</string>
+    <string name="entity_menu_new_playlist_hint">Nom de la playlist</string>
+    <string name="entity_menu_create">Créer</string>
+    <string name="entity_menu_cancel">Annuler</string>
+
+    <!-- Feedback toasts -->
+    <string name="entity_menu_added_n_to_playlist">%1$d titres ajoutés à %2$s</string>
+    <string name="entity_menu_no_tracks">Aucun titre à ajouter</string>
+    <string name="entity_menu_add_error">Impossible d'ajouter les titres : %1$s</string>
+    <string name="entity_menu_load_playlists_error">Impossible de charger les playlists</string>
+</resources>
