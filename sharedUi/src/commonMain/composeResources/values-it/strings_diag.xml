@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings: Diagnostics / Logs -->
+    <string name="settings_diagnostics">Diagnostica / Log</string>
+    <string name="settings_capture_logs">Registra i log</string>
+    <string name="settings_capture_logs_desc">Registra il logcat di questa app per diagnosticare problemi senza ADB.</string>
+    <string name="settings_view_logs">Vedi i log</string>
+
+    <!-- Settings: Rustify link (wrapper) -->
+    <string name="settings_rustify_link">Link Rustify</string>
+    <string name="settings_wrapper_host">Host personale (es. user.github.io)</string>
+    <string name="settings_wrapper_host_desc">Un dominio tuo che ospita assetlinks.json. Lascia vuoto per usare rustify:// (senza verifica forte). L'host verificato viene fissato in fase di compilazione.</string>
+    <string name="settings_share_as_rustify">Condividi come link Rustify</string>
+    <string name="settings_share_as_rustify_desc">Converte i link Spotify condivisi perché si aprano in Rustify.</string>
+
+    <!-- Log viewer -->
+    <string name="log_viewer_title">Log</string>
+    <string name="log_filter_tag">Filtra per tag</string>
+    <string name="log_level_all">Tutti</string>
+    <string name="log_level_help">Informazioni sui livelli di log</string>
+    <string name="log_autoscroll">Scorrimento automatico</string>
+    <string name="log_dump_now">Estrai ora</string>
+    <string name="log_share">Condividi</string>
+    <string name="log_export">Esporta</string>
+    <string name="log_clear">Svuota</string>
+    <string name="log_exported">Log esportati</string>
+    <string name="log_capture_error">Registrazione dei log non disponibile: %1$s</string>
+</resources>

@@ -22,11 +22,14 @@
 use super::Event;
 use crate::search::fold;
 use serde::{Deserialize, Serialize};
+use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 const DAY_MS: i64 = 86_400_000;
 const TOP_LIMIT: usize = 50;
 const RECENT_LIMIT: usize = 40;
+/// How many of the top artists and albums get their own most played song: what the recap shows.
+const SONG_OF_LIMIT: usize = 5;
 
 /// A zone as the offsets it has had: `(from_ms, offset_ms)`, sorted by `from_ms`.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -90,6 +93,10 @@ pub struct Stats {
     pub top_tracks: Vec<TopRow>,
     pub top_artists: Vec<TopRow>,
     pub top_albums: Vec<TopRow>,
+    /// The most played song of each of the first [`SONG_OF_LIMIT`] of `top_artists`, in their order.
+    pub top_artist_songs: Vec<TopRow>,
+    /// The same for `top_albums`.
+    pub top_album_songs: Vec<TopRow>,
     pub recent: Vec<Event>,
     /// Days in a row with at least one counted play, ending today (or yesterday: a streak is not
     /// broken before the day is over).
@@ -120,12 +127,10 @@ fn tier_for(plays: u32) -> Option<&'static str> {
     TIERS.iter().find(|(min, _)| plays >= *min).map(|(_, name)| *name)
 }
 
-/// Current and longest run of consecutive local days with a counted play.
-fn streaks(events: &[Event], zone: &Zone, today: i64) -> (u32, u32) {
-    let days: std::collections::BTreeSet<i64> =
-        events.iter().filter(|e| e.counted).map(|e| zone.local_day(e.started_at)).collect();
+/// Current and longest run of consecutive days, over the days with a counted play in order.
+fn streaks(days: impl Iterator<Item = i64>, today: i64) -> (u32, u32) {
     let (mut longest, mut run, mut prev) = (0u32, 0u32, None::<i64>);
-    for &d in &days {
+    for d in days {
         run = if prev == Some(d - 1) { run + 1 } else { 1 };
         longest = longest.max(run);
         prev = Some(d);
@@ -136,100 +141,190 @@ fn streaks(events: &[Event], zone: &Zone, today: i64) -> (u32, u32) {
     };
     (current, longest)
 }
-/// Resolves name-only artists and tracks to the id some other play carries for the same name.
-struct Identities {
-    artist_by_name: HashMap<String, String>,
-    track_by_name: HashMap<String, String>,
+
+/// A string as a small number: equal strings, equal numbers. A history repeats the same few thousand
+/// names a hundred thousand times over; everything below counts numbers and spells each name once.
+#[derive(Default)]
+struct Interner<'a> {
+    numbers: HashMap<Cow<'a, str>, u32>,
+    texts: Vec<Cow<'a, str>>,
 }
 
-impl Identities {
-    fn of(events: &[Event]) -> Self {
-        let mut ids = Identities { artist_by_name: HashMap::new(), track_by_name: HashMap::new() };
+impl<'a> Interner<'a> {
+    fn number(&mut self, text: Cow<'a, str>) -> u32 {
+        if let Some(n) = self.numbers.get(&text) {
+            return *n;
+        }
+        let n = self.texts.len() as u32;
+        self.texts.push(text.clone());
+        self.numbers.insert(text, n);
+        n
+    }
+}
+
+/// Names as the number of their folded form, each spelling folded once.
+#[derive(Default)]
+struct Folds<'a> {
+    seen: HashMap<&'a str, u32>,
+    folded: Interner<'a>,
+}
+
+impl<'a> Folds<'a> {
+    fn of(&mut self, name: &'a str) -> u32 {
+        if let Some(n) = self.seen.get(name) {
+            return *n;
+        }
+        let n = self.folded.number(Cow::Owned(fold(name)));
+        self.seen.insert(name, n);
+        n
+    }
+
+    fn text(&self, n: u32) -> &str {
+        &self.folded.texts[n as usize]
+    }
+}
+
+const NO_ALBUM: u32 = u32::MAX;
+
+/// Which track, artists and album each event is, as numbers into the three lists of keys. Name-only
+/// artists and tracks resolve to the id some other play carries for the same name.
+struct Identities<'a> {
+    tracks: Vec<u32>,
+    /// The artists of event `i` are `artists[artists_from[i]..artists_from[i + 1]]`, as its names are.
+    artists: Vec<u32>,
+    artists_from: Vec<u32>,
+    albums: Vec<u32>,
+    track_keys: Vec<Cow<'a, str>>,
+    artist_keys: Vec<Cow<'a, str>>,
+    album_keys: Vec<Cow<'a, str>>,
+}
+
+impl<'a> Identities<'a> {
+    fn of(events: &'a [Event]) -> Self {
+        let mut folds = Folds::default();
+        let mut artist_by_name: HashMap<u32, &'a str> = HashMap::new();
+        let mut track_by_name: HashMap<(u32, u32), &'a str> = HashMap::new();
         for e in events {
-            for (i, name) in e.artist_names.iter().enumerate() {
-                if let Some(id) = e.artist_ids.get(i).filter(|id| !id.is_empty()) {
-                    ids.artist_by_name.entry(fold(name)).or_insert_with(|| id.clone());
-                }
+            for (name, id) in e.artist_names.iter().zip(&e.artist_ids).filter(|(_, id)| !id.is_empty()) {
+                let name = folds.of(name);
+                artist_by_name.entry(name).or_insert(id);
             }
             if !e.track_id.is_empty() {
-                ids.track_by_name.entry(Self::track_name_key(e)).or_insert_with(|| e.track_id.clone());
+                let name = track_name(&mut folds, e);
+                track_by_name.entry(name).or_insert(&e.track_id);
             }
         }
+
+        let (mut tracks, mut artists, mut albums) = (Interner::default(), Interner::default(), Interner::default());
+        // What a name comes to, once per name rather than once per play.
+        let mut track_of: HashMap<(u32, u32), u32> = HashMap::new();
+        let mut artist_of: HashMap<u32, u32> = HashMap::new();
+        let mut album_of: HashMap<u32, u32> = HashMap::new();
+        let mut ids = Identities {
+            tracks: Vec::with_capacity(events.len()),
+            artists: Vec::with_capacity(events.len()),
+            artists_from: Vec::with_capacity(events.len() + 1),
+            albums: Vec::with_capacity(events.len()),
+            track_keys: Vec::new(),
+            artist_keys: Vec::new(),
+            album_keys: Vec::new(),
+        };
+        ids.artists_from.push(0);
+        for e in events {
+            ids.tracks.push(if e.track_id.is_empty() {
+                let name = track_name(&mut folds, e);
+                *track_of.entry(name).or_insert_with(|| {
+                    tracks.number(match track_by_name.get(&name) {
+                        Some(id) => Cow::Borrowed(*id),
+                        None => Cow::Owned(format!("n:{}|{}", folds.text(name.0), folds.text(name.1))),
+                    })
+                })
+            } else {
+                tracks.number(Cow::Borrowed(&e.track_id))
+            });
+            for (i, name) in e.artist_names.iter().enumerate() {
+                ids.artists.push(match e.artist_ids.get(i).filter(|id| !id.is_empty()) {
+                    Some(id) => artists.number(Cow::Borrowed(id)),
+                    None => {
+                        let name = folds.of(name);
+                        *artist_of.entry(name).or_insert_with(|| {
+                            artists.number(match artist_by_name.get(&name) {
+                                Some(id) => Cow::Borrowed(*id),
+                                None => Cow::Owned(format!("n:{}", folds.text(name))),
+                            })
+                        })
+                    }
+                });
+            }
+            ids.artists_from.push(ids.artists.len() as u32);
+            ids.albums.push(if !e.album_id.is_empty() {
+                albums.number(Cow::Borrowed(&e.album_id))
+            } else if !e.album_name.trim().is_empty() {
+                let name = folds.of(&e.album_name);
+                *album_of.entry(name).or_insert_with(|| albums.number(Cow::Owned(format!("n:{}", folds.text(name)))))
+            } else {
+                NO_ALBUM
+            });
+        }
+        ids.track_keys = tracks.texts;
+        ids.artist_keys = artists.texts;
+        ids.album_keys = albums.texts;
         ids
     }
 
-    fn track_name_key(e: &Event) -> String {
-        format!("{}|{}", fold(&e.track_name), e.artist_names.first().map(|a| fold(a)).unwrap_or_default())
+    fn artists(&self, event: usize) -> &[u32] {
+        &self.artists[self.artists_from[event] as usize..self.artists_from[event + 1] as usize]
     }
 
-    fn track(&self, e: &Event) -> String {
-        if !e.track_id.is_empty() {
-            return e.track_id.clone();
-        }
-        let by_name = Self::track_name_key(e);
-        self.track_by_name.get(&by_name).cloned().unwrap_or(format!("n:{by_name}"))
-    }
-
-    fn artists<'a>(&'a self, e: &'a Event) -> impl Iterator<Item = (String, &'a str)> + 'a {
-        e.artist_names.iter().enumerate().map(move |(i, name)| {
-            let key = match e.artist_ids.get(i).filter(|id| !id.is_empty()) {
-                Some(id) => id.clone(),
-                None => {
-                    let folded = fold(name);
-                    self.artist_by_name.get(&folded).cloned().unwrap_or(format!("n:{folded}"))
-                }
-            };
-            (key, name.as_str())
-        })
-    }
-
-    fn album(e: &Event) -> Option<String> {
-        if !e.album_id.is_empty() {
-            Some(e.album_id.clone())
-        } else if !e.album_name.trim().is_empty() {
-            Some(format!("n:{}", fold(&e.album_name)))
-        } else {
-            None
+    fn keys(&self, kind: TopKind) -> &[Cow<'a, str>] {
+        match kind {
+            TopKind::Tracks => &self.track_keys,
+            TopKind::Artists => &self.artist_keys,
+            TopKind::Albums => &self.album_keys,
         }
     }
 }
 
-#[derive(Default)]
-struct Acc {
+/// A track's name and its first artist's, folded.
+fn track_name<'a>(folds: &mut Folds<'a>, e: &'a Event) -> (u32, u32) {
+    (folds.of(&e.track_name), folds.of(e.artist_names.first().map_or("", String::as_str)))
+}
+
+/// The plays of one track, artist or album.
+#[derive(Clone, Copy, Default)]
+struct Acc<'a> {
     plays: u32,
     ms: i64,
     at: i64,
-    name: String,
-    subtitle: String,
-    image_url: String,
+    name: &'a str,
+    newest: Option<&'a Event>,
+    image_url: &'a str,
 }
 
-impl Acc {
-    fn add(&mut self, e: &Event, name: &str, subtitle: String) {
+impl<'a> Acc<'a> {
+    fn add(&mut self, e: &'a Event, name: &'a str) {
         self.plays += 1;
         self.ms += e.listened_ms;
         // The newest play names the row, so a renamed track shows its current title.
-        if e.started_at >= self.at {
+        let newest = e.started_at >= self.at;
+        if newest {
             self.at = e.started_at;
-            self.name = name.to_string();
-            self.subtitle = subtitle;
-            if !e.image_url.is_empty() {
-                self.image_url = e.image_url.clone();
-            }
-        } else if self.image_url.is_empty() {
-            self.image_url = e.image_url.clone();
+            self.name = name;
+            self.newest = Some(e);
+        }
+        if (newest && !e.image_url.is_empty()) || self.image_url.is_empty() {
+            self.image_url = &e.image_url;
         }
     }
-}
 
-fn top(map: HashMap<String, Acc>, limit: usize) -> Vec<TopRow> {
-    let mut rows: Vec<TopRow> = map
-        .into_iter()
-        .map(|(key, a)| TopRow { key, name: a.name, subtitle: a.subtitle, image_url: a.image_url, plays: a.plays, ms: a.ms })
-        .collect();
-    rows.sort_by(|a, b| b.plays.cmp(&a.plays).then(b.ms.cmp(&a.ms)).then(a.name.cmp(&b.name)));
-    rows.truncate(limit);
-    rows
+    fn row(&self, key: &str, kind: TopKind) -> TopRow {
+        // An artist's row has no cover: a play's is its album's.
+        let (subtitle, image_url) = match kind {
+            TopKind::Artists => (String::new(), String::new()),
+            _ => (self.newest.map(|e| e.artist_names.join(", ")).unwrap_or_default(), self.image_url.to_string()),
+        };
+        TopRow { key: key.to_string(), name: self.name.to_string(), subtitle, image_url, plays: self.plays, ms: self.ms }
+    }
 }
 
 /// Which list of the "top" tabs.
@@ -241,36 +336,84 @@ pub enum TopKind {
     Albums,
 }
 
-/// Counted plays grouped by track, artist or album.
-fn tally(counted: &[&Event], ids: &Identities, kind: TopKind) -> HashMap<String, Acc> {
-    let mut map: HashMap<String, Acc> = HashMap::new();
-    for e in counted {
+/// The plays of `counted` (indexes into `events`) for each key of `kind`; the ones without any stay
+/// at zero.
+fn tally<'a>(events: &'a [Event], counted: &[usize], ids: &Identities, kind: TopKind) -> Vec<Acc<'a>> {
+    let mut accs = vec![Acc::default(); ids.keys(kind).len()];
+    for &i in counted {
+        let e = &events[i];
         match kind {
-            TopKind::Tracks => map.entry(ids.track(e)).or_default().add(e, &e.track_name, e.artist_names.join(", ")),
+            TopKind::Tracks => accs[ids.tracks[i] as usize].add(e, &e.track_name),
             TopKind::Artists => {
-                for (key, name) in ids.artists(e) {
-                    let mut no_cover = (*e).clone();
-                    no_cover.image_url.clear();
-                    map.entry(key).or_default().add(&no_cover, name, String::new());
+                for (&artist, name) in ids.artists(i).iter().zip(&e.artist_names) {
+                    accs[artist as usize].add(e, name);
                 }
             }
             TopKind::Albums => {
-                if let Some(key) = Identities::album(e) {
-                    map.entry(key).or_default().add(e, &e.album_name, e.artist_names.join(", "));
+                if ids.albums[i] != NO_ALBUM {
+                    accs[ids.albums[i] as usize].add(e, &e.album_name);
                 }
             }
         }
     }
-    map
+    accs
+}
+
+fn played(accs: &[Acc]) -> usize {
+    accs.iter().filter(|a| a.plays > 0).count()
+}
+
+/// The numbers of the most played, most first; equal ones by time, then by name.
+fn most_played(accs: &[Acc], limit: usize) -> Vec<u32> {
+    let order = |a: &u32, b: &u32| {
+        let (x, y) = (&accs[*a as usize], &accs[*b as usize]);
+        y.plays.cmp(&x.plays).then(y.ms.cmp(&x.ms)).then(x.name.cmp(y.name)).then(a.cmp(b))
+    };
+    let mut numbers: Vec<u32> = (0..accs.len() as u32).filter(|n| accs[*n as usize].plays > 0).collect();
+    if limit < numbers.len() {
+        numbers.select_nth_unstable_by(limit, order);
+        numbers.truncate(limit);
+    }
+    numbers.sort_unstable_by(order);
+    numbers
+}
+
+fn rows(accs: &[Acc], numbers: &[u32], ids: &Identities, kind: TopKind) -> Vec<TopRow> {
+    numbers.iter().map(|&n| accs[n as usize].row(&ids.keys(kind)[n as usize], kind)).collect()
+}
+
+/// The most played song of each of the first [`SONG_OF_LIMIT`] artists or albums in `numbers`. Every
+/// one has a song: it is only there because something of it was played.
+fn songs_of(events: &[Event], counted: &[usize], ids: &Identities, numbers: &[u32], kind: TopKind) -> Vec<TopRow> {
+    let wanted = &numbers[..numbers.len().min(SONG_OF_LIMIT)];
+    let mut songs: Vec<HashMap<u32, Acc>> = vec![HashMap::new(); wanted.len()];
+    for &i in counted {
+        let about: &[u32] = if kind == TopKind::Albums { std::slice::from_ref(&ids.albums[i]) } else { ids.artists(i) };
+        for (slot, number) in wanted.iter().enumerate() {
+            if about.contains(number) {
+                songs[slot].entry(ids.tracks[i]).or_default().add(&events[i], &events[i].track_name);
+            }
+        }
+    }
+    songs
+        .iter()
+        .filter_map(|songs| {
+            let (track, acc) = songs.iter().min_by(|(m, a), (n, b)| {
+                b.plays.cmp(&a.plays).then(b.ms.cmp(&a.ms)).then(a.name.cmp(b.name)).then(m.cmp(n))
+            })?;
+            Some(acc.row(&ids.track_keys[*track as usize], TopKind::Tracks))
+        })
+        .collect()
 }
 
 /// The whole ranking of `[from, to)` as CSV (3.8): every row, not the screen's first 50, for a
 /// spreadsheet. RFC 4180 quoting, CRLF, and a BOM so Excel reads the UTF-8 (Japanese titles).
 pub fn top_csv(events: &[Event], from: i64, to: i64, kind: TopKind) -> String {
     let ids = Identities::of(events);
-    let counted: Vec<&Event> =
-        events.iter().filter(|e| e.counted && e.started_at >= from && e.started_at < to).collect();
-    let rows = top(tally(&counted, &ids, kind), usize::MAX);
+    let counted: Vec<usize> =
+        (0..events.len()).filter(|&i| events[i].counted && events[i].started_at >= from && events[i].started_at < to).collect();
+    let accs = tally(events, &counted, &ids, kind);
+    let rows = rows(&accs, &most_played(&accs, usize::MAX), &ids, kind);
     let header = match kind {
         TopKind::Tracks => "rank,track,artists,plays,minutes,id",
         TopKind::Artists => "rank,artist,plays,minutes,id",
@@ -305,13 +448,9 @@ fn csv_cell(s: &str) -> String {
 /// The all-time series always cover every event, as the screen has always shown them.
 pub fn compute(events: &[Event], from: i64, to: i64, zone: &Zone) -> Stats {
     let ids = Identities::of(events);
-    let in_range: Vec<&Event> = events.iter().filter(|e| e.started_at >= from && e.started_at < to).collect();
-    let counted: Vec<&Event> = in_range.iter().copied().filter(|e| e.counted).collect();
-
+    let in_range = |e: &Event| e.started_at >= from && e.started_at < to;
     let mut stats = Stats {
         total_events: events.len(),
-        total_plays: counted.len() as u32,
-        total_ms: in_range.iter().map(|e| e.listened_ms).sum(),
         plays_by_hour: vec![0; 24],
         ms_by_hour: vec![0; 24],
         plays_by_weekday: vec![0; 7],
@@ -319,47 +458,62 @@ pub fn compute(events: &[Event], from: i64, to: i64, zone: &Zone) -> Stats {
         ..Stats::default()
     };
 
-    stats.distinct_tracks = counted.iter().map(|e| ids.track(e)).collect::<HashSet<_>>().len();
-    stats.distinct_albums = counted.iter().filter_map(|e| Identities::album(e)).collect::<HashSet<_>>().len();
-    stats.distinct_artists =
-        counted.iter().flat_map(|e| ids.artists(e).map(|(k, _)| k)).collect::<HashSet<_>>().len();
+    // One pass over the plays. A day's totals are kept while the plays stay on it, which is nearly
+    // always, and only then looked up.
+    let mut per_day: BTreeMap<i64, (i64, i64)> = BTreeMap::new();
+    let mut current = (i64::MIN, 0i64, 0i64);
+    let mut close = |(day, ms, plays): (i64, i64, i64)| {
+        if day != i64::MIN {
+            let entry = per_day.entry(day).or_default();
+            entry.0 += ms;
+            entry.1 += plays;
+        }
+    };
+    let mut days = HashSet::new();
+    let mut years: BTreeMap<i64, u32> = BTreeMap::new();
+    let (mut counted, mut all_counted, mut completed) = (Vec::new(), Vec::new(), 0u32);
+    for (i, e) in events.iter().enumerate() {
+        let local = zone.local(e.started_at);
+        let day = local.div_euclid(DAY_MS);
+        if day != current.0 {
+            close(current);
+            current = (day, 0, 0);
+        }
+        current.1 += e.listened_ms;
+        if e.counted {
+            current.2 += 1;
+            all_counted.push(i);
+        }
+        if !in_range(e) {
+            continue;
+        }
+        let hour = (local.rem_euclid(DAY_MS) / 3_600_000) as usize;
+        stats.total_ms += e.listened_ms;
+        stats.ms_by_hour[hour] += e.listened_ms;
+        if e.listened_ms > 0 {
+            days.insert(day);
+        }
+        if e.counted {
+            counted.push(i);
+            completed += u32::from(e.completed);
+            let (year, month, _) = crate::calendar::civil_from_days(day);
+            stats.plays_by_hour[hour] += 1;
+            // 1970-01-01 was a Thursday: day 0 is index 3 with Monday as 0.
+            stats.plays_by_weekday[(day + 3).rem_euclid(7) as usize] += 1;
+            stats.plays_by_month[(month - 1) as usize] += 1;
+            *years.entry(year).or_default() += 1;
+        }
+    }
+    close(current);
 
-    let days: HashSet<i64> =
-        in_range.iter().filter(|e| e.listened_ms > 0).map(|e| zone.local_day(e.started_at)).collect();
+    stats.total_plays = counted.len() as u32;
     stats.days_listened = days.len();
     if !days.is_empty() {
         stats.avg_per_day_min = (stats.total_ms / 60_000) / days.len() as i64;
     }
-
-    let mut years: BTreeMap<i64, u32> = BTreeMap::new();
-    for e in &counted {
-        let local = zone.local(e.started_at);
-        let day = local.div_euclid(DAY_MS);
-        let (year, month, _) = crate::calendar::civil_from_days(day);
-        stats.plays_by_hour[(local.rem_euclid(DAY_MS) / 3_600_000) as usize] += 1;
-        // 1970-01-01 was a Thursday: day 0 is index 3 with Monday as 0.
-        stats.plays_by_weekday[(day + 3).rem_euclid(7) as usize] += 1;
-        stats.plays_by_month[(month - 1) as usize] += 1;
-        *years.entry(year).or_default() += 1;
-    }
-    for e in &in_range {
-        let hour = (zone.local(e.started_at).rem_euclid(DAY_MS) / 3_600_000) as usize;
-        stats.ms_by_hour[hour] += e.listened_ms;
-    }
     stats.plays_by_year = years.into_iter().map(|(year, plays)| YearPlays { year, plays }).collect();
-
-    let completed = counted.iter().filter(|e| e.completed).count() as u32;
     if let Some(rate) = (completed * 100).checked_div(stats.total_plays) {
         stats.completion_rate = rate;
-    }
-
-    let mut per_day: BTreeMap<i64, (i64, i64)> = BTreeMap::new();
-    for e in events {
-        let entry = per_day.entry(zone.local_day(e.started_at)).or_default();
-        entry.0 += e.listened_ms;
-        if e.counted {
-            entry.1 += 1;
-        }
     }
     let (mut minutes, mut plays) = (0i64, 0i64);
     for (ms, n) in per_day.values() {
@@ -370,36 +524,35 @@ pub fn compute(events: &[Event], from: i64, to: i64, zone: &Zone) -> Stats {
         stats.cumulative_plays.push(plays);
     }
 
-    stats.top_tracks = top(tally(&counted, &ids, TopKind::Tracks), TOP_LIMIT);
-    stats.top_artists = top(tally(&counted, &ids, TopKind::Artists), TOP_LIMIT);
-    stats.top_albums = top(tally(&counted, &ids, TopKind::Albums), TOP_LIMIT);
+    let tracks = tally(events, &counted, &ids, TopKind::Tracks);
+    let artists = tally(events, &counted, &ids, TopKind::Artists);
+    let albums = tally(events, &counted, &ids, TopKind::Albums);
+    stats.distinct_tracks = played(&tracks);
+    stats.distinct_artists = played(&artists);
+    stats.distinct_albums = played(&albums);
+    let (top_artists, top_albums) = (most_played(&artists, TOP_LIMIT), most_played(&albums, TOP_LIMIT));
+    stats.top_tracks = rows(&tracks, &most_played(&tracks, TOP_LIMIT), &ids, TopKind::Tracks);
+    stats.top_artists = rows(&artists, &top_artists, &ids, TopKind::Artists);
+    stats.top_albums = rows(&albums, &top_albums, &ids, TopKind::Albums);
+    stats.top_artist_songs = songs_of(events, &counted, &ids, &top_artists, TopKind::Artists);
+    stats.top_album_songs = songs_of(events, &counted, &ids, &top_albums, TopKind::Albums);
 
     stats.recent = events.iter().rev().take(RECENT_LIMIT).cloned().collect();
 
     // Streaks: over the whole history, ending at the range's end ("today" for every range the
     // screen offers).
-    let (current, longest) = streaks(events, zone, zone.local_day(to.saturating_sub(1)));
-    stats.current_streak_days = current;
-    stats.longest_streak_days = longest;
+    let with_plays = per_day.iter().filter(|(_, (_, plays))| *plays > 0).map(|(day, _)| *day);
+    (stats.current_streak_days, stats.longest_streak_days) = streaks(with_plays, zone.local_day(to.saturating_sub(1)));
 
     // Records: all-time, whatever the range — a milestone is not undone by looking at one week.
-    let mut all_time: HashMap<String, Acc> = HashMap::new();
-    for e in events.iter().filter(|e| e.counted) {
-        for (key, name) in ids.artists(e) {
-            let mut no_cover = e.clone();
-            no_cover.image_url.clear();
-            all_time.entry(key).or_default().add(&no_cover, name, String::new());
-        }
-    }
-    let mut milestones: Vec<Milestone> = all_time
+    let all_time = if all_counted.len() == counted.len() { artists } else { tally(events, &all_counted, &ids, TopKind::Artists) };
+    stats.milestones = most_played(&all_time, TOP_LIMIT)
         .into_iter()
+        .map(|n| (&ids.artist_keys[n as usize], &all_time[n as usize]))
         .filter_map(|(key, a)| {
-            tier_for(a.plays).map(|tier| Milestone { key, name: a.name, plays: a.plays, tier: tier.into() })
+            tier_for(a.plays).map(|tier| Milestone { key: key.to_string(), name: a.name.to_string(), plays: a.plays, tier: tier.into() })
         })
         .collect();
-    milestones.sort_by(|a, b| b.plays.cmp(&a.plays).then(a.name.cmp(&b.name)));
-    milestones.truncate(TOP_LIMIT);
-    stats.milestones = milestones;
 
     // The period just before, of the same length, for "+12 % vs last week". Not for "all time".
     if from > 0 {
@@ -439,6 +592,23 @@ mod tests {
         assert_eq!(stats.distinct_artists, 1);
         assert_eq!(stats.top_artists[0].plays, 2);
         assert_eq!(stats.top_artists[0].key, "7w29");
+    }
+
+    #[test]
+    fn each_top_artist_and_album_comes_with_its_own_most_played_song() {
+        let on = |track: &str, artist, album: &str, at| Event { album_name: album.into(), ..play(track, artist, at) };
+        let (x, y) = (("x", "X"), ("y", "Y"));
+        // X's plays are spread over three songs, so none of them is near the top of the songs.
+        let events = vec![
+            on("y1", y, "Yes", 0), on("y1", y, "Yes", 1), on("y1", y, "Yes", 2),
+            on("x1", x, "One", 3), on("x2", x, "Two", 4), on("x2", x, "Two", 5), on("x3", x, "Two", 6), on("x4", x, "Two", 7),
+        ];
+        let stats = compute(&events, 0, i64::MAX, &Zone::default());
+        let keys = |rows: &[TopRow]| rows.iter().map(|r| r.key.clone()).collect::<Vec<_>>();
+        assert_eq!(keys(&stats.top_artists), ["x", "y"]);
+        assert_eq!(keys(&stats.top_artist_songs), ["x2", "y1"]);
+        assert_eq!(stats.top_albums.iter().map(|r| r.name.as_str()).collect::<Vec<_>>(), ["Two", "Yes", "One"]);
+        assert_eq!(keys(&stats.top_album_songs), ["x2", "y1", "x1"]);
     }
 
     #[test]

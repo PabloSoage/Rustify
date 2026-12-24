@@ -396,22 +396,49 @@ private fun RecapCard(card: RecapMusic.Card, r: Recap, active: Boolean) {
         ) {
             // The tallest picture that leaves room for the text, on a phone held either way or a window.
             val picture = min(maxWidth * 0.82f, maxHeight * 0.44f)
-            val row = min(maxHeight / 7.5f, 76.dp)
+            val song = RecapMusic.songShown(card, r)
+            val row = min(maxHeight / (if (song == null) 7.5f else 8.8f), 76.dp)
             Column(Modifier.widthIn(max = 520.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 when (card) {
                     RecapMusic.Card.MINUTES -> Minutes(r, active)
                     RecapMusic.Card.TOP_TRACK -> r.topTrack?.let { TheOne(stringResource(Res.string.recap_top_track), it, picture, RoundedCornerShape(14.dp), active) }
-                    RecapMusic.Card.TOP_ARTIST -> r.topArtist?.let { TheOne(stringResource(Res.string.recap_top_artist), it, picture, CircleShape, active) }
+                    RecapMusic.Card.TOP_ARTIST -> r.topArtist?.let { TheOne(stringResource(Res.string.recap_top_artist), it, if (song == null) picture else picture * 0.85f, CircleShape, active) }
                     RecapMusic.Card.TOP_TRACKS -> TopFive(stringResource(Res.string.recap_top_tracks), r.topTracks, row, RoundedCornerShape(8.dp), active)
                     RecapMusic.Card.TOP_ARTISTS -> TopFive(stringResource(Res.string.recap_top_artists), r.topArtists, row, CircleShape, active)
-                    RecapMusic.Card.TOP_ALBUMS -> Albums(r.topAlbums, picture, active)
+                    RecapMusic.Card.TOP_ALBUMS -> Albums(r.topAlbums, if (song == null) picture else picture * 0.85f, active)
                     RecapMusic.Card.WHEN -> When(r, active)
                     RecapMusic.Card.SUMMARY -> Summary(r, picture * 0.72f, active)
+                }
+                if (song != null) {
+                    Spacer(Modifier.height(14.dp))
+                    Entering(active, 6) { Sounding(song) }
                 }
                 Spacer(Modifier.height(18.dp))
                 Text("Rustify", color = Color.White.copy(alpha = 0.65f), fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
         }
+    }
+}
+
+/** The song that sounds behind a card about artists or albums, which would not say it otherwise. */
+@Composable
+private fun Sounding(song: TopRow) {
+    Row(
+        Modifier.clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.16f)).padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Picture(song.imageUrl, Modifier.size(42.dp), RoundedCornerShape(8.dp))
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f, fill = false)) {
+            Text(song.name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val plays = pluralStringResource(Res.plurals.recap_plays, song.plays, song.plays)
+            Text(
+                if (song.subtitle.isBlank()) plays else "${song.subtitle} · $plays",
+                color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        Icon(Icons.Default.MusicNote, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
     }
 }
 

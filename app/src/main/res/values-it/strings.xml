@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Rustify</string>
+
+    <!-- Settings -->
+    <string name="settings_extraction_engine">Motore di estrazione</string>
+    <string name="settings_ytdlp_desc">Il motore interno che ottiene i link diretti senza interruzioni né blocchi. Aggiornalo se un brano comincia a dare errore.</string>
+    <string name="settings_canvas_fit_title">Adatta il Canvas alla larghezza</string>
+    <string name="settings_canvas_fit_desc">Mantiene le proporzioni del video Canvas (adattato alla larghezza). Disattiva per estenderlo a tutto schermo.</string>
+    <string name="settings_ytdlp_current_version">Versione attuale: %1$s</string>
+    <string name="settings_ytdlp_updated">yt-dlp aggiornato</string>
+    <string name="settings_nightly_version">Versione nightly</string>
+    <string name="settings_nightly_desc">Versione quotidiana con le ultime correzioni contro i blocchi. Può essere instabile.</string>
+
+    <!-- E60 — Audio backends -->
+    <string name="backend_ytdlp">yt-dlp (YouTube)</string>
+    <string name="settings_stream_cache">Brani conservati</string>
+    <string name="settings_stream_cache_enabled">Conserva i brani su questo dispositivo</string>
+    <string name="settings_stream_cache_desc">Un brano già ascoltato resta qui: riascoltarlo parte subito, non consuma dati e funziona anche senza connessione. Fino a 512 MB; i più vecchi vengono eliminati per primi. I brani già presenti sul telefono non vengono mai copiati. Disattivandolo non parte nemmeno il server locale del lettore.</string>
+    <string name="settings_stream_cache_using">%1$s in uso</string>
+    <string name="settings_stream_cache_clear">Svuota</string>
+    <!-- E104 — Settings categories -->
+
+    <string name="settings_storage">Archiviazione</string>
+    <string name="settings_download_mp3">Converti in MP3</string>
+    <string name="settings_download_mp3_desc">Disattivato: i download conservano l\'audio così com\'è (Opus o M4A), più leggero e senza perdita di qualità. Attivato: MP3 a 320 kbps per i lettori che non leggono altro.</string>
+    <string name="playback_waiting_network">Nessuna connessione — riprenderà da qui quando torna la rete</string>
+    <string name="playback_no_source">Nessuna sorgente è riuscita a riprodurlo</string>
+    <string name="playback_failing_in_a_row">Diversi brani di fila non si sono avviati, quindi la riproduzione si è fermata qui invece di saltare tutta la coda. Premi play per riprovare.</string>
+
+    <!-- Track Options Menu -->
+    <string name="radio_after_context">Radio di %1$s</string>
+
+    <!-- LibraryScreen extras -->
+    <string name="library_tab_liked_tracks">Brani che ti piacciono</string>
+
+    <string name="track_menu_url_not_found">Audio non trovato</string>
+    <string name="track_menu_download_error">Errore di download</string>
+    <string name="track_menu_downloaded_toast">Brano scaricato: %1$s</string>
+
+    <!-- Library -->
+    <string name="library_tab_playlists">Playlist</string>
+    <string name="library_tab_albums">Album</string>
+    <string name="library_tab_artists">Artisti</string>
+    <string name="auto_section_queue">In riproduzione</string>
+    <string name="auto_section_local">Locale</string>
+    <string name="auto_local_favorites">Preferiti</string>
+    <string name="auto_local_tracks">Tutti i brani</string>
+    <string name="local_group_playlists">Playlist</string>
+
+    <!-- General -->
+    <string name="general_retry">Riprova</string>
+
+    <!-- E40 — YouTube Music -->
+    <string name="ytm_title">YouTube Music</string>
+
+    <!-- E90 — DJ IA -->
+    <string name="settings_dj_local_note">Verifica se questo telefono ha l\'IA sul dispositivo…</string>
+    <!-- Lyrics providers (chain) + Debug (Android Auto preview) -->
+    <string name="lyrics_provider_lrclib">LRCLIB</string>
+    <string name="lyrics_provider_file">Quello del file</string>
+    <string name="lyrics_provider_musixmatch">Musixmatch</string>
+    <string name="lyrics_provider_genius">Genius</string>
+    <string name="lyrics_provider_petitlyrics">PetitLyrics</string>
+    <string name="settings_debug">Debug</string>
+    <string name="settings_auto_preview">Anteprima di Android Auto</string>
+    <string name="settings_auto_preview_hint">Approssimazione dell\'albero che Android Auto mostrerebbe.</string>
+    <string name="settings_auto_preview_empty">Ancora niente qui.</string>
+    <string name="settings_back">Indietro</string>
+    <!-- E99 — travel playlist -->
+    <string name="travel_title">Playlist da viaggio</string>
+    <string name="travel_maptiler_key">Chiave API MapTiler (facoltativa)</string>
+    <string name="travel_maptiler_key_desc">Lascia vuoto per usare la mappa OSM inclusa, senza chiave. Per riquadri vettoriali più nitidi, crea un account gratuito su maptiler.com e incolla qui la tua chiave.</string>
+    <string name="travel_google_key">Chiave API Google Geocoding (facoltativa)</string>
+    <string name="travel_google_key_desc">Crea un progetto Google Cloud e attiva la Geocoding API. Se impostata, sostituisce la ricerca senza chiave e trova meglio gli indirizzi rurali. Google offre una quota mensile gratuita.</string>
+    <string name="travel_google_key_on">La ricerca usa Google Geocoding (eccellente per qualsiasi indirizzo).</string>
+    <string name="travel_google_key_off">La ricerca usa Photon+Nominatim (OpenStreetMap, senza chiave).</string>
+    <string name="travel_maptiler_key_off">Mappa senza chiave (OpenFreeMap / OpenStreetMap).</string>
+    <string name="travel_maptiler_key_on">Riquadri vettoriali di MapTiler Cloud con la tua chiave.</string>
+
+    <!-- E109 — In-app updater -->
+    <string name="web_player_title">Lettore web</string>
+    <string name="web_player_reload">Ricarica</string>
+    <string name="web_player_layout_width">Larghezza della pagina</string>
+    <string name="web_player_layout_mobile">Mobile</string>
+    <string name="web_player_two_finger_hint">Tocca un brano con due dita per riprodurlo — il lettore di Spotify richiede un doppio clic, che uno schermo tattile non può inviare.</string>
+    <!-- E124 — virtual mouse -->
+    <string name="web_player_pointer">Puntatore</string>
+    <string name="web_player_pointer_hint">Trascina per muovere il puntatore · tocca per fare clic · tocca con due dita per riprodurre · due dita per scorrere.</string>
+    <string name="web_player_adblock">Blocca i tracker</string>
+    <string name="web_player_adblock_desc">Filtra annunci e tracker di terze parti nel lettore web con le liste di uBlock Origin. I server di Spotify non vengono mai filtrati. Disattivalo se una pagina non funziona bene.</string>
+    <!-- E120 — Doze exemption -->
+    <string name="settings_battery_title">Riproduzione in background</string>
+    <string name="settings_battery_exempt">L\'ottimizzazione della batteria è disattivata per Rustify</string>
+    <string name="settings_battery_restricted">L\'ottimizzazione della batteria limita Rustify</string>
+    <string name="settings_battery_desc">Con lo schermo spento da un po\', Android sospende l\'accesso alla rete e ignora i wake lock: il brano successivo non può essere caricato e la riproduzione si ferma finché non riattivi il telefono. Consentire l\'uso in background è l\'unico rimedio. Reinstallare l\'app annulla questa impostazione.</string>
+    <string name="settings_battery_allow">Consenti in background</string>
+    <string name="settings_battery_vendor_hint">Il produttore del telefono aggiunge una propria gestione della batteria a quella di Android, e qui si può leggere solo quella di Android: potrebbe quindi restare rosso anche se è tutto a posto. Imposta anche la batteria dell\'app su “Nessuna restrizione” e attiva l\'Avvio automatico, poi controlla se la riproduzione si ferma ancora.</string>
+    <!-- E117 — Web player as a playback engine, with fallback and a self-test -->
+    <string name="settings_playback_engine">Motore di riproduzione</string>
+    <string name="web_player_backend">Preferisci il lettore web di Spotify (sperimentale)</string>
+    <string name="web_player_backend_desc">I brani sono riprodotti dal lettore web di Spotify, guidato dai comandi di Rustify. Ciò che non può riprodurre (file locali, YouTube Music o un brano che la pagina rifiuta di avviare) passa alle sorgenti qui sopra.</string>
+    <string name="wp_test_run">Prova il lettore web</string>
+    <string name="wp_test_hint">Controlla ogni requisito in ordine e avvia davvero un brano. Usa quello in riproduzione o i Brani che ti piacciono.</string>
+    <string name="notif_save">Salva nella tua libreria</string>
+    <string name="notif_saved">Rimuovi dalla tua libreria</string>
+    <string name="wp_test_step_webview">WebView e JavaScript</string>
+    <string name="wp_test_step_filters">Liste di filtri di uBlock Origin</string>
+    <string name="wp_test_step_session">Accesso a Spotify eseguito</string>
+    <string name="wp_test_step_drm">DRM Widevine</string>
+    <string name="wp_test_step_hosts">Server di Spotify raggiungibili</string>
+    <string name="wp_test_step_playback">La riproduzione parte</string>
+    <string name="update_check">Cerca aggiornamenti</string>
+    <string name="update_checking">Ricerca di aggiornamenti…</string>
+    <string name="update_up_to_date">Hai l\'ultima versione</string>
+    <string name="update_check_failed">Ricerca di aggiornamenti non riuscita</string>
+    <string name="update_available_title">Aggiornamento disponibile</string>
+    <string name="update_download">Scarica</string>
+    <string name="update_install">Installa</string>
+    <string name="update_retry">Riprova</string>
+    <string name="update_downloading">Download in corso…</string>
+    <string name="update_cancel">Annulla</string>
+    <string name="update_open_github">Apri su GitHub</string>
+    <string name="update_choose_installer">Scegli un programma di installazione</string>
+    <string name="update_other_installer">Altro programma di installazione…</string>
+    <string name="update_check_on_start">Cerca aggiornamenti all\'avvio</string>
+    <string name="update_check_on_start_desc">Cerca una nuova versione su GitHub a ogni avvio dell\'app.</string>
+    <!-- 4.0: the app works without a Spotify account -->
+    <string name="lyrics_provider_spotify">Spotify (ufficiale, richiede un account)</string>
+    <string name="tile_play">Riproduci</string>
+    <string name="tile_pause">Pausa</string>
+    <string name="widget_previous">Precedente</string>
+    <string name="widget_next">Successivo</string>
+    <string name="widget_description">Riproduci e salta i brani dalla schermata Home</string>
+    <string name="shortcut_resume">Continua ad ascoltare</string>
+    <string name="shortcut_search">Cerca</string>
+    <string name="shortcut_dj">DJ</string>
+    <string name="settings_dj_local_ready">Gemini Nano è pronto su questo telefono. Il DJ gira sul suo chip IA: offline, nulla esce dal dispositivo.</string>
+    <string name="settings_dj_local_downloading">Download di Gemini Nano… Finché non finisce, il DJ usa l\'euristica.</string>
+    <string name="settings_dj_local_downloadable">Questo telefono può usare Gemini Nano; va scaricato una volta.</string>
+    <string name="settings_dj_local_download">Scarica</string>
+    <string name="settings_dj_local_unsupported">Questo telefono non ha l\'IA sul dispositivo (AICore). Il DJ usa l\'euristica.</string>
+    <string name="settings_dj_local_size">%1$s sul telefono</string>
+    <string name="settings_dj_local_progress">%1$s di %2$s</string>
+    <string name="settings_dj_local_download_size">Scarica (%1$s)</string>
+    <string name="settings_dj_local_check_update">Cerca aggiornamento</string>
+    <string name="settings_dj_local_manage">Spazio in AICore</string>
+    <string name="settings_dj_local_manage_desc">Gemini Nano fa parte di Android (AICore) e lo usano anche altre app; il suo spazio si libera da AICore nelle impostazioni di sistema.</string>
+    <string name="settings_max_video_quality">Massima qualità video</string>
+    <string name="settings_max_video_quality_desc">Prova 1080p o più per i video musicali. Disattiva se si caricano lentamente.</string>
+    <string name="settings_offload">Riproduci con il chip audio (risparmia batteria)</string>
+    <string name="settings_offload_desc">A schermo spento, il DSP audio del telefono decodifica la musica e il processore dorme per minuti interi. Solo sui telefoni compatibili. Disattivato di norma: su alcuni taglia i brani o salta nel punto sbagliato.</string>
+    <string name="settings_offload_blocked_eq">Non in uso con l\'equalizzatore attivo: ha bisogno del processore.</string>
+    <string name="settings_offload_blocked_fade">Non in uso con la dissolvenza tra i brani: ha bisogno del processore.</string>
+    <string name="settings_offload_blocked_speed">Non in uso con velocità o tonalità modificate: serve il processore.</string>
+    <string name="settings_offload_blocked_silence">Non in uso mentre si saltano i silenzi: trovarli richiede il processore.</string>
+    <string name="settings_offload_blocked_autoeq">Non in uso mentre AutoEq corregge questa uscita: la correzione richiede il processore.</string>
+    <string name="settings_bitperfect">Uscita USB bit-perfect</string>
+    <string name="settings_bitperfect_desc">Invia ogni brano a un DAC USB esattamente come decodificato, alla sua frequenza, senza il mixer di Android. Richiede Android 14. Con un DAC USB collegato, normalizzazione del volume e ReplayGain vengono ignorati e il chip audio non viene usato. I file a 24 bit arrivano ancora a 16 bit.</string>
+    <string name="settings_bitperfect_old_android">Richiede Android 14 o successivo.</string>
+    <string name="settings_bitperfect_no_usb">Nessun DAC USB collegato.</string>
+    <string name="settings_bitperfect_next_song">Vale dal prossimo brano.</string>
+    <string name="settings_bitperfect_active">Bit-perfect verso %1$s: %2$s</string>
+    <string name="settings_bitperfect_no_match">%1$s non offre %2$s in bit-perfect: lo converte il mixer di sistema.</string>
+    <string name="settings_bitperfect_spoiled">Non è bit-perfect con questa opzione attiva: %1$s. Modifica i campioni.</string>
+    <string name="settings_bitperfect_spoiler_eq">l\'equalizzatore</string>
+    <string name="settings_bitperfect_spoiler_autoeq">AutoEq</string>
+    <string name="settings_bitperfect_spoiler_fade">la dissolvenza tra i brani</string>
+    <string name="settings_bitperfect_spoiler_speed">la velocità modificata</string>
+    <string name="settings_bitperfect_spoiler_silence">il salto dei silenzi</string>
+    <string name="settings_offload_blocked_bitperfect">Non in uso con l\'uscita USB bit-perfect attiva: ha bisogno dell\'audio decodificato.</string>
+    <string name="jam_title">Jam</string>
+    <string name="jam_desc">Ascoltate insieme: tutti nella stanza sentono la coda dell\'host sul proprio telefono, a tempo. Gli ospiti possono saltare, tornare indietro e scegliere brani nella coda; la pausa ferma solo il tuo telefono. Non serve essere sullo stesso wifi.</string>
+    <string name="jam_start">Avvia un Jam</string>
+    <string name="jam_join">Entra con questo codice</string>
+    <string name="jam_failed">Connessione non riuscita: %1$s</string>
+    <string name="jam_kicked">L\'host ti ha rimosso dal Jam.</string>
+    <string name="jam_hosting">Sei l\'host. Condividi questo codice:</string>
+    <string name="jam_joined">Sei nel Jam</string>
+    <string name="jam_reconnecting">Riconnessione…</string>
+    <string name="jam_invite">Entra nel mio Jam di Rustify con il codice %1$s</string>
+    <string name="jam_share">Condividi il codice</string>
+    <string name="jam_people">Nella stanza: %1$d</string>
+    <string name="jam_host">host</string>
+    <string name="jam_remove">Rimuovi</string>
+    <string name="jam_leave">Esci</string>
+    <string name="jam_close">Chiudi</string>
+    <string name="settings_jam_desc">I Jam passano da un broker MQTT; tutto ciò che viene inviato è cifrato con il codice della stanza, quindi il broker vede solo rumore. Quello predefinito è il broker pubblico HiveMQ; puoi usare il tuo (un Mosquitto sul NAS).</string>
+    <string name="settings_jam_name">Il tuo nome in un Jam</string>
+    <string name="settings_jam_broker">Broker</string>
+    <string name="settings_jam_port">Porta (8883 = TLS)</string>
+    <string name="settings_jam_save">Salva</string>
+    <string name="settings_jam_default">Predefinito</string>
+    <string name="settings_stereo">Strumenti stereo</string>
+    <string name="settings_offload_blocked_stereo">Non in uso con uno strumento stereo attivo: elabora l\'audio nell\'app.</string>
+    <string name="settings_offload_blocked_drift">Disattivato fino al riavvio di Rustify: su questo telefono il lettore perdeva la posizione del brano mentre lo suonava il chip (la barra correva avanti o andava in loop). Disattivato per non far finire i brani in anticipo.</string>
+    <string name="settings_disconnect">Quando le cuffie si scollegano</string>
+    <string name="settings_disconnect_desc">La musica va subito in pausa, così non esce mai dall\'altoparlante. Se cuffie, auto o cavo tornano entro questo tempo, riprende da sola.</string>
+    <string name="settings_disconnect_seconds">%1$d s</string>
+    <string name="settings_disconnect_minutes">%1$d min</string>
+    <string name="settings_disconnect_never">Resta in pausa</string>
+    <string name="settings_ignore_connect_play">Ignora play alla connessione</string>
+    <string name="settings_ignore_connect_play_desc">Alcune auto e cuffie avviano la musica da sole quando si collegano. Con questa opzione, un play nei primi 5 secondi viene ignorato. Anche il pulsante play sul volante premuto in quei secondi.</string>
+    <string name="settings_headset">Pulsante delle cuffie</string>
+    <string name="settings_headset_desc">Per il pulsante di cuffie con cavo e Bluetooth. Una pressione avvia o mette sempre in pausa.</string>
+    <string name="settings_headset_double">Due pressioni</string>
+    <string name="settings_headset_triple">Tre pressioni</string>
+    <string name="settings_headset_next">Brano successivo</string>
+    <string name="settings_headset_previous">Brano precedente</string>
+    <string name="settings_headset_nothing">Niente</string>
+    <string name="common_cancel">Annulla</string>
+    <string name="common_total">Totale</string>
+    <string name="notif_mode_in_order">In ordine</string>
+    <string name="notif_mode_shuffle">Casuale</string>
+    <string name="notif_mode_repeat">Ripeti</string>
+    <string name="auto_section_recent">Ascoltati di recente</string>
+</resources>

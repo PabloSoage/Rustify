@@ -23,8 +23,7 @@ class DesktopLocalDjProvider(
         val target = LocalLlmSettings.target(prefs, managed)
         if (target == null) {
             val plan = fallback.plan(context, request)
-            val why = if (context.language.startsWith("es")) "no hay ningún modelo local en marcha" else "no local model is running"
-            return plan.copy(intro = "${plan.intro} ($why)")
+            return plan.copy(intro = "${plan.intro} (${DjPhrases.noLocalModel(context.language)})")
         }
         Log.i(TAG, "asking ${target.kind.label} at ${target.baseUrl}, model ${target.model}")
         // A small model on a CPU can take a while; past two minutes the heuristic is the better DJ.

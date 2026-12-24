@@ -295,11 +295,10 @@ fun DjSettingsSection() {
                         var voiceLangExpanded by remember { mutableStateOf(false) }
                         LaunchedEffect(djMode) { voiceLangExpanded = false }
                         val systemDefaultLabel = stringResource(Res.string.settings_dj_voice_lang_system)
-                        val allVoiceLangs = listOf("en", "es", "ja", "fr", "de", "pt", "it", "ko", "zh")
                         val voiceLangOptions = remember(djMode, systemDefaultLabel) {
                             val appLang = prefs.getString("app_language") ?: "system"
                             val displayIn = if (appLang == "system") null else appLang
-                            val filteredLangs = if (djMode == "api") allVoiceLangs else listOf("en", "es")
+                            val filteredLangs = com.varuna.rustify.dj.DjPhrases.languages
                             listOf("" to systemDefaultLabel) + filteredLangs.map { code ->
                                 code to com.varuna.rustify.ui.localeDisplayName(code, displayIn)
                             }

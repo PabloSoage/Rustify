@@ -1,6 +1,6 @@
 [package]
 name = "core_engine"
-version = "5.9.0"
+version = "5.9.1"
 edition = "2021"
 license = "GPL-3.0-only"
 publish = false
@@ -68,7 +68,7 @@ reqwest = { version = "0.12.7", default-features = false, features = ["json", "r
 
 # The world's fastest JSON serializer/deserializer
 serde = { version = "1.0.210", features = ["derive"] }
-serde_json = "1.0.128"
+serde_json = { version = "1.0.128", features = ["raw_value"] }
 
 # To generate the anonymous Spotify TOTP at the byte level
 totp-rs = { version = "5.5.1", features = ["gen_secret"] }

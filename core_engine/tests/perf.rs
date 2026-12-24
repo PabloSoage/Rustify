@@ -150,3 +150,80 @@ fn matmul_kernels_on_this_cpu() {
         }
     }
 }
+
+/// The median of `runs` timings of `f`, in milliseconds.
+#[cfg(feature = "mock-env")]
+fn median_ms(runs: usize, mut f: impl FnMut()) -> f64 {
+    let mut times: Vec<f64> = (0..runs)
+        .map(|_| {
+            let t = Instant::now();
+            f();
+            t.elapsed().as_secs_f64() * 1000.0
+        })
+        .collect();
+    times.sort_by(f64::total_cmp);
+    times[runs / 2]
+}
+
+/// What the Statistics screen, the recap and Home ask of a long history: ten years, 100 000 plays.
+/// Needs `--features mock-env` (the history in memory, so no disk is measured).
+#[cfg(feature = "mock-env")]
+#[test]
+#[ignore]
+fn history_of_100k_plays() {
+    use core_engine::env::mock::{lock_and_reset, state, MockEnv};
+    use core_engine::metrics::{self, stats, Event};
+
+    const DAY: i64 = 86_400_000;
+    let start = 1_451_606_400_000; // 2016-01-01
+    let mut seed = 7u64;
+    let mut dice = |n: u64| {
+        seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+        (seed >> 33) % n
+    };
+    let events: Vec<Event> = (0..100_000i64)
+        .map(|i| {
+            let track = dice(90) * dice(90); // few songs a lot, many a little
+            let artist = track % 1_500;
+            Event {
+                track_id: format!("{track:022}"),
+                isrc: format!("ES{track:010}"),
+                track_name: format!("Canción número {track}"),
+                artist_ids: vec![format!("{artist:022}"), format!("{:022}", artist + 1)],
+                artist_names: vec![format!("Artista {artist}"), format!("Artista {}", artist + 1)],
+                album_id: format!("{:022}", track / 10),
+                album_name: format!("Álbum {}", track / 10),
+                image_url: "https://i.scdn.co/image/ab67616d0000b2731dc3b8ca4cb1ab7e2a5d5a44".into(),
+                duration_ms: 215_000,
+                started_at: start + i * (3_650 * DAY / 100_000),
+                listened_ms: 200_000,
+                counted: true,
+                completed: i % 3 != 0,
+                source: "spotify".into(),
+                origin: None,
+            }
+        })
+        .collect();
+
+    let _guard = lock_and_reset();
+    let years: Vec<i64> = (2016..=2025).collect();
+    state().storage.insert("metrics.years".into(), serde_json::to_string(&years).unwrap());
+    for year in &years {
+        let (from, to) = (start + (year - 2016) * 365 * DAY, start + (year - 2015) * 365 * DAY);
+        let lines: String = events
+            .iter()
+            .filter(|e| e.started_at >= from && e.started_at < to)
+            .map(|e| serde_json::to_string(e).unwrap() + "\n")
+            .collect();
+        state().storage.insert(format!("metrics.{year}.jsonl"), lines);
+    }
+    let rt = tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap();
+    let load = median_ms(5, || assert_eq!(rt.block_on(metrics::load_all::<MockEnv>()).unwrap().len(), events.len()));
+    let zone = stats::Zone::default();
+    let all = median_ms(5, || assert_eq!(stats::compute(&events, 0, i64::MAX, &zone).total_plays, 100_000));
+    let last = start + 9 * 365 * DAY;
+    let year = median_ms(5, || assert!(stats::compute(&events, last, i64::MAX, &zone).total_plays > 9_000));
+    let computed = stats::compute(&events, 0, i64::MAX, &zone);
+    let write = median_ms(5, || assert!(serde_json::to_string(&computed).unwrap().len() > 1_000));
+    println!("history 100k: load {load:.0} ms, stats of all of it {all:.0} ms, of one year {year:.0} ms, to JSON {write:.1} ms");
+}

@@ -72,6 +72,26 @@
       "ms": 2100000
     }
   ],
+  "topArtistSongs": [
+    {
+      "key": "4cOdK2wGLETKBW3PvgPWqT",
+      "name": "Jóga",
+      "subtitle": "Björk",
+      "imageUrl": "https://i.scdn.co/image/row",
+      "plays": 7,
+      "ms": 2100000
+    }
+  ],
+  "topAlbumSongs": [
+    {
+      "key": "3ncgNpxLoBQ65ABk4djDyd",
+      "name": "Bachelorette",
+      "subtitle": "Björk",
+      "imageUrl": "https://i.scdn.co/image/row",
+      "plays": 7,
+      "ms": 2100000
+    }
+  ],
   "recent": [
     {
       "trackId": "4cOdK2wGLETKBW3PvgPWqT",

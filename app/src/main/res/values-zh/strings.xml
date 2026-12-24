@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Rustify</string>
+
+    <!-- Settings -->
+    <string name="settings_extraction_engine">提取引擎</string>
+    <string name="settings_ytdlp_desc">用于获取直链、避免中断和封锁的内部引擎。如果有歌曲开始报错，请更新它。</string>
+    <string name="settings_canvas_fit_title">Canvas 适应宽度</string>
+    <string name="settings_canvas_fit_desc">保持 Canvas 视频的宽高比（适应宽度）。关闭则拉伸至全屏。</string>
+    <string name="settings_ytdlp_current_version">当前版本：%1$s</string>
+    <string name="settings_ytdlp_updated">yt-dlp 已更新</string>
+    <string name="settings_nightly_version">每夜版</string>
+    <string name="settings_nightly_desc">每日构建，包含最新的防封锁修复。可能不稳定。</string>
+
+    <!-- E60 — Audio backends -->
+    <string name="backend_ytdlp">yt-dlp (YouTube)</string>
+    <string name="settings_stream_cache">已存储的歌曲</string>
+    <string name="settings_stream_cache_enabled">在此设备上保留歌曲</string>
+    <string name="settings_stream_cache_desc">播放过的歌曲会保留在这里，再次播放时立即开始、不耗流量，没有网络也能播放。最多 512 MB，最旧的先删除。手机里已有的歌曲不会被复制。关闭后，本地播放服务器也不会启动。</string>
+    <string name="settings_stream_cache_using">已用 %1$s</string>
+    <string name="settings_stream_cache_clear">清空</string>
+    <!-- E104 — Settings categories -->
+
+    <string name="settings_storage">存储</string>
+    <string name="settings_download_mp3">转换为 MP3</string>
+    <string name="settings_download_mp3_desc">关闭：下载保留原始音频（Opus 或 M4A），体积更小且无音质损失。开启：转为 320 kbps MP3，供只支持 MP3 的播放器使用。</string>
+    <string name="playback_waiting_network">没有网络，恢复后将从这里继续</string>
+    <string name="playback_no_source">没有来源可以播放</string>
+    <string name="playback_failing_in_a_row">连续几首歌无法播放，因此在这里停下，而不是跳过整个队列。按播放键重试。</string>
+
+    <!-- Track Options Menu -->
+    <string name="radio_after_context">%1$s 电台</string>
+
+    <!-- LibraryScreen extras -->
+    <string name="library_tab_liked_tracks">喜欢的歌曲</string>
+
+    <string name="track_menu_url_not_found">找不到音频</string>
+    <string name="track_menu_download_error">下载出错</string>
+    <string name="track_menu_downloaded_toast">歌曲已下载：%1$s</string>
+
+    <!-- Library -->
+    <string name="library_tab_playlists">歌单</string>
+    <string name="library_tab_albums">专辑</string>
+    <string name="library_tab_artists">艺人</string>
+    <string name="auto_section_queue">正在播放</string>
+    <string name="auto_section_local">本地</string>
+    <string name="auto_local_favorites">收藏</string>
+    <string name="auto_local_tracks">所有歌曲</string>
+    <string name="local_group_playlists">歌单</string>
+
+    <!-- General -->
+    <string name="general_retry">重试</string>
+
+    <!-- E40 — YouTube Music -->
+    <string name="ytm_title">YouTube Music</string>
+
+    <!-- E90 — DJ IA -->
+    <string name="settings_dj_local_note">正在检查这部手机是否有设备端 AI……</string>
+    <!-- Lyrics providers (chain) + Debug (Android Auto preview) -->
+    <string name="lyrics_provider_lrclib">LRCLIB</string>
+    <string name="lyrics_provider_file">文件自带</string>
+    <string name="lyrics_provider_musixmatch">Musixmatch</string>
+    <string name="lyrics_provider_genius">Genius</string>
+    <string name="lyrics_provider_petitlyrics">PetitLyrics</string>
+    <string name="settings_debug">调试</string>
+    <string name="settings_auto_preview">Android Auto 预览</string>
+    <string name="settings_auto_preview_hint">大致展示 Android Auto 会显示的浏览列表。</string>
+    <string name="settings_auto_preview_empty">这里还没有内容。</string>
+    <string name="settings_back">返回</string>
+    <!-- E99 — travel playlist -->
+    <string name="travel_title">旅途歌单</string>
+    <string name="travel_maptiler_key">MapTiler API 密钥（可选）</string>
+    <string name="travel_maptiler_key_desc">留空则使用内置的免密钥 OSM 底图。要获得更清晰的矢量地图，请在 maptiler.com 创建免费账号并在此粘贴密钥。</string>
+    <string name="travel_google_key">Google Geocoding API 密钥（可选）</string>
+    <string name="travel_google_key_desc">创建一个 Google Cloud 项目并启用 Geocoding API。设置后将代替免密钥搜索，更容易找到乡村地址。Google 每月提供免费额度。</string>
+    <string name="travel_google_key_on">搜索使用 Google Geocoding（任何地址都很准确）。</string>
+    <string name="travel_google_key_off">搜索使用 Photon+Nominatim（OpenStreetMap，无需密钥）。</string>
+    <string name="travel_maptiler_key_off">正在使用免密钥底图（OpenFreeMap / OpenStreetMap）。</string>
+    <string name="travel_maptiler_key_on">正在使用你的密钥加载 MapTiler Cloud 矢量地图。</string>
+
+    <!-- E109 — In-app updater -->
+    <string name="web_player_title">网页播放器</string>
+    <string name="web_player_reload">重新加载</string>
+    <string name="web_player_layout_width">页面宽度</string>
+    <string name="web_player_layout_mobile">移动版</string>
+    <string name="web_player_two_finger_hint">用两根手指点按歌曲即可播放。Spotify 的播放器需要双击，而触摸屏无法发送双击。</string>
+    <!-- E124 — virtual mouse -->
+    <string name="web_player_pointer">指针</string>
+    <string name="web_player_pointer_hint">拖动以移动指针 · 点按以点击 · 双指点按以播放 · 双指滑动以滚动。</string>
+    <string name="web_player_adblock">屏蔽跟踪器</string>
+    <string name="web_player_adblock_desc">使用 uBlock Origin 的列表过滤网页播放器中的第三方广告和跟踪器。Spotify 自己的服务器不会被过滤。如果页面异常，请关闭。</string>
+    <!-- E120 — Doze exemption -->
+    <string name="settings_battery_title">后台播放</string>
+    <string name="settings_battery_exempt">已对 Rustify 关闭电池优化</string>
+    <string name="settings_battery_restricted">电池优化正在限制 Rustify</string>
+    <string name="settings_battery_desc">屏幕关闭一段时间后，Android 会暂停网络访问并忽略唤醒锁，因此下一首歌无法加载，播放会停止，直到你唤醒手机。允许后台使用是唯一的解决办法。重新安装应用会重置此设置。</string>
+    <string name="settings_battery_allow">允许后台使用</string>
+    <string name="settings_battery_vendor_hint">手机厂商在 Android 之外还有自己的电池管理，而这里只能读取 Android 的设置，所以即使设置正确，这里也可能一直显示红色。请将应用的电池设置改为“无限制”并开启自启动，然后看看播放是否还会停止。</string>
+    <!-- E117 — Web player as a playback engine, with fallback and a self-test -->
+    <string name="settings_playback_engine">播放引擎</string>
+    <string name="web_player_backend">优先使用 Spotify 网页播放器（实验性）</string>
+    <string name="web_player_backend_desc">歌曲由 Spotify 自己的网页播放器播放，由 Rustify 控制。它无法播放的内容（本地文件、YouTube Music 或页面拒绝启动的歌曲）会改用上面的来源。</string>
+    <string name="wp_test_run">测试网页播放器</string>
+    <string name="wp_test_hint">按顺序检查所有条件，并真正播放一首歌曲。使用正在播放的内容或你喜欢的歌曲。</string>
+    <string name="notif_save">保存到音乐库</string>
+    <string name="notif_saved">从音乐库中移除</string>
+    <string name="wp_test_step_webview">WebView 和 JavaScript</string>
+    <string name="wp_test_step_filters">uBlock Origin 过滤列表</string>
+    <string name="wp_test_step_session">已登录 Spotify</string>
+    <string name="wp_test_step_drm">Widevine DRM</string>
+    <string name="wp_test_step_hosts">可访问 Spotify 服务器</string>
+    <string name="wp_test_step_playback">播放开始</string>
+    <string name="update_check">检查更新</string>
+    <string name="update_checking">正在检查更新……</string>
+    <string name="update_up_to_date">已是最新版本</string>
+    <string name="update_check_failed">检查更新失败</string>
+    <string name="update_available_title">有可用更新</string>
+    <string name="update_download">下载</string>
+    <string name="update_install">安装</string>
+    <string name="update_retry">重试</string>
+    <string name="update_downloading">正在下载……</string>
+    <string name="update_cancel">取消</string>
+    <string name="update_open_github">在 GitHub 上打开</string>
+    <string name="update_choose_installer">选择安装程序</string>
+    <string name="update_other_installer">其他安装程序……</string>
+    <string name="update_check_on_start">启动时检查更新</string>
+    <string name="update_check_on_start_desc">每次启动应用时在 GitHub 上查找新版本。</string>
+    <!-- 4.0: the app works without a Spotify account -->
+    <string name="lyrics_provider_spotify">Spotify（官方，需要账号）</string>
+    <string name="tile_play">播放</string>
+    <string name="tile_pause">暂停</string>
+    <string name="widget_previous">上一首</string>
+    <string name="widget_next">下一首</string>
+    <string name="widget_description">在主屏幕上播放和切换歌曲</string>
+    <string name="shortcut_resume">继续收听</string>
+    <string name="shortcut_search">搜索</string>
+    <string name="shortcut_dj">DJ</string>
+    <string name="settings_dj_local_ready">Gemini Nano 已在这部手机上就绪。DJ 在其 AI 硬件上运行：离线，数据不会离开设备。</string>
+    <string name="settings_dj_local_downloading">正在下载 Gemini Nano……完成之前，DJ 使用启发式模式。</string>
+    <string name="settings_dj_local_downloadable">这部手机可以运行 Gemini Nano，需要下载一次。</string>
+    <string name="settings_dj_local_download">下载</string>
+    <string name="settings_dj_local_unsupported">这部手机没有设备端 AI（AICore）。DJ 改用启发式模式。</string>
+    <string name="settings_dj_local_size">手机上占用 %1$s</string>
+    <string name="settings_dj_local_progress">%1$s / %2$s</string>
+    <string name="settings_dj_local_download_size">下载（%1$s）</string>
+    <string name="settings_dj_local_check_update">检查更新</string>
+    <string name="settings_dj_local_manage">AICore 的存储空间</string>
+    <string name="settings_dj_local_manage_desc">Gemini Nano 属于 Android（AICore），其他应用也会使用；可在系统设置的 AICore 中释放其空间。</string>
+    <string name="settings_max_video_quality">最高视频画质</string>
+    <string name="settings_max_video_quality_desc">尝试以 1080p 或更高画质播放音乐视频。如果加载缓慢，请关闭。</string>
+    <string name="settings_offload">通过音频芯片播放（省电）</string>
+    <string name="settings_offload_desc">屏幕关闭时，由手机的音频 DSP 解码音乐，处理器可一次休眠数分钟。仅限支持的手机。默认关闭：在某些手机上会截断歌曲或跳到错误的位置。</string>
+    <string name="settings_offload_blocked_eq">均衡器开启时不使用：均衡器需要处理器。</string>
+    <string name="settings_offload_blocked_fade">歌曲间淡入淡出时不使用：淡入淡出需要处理器。</string>
+    <string name="settings_offload_blocked_speed">更改速度或音高时不使用：更改它们需要处理器。</string>
+    <string name="settings_offload_blocked_silence">跳过静音时不使用：查找静音需要处理器。</string>
+    <string name="settings_offload_blocked_autoeq">AutoEq 校正此输出时不使用：校正需要处理器。</string>
+    <string name="settings_bitperfect">USB 比特完美输出</string>
+    <string name="settings_bitperfect_desc">将每首歌按解码后的原样以其自身采样率发送到 USB DAC，不经过 Android 混音器。需要 Android 14。连接 USB DAC 时，会跳过音量均衡和 ReplayGain，也不使用音频芯片。24 位文件目前仍以 16 位输出。</string>
+    <string name="settings_bitperfect_old_android">需要 Android 14 或更高版本。</string>
+    <string name="settings_bitperfect_no_usb">未连接 USB DAC。</string>
+    <string name="settings_bitperfect_next_song">从下一首歌开始生效。</string>
+    <string name="settings_bitperfect_active">比特完美输出到 %1$s：%2$s</string>
+    <string name="settings_bitperfect_no_match">%1$s 不支持 %2$s 的比特完美输出：由系统混音器转换。</string>
+    <string name="settings_bitperfect_spoiled">%1$s 开启时无法比特完美输出：它会改变采样。</string>
+    <string name="settings_bitperfect_spoiler_eq">均衡器</string>
+    <string name="settings_bitperfect_spoiler_autoeq">AutoEq</string>
+    <string name="settings_bitperfect_spoiler_fade">歌曲间淡入淡出</string>
+    <string name="settings_bitperfect_spoiler_speed">变速</string>
+    <string name="settings_bitperfect_spoiler_silence">跳过静音</string>
+    <string name="settings_offload_blocked_bitperfect">USB 比特完美输出开启时不使用：它需要解码后的音频。</string>
+    <string name="jam_title">Jam</string>
+    <string name="jam_desc">一起听：房间里的每个人都在自己的手机上同步收听房主的队列。客人可以切歌、返回和选择队列中的歌曲；暂停只会暂停你自己的手机。无需连接同一 Wi-Fi。</string>
+    <string name="jam_start">发起 Jam</string>
+    <string name="jam_join">用此代码加入</string>
+    <string name="jam_failed">无法连接：%1$s</string>
+    <string name="jam_kicked">房主已将你移出 Jam。</string>
+    <string name="jam_hosting">你是房主。分享此代码：</string>
+    <string name="jam_joined">你已加入 Jam</string>
+    <string name="jam_reconnecting">正在重新连接……</string>
+    <string name="jam_invite">加入我的 Rustify Jam，代码：%1$s</string>
+    <string name="jam_share">分享代码</string>
+    <string name="jam_people">房间内：%1$d 人</string>
+    <string name="jam_host">房主</string>
+    <string name="jam_remove">移出</string>
+    <string name="jam_leave">离开</string>
+    <string name="jam_close">关闭</string>
+    <string name="settings_jam_desc">Jam 通过 MQTT 代理传输；发送的所有内容都用房间代码加密，代理只能看到乱码。默认使用公共的 HiveMQ 代理；你也可以使用自己的（NAS 上的 Mosquitto）。</string>
+    <string name="settings_jam_name">你在 Jam 中的名字</string>
+    <string name="settings_jam_broker">代理</string>
+    <string name="settings_jam_port">端口（8883 = TLS）</string>
+    <string name="settings_jam_save">保存</string>
+    <string name="settings_jam_default">默认</string>
+    <string name="settings_stereo">立体声工具</string>
+    <string name="settings_offload_blocked_stereo">立体声工具开启时不使用：它在应用内处理音频。</string>
+    <string name="settings_offload_blocked_drift">在 Rustify 重启前保持关闭：在这部手机上，芯片播放时播放器丢失了歌曲位置（进度条超前或循环）。已关闭，以免歌曲提前结束。</string>
+    <string name="settings_disconnect">耳机断开时</string>
+    <string name="settings_disconnect_desc">音乐会立即暂停，绝不会从扬声器播放。如果耳机、汽车或线缆在此时间内恢复连接，会自动继续播放。</string>
+    <string name="settings_disconnect_seconds">%1$d 秒</string>
+    <string name="settings_disconnect_minutes">%1$d 分钟</string>
+    <string name="settings_disconnect_never">保持暂停</string>
+    <string name="settings_ignore_connect_play">连接时忽略播放指令</string>
+    <string name="settings_ignore_connect_play_desc">有些汽车和耳机连接后会自动播放音乐。开启后，最初 5 秒内的播放指令会被忽略。在这几秒内按下方向盘上的播放键也会被忽略。</string>
+    <string name="settings_headset">耳机按键</string>
+    <string name="settings_headset_desc">适用于有线和蓝牙耳机上的按键。按一次始终是播放或暂停。</string>
+    <string name="settings_headset_double">按两次</string>
+    <string name="settings_headset_triple">按三次</string>
+    <string name="settings_headset_next">下一首歌</string>
+    <string name="settings_headset_previous">上一首歌</string>
+    <string name="settings_headset_nothing">无</string>
+    <string name="common_cancel">取消</string>
+    <string name="common_total">总计</string>
+    <string name="notif_mode_in_order">顺序播放</string>
+    <string name="notif_mode_shuffle">随机播放</string>
+    <string name="notif_mode_repeat">循环播放</string>
+    <string name="auto_section_recent">最近播放</string>
+</resources>

@@ -1,0 +1,45 @@
+{
+  "before": "5.9.0",
+  "after": "5.9.1",
+  "panels": [
+    {
+      "title": "Core, milliseconds",
+      "where": "100,000 plays and 20,000 songs, on a Ryzen 9 9950X3D",
+      "unit": "ms", "max": 700, "ticks": [0, 200, 400, 600],
+      "rows": [
+        ["Read the whole history", 210, 101],
+        ["Statistics of all of it", 614, 78],
+        ["Statistics of one year", 309, 68],
+        ["Index 20,000 songs for search", null, 33],
+        ["One search in them", null, 1.0]
+      ]
+    },
+    {
+      "title": "Apps, seconds",
+      "where": "Phone: an Android 17 emulator with 3,000 local songs. Desktop: Windows",
+      "unit": "s", "max": 15, "ticks": [0, 5, 10],
+      "rows": [
+        ["Phone: open the app", null, 0.51],
+        ["Phone: look for changes in local music", 6.4, 1.4],
+        ["Phone: read all the local music", 13.2, 10.6],
+        ["Desktop: open the window", 1.5, 1.2]
+      ]
+    },
+    {
+      "title": "Memory, MB",
+      "where": "On the same machines",
+      "unit": "MB", "max": 1100, "ticks": [0, 250, 500, 750, 1000],
+      "rows": [
+        ["Phone: on Home", null, 104],
+        ["Phone: peak importing 100,000 plays", 605, 313],
+        ["Desktop: on Home", 990, 399]
+      ]
+    },
+    {
+      "title": "Web, MB to download before it opens",
+      "where": "On a first visit, compressed. 5.9.1 then fetches the Chinese font behind, 2 MB more",
+      "unit": "MB", "max": 11, "ticks": [0, 2, 4, 6, 8, 10],
+      "rows": [["Program and Japanese font", 9.6, 7.8]]
+    }
+  ]
+}

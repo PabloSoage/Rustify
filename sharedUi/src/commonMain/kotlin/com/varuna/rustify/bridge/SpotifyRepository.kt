@@ -899,6 +899,7 @@ loadLocalTracksFromCache()
                     settingsPrefs.putString("covers_res_mode", coversMode)
                 }
 
+                val started = kotlin.time.TimeSource.Monotonic.markNow()
                 val scanned = scanner.scan(
                     LocalScanRequest(
                         dirs = localMusicDirs,
@@ -910,6 +911,7 @@ loadLocalTracksFromCache()
                         coversFullRes = coversFullRes,
                     )
                 )
+                com.varuna.rustify.platform.Log.i("LocalMusic", "${scanned.size} local tracks read in ${started.elapsedNow().inWholeMilliseconds} ms")
                 // A duration of 0 is unknown, not short: keep it.
                 val newLocalTracks = scanned.filter { it.durationMs <= 0 || it.durationMs >= minDurationMs }
 

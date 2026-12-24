@@ -433,6 +433,8 @@ class SpotifyModelsContractTest {
                 topTracks = listOf(row("4cOdK2wGLETKBW3PvgPWqT", "Jóga")),
                 topArtists = listOf(row("7w29UYBi0qsHi5RTcv3lmA", "Björk")),
                 topAlbums = listOf(row("1DFixLWuPkv3KT3TnV35m3", "Homogenic")),
+                topArtistSongs = listOf(row("4cOdK2wGLETKBW3PvgPWqT", "Jóga")),
+                topAlbumSongs = listOf(row("3ncgNpxLoBQ65ABk4djDyd", "Bachelorette")),
                 recent = listOf(play),
                 currentStreakDays = 4,
                 longestStreakDays = 11,

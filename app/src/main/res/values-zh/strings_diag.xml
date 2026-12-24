@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings: Diagnostics / Logs -->
+    <string name="settings_diagnostics">诊断 / 日志</string>
+    <string name="settings_capture_logs">记录日志</string>
+    <string name="settings_capture_logs_desc">记录此应用的 logcat，无需 ADB 即可诊断问题。</string>
+    <string name="settings_view_logs">查看日志</string>
+
+</resources>

@@ -126,7 +126,9 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
-          distribution: temurin
+          # The other runners have Temurin in the image; ARM has to download it, and Adoptium's API
+          # answered 403 for a whole evening (2026-12-24).
+          distribution: ${{ matrix.os == 'ubuntu-24.04-arm' && 'corretto' || 'temurin' }}
           java-version: '21'
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
       - if: runner.os == 'Linux'
