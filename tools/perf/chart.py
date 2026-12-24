@@ -30,7 +30,7 @@ def draw(t):
     out, y = [], 34
     text = lambda x, y, s, fill, size=13, extra="": out.append(
         f'<text x="{x:.1f}" y="{y:.1f}" fill="{fill}" font-size="{size}" {extra}>{escape(s)}</text>')
-    text(24, y, f"How long each part takes, {DATA['before']} and {DATA['after']}", t["ink"], 18, 'font-weight="600"')
+    text(24, y, "How long each part takes, and the memory it needs", t["ink"], 18, 'font-weight="600"')
     y += 26
     for x, key, name in ((24, "before", DATA["before"]), (150, "after", DATA["after"])):
         out.append(f'<rect x="{x}" y="{y - 10}" width="12" height="12" rx="3" fill="{t[key]}"/>')
@@ -51,10 +51,13 @@ def draw(t):
         for name, before, after in panel["rows"]:
             top = y + (ROW - 2 * BAR - 2) / 2
             text(LEFT - 12, y + ROW / 2 + 4, name, t["ink"], 13, 'text-anchor="end"')
-            for i, (v, key) in enumerate(((before, "before"), (after, "after"))):
+            # No "before" where nothing changed: two timings of the same code only differ by noise.
+            values = [(v, key) for v, key in ((before, "before"), (after, "after")) if v is not None]
+            top += (2 - len(values)) * (BAR + 2) / 2
+            for i, (v, key) in enumerate(values):
                 by = top + i * (BAR + 2)
                 out.append(bar(LEFT, by, v * scale, t[key]))
-                text(LEFT + max(v * scale, 2) + 6, by + BAR - 2, number(v), t["ink"] if i else t["soft"], 11)
+                text(LEFT + max(v * scale, 2) + 6, by + BAR - 2, number(v), t["ink"] if key == "after" else t["soft"], 11)
             y += ROW
         y = bottom + 16
     height = y + 24

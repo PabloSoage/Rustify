@@ -96,9 +96,13 @@ elif WHAT == "scan":
     time.sleep(4)
     for step in ("^Open menu", "^Settings$", "^Audio"):
         tap(step)
-    sh("input swipe 540 1900 540 700 300")
-    time.sleep(1.5)
     chips = nodes()
+    for _ in range(5):
+        if "," in chips and "Off" in chips:
+            break
+        sh("input swipe 540 1700 540 900 400")
+        time.sleep(1.5)
+        chips = nodes()
     done = lambda: re.findall(r"(\d+) local tracks read in (\d+) ms", sh("logcat -d -s LocalMusic"))
     sh("logcat -c")
     # A separator reads every file again; a minimum length only looks for changes. Each is put back.

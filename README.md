@@ -422,6 +422,25 @@ with no problem.
 
 ---
 
+## ⏱️ Performance
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="tools/perf/performance-dark.svg">
+  <img alt="Bar charts of the time and memory each part of Rustify takes, in 5.9.0 and 5.9.1" src="tools/perf/performance-light.svg">
+</picture>
+
+Medians of several runs with the machine otherwise idle; a single bar is a part that did not change. The
+phone is an emulator, so read its seconds as a comparison between versions and not as what yours will
+take. To measure again:
+
+```bash
+cd core_engine && cargo test --release --features mock-env --test perf -- --ignored --nocapture --test-threads=1
+python tools/perf/android.py <serial> start   # also: screens, scan, memory
+python tools/perf/chart.py                    # redraws the chart from tools/perf/results.json
+```
+
+---
+
 ## 🛠️ Building the Project
 
 ### Prerequisites
