@@ -273,6 +273,12 @@ impl From<crate::audio::replaygain::ReplayGain> for TrackGains {
     }
 }
 
+impl From<crate::audio::loudness::Measured> for TrackGains {
+    fn from(m: crate::audio::loudness::Measured) -> Self {
+        TrackGains { track_gain_db: Some(m.track_gain_db), track_peak: Some(m.track_peak), ..TrackGains::default() }
+    }
+}
+
 // =============================================================================
 // LEVEL — one gain per track
 // =============================================================================

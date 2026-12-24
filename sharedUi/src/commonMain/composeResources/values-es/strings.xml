@@ -696,7 +696,7 @@
     <string name="settings_listenbrainz_connected">Conectado como %1$s</string>
     <string name="settings_listenbrainz_invalid">ListenBrainz no aceptó este token o no se pudo contactar.</string>
     <string name="settings_replaygain">ReplayGain (archivos locales)</string>
-    <string name="settings_replaygain_desc">Iguala el volumen de los archivos locales con las etiquetas ReplayGain que escribió tu etiquetador. En modo álbum se respetan los cambios de volumen dentro del disco; en Auto, mientras suena un disco seguido, y en las mezclas se iguala todo. Los archivos sin etiqueta suenan tal cual.</string>
+    <string name="settings_replaygain_desc">Iguala el volumen de los archivos locales con las etiquetas ReplayGain que escribió tu etiquetador. En modo álbum se respetan los cambios de volumen dentro del disco; en Auto, mientras suena un disco seguido, y en las mezclas se iguala todo. Los archivos sin etiqueta se miden en el dispositivo la primera vez que suenan y se igualan a partir de entonces.</string>
     <string name="settings_replaygain_off">No</string>
     <string name="settings_replaygain_auto">Auto</string>
     <string name="settings_replaygain_track">Pista</string>
@@ -1047,6 +1047,11 @@
     <string name="spotify_plays_desc">Suma a estas estadísticas lo que escuchas en las propias aplicaciones de Spotify, en cualquier dispositivo. Spotify solo recuerda las últimas 50 canciones, así que se le pregunta cada cierto tiempo, en Android también con Rustify cerrado. Cada una cuenta con su duración completa.</string>
     <string name="spotify_plays_done">%1$d reproducciones nuevas de Spotify</string>
     <string name="spotify_plays_failed">No se pudieron leer las reproducciones de Spotify: %1$s</string>
+    <string name="metrics_genres">Géneros</string>
+    <string name="metrics_genres_desc">Qué géneros tocan tus artistas más escuchados. Se pregunta a MusicBrainz, una enciclopedia musical libre, por sus nombres; no se envía nada más.</string>
+    <string name="metrics_genres_pending">Buscando artistas: faltan %1$d</string>
+    <string name="metrics_genres_none">Nadie ha etiquetado aún a estos artistas.</string>
+    <string name="metrics_genres_failed">MusicBrainz no ha respondido. El resto se buscará la próxima vez.</string>
     <string name="spotify_plays_last">Última consulta: %1$s</string>
     <string name="spotify_plays_now">Consultar ahora</string>
 </resources>

@@ -97,6 +97,17 @@ class DesktopUpdateTest {
     }
 
     @Test
+    fun thePackageIsDownloadedOnlyWhenItCanBeChecked() {
+        val name = "Rustify-5.0.1-windows-x86_64.msi"
+        val file = DesktopUpdate.Package("https://github.com/x/y/releases/download/v5.0.1/$name", "ab".repeat(32), 10)
+        val with = release("v5.0.1b", name).copy(files = mapOf(name to file))
+        assertEquals(file, DesktopUpdate.pick(listOf(with), "5.0.0", "windows-x86_64", listOf(".msi"))!!.file)
+        assertNull(DesktopUpdate.pick(listOf(release("v5.0.1b", name)), "5.0.0", "windows-x86_64", listOf(".msi"))!!.file)
+        assertTrue(DesktopUpdate.isInstaller(java.io.File(name)))
+        assertFalse(DesktopUpdate.isInstaller(java.io.File("Rustify-5.0.1-linux-x86_64.AppImage")))
+    }
+
+    @Test
     fun upToDateIsNothing() {
         val releases = listOf(release("v5.0.0b", *desktopAssets("5.0.0")))
         assertNull(DesktopUpdate.pick(releases, "5.0.0", "windows-x86_64", listOf(".msi")))

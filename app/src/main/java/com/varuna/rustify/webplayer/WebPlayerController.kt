@@ -270,6 +270,9 @@ object WebPlayerController {
             settings.apply {
                 javaScriptEnabled = true
                 domStorageEnabled = true
+                // Nothing of this device's is for a page to open; until Android 11 the default says it is.
+                allowFileAccess = false
+                allowContentAccess = false
                 mediaPlaybackRequiresUserGesture = false
                 val systemUa = userAgentString
                 systemUserAgent = systemUa

@@ -120,10 +120,13 @@ class IosAppShell(private val onLanguage: (String) -> Unit) : AppShell {
                 // Only once back on the site: Google sets part of them before the sign-in ends.
                 if (web.URL?.host == "music.youtube.com") {
                     web.configuration.websiteDataStore.httpCookieStore.getAllCookies { cookies ->
-                        val ofSite = cookies.orEmpty().mapNotNull { it as? NSHTTPCookie }.filter { it.domain.endsWith("youtube.com") }
-                        if (!done && ofSite.any { it.name == "SAPISID" }) {
+                        val all = cookies.orEmpty().mapNotNull { it as? NSHTTPCookie }
+                        fun of(site: String) = all.filter { it.domain.trimStart('.').let { d -> d == site || d.endsWith(".$site") } }
+                            .joinToString("; ") { "${it.name}=${it.value}" }
+                        val whole = com.varuna.rustify.bridge.YtmCookies.whole(of("youtube.com"), of("google.com"))
+                        if (!done && whole != null) {
                             done = true
-                            signedIn(ofSite.joinToString("; ") { "${it.name}=${it.value}" })
+                            signedIn(whole)
                         }
                     }
                 }

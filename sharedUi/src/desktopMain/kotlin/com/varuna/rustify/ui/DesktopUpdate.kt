@@ -6,6 +6,7 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.varuna.rustify.update.VerifiedDownload
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
@@ -13,10 +14,11 @@ import org.json.JSONObject
 
 /**
  * The phone's update check (`app/.../update/AppUpdate.kt`) for the desktop: the same two GitHub
- * endpoints, merged for the same reason, and the same numeric comparison. What differs is the end:
- * no download and no install — the release page opens in the browser, and the dialog names the
- * package for this computer, by the names the release workflow gives them
- * (`Rustify-<version>-<os>-<arch>.msi`, `rustify-<version>-linux-x86_64.deb`, …).
+ * endpoints, merged for the same reason, and the same numeric comparison. The package for this
+ * computer is known by the names the release workflow gives them
+ * (`Rustify-<version>-<os>-<arch>.msi`, `rustify-<version>-linux-x86_64.deb`, …), downloaded to the
+ * user's Downloads and checked against GitHub's SHA-256 ([VerifiedDownload]). What installs it is the
+ * system, once the user says so ([open]); this program never replaces itself.
  *
  * A release counts only if it carries a package for this computer: the APKs are often published on
  * their own, and "update available" with nothing to install would be noise.
@@ -35,7 +37,12 @@ object DesktopUpdate {
         val body: String,
         val htmlUrl: String,
         val assets: List<String>,
+        /** What of [assets] can be downloaded and checked, by name. */
+        val files: Map<String, Package> = emptyMap(),
     )
+
+    /** A package's address and what GitHub says it hashes to. */
+    data class Package(val url: String, val sha256: String, val size: Long)
 
     /** A newer release with a package for this computer. */
     data class UpdateInfo(
@@ -46,6 +53,8 @@ object DesktopUpdate {
         val htmlUrl: String,
         /** The file to download from the page, for this system and architecture. */
         val asset: String?,
+        /** [asset]'s address and hash; without them the release page is the way. */
+        val file: Package? = null,
     )
 
     private val client by lazy {
@@ -85,14 +94,18 @@ object DesktopUpdate {
         if (json.optBoolean("draft", false)) return null
         val tag = json.optString("tag_name").takeIf { it.isNotBlank() } ?: return null
         val assets = json.optJSONArray("assets")
+        val found = if (assets == null) emptyList() else (0 until assets.length()).mapNotNull { assets.optJSONObject(it) }
         return Release(
             tag = tag,
             title = json.optString("name").ifBlank { tag },
             body = json.optString("body").trim(),
             htmlUrl = json.optString("html_url").ifBlank { RELEASES_PAGE },
-            assets = if (assets == null) emptyList() else (0 until assets.length()).mapNotNull {
-                assets.optJSONObject(it)?.optString("name")?.takeIf { name -> name.isNotBlank() }
-            },
+            assets = found.mapNotNull { it.optString("name").takeIf { name -> name.isNotBlank() } },
+            files = found.mapNotNull { asset ->
+                val url = asset.optString("browser_download_url").takeIf(VerifiedDownload::isTrusted) ?: return@mapNotNull null
+                val sha256 = VerifiedDownload.sha256Of(asset.optString("digest")) ?: return@mapNotNull null
+                asset.optString("name") to Package(url, sha256, asset.optLong("size"))
+            }.toMap(),
         )
     }
 
@@ -106,6 +119,7 @@ object DesktopUpdate {
         val missed = if (parseVersion(installed).isEmpty()) sorted.take(1) else sorted.filter { isNewer(it.tag, installed) }
         val latest = missed.firstOrNull { platform == null || packageFor(it.assets, platform, preference) != null } ?: return null
         val notes = missed.dropWhile { it !== latest }
+        val asset = platform?.let { packageFor(latest.assets, it, preference) }
         return UpdateInfo(
             tag = latest.tag,
             title = latest.title,
@@ -113,8 +127,29 @@ object DesktopUpdate {
                 if (r.body.isBlank()) "## ${r.title}" else "## ${r.title}\n\n${r.body}"
             }.trim(),
             htmlUrl = latest.htmlUrl,
-            asset = platform?.let { packageFor(latest.assets, it, preference) },
+            asset = asset,
+            file = asset?.let { latest.files[it] },
         )
+    }
+
+    /** Downloads [info]'s package to the user's Downloads, checked; see [VerifiedDownload.fetch]. */
+    suspend fun download(info: UpdateInfo, onProgress: (Float) -> Unit): File = withContext(Dispatchers.IO) {
+        val file = info.file ?: error("No package to download")
+        val downloads = File(System.getProperty("user.home").orEmpty(), "Downloads")
+        val folder = if (downloads.isDirectory) downloads else File(AppDirs.cache, "updates").apply { mkdirs() }
+        val target = File(folder, VerifiedDownload.safeName(info.asset, "rustify-update"))
+        VerifiedDownload.fetch(file.url, file.sha256, file.size, target, onProgress)
+        target
+    }
+
+    /** What the system can install by opening it; the rest (portable, AppImage) is shown in its folder. */
+    fun isInstaller(file: File): Boolean =
+        listOf(".msi", ".exe", ".dmg", ".deb", ".rpm").any { file.name.endsWith(it, ignoreCase = true) }
+
+    /** Hands [file] to the system: its installer, or its folder when there is none to open. False if it would not. */
+    suspend fun open(file: File): Boolean = withContext(Dispatchers.IO) {
+        val desktop = runCatching { java.awt.Desktop.getDesktop() }.getOrNull() ?: return@withContext false
+        (isInstaller(file) && runCatching { desktop.open(file) }.isSuccess) || runCatching { desktop.open(file.parentFile) }.isSuccess
     }
 
     /** This computer as the release workflow names it, or `null` when it builds nothing for it. */

@@ -90,6 +90,9 @@ class SpotifyRepository(private val platform: AppPlatform, private val scanner: 
          */
         private const val SESSION_MARGIN_MS = 60_000L
 
+        /** How long the start's other work waits for Home at most: with no connection it must still run. */
+        private const val HOME_FIRST_MS = 8_000L
+
         @Volatile
         // internal (not private): the Android Auto MediaLibrarySession (RustifyForegroundService)
         // reads the live repo to build its browsable tree.
@@ -438,10 +441,23 @@ val localAlbumTracks = mutableMapOf<String, List<FullTrack>>()
 
     private var backgroundSync: kotlinx.coroutines.Job? = null
 
+    /** Done once Home has asked for its sections, whatever came back. */
+    private val homeAsked = kotlinx.coroutines.CompletableDeferred<Unit>()
+
+    /**
+     * What a start leaves for later: Home is what one waits for, and the library's pages and the web
+     * player's scripts used to go out with it, over the same connection and processor. Without a session
+     * there is no Home to wait for.
+     */
+    private suspend fun afterHome() {
+        if (hasSavedSession()) kotlinx.coroutines.withTimeoutOrNull(HOME_FIRST_MS) { homeAsked.await() }
+    }
+
     /** One full pass at a time: a second request while one runs would only repeat its pages. */
     fun triggerBackgroundSync() {
         if (backgroundSync?.isActive == true) return
         backgroundSync = repositoryScope.launch {
+            afterHome()
             if (isAuthenticated()) {
                 syncLikedTracks()
                 syncPlaylists()
@@ -808,7 +824,10 @@ val localAlbumTracks = mutableMapOf<String, List<FullTrack>>()
             // composable, so until 3.1 that file read happened on the main thread on every launch.
             NativeEngine.initSpotifyCacheDir(cacheDirPath)
             // After it: with the hashes on disk read, it only checks that they are still the current ones.
-            NativeEngine.warmupSpotifyHashesNative()
+            launch {
+                afterHome()
+                NativeEngine.warmupSpotifyHashesNative()
+            }
 
             withContext(Dispatchers.IO) {
                 loadLikedTracksFromCache()
@@ -819,10 +838,8 @@ loadLocalTracksFromCache()
                 loadLibraryItemsFromCache(platform.filesDir.child("spotify_followed_artists_cache.json"), followedArtists, FullArtist.serializer())
             }
             if (isAuthenticated()) {
-                syncLikedTracks()
-                syncPlaylists()
-                syncAlbums()
-                syncArtists()
+                triggerBackgroundSync()
+                backgroundSync?.join()
             }
             scanLocalMusic()
         }
@@ -1707,13 +1724,17 @@ loadLocalTracksFromCache()
      * @throws SpotifyEngineException on API errors
      */
     suspend fun getBrowseSections(limit: Int = 20): List<BrowseSection> = withContext(Dispatchers.IO) {
-        retrying(onAuthError = { ensureSession() }) {
-            val json = NativeEngine.getSpotifyBrowse(limit)
-            decodeChecked<List<BrowseSection>>(json).also { sections ->
-                // Kept for the next start without network: Home used to be a spinner and then an
-                // error with nothing else on screen until a connection came back.
-                if (sections.isNotEmpty()) runCatching { homeCacheFile.writeTextAtomically(json) }
+        try {
+            retrying(onAuthError = { ensureSession() }) {
+                val json = NativeEngine.getSpotifyBrowse(limit)
+                decodeChecked<List<BrowseSection>>(json).also { sections ->
+                    // Kept for the next start without network: Home used to be a spinner and then an
+                    // error with nothing else on screen until a connection came back.
+                    if (sections.isNotEmpty()) runCatching { homeCacheFile.writeTextAtomically(json) }
+                }
             }
+        } finally {
+            homeAsked.complete(Unit)
         }
     }
 

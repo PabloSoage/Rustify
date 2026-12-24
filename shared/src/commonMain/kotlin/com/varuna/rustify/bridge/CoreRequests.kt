@@ -29,6 +29,13 @@ data class ListenAgain(val songs: List<PlayEvent> = emptyList(), val shortcuts: 
     )
 }
 
+/** What the most played artists play (`core_engine/src/metrics/genres.rs`); [pending] artists are still to be asked about. */
+@Serializable
+data class TopGenres(val genres: List<Genre> = emptyList(), val pending: Int = 0) {
+    @Serializable
+    data class Genre(val name: String = "", val percent: Double = 0.0)
+}
+
 /** What opens and writes the encrypted Drive copy; kept by a device instead of the passphrase. */
 @Serializable
 data class BackupKey(val key: String = "", val salt: String = "", val cost: Cost = Cost()) {
@@ -87,6 +94,12 @@ object CoreRequests {
     /** The account's last 50 plays on any device, into the history. Needs a session. */
     suspend fun spotifyRecentPlays(): PlayImportReport = decodeCheckedWire(ask("spotifyRecentPlays"))
 
+    /** The genres of [artists] (name and plays), asking MusicBrainz about at most [ask] of them, a second each. */
+    suspend fun topGenres(artists: List<Pair<String, Int>>, ask: Int): TopGenres = decodeCheckedWire(ask("topGenres") {
+        put("artists", JsonArray(artists.map { (name, plays) -> buildJsonObject { put("name", name); put("plays", plays) } }))
+        put("ask", ask)
+    })
+
     /** The key for [passphrase]: the one [copy] was written with (fails if it does not open it), or a new one. */
     suspend fun backupKey(passphrase: String, copy: String?): BackupKey =
         decodeCheckedWire(ask("backupKey") { put("passphrase", passphrase); put("copy", copy) })
@@ -114,6 +127,9 @@ object CoreRequests {
 
     /** One song by its video id. */
     suspend fun ytmTrack(id: String): YtmTrack = decodeCheckedWire(ask("ytmTrack") { put("id", id) })
+
+    /** What YouTube Music plays after the song [id]. */
+    suspend fun ytmRadio(id: String): List<YtmTrack> = decodeCheckedWire(ask("ytmRadio") { put("id", id) })
 
     suspend fun ytmSignIn(cookie: String): YtmAccount = decodeCheckedWire(ask("ytmSignIn") { put("cookie", cookie) })
     suspend fun ytmSignOut() = done("ytmSignOut")

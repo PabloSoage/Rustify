@@ -1033,6 +1033,23 @@ actual object NativeEngine {
     /** `[{"id","name","ns"}]` — nanoseconds per 64×k by k×16 matrix product, k = [n] / 2. */
     actual external fun dspMatBenchNative(n: Int, iterations: Int): String
 
+    // --- A song's loudness, decoded by Android and measured by the core. Memory and CPU: off the main thread. ---
+
+    private external fun loudnessStartNative(sampleRate: Int, channels: Int): Int
+    private external fun loudnessPushNative(id: Int, samples: FloatArray, n: Int)
+    private external fun loudnessEndNative(id: Int): String
+
+    /** One song being measured (`audio::loudness`). [end] always, or the core keeps it. */
+    class LoudnessMeter(sampleRate: Int, channels: Int) {
+        private val id = loudnessStartNative(sampleRate, channels)
+
+        /** The first [n] of [samples], interleaved, -1..1. */
+        fun push(samples: FloatArray, n: Int) = loudnessPushNative(id, samples, n)
+
+        /** `{"trackGainDb":…,"trackPeak":…}`, or `null` for silence. */
+        fun end(): String = loudnessEndNative(id)
+    }
+
     /** `{"sampleRate":44100,"samples":[...]}` — latest [n] mono samples from audio output. */
     actual external fun engineTapNative(n: Int): String
 

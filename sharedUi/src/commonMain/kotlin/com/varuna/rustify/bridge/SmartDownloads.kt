@@ -128,6 +128,8 @@ object SmartDownloads {
 
     private fun save(platform: AppPlatform) = withKept(platform) { map ->
         runCatching {
+            // The first song kept makes the folder, and the index is written before it on some paths.
+            folder(platform).makeDirs()
             folder(platform).child(INDEX).writeTextAtomically(
                 RustifyJson.encodeToString(ListSerializer(Kept.serializer()), map.values.toList())
             )

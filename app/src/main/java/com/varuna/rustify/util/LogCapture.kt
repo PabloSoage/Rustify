@@ -138,7 +138,9 @@ object LogCapture : LogBook {
         val pid = android.os.Process.myPid()
         Runtime.getRuntime()
             .exec(arrayOf("logcat", "-d", "-v", "threadtime", "--pid=$pid"))
-            .inputStream.bufferedReader().readText()
+            .inputStream.bufferedReader().useLines { lines ->
+                lines.joinToString("\n") { com.varuna.rustify.platform.LogRedaction.redact(it) }
+            }
     } catch (e: Exception) {
         "logcat -d falló: ${e.message}"
     }
@@ -185,7 +187,8 @@ object LogCapture : LogBook {
      */
     private var lastLevel = 'I'
     private var lastTag = ""
-    private fun parseLine(line: String): LogEntry {
+    private fun parseLine(written: String): LogEntry {
+        val line = com.varuna.rustify.platform.LogRedaction.redact(written)
         val m = threadtimeRe.find(line)
         return if (m != null) {
             val level = m.groupValues[1].uppercase()[0]

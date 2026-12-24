@@ -1,16 +1,20 @@
 package com.varuna.rustify.dj
 
+import com.varuna.rustify.bridge.CoreRequests
+import com.varuna.rustify.bridge.FullArtist
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.SpotifyRepository
+import com.varuna.rustify.bridge.TrackRef
 import com.varuna.rustify.ui.AppPlatform
+import kotlinx.coroutines.CancellationException
 
 /**
  * DJ engine. Orchestrates the full flow:
  *  1. Builds the [DjContext] (metrics + player state) via [DjContextBuilder].
  *  2. Picks the [DjProvider] according to [DjSettings.mode] and asks it for a [DjPlan].
  *  3. Resolves the plan's seeds to real tracks via [SpotifyRepository] (search for
- *     artists/tracks/queries + radio of the best seed), deduplicates, and spreads by artist for
- *     smooth transitions.
+ *     artists/tracks/queries + radio of the best seed) or, where Spotify has nothing or there is no
+ *     account, YouTube Music; deduplicates, and spreads by artist for smooth transitions.
  *
  * Does not touch the player: it returns the result and the caller (DjScreen) enqueues with the
  * public `loadPlaylist` / `enqueueAll` methods.
@@ -42,7 +46,7 @@ class DjEngine(
         val resolved = if (plan.tracks.isNotEmpty()) {
             plan.tracks
         } else {
-            resolveSeeds(plan.seeds, nowPlaying, targetCount)
+            resolveSeeds(plan.seeds, nowPlaying, targetCount, asked = request.isNotBlank())
         }
 
         val alreadyQueued = queue.mapNotNull { it.id }.toHashSet()
@@ -73,7 +77,8 @@ class DjEngine(
     private suspend fun resolveSeeds(
         seeds: List<DjSeed>,
         nowPlaying: FullTrack?,
-        targetCount: Int
+        targetCount: Int,
+        asked: Boolean,
     ): List<FullTrack> {
         val pool = LinkedHashMap<String, FullTrack>()
         fun add(tracks: List<FullTrack>) {
@@ -92,39 +97,41 @@ class DjEngine(
             runCatching {
                 when (seed.type) {
                     DjSeed.Type.ARTIST -> {
-                        val artist = repo.searchArtists(seed.value, limit = 1).items.firstOrNull()
-                        if (artist != null) {
-                            val top = repo.getArtistTopTracks(artist.id, limit = 10).items
-                            add(top)
-                            if (radioSeedTrackId == null) radioSeedTrackId = top.firstOrNull()?.id
-                        }
+                        val artist = artistNamed(seed.value, exact = false)
+                        val top = artist?.let { orNone { repo.getArtistTopTracks(it.id, limit = 10).items } }.orEmpty()
+                            .ifEmpty { DjYouTube.songs(seed.value, limit = 10) }
+                        add(top)
+                        if (radioSeedTrackId == null) radioSeedTrackId = top.firstOrNull()?.id
                     }
                     DjSeed.Type.MOOD -> {
                         // A mood is what editorial playlists are for ("Chill Hits", "Lofi Beats").
                         // It used to be searched as a track *title*, so "chill" brought back songs
                         // literally called "Calming White Noise…" and then the radio of that — seen on
                         // the emulator in 4.4.
-                        val found = DjMoodTracks.of(repo, seed.value)
+                        val found = orNone { DjMoodTracks.of(repo, seed.value) }.ifEmpty { DjYouTube.mood(seed.value) }
                         add(found)
                         moodResolved = moodResolved || found.isNotEmpty()
                     }
                     DjSeed.Type.TRACK -> {
                         // That one song: the rest of the results are songs with a title like it.
-                        val found = repo.searchTracks(seed.value, limit = 1).items
+                        val found = song(seed.value)
                         add(found)
                         if (radioSeedTrackId == null) radioSeedTrackId = found.firstOrNull()?.id
                     }
                     DjSeed.Type.QUERY -> {
                         // An artist by name, or else a mood or a genre in the person's own words; a
                         // title only when it is neither.
-                        val artist = repo.searchArtists(seed.value, limit = 1).items.firstOrNull()
-                            ?.takeIf { it.name.trim().equals(seed.value.trim(), ignoreCase = true) }
-                        val listed = if (artist == null) DjMoodTracks.of(repo, seed.value) else emptyList()
+                        // "Artist - Song" is that song: looked for among playlists it brought lists that
+                        // happen to carry both words.
+                        val named = " - " in seed.value || " — " in seed.value || " – " in seed.value
+                        val artist = if (named) null else artistNamed(seed.value, exact = true)
+                        val listed = if (named || artist != null) emptyList() else orNone { DjMoodTracks.of(repo, seed.value) }
                         val found = when {
-                            artist != null -> repo.getArtistTopTracks(artist.id, limit = 10).items
+                            named -> song(seed.value)
+                            artist != null -> orNone { repo.getArtistTopTracks(artist.id, limit = 10).items }
                             listed.isNotEmpty() -> listed
-                            else -> repo.searchTracks(seed.value, limit = 8).items
-                        }
+                            else -> orNone { repo.searchTracks(seed.value, limit = 8).items }
+                        }.ifEmpty { DjYouTube.songs(seed.value, limit = 8) }
                         add(found)
                         moodResolved = moodResolved || listed.isNotEmpty()
                         if (listed.isEmpty() && radioSeedTrackId == null) radioSeedTrackId = found.firstOrNull()?.id
@@ -135,21 +142,22 @@ class DjEngine(
 
         // Fall back to the now-playing track only if the request produced no usable seed — and never
         // after a mood: the radio of whatever happens to be playing is the opposite of "something chill"
-        // half the time.
-        if (radioSeedTrackId == null && !moodResolved) radioSeedTrackId = nowPlaying?.id
+        // half the time. Nor in place of something asked for by name and not found: an empty answer says
+        // so, and the radio of another song passes for the answer.
+        if (radioSeedTrackId == null && !moodResolved && !asked) radioSeedTrackId = nowPlaying?.id
 
         // Primary signal: radio of the best seed (≈50 similar tracks).
         radioSeedTrackId?.let { id ->
-            runCatching { add(repo.getTrackRadio(id)) }
+            add(radioOf(id))
         }
 
         // Reinforcement when there are few: related artists of the first artist seed.
         if (pool.size < targetCount) {
             val artistSeed = seeds.firstOrNull { it.type == DjSeed.Type.ARTIST }?.value
-                ?: nowPlaying?.artists?.firstOrNull()?.name
+                ?: nowPlaying?.takeIf { !asked }?.artists?.firstOrNull()?.name
             if (artistSeed != null) {
                 runCatching {
-                    val artist = repo.searchArtists(artistSeed, limit = 1).items.firstOrNull()
+                    val artist = artistNamed(artistSeed, exact = false)
                     if (artist != null) {
                         val related = repo.getRelatedArtists(artist.id, limit = 5).items
                         related.forEach { ra ->
@@ -162,6 +170,40 @@ class DjEngine(
         }
 
         return pool.values.toList()
+    }
+
+    /** [block]'s tracks, or none when the service refuses or cannot be reached: the next one is asked. */
+    private suspend fun orNone(block: suspend () -> List<FullTrack>): List<FullTrack> = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+    /**
+     * The artist called [name]. The first result is the most listened to one, which for a short or shared
+     * name is somebody else, so the one written the same wins; without one, the first unless [exact].
+     */
+    private suspend fun artistNamed(name: String, exact: Boolean): FullArtist? {
+        val found = try {
+            repo.searchArtists(name, limit = 10).items
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return null
+        }
+        return found.firstOrNull { it.name.trim().equals(name.trim(), ignoreCase = true) } ?: found.firstOrNull().takeIf { !exact }
+    }
+
+    private suspend fun song(name: String): List<FullTrack> =
+        orNone { repo.searchTracks(name, limit = 1).items }.ifEmpty { DjYouTube.songs(name, limit = 1) }
+
+    /** What the service the track is from plays after it. */
+    private suspend fun radioOf(id: String): List<FullTrack> = when (val ref = TrackRef.parse(id)) {
+        is TrackRef.Spotify -> orNone { repo.getTrackRadio(ref.id) }
+        is TrackRef.Ytm -> orNone { CoreRequests.ytmRadio(ref.videoId).map { it.toFullTrack() } }
+        is TrackRef.Local, is TrackRef.SpotifyLocal, null -> emptyList()
     }
 
     /**

@@ -1661,6 +1661,11 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                         val at = currentQueuePosition(st)
                         val albumOf = { i: Int -> st.queue.getOrNull(i)?.album?.id }
                         val run = at >= 0 && inAlbumRun(albumOf(at - 1), albumOf(at), albumOf(at + 1))
+                        // For this one's next time, and for the one after it before it starts.
+                        if (mode(context) != com.varuna.rustify.audio.LocalReplayGain.Mode.OFF) {
+                            val next = st.queue.getOrNull(at + 1)?.id?.takeIf { TrackRef.isLocal(it) }
+                            com.varuna.rustify.audio.LocalLoudness.prepare(context, mainScope, listOfNotNull(trackId, next))
+                        }
                         volumeFor(read(context, trackId), mode(context), preampDb(context), run)
                     }
                     else if (!com.varuna.rustify.audio.LoudnessStore.isEnabled(context)) 1f

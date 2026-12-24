@@ -554,6 +554,13 @@ fn all_fixtures() -> Vec<String> {
         },
     ));
     check(golden(
+        "TopGenres",
+        &crate::metrics::genres::Genres {
+            genres: vec![crate::metrics::genres::Genre { name: "trip hop".to_string(), percent: 41.7 }],
+            pending: 3,
+        },
+    ));
+    check(golden(
         "BackupKey",
         &crate::backup::BackupKey {
             key: "a2V5".to_string(),

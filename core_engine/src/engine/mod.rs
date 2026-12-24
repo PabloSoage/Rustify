@@ -25,6 +25,7 @@
 pub mod bpm;
 pub mod decode;
 pub mod effects;
+pub mod measured;
 pub mod output;
 mod player;
 pub mod resample;

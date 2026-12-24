@@ -108,6 +108,9 @@ fun SpotifyLoginWebView(onLoginSuccess: (String) -> Unit, onCancel: () -> Unit) 
                     )
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
+                    // Nothing of this device's is for a page to open; until Android 11 the default says it is.
+                    settings.allowFileAccess = false
+                    settings.allowContentAccess = false
                     // The challenge step can open a second window; without this that tap is inert
                     // and the page looks frozen rather than failed.
                     settings.setSupportMultipleWindows(true)
@@ -145,7 +148,7 @@ fun SpotifyLoginWebView(onLoginSuccess: (String) -> Unit, onCancel: () -> Unit) 
                         private fun checkLoginAndFinish(url: String?) {
                             if (loginAlreadyDone) return
 
-                            if (url != null && url.contains("spotify.com")) {
+                            if (url != null && isSpotify(url)) {
                                 val cookies = CookieManager.getInstance().getCookie(url)
                                 if (cookies != null && cookies.contains("sp_dc=")) {
                                     val spDc = cookies.split(";")
@@ -222,6 +225,13 @@ fun SpotifyLoginWebView(onLoginSuccess: (String) -> Unit, onCancel: () -> Unit) 
             modifier = Modifier.fillMaxSize()
         )
     }
+}
+
+/** Spotify's own page, by its host: the name can be anywhere in another site's address. */
+internal fun isSpotify(url: String): Boolean {
+    val uri = runCatching { java.net.URI(url.substringBefore('?').substringBefore('#')) }.getOrNull() ?: return false
+    val host = uri.host?.lowercase() ?: return false
+    return uri.scheme.equals("https", ignoreCase = true) && (host == "spotify.com" || host.endsWith(".spotify.com"))
 }
 
 private const val SPOTIFY_LOGIN_URL =

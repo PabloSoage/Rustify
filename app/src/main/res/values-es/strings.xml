@@ -695,7 +695,7 @@
     <string name="settings_listenbrainz_connected">Conectado como %1$s</string>
     <string name="settings_listenbrainz_invalid">ListenBrainz no aceptó este token o no se pudo contactar.</string>
     <string name="settings_replaygain">ReplayGain (archivos locales)</string>
-    <string name="settings_replaygain_desc">Iguala el volumen de los archivos locales con las etiquetas ReplayGain que escribió tu etiquetador. En modo álbum se respetan los cambios de volumen dentro del disco; en Auto, mientras suena un disco seguido, y en las mezclas se iguala todo. Los archivos sin etiqueta suenan tal cual.</string>
+    <string name="settings_replaygain_desc">Iguala el volumen de los archivos locales con las etiquetas ReplayGain que escribió tu etiquetador. En modo álbum se respetan los cambios de volumen dentro del disco; en Auto, mientras suena un disco seguido, y en las mezclas se iguala todo. Los archivos sin etiqueta se miden en el dispositivo la primera vez que suenan y se igualan a partir de entonces.</string>
     <string name="settings_replaygain_off">No</string>
     <string name="settings_replaygain_auto">Auto</string>
     <string name="settings_replaygain_track">Pista</string>

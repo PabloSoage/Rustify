@@ -325,6 +325,13 @@ fun MetricsScreen(spotifyRepo: SpotifyRepository, onBack: () -> Unit) {
                 }
             }
 
+            if (stats.topArtists.isNotEmpty()) {
+                item {
+                    GenresCard(stats.topArtists)
+                    Spacer(Modifier.height(20.dp))
+                }
+            }
+
             // Top tabs
             item {
                 val tabs = listOf(

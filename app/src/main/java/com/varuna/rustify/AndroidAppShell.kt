@@ -141,6 +141,9 @@ class AndroidAppShell(context: Context) : AppShell {
                         android.webkit.WebView(ctx).apply {
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
+                            // Nothing of this device's is for a page to open; until Android 11 the default says it is.
+                            settings.allowFileAccess = false
+                            settings.allowContentAccess = false
                             webViewClient = object : android.webkit.WebViewClient() {
                                 // A dead renderer closes the page instead of the app.
                                 override fun onRenderProcessGone(

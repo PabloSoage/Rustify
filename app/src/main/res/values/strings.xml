@@ -701,7 +701,7 @@
     <string name="settings_listenbrainz_connected">Connected as %1$s</string>
     <string name="settings_listenbrainz_invalid">ListenBrainz did not accept this token, or could not be reached.</string>
     <string name="settings_replaygain">ReplayGain (local files)</string>
-    <string name="settings_replaygain_desc">Evens out local files by the ReplayGain tags your tagger wrote. Album mode keeps the loudness steps within an album; Auto does so while an album plays through and evens out mixes. Untagged files play as they are.</string>
+    <string name="settings_replaygain_desc">Evens out local files by the ReplayGain tags your tagger wrote. Album mode keeps the loudness steps within an album; Auto does so while an album plays through and evens out mixes. Untagged files are measured on the device the first time they play, and evened out from then on.</string>
     <string name="settings_replaygain_off">Off</string>
     <string name="settings_replaygain_auto">Auto</string>
     <string name="settings_replaygain_track">Track</string>

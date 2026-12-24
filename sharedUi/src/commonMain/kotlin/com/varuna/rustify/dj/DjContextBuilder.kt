@@ -23,10 +23,14 @@ object DjContextBuilder {
             ListeningTracker.stats(platform, 0L, com.varuna.rustify.platform.currentTimeMillis() + 1)
         }.getOrNull()
 
-        val topArtists = stats?.topArtists.orEmpty().map { it.name }.filter { it.isNotBlank() }.take(topN)
-        val topTracks = stats?.topTracks.orEmpty().take(topN).map {
-            if (it.subtitle.isNotBlank()) "${it.subtitle.substringBefore(", ")} — ${it.name}" else it.name
-        }
+        // What is being listened to these weeks says more about what to play next than the top of years.
+        val now = com.varuna.rustify.platform.currentTimeMillis()
+        val lately = runCatching { ListeningTracker.stats(platform, now - RECENT_MS, now + 1) }.getOrNull()
+
+        val topArtists = recentFirst(
+            lately?.topArtists.orEmpty().map { it.name }, stats?.topArtists.orEmpty().map { it.name }, topN
+        )
+        val topTracks = recentFirst(lately?.topTracks.orEmpty().map(::fmt), stats?.topTracks.orEmpty().map(::fmt), topN)
 
         val language = runCatching {
             com.varuna.rustify.platform.defaultLanguage()
@@ -44,6 +48,17 @@ object DjContextBuilder {
             language = language
         )
     }
+
+    private const val RECENT_MS = 30L * 24 * 3_600_000
+
+    /** Up to two thirds of [n] from [recent], and the rest from [always], without repeating any. */
+    internal fun recentFirst(recent: List<String>, always: List<String>, n: Int): List<String> {
+        val first = recent.filter { it.isNotBlank() }.distinct().take((n * 2 + 2) / 3)
+        return (first + always.filter { it.isNotBlank() } + recent.filter { it.isNotBlank() }).distinct().take(n)
+    }
+
+    private fun fmt(row: com.varuna.rustify.metrics.TopRow): String =
+        if (row.subtitle.isNotBlank()) "${row.subtitle.substringBefore(", ")} — ${row.name}" else row.name
 
     private fun fmt(t: FullTrack): String {
         val artist = t.artists.firstOrNull()?.name.orEmpty()

@@ -302,6 +302,9 @@ fun HomeScreen(
                 if (againActions != null && again.songs.isNotEmpty()) {
                     item(key = "listen-again") { ListenAgainRow(again.songs, againActions) }
                 }
+                if (againActions != null) {
+                    item(key = "mixes") { MixesRow(com.varuna.rustify.bridge.HomeMixes.current, againActions) }
+                }
 
                 when {
                     !isSignedIn -> item {

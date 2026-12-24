@@ -698,7 +698,7 @@
     <string name="settings_listenbrainz_connected">%1$s として接続中</string>
     <string name="settings_listenbrainz_invalid">ListenBrainz がこのトークンを受け付けなかったか、接続できませんでした。</string>
     <string name="settings_replaygain">ReplayGain（ローカルファイル）</string>
-    <string name="settings_replaygain_desc">タグ付けソフトが書き込んだ ReplayGain タグでローカルファイルの音量を揃えます。アルバムモードではアルバム内の音量差を保ちます。自動ではアルバムを通して再生しているときだけ保ち、ミックスでは揃えます。タグのないファイルはそのまま再生します。</string>
+    <string name="settings_replaygain_desc">タグ付けソフトが書き込んだ ReplayGain タグでローカルファイルの音量を揃えます。アルバムモードではアルバム内の音量差を保ちます。自動ではアルバムを通して再生しているときだけ保ち、ミックスでは揃えます。タグのないファイルは初回再生時に端末内で測定し、次回から揃えます。</string>
     <string name="settings_replaygain_off">オフ</string>
     <string name="settings_replaygain_auto">自動</string>
     <string name="settings_replaygain_track">トラック</string>

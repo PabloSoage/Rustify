@@ -9,6 +9,7 @@ import com.varuna.rustify.platform.Log
 import com.varuna.rustify.platform.currentTimeMillis
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -154,11 +155,14 @@ class JamSession(
     /** "h2bt7xc9p3xa" → "H2BT-7XC9-P3XA", for showing; the core reads either. */
     fun pretty(code: String): String = code.filter { it.isLetterOrDigit() }.uppercase().chunked(4).joinToString("-")
 
+    /** The last [leave], until the room has been told. */
+    private var leaving: Job? = null
+
     fun leave() {
         jobs.forEach { it.cancel() }
         jobs.clear()
         player.intercept = null
-        if (_ui.value.role != Role.NONE) scope.launch { runCatching { core.leave() } }
+        if (_ui.value.role != Role.NONE) leaving = scope.launch { runCatching { core.leave() } }
         _ui.value = Ui()
     }
 
@@ -172,6 +176,9 @@ class JamSession(
         jobs.clear()
         player.intercept = null
         _ui.value = Ui()
+        // One [leave] launched just before counts too: it would close the room entered next.
+        leaving?.join()
+        leaving = null
         if (inRoom) runCatching { core.leave() }
     }
 
@@ -187,7 +194,9 @@ class JamSession(
     }
 
     private suspend fun pollLoop() {
-        while (scope.isActive) {
+        // This loop's own job, not the session's: runCatching keeps the cancellation too, and with the
+        // session still alive a room that had been left was asked about for ever, without a pause.
+        while (currentCoroutineContext().isActive) {
             val raw = runCatching { core.poll(2_000) }.getOrNull() ?: continue
             val events = runCatching { RustifyJson.parseToJsonElement(raw) as? JsonArray }.getOrNull() ?: continue
             events.forEach { (it as? JsonObject)?.let(::handle) }
@@ -286,7 +295,7 @@ class JamSession(
                 .collect { publishNow() }
         }
         try {
-            while (scope.isActive) {
+            while (currentCoroutineContext().isActive) {
                 delay(POSITION_EVERY_MS)
                 if (player.ui.value.playing) publishNow()
             }

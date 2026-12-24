@@ -611,6 +611,61 @@ pub extern "system" fn Java_com_varuna_rustify_bridge_NativeEngine_tempoOfNative
     })
 }
 
+/// The songs Android is decoding to measure, by the id it holds. A map and not a pointer handed to
+/// Kotlin: an id used after its end finds nothing.
+static LOUDNESS_METERS: std::sync::Mutex<std::collections::BTreeMap<i32, audio::loudness::Meter>> =
+    std::sync::Mutex::new(std::collections::BTreeMap::new());
+
+/// JNI Bridge: starts measuring a song's loudness; answers the id for the next two. Memory only.
+#[no_mangle]
+pub extern "system" fn Java_com_varuna_rustify_bridge_NativeEngine_loudnessStartNative<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    sample_rate: jint,
+    channels: jint,
+) -> jint {
+    let meter = audio::loudness::Meter::new(sample_rate.max(1) as u32, channels.clamp(1, 16) as usize);
+    let mut meters = LOUDNESS_METERS.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let id = meters.last_key_value().map_or(1, |(last, _)| last.wrapping_add(1).max(1));
+    meters.insert(id, meter);
+    id
+}
+
+/// JNI Bridge: the next `n` samples of the song, interleaved PCM (-1..1). CPU only.
+#[no_mangle]
+pub extern "system" fn Java_com_varuna_rustify_bridge_NativeEngine_loudnessPushNative<'local>(
+    mut env_unowned: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    id: jint,
+    samples: jni::objects::JFloatArray<'local>,
+    n: jint,
+) {
+    let _ = env_unowned
+        .with_env(|env| -> jni::errors::Result<()> {
+            let mut buf = vec![0f32; (n.max(0) as usize).min(samples.len(env)?)];
+            samples.get_region(env, 0, &mut buf)?;
+            if let Some(meter) = LOUDNESS_METERS.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get_mut(&id) {
+                meter.push(&buf);
+            }
+            Ok(())
+        })
+        .into_outcome();
+}
+
+/// JNI Bridge: the end of the song: its `loudness::Measured` as JSON, or `null` for silence, for under
+/// 400 ms, and for a song given up on.
+#[no_mangle]
+pub extern "system" fn Java_com_varuna_rustify_bridge_NativeEngine_loudnessEndNative<'local>(
+    mut env_unowned: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    id: jint,
+) -> jstring {
+    jni_bridge!(env_unowned, |_env| {
+        let meter = LOUDNESS_METERS.lock().unwrap_or_else(std::sync::PoisonError::into_inner).remove(&id);
+        serialize_result::<_, String>(Ok(meter.and_then(|m| m.measured())))
+    })
+}
+
 /// JNI Bridge: the tempo of an audio file or stream at `path`, as a JSON `tempo::Estimate`, or `null`.
 #[cfg(feature = "engine")]
 #[no_mangle]
@@ -2429,17 +2484,10 @@ pub extern "system" fn Java_com_varuna_rustify_bridge_NativeEngine_warmupSpotify
 fn warmup_spotify_hashes() {
     get_runtime().spawn(async {
         <env::android::AndroidEnv as env::Env>::log(env::LogLevel::Info, "Spotify", "Background hash warmup started...");
-        // No longer borrows the client's HTTP handle first: the scraper takes the platform as a
-        // type parameter, so nothing has to be cloned out of the lock to make the call.
-        let client = spotify::client::get_spotify_client();
-        let have_some = !client.get_gql_hashes_snapshot().is_empty();
-        match spotify::client::refresh_gql_hashes::<env::android::AndroidEnv>(have_some).await {
-            Ok(None) => {
-                <env::android::AndroidEnv as env::Env>::log(env::LogLevel::Info, "Spotify", "The hashes on disk are the current ones.");
-            }
-            Ok(Some(new_hashes)) => {
-                client.update_gql_hashes(new_hashes);
-                <env::android::AndroidEnv as env::Env>::log(env::LogLevel::Info, "Spotify", "Background hash warmup completed successfully.");
+        match spotify::client::get_spotify_client().refresh_hashes().await {
+            Ok(read) => {
+                let what = if read { "Background hash warmup completed successfully." } else { "The hashes on disk are the current ones." };
+                <env::android::AndroidEnv as env::Env>::log(env::LogLevel::Info, "Spotify", what);
             }
             Err(e) => {
                 <env::android::AndroidEnv as env::Env>::log(env::LogLevel::Info, "Spotify", &format!("Background hash warmup failed: {}", e));

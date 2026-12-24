@@ -133,10 +133,10 @@ internal fun AndroidAutoPreviewSection(context: Context) {
 
 @Composable
 internal fun TravelMapSection(context: Context) {
-    val prefs = remember { context.getSharedPreferences("rustify_settings", Context.MODE_PRIVATE) }
+    val prefs = remember { com.varuna.rustify.platform.KeystoreSecrets.prefs(context, "rustify_settings") }
     var mapTilerKey by remember {
         mutableStateOf(
-            prefs.getString(com.varuna.rustify.travel.TravelSettings.KEY_MAPTILER_KEY, "") ?: ""
+            prefs.getString(com.varuna.rustify.travel.TravelSettings.KEY_MAPTILER_KEY) ?: ""
         )
     }
     val green = Color(0xFF1DB954)
@@ -167,7 +167,7 @@ internal fun TravelMapSection(context: Context) {
                 value = mapTilerKey,
                 onValueChange = {
                     mapTilerKey = it.trim()
-                    prefs.edit { putString(com.varuna.rustify.travel.TravelSettings.KEY_MAPTILER_KEY, mapTilerKey) }
+                    prefs.putString(com.varuna.rustify.travel.TravelSettings.KEY_MAPTILER_KEY, mapTilerKey)
                 },
                 singleLine = true,
                 placeholder = { Text("abcDEF123456", color = Color(0xFF555555), fontSize = 13.sp) },
@@ -205,14 +205,14 @@ internal fun TravelMapSection(context: Context) {
             Spacer(Modifier.height(8.dp))
             var googleKey by remember {
                 mutableStateOf(
-                    prefs.getString(com.varuna.rustify.travel.TravelSettings.KEY_GEOCODING_API_KEY, "") ?: ""
+                    prefs.getString(com.varuna.rustify.travel.TravelSettings.KEY_GEOCODING_API_KEY) ?: ""
                 )
             }
             OutlinedTextField(
                 value = googleKey,
                 onValueChange = {
                     googleKey = it.trim()
-                    prefs.edit { putString(com.varuna.rustify.travel.TravelSettings.KEY_GEOCODING_API_KEY, googleKey) }
+                    prefs.putString(com.varuna.rustify.travel.TravelSettings.KEY_GEOCODING_API_KEY, googleKey)
                 },
                 singleLine = true,
                 placeholder = { Text("AIzaSy...", color = Color(0xFF555555), fontSize = 13.sp) },

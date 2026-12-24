@@ -9,4 +9,5 @@
     <exclude domain="sharedpref" path="rustify_secrets.xml" />
     <exclude domain="root" path="app_webview/" />
     <exclude domain="file" path="offline/" />
+    <exclude domain="file" path="rustify_log.txt" />
 </full-backup-content>

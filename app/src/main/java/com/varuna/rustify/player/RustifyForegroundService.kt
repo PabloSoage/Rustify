@@ -20,6 +20,7 @@ import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionCommands
 import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.google.common.collect.ImmutableList
@@ -300,6 +301,17 @@ class RustifyForegroundService : MediaLibraryService() {
             session: MediaSession,
             controller: MediaSession.ControllerInfo
         ): MediaSession.ConnectionResult {
+            // Any app may connect: the service is exported, as Android Auto and a headset need it to be.
+            // One that is neither the system's, nor a car, nor trusted by the user (notification access)
+            // gets what Media3 gives a stranger, and not the library: playlists, history and searches.
+            val known = controller.isTrusted || controller.packageName == packageName ||
+                session.isMediaNotificationController(controller) || session.isAutomotiveController(controller) ||
+                session.isAutoCompanionController(controller)
+            if (!known) {
+                return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
+                    .setAvailableSessionCommands(SessionCommands.EMPTY)
+                    .build()
+            }
             val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
                 .buildUpon()
                 .add(SessionCommand(ACTION_TOGGLE_SAVED, Bundle.EMPTY))

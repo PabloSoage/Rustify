@@ -10,7 +10,7 @@ account; your own Spotify session brings in your library and Home, plus whatever
 you pick asks for. It keeps everything it knows about you on your own devices, and Google Drive (your
 own, private app folder) can keep them in sync.
 
-> **Current:** app `5.8.4b` · core `5.8.4` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV
+> **Current:** app `5.9.0b` · core `5.9.0` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV
 >
 > The Rust core is built from the same commit as every app and carries the same version number.
 
@@ -202,6 +202,8 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
   several at once; a song you skipped past does not qualify, and something you finished disappears.
 - **What you have already heard** — Albums and playlists mark fully-listened tracks with a tick where
   the track number goes. It survives a playlist being edited.
+- **Mixes on Home** — "Your mix" and "Discoveries", made on the device each day from what you play and
+  like, on Spotify and YouTube Music together.
 - **AI DJ** — Automixes from your listening history in three modes: heuristic (offline,
   rule-based), an external OpenAI-compatible API, and **on-device** — Gemini Nano through Android's
   AICore, on the phone's NPU where it has one: offline, no key, nothing leaves the phone. One-tap
@@ -272,7 +274,8 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 ### 🔄 Updates
 - **In-app updater** — Checks GitHub Releases on demand or at startup, shows the changelog for every
   version you missed, downloads the build matching your device (the APK for your ABI, or the desktop
-  package for your system and architecture), and lets you pick the installer.
+  package for your system and architecture), and lets you pick the installer. Only a file whose SHA-256
+  is the one GitHub publishes is accepted, and on Android only one signed with Rustify's key.
 
 ### 📱 Outside the App
 - **Home-screen widget, Quick Settings tile and launcher shortcuts.**

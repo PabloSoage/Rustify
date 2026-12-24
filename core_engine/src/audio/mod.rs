@@ -10,5 +10,6 @@
 
 pub mod deezer;
 pub mod embedded_lyrics;
+pub mod loudness;
 pub mod replaygain;
 pub mod tags;

@@ -701,7 +701,7 @@
     <string name="settings_listenbrainz_connected">%1$s として接続中</string>
     <string name="settings_listenbrainz_invalid">ListenBrainz がこのトークンを受け付けなかったか、接続できませんでした。</string>
     <string name="settings_replaygain">ReplayGain（ローカルファイル）</string>
-    <string name="settings_replaygain_desc">タグ付けソフトが書き込んだ ReplayGain タグでローカルファイルの音量を揃えます。アルバムモードではアルバム内の音量差を保ちます。自動ではアルバムを通して再生しているときだけ保ち、ミックスでは揃えます。タグのないファイルはそのまま再生します。</string>
+    <string name="settings_replaygain_desc">タグ付けソフトが書き込んだ ReplayGain タグでローカルファイルの音量を揃えます。アルバムモードではアルバム内の音量差を保ちます。自動ではアルバムを通して再生しているときだけ保ち、ミックスでは揃えます。タグのないファイルは初回再生時に端末内で測定し、次回から揃えます。</string>
     <string name="settings_replaygain_off">オフ</string>
     <string name="settings_replaygain_auto">自動</string>
     <string name="settings_replaygain_track">トラック</string>
@@ -1046,6 +1046,11 @@
     <string name="spotify_plays_desc">Spotify公式アプリで聴いた曲を、どの端末のものでもこの統計に加えます。Spotifyが覚えているのは直近50曲だけなので、定期的に確認します（AndroidではRustifyを閉じていても）。各曲は全長で数えます。</string>
     <string name="spotify_plays_done">Spotifyの新しい再生: %1$d 件</string>
     <string name="spotify_plays_failed">Spotifyの再生履歴を読み込めませんでした: %1$s</string>
+    <string name="metrics_genres">ジャンル</string>
+    <string name="metrics_genres_desc">よく聴くアーティストのジャンルです。無料の音楽百科事典 MusicBrainz にアーティスト名だけを送って調べます。</string>
+    <string name="metrics_genres_pending">アーティストを検索中: 残り %1$d</string>
+    <string name="metrics_genres_none">これらのアーティストにはまだタグがありません。</string>
+    <string name="metrics_genres_failed">MusicBrainz から応答がありません。残りは次回検索します。</string>
     <string name="spotify_plays_last">最終確認: %1$s</string>
     <string name="spotify_plays_now">今すぐ確認</string>
 </resources>

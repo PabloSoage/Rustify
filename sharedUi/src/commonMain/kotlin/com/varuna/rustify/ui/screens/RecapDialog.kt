@@ -118,7 +118,7 @@ private const val OPENING_MAX_MS = 15_000L
 private const val OPENING_MIN_MS = 1_800L
 
 /**
- * "Your year" (4.7, redone in 5.8.4): the listening history of one year told as Spotify's Wrapped is,
+ * "Your year" (4.7, redone in 5.9.0): the listening history of one year told as Spotify's Wrapped is,
  * full-screen cards over the year's own covers and photos, a song behind each, moving on by
  * themselves; every one shareable as an image. See [RecapBuilder], [RecapArt] and [RecapMusic].
  *

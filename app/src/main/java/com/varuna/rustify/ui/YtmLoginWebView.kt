@@ -30,6 +30,7 @@ import androidx.webkit.ProfileStore
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.varuna.rustify.R
+import com.varuna.rustify.bridge.YtmCookies
 
 private const val MUSIC = "https://music.youtube.com/"
 private const val SIGN_IN = "https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fmusic.youtube.com%2F"
@@ -76,6 +77,9 @@ fun YtmLoginWebView(onCookie: (String) -> Unit, onCancel: () -> Unit) {
                     layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
+                    // Nothing of this device's is for a page to open; until Android 11 the default says it is.
+                    settings.allowFileAccess = false
+                    settings.allowContentAccess = false
                     val jar = jarOf(this)
                     jar.setAcceptCookie(true)
                     jar.setAcceptThirdPartyCookies(this, true)
@@ -86,9 +90,9 @@ fun YtmLoginWebView(onCookie: (String) -> Unit, onCancel: () -> Unit) {
                             // Only once back on the site: Google sets part of them before the sign-in ends.
                             if (done || url?.startsWith(MUSIC) != true) return
                             val cookies = jar.getCookie(MUSIC) ?: return
-                            if ("SAPISID=" !in cookies) return
+                            val whole = YtmCookies.whole(cookies, jar.getCookie("https://www.google.com/")) ?: return
                             done = true
-                            onCookie(cookies)
+                            onCookie(whole)
                         }
 
                         override fun onPageFinished(view: WebView?, url: String?) = look(url)

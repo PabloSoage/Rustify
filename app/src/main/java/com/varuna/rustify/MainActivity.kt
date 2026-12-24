@@ -250,12 +250,12 @@ class MainActivity : ComponentActivity() {
                     // A Google Maps / geo link takes priority.
                     val travel = extractTravelToken(sharedText)
                     if (travel != null) {
-                        android.util.Log.d("MainActivity", "Extracted travel token: $travel")
+                        android.util.Log.d("MainActivity", "a place was shared")
                         return travel
                     }
                     val link = extractAnyLink(sharedText)   // Spotify or YTM
                     if (link != null) {
-                        android.util.Log.d("MainActivity", "Extracted link from shared text: $link")
+                        android.util.Log.d("MainActivity", "a link was shared")
                         return link
                     }
                 }

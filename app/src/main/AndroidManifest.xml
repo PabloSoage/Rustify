@@ -92,7 +92,7 @@
         android:roundIcon="@mipmap/rustify_round"
         android:banner="@drawable/tv_banner"
         android:supportsRtl="true"
-        android:usesCleartextTraffic="true"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:theme="@style/Theme.Rustify">
         <!-- Android Auto: declare the media browse capability. -->
         <meta-data
@@ -176,14 +176,6 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="pablosoage.github.io" android:pathPrefix="/r" />
-            </intent-filter>
-
-            <!-- Reference placeholder (does NOT verify: rustify.example.com does not exist). -->
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="rustify.example.com" android:pathPrefix="/r" />
             </intent-filter>
 
             <!-- Fallback without strong verification (any app can claim the scheme).

@@ -24,6 +24,8 @@
     <string name="desktop_close_to_tray_unavailable">このデスクトップにはシステムトレイがないため、ウィンドウを閉じると Rustify は終了します。</string>
     <string name="desktop_logs_desc">起動してから Rustify が書き出した記録です。閉じるまでメモリに保持されます。</string>
     <string name="desktop_update_package">このコンピューター用: %1$s</string>
+    <string name="desktop_update_ready">保存して確認しました: %1$s</string>
+    <string name="desktop_update_open_folder">フォルダを開く</string>
     <string name="desktop_link_not_understood">Rustify はそのリンクを開けません</string>
     <string name="tray_show">Rustify を表示</string>
     <string name="tray_quit">終了</string>
@@ -135,6 +137,9 @@
     <string name="smart_downloads_waiting">従量制でないネットワークを待っています</string>
     <string name="offline_banner">オフラインです。この端末にある曲は再生できます</string>
     <string name="home_listen_again">もう一度聴く</string>
+    <string name="home_mixes">今日のあなたに</string>
+    <string name="home_mix_yours">あなたのミックス</string>
+    <string name="home_mix_discoveries">新しい発見</string>
     <string name="home_local_music">ローカルの音楽</string>
     <string name="my_devices">マイデバイス</string>
     <string name="my_devices_desc">他のデバイスの再生内容の確認、操作、再生の引き継ぎ、同時再生ができます。デバイス同士は Google ドライブのコピーに保存された鍵でつながり、Rustify が開いているか再生中のときだけ表示されます。</string>

@@ -163,6 +163,16 @@ pub async fn ytm_track(video_id: &str) -> Result<YtmTrack, String> {
     Ok(linked_track(&details.track, video_id))
 }
 
+/// What YouTube Music plays after a song: its radio, the song itself left out.
+pub async fn ytm_radio(video_id: &str) -> Result<Vec<YtmTrack>, String> {
+    let rp = get_client().map_err(|e| e.to_string())?;
+    match bounded("music_radio_track", rp.query().music_radio_track(video_id)).await {
+        Some(Ok(p)) => Ok(p.items.iter().filter(|t| t.id != video_id).map(map_track).collect()),
+        Some(Err(e)) => Err(e.to_string()),
+        None => Err("music_radio_track timed out".into()),
+    }
+}
+
 /// The id stays the link's: YouTube Music may answer with the same song's other upload (its video, or
 /// its audio), and the one that was asked for is the one to play.
 fn linked_track(found: &TrackItem, asked: &str) -> YtmTrack {

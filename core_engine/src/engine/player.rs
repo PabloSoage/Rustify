@@ -25,12 +25,13 @@ use crate::env::Env;
 
 use super::decode::Decoder;
 use super::effects::{
-    self, Chain, Crossfader, EffectsConfig, Level, LevelConfig, Ramp, SilenceSkipper, TrackGains,
+    self, Chain, Crossfader, EffectsConfig, Level, LevelConfig, Ramp, ReplayGainMode, SilenceSkipper,
+    TrackGains,
 };
 use super::output::{AudioOutput, Format};
 use super::resample::{remix, Resampler};
 use super::ring::{ring, Producer};
-use super::{source, Command, EngineError, Event, Token};
+use super::{measured, source, Command, EngineError, Event, Token};
 
 /// Messages into the player thread: the caller's commands and the opener threads' answers.
 pub(crate) enum Msg {
@@ -429,12 +430,25 @@ impl<E: Env> Player<E> {
 
     fn open(&self, token: Token, uri: String, start_ms: u64, level: Level, role: Role) {
         let tx = self.tx.clone();
+        let evens_out = self.effects.level.replay_gain != ReplayGainMode::Off;
         let spawned = std::thread::Builder::new()
             .name("rustify-audio-open".into())
             .spawn(move || {
                 let mut level = level;
                 if level.replay_gain.is_none() {
                     level.replay_gain = local_replay_gain(&uri);
+                }
+                // No tags: what it measures. `measured` says why only the next song waits for it.
+                let mut measure_after = None;
+                if level.replay_gain.is_none() && evens_out {
+                    if let Some(path) = local_path(&uri) {
+                        let measured = match role {
+                            Role::Next => measured::measure::<E>(path),
+                            Role::Current { .. } => measured::cached::<E>(path),
+                        };
+                        level.replay_gain = measured.map(TrackGains::from);
+                        measure_after = measured.is_none().then(|| path.to_owned());
+                    }
                 }
                 let result = source::open::<E>(&uri).and_then(|(source, hint)| {
                     let mut decoder = Decoder::open(source, hint.as_deref())?;
@@ -451,6 +465,9 @@ impl<E: Env> Player<E> {
                     level,
                     start_ms,
                 });
+                if let Some(path) = measure_after {
+                    measured::measure::<E>(&path);
+                }
             });
         if let Err(e) = spawned {
             self.emit(Event::error(Some(token), &EngineError::Open(e.to_string())));
@@ -979,14 +996,15 @@ fn crossfade_step(
     }))
 }
 
+fn local_path(uri: &str) -> Option<&str> {
+    let remote = uri.starts_with("http://") || uri.starts_with("https://");
+    (!remote).then(|| uri.strip_prefix("file://").unwrap_or(uri))
+}
+
 /// The ReplayGain a local file declares, read on the opener's thread. Streams have none; their level
 /// is the caller's `gainDb`.
 fn local_replay_gain(uri: &str) -> Option<TrackGains> {
-    if uri.starts_with("http://") || uri.starts_with("https://") {
-        return None;
-    }
-    let path = uri.strip_prefix("file://").unwrap_or(uri);
-    let gains = TrackGains::from(crate::audio::replaygain::read(path).ok()?);
+    let gains = TrackGains::from(crate::audio::replaygain::read(local_path(uri)?).ok()?);
     (gains.track_gain_db.is_some() || gains.album_gain_db.is_some()).then_some(gains)
 }
 

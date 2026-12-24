@@ -25,6 +25,7 @@
 // it, so the deduplication also recognises events in the old interpretation; see [`ImportKeys`].
 
 pub mod again;
+pub mod genres;
 pub mod recent;
 pub mod stats;
 
