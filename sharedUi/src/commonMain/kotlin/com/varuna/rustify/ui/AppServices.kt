@@ -115,6 +115,9 @@ interface AppServices {
     /** How this platform signs in to Google Drive for the backup; null where it cannot (no client, or the web). */
     val driveAuth: com.varuna.rustify.sync.DriveAuth? get() = null
 
+    /** Asks for the account's last plays with the app closed too (Android); elsewhere only while it is open. */
+    fun keepSpotifyPlaysInBackground(on: Boolean) {}
+
     /** The app's own log, for the log viewer. */
     val logs: com.varuna.rustify.util.LogBook
 

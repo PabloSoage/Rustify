@@ -10,7 +10,9 @@ import com.varuna.rustify.platform.Log
 import com.varuna.rustify.platform.currentTimeMillis
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -528,7 +530,7 @@ class QueuePlayer(
         currentToken = token
         sampleToken = token
         scope.launch {
-            val audio = resolver.resolve(track, localCopy, hint = null)
+            val audio = sampleStream(track)
             if (token != currentToken) return@launch
             if (audio == null) {
                 Log.w(TAG, "no sample for \"${track.name}\"")
@@ -538,8 +540,29 @@ class QueuePlayer(
         }
     }
 
+    /** Where each sample's audio is, found ahead: what takes long is finding it, not opening it. */
+    private val sampleStreams = mutableMapOf<String, Deferred<StreamResolver.Stream?>>()
+
+    private suspend fun sampleStream(track: FullTrack): StreamResolver.Stream? {
+        val id = track.id ?: return null
+        return sampleStreams.getOrPut(id) { scope.async { resolver.resolve(track, localCopy, hint = null) } }.await()
+    }
+
+    /** Returns when the first of [tracks] can be opened; the others follow, one at a time. */
+    suspend fun prepareSamples(tracks: List<FullTrack>) {
+        val first = tracks.firstOrNull() ?: return
+        sampleStream(first)
+        samplesAhead?.cancel()
+        samplesAhead = scope.launch { tracks.drop(1).forEach { sampleStream(it) } }
+    }
+
+    private var samplesAhead: Job? = null
+
     /** Stops the sample and resumes what was playing before the first one. */
     fun endSample() {
+        samplesAhead?.cancel()
+        sampleStreams.values.forEach { it.cancel() }
+        sampleStreams.clear()
         if (sampleToken == 0L) return
         val wasCurrent = sampleToken == currentToken
         sampleToken = 0

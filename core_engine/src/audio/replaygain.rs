@@ -14,7 +14,7 @@
 //   -18 LUFS (RFC 7845 §5.2.1), so 5 dB apart.
 //
 // `lofty` maps all of these to one `ItemKey`, which is why it is here rather than four parsers.
-// Measuring a file that carries no tag (EBU R128 over decoded PCM) is a later, battery-bound step.
+// A file that carries no tag is measured instead: `audio::loudness`.
 
 use lofty::config::ParseOptions;
 use lofty::file::TaggedFileExt;

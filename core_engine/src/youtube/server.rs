@@ -357,11 +357,18 @@ fn match_best_track(meta: &SpotifyTrackMeta, results: &[YouTubeTrack]) -> Option
     best_track.or_else(|| results.first().cloned())
 }
 
+/// Lowercase letters, digits and spaces, without accents: *Jóga* and a video titled "Joga" are the
+/// same name, and comparing them with the accent on cost the right video its title points.
 fn clean_text(text: &str) -> String {
-    text.to_lowercase()
-        .chars()
-        .filter(|c| c.is_alphanumeric() || c.is_whitespace())
-        .collect::<String>()
+    let mut out = String::with_capacity(text.len());
+    for c in text.to_lowercase().chars().filter(|c| c.is_alphanumeric() || c.is_whitespace()) {
+        if c.is_ascii() || c.is_whitespace() {
+            out.push(c);
+        } else {
+            out.push_str(&crate::search::fold(c.encode_utf8(&mut [0; 4])));
+        }
+    }
+    out
 }
 
 // `load_mappings_from_disk` / `save_mappings_to_disk` were removed in 3.0. Mappings now live under
@@ -410,6 +417,8 @@ mod tests {
         assert_eq!(clean_text("Don't Stop Me Now!"), "dont stop me now");
         assert_eq!(clean_text("Song — Remastered (2011)"), "song  remastered 2011");
         assert_eq!(clean_text("ABBA"), "abba");
+        assert_eq!(clean_text("Jóga"), clean_text("JOGA"));
+        assert_eq!(clean_text("さくら"), "さくら");
     }
 
     #[test]

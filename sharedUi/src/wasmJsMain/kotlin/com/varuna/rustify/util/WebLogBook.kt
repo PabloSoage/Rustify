@@ -20,7 +20,7 @@ object WebLogBook : LogBook {
 
     private fun add(level: Char, tag: String, message: String) {
         if (buf.size >= CAP) buf.removeFirst()
-        buf.addLast(LogEntry("${timeNow()} 0 0 $level $tag: $message", level, tag))
+        buf.addLast(LogEntry("${timeNow()} 0 0 $level $tag: ${com.varuna.rustify.platform.LogRedaction.redact(message)}", level, tag))
         _entries.value = buf.toList()
     }
 

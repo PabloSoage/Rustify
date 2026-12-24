@@ -33,6 +33,7 @@ import com.varuna.rustify.bridge.toJson
 import com.varuna.rustify.metrics.ListeningTracker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -894,9 +895,14 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                 _state.value = _state.value.copy(isPlaying = isPlaying)
                 // PositionSanity: paused, the position must stay where it is; the clock restarts on
                 // resume, so the first tick after it measures against the pause.
-                if (isPlaying) saneAtMs = android.os.SystemClock.elapsedRealtime()
-                else if (exoPlayer.playbackState == Player.STATE_READY) {
+                if (isPlaying) {
+                    resyncAfterPause()
+                    saneAtMs = android.os.SystemClock.elapsedRealtime()
+                } else if (exoPlayer.playbackState == Player.STATE_READY) {
                     sanePositionMs = exoPlayer.currentPosition
+                    pausedAtMs = android.os.SystemClock.elapsedRealtime()
+                    pausedOffloaded = offloadedNow
+                    pausedByFocus = !userPaused
                 }
                 // Every way into playback, a restored queue resumed from the notification included.
                 if (isPlaying) ensureAudioRouteWatcher()
@@ -1655,6 +1661,11 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                         val at = currentQueuePosition(st)
                         val albumOf = { i: Int -> st.queue.getOrNull(i)?.album?.id }
                         val run = at >= 0 && inAlbumRun(albumOf(at - 1), albumOf(at), albumOf(at + 1))
+                        // For this one's next time, and for the one after it before it starts.
+                        if (mode(context) != com.varuna.rustify.audio.LocalReplayGain.Mode.OFF) {
+                            val next = st.queue.getOrNull(at + 1)?.id?.takeIf { TrackRef.isLocal(it) }
+                            com.varuna.rustify.audio.LocalLoudness.prepare(context, mainScope, listOfNotNull(trackId, next))
+                        }
                         volumeFor(read(context, trackId), mode(context), preampDb(context), run)
                     }
                     else if (!com.varuna.rustify.audio.LoudnessStore.isEnabled(context)) 1f
@@ -1738,6 +1749,25 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
     private var saneAtMs = 0L
     /** The track the baseline belongs to: a new one starts at 0, which is not a jump back. */
     private var saneTrackId: String? = null
+    /** The pause going on (0: none): since when, and whether the DSP held the song when it began. */
+    private var pausedAtMs = 0L
+    private var pausedOffloaded = false
+    private var pausedByFocus = false
+
+    /**
+     * Back from a pause under offload long enough (or lost to another app) for the system to have
+     * closed the output: seeks to where the pause was, which rebuilds it at a known position instead
+     * of trusting the one it reports. [sanePositionMs] is that place, or a seek made meanwhile.
+     */
+    private fun resyncAfterPause() {
+        val since = pausedAtMs
+        pausedAtMs = 0L
+        if (since == 0L || sanePositionMs < 0 || preparedTrackId != saneTrackId) return
+        val pausedFor = android.os.SystemClock.elapsedRealtime() - since
+        if (!PositionSanity.shouldResyncOnResume(pausedOffloaded, pausedFor, pausedByFocus)) return
+        android.util.Log.i("PositionSanity", "resuming after $pausedFor ms offloaded: back to $sanePositionMs ms")
+        exoPlayer.seekTo(sanePositionMs)
+    }
 
     /**
      * Compares the player's position with the clock (PositionSanity) and logs every one it does not
@@ -2082,54 +2112,121 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         playTrack(track, youtubeVideoId, isPreview = true)
     }
 
-    // The recap's samples play on a player of their own, so the main one keeps its track, its
-    // position and its listening session; it is only paused, and resumed by endSample. No cache:
-    // a sample is not a reason to keep the song's bytes.
-    private var samplePlayer: ExoPlayer? = null
+    // The recap's samples play on players of their own, so the main one keeps its track, its
+    // position and its listening session; it is only paused, and resumed by endSample. One per song,
+    // prepared and paused at its start, so moving to the next card is a fade and not a silence. No
+    // cache: a sample is not a reason to keep the song's bytes.
+    private val samplePlayers = mutableMapOf<String, kotlinx.coroutines.Deferred<ExoPlayer?>>()
+    private var sampleId: String? = null
     private var sampleJob: kotlinx.coroutines.Job? = null
+    private var samplesAhead: kotlinx.coroutines.Job? = null
     private var resumeAfterSample = false
+
+    private fun samplePlayer(track: FullTrack, startMs: Long): kotlinx.coroutines.Deferred<ExoPlayer?> =
+        samplePlayers.getOrPut(track.id.orEmpty()) {
+            mainScope.async {
+                val uri = sampleUri(track)
+                if (uri == null) {
+                    android.util.Log.w("AudioPlayerService", "no sample for ${track.name}")
+                    return@async null
+                }
+                val player = ExoPlayer.Builder(context)
+                    .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
+                    .build()
+                try {
+                    player.volume = 0f
+                    player.setMediaItem(androidx.media3.common.MediaItem.fromUri(uri), startMs)
+                    player.prepare()
+                    android.util.Log.d("AudioPlayerService", "sample found: ${track.name}")
+                    kotlinx.coroutines.withTimeoutOrNull(SAMPLE_READY_MS) {
+                        while (player.playbackState == Player.STATE_BUFFERING) delay(50.milliseconds)
+                    }
+                    player
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    player.release()
+                    throw e
+                }
+            }
+        }
+
+    private suspend fun sampleUri(track: FullTrack): String? = withContext(Dispatchers.IO) {
+        val trackId = track.id ?: return@withContext null
+        (TrackRef.parse(trackId) as? TrackRef.Local)?.let { return@withContext it.uri }
+        // The year's favourites are the songs most likely to be here already, and finding one again
+        // is seconds of silence: a file, the stream cache, or an address that is still good.
+        val here = runCatching {
+            localStreamFor(track, null)
+                ?: SmartDownloads.streamFor(platform, track)?.url
+                ?: com.varuna.rustify.audio.StreamRouting.cachedUrlFor(context, trackId)
+                ?: getCachedStreamUrl(trackId)?.takeIf { url ->
+                    val until = android.net.Uri.parse(url).getQueryParameter("expire")?.toLongOrNull()
+                    until != null && until * 1000 > System.currentTimeMillis() + 10 * 60_000
+                }
+        }.getOrNull()
+        if (here != null) return@withContext here
+        if (!TrackRef.isYtm(trackId)) {
+            val artistsJson = "[" + track.artists.joinToString(",") { "\"" + it.name.replace("\"", "\\\"") + "\"" } + "]"
+            NativeEngine.registerTrackMetadataNative(trackId, track.name, artistsJson, track.durationMs, track.isrc)
+        }
+        runCatching {
+            com.varuna.rustify.audio.AudioSourceRegistry.streamChain().resolveStreamUrl(track, hint = null).getOrNull()?.second?.uri
+        }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
+    }
+
+    override suspend fun prepareSamples(samples: List<Pair<FullTrack, Long>>) {
+        val (track, startMs) = samples.firstOrNull() ?: return
+        withContext(Dispatchers.Main) {
+            samplePlayer(track, startMs).await()
+            samplesAhead?.cancel()
+            // One at a time, in the order they will be heard: never a burst at a provider.
+            samplesAhead = mainScope.launch { samples.drop(1).forEach { (t, at) -> samplePlayer(t, at).await() } }
+        }
+    }
 
     override fun playSample(track: FullTrack, startMs: Long) {
         val trackId = track.id ?: return
-        if (samplePlayer == null) {
+        val before = sampleId
+        if (before == null) {
             resumeAfterSample = _state.value.isPlaying
             if (resumeAfterSample) pause(immediate = true)
-            samplePlayer = ExoPlayer.Builder(context)
-                .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
-                .build()
         }
+        sampleId = trackId
         sampleJob?.cancel()
         sampleJob = mainScope.launch {
-            val uri = withContext(Dispatchers.IO) {
-                (TrackRef.parse(trackId) as? TrackRef.Local)?.let { return@withContext it.uri }
-                if (!TrackRef.isYtm(trackId)) {
-                    val artistsJson = "[" + track.artists.joinToString(",") { "\"" + it.name.replace("\"", "\\\"") + "\"" } + "]"
-                    NativeEngine.registerTrackMetadataNative(trackId, track.name, artistsJson, track.durationMs, track.isrc)
-                }
-                com.varuna.rustify.audio.AudioSourceRegistry.streamChain()
-                    .resolveStreamUrl(track, hint = null).getOrNull()?.second?.uri
+            val next = samplePlayer(track, startMs).await()
+            if (next != null) next.play()
+            android.util.Log.d("AudioPlayerService", "sample playing: ${track.name} (ready=${next?.playbackState == Player.STATE_READY})")
+            val others = samplePlayers.filterKeys { it != trackId }.values
+                .mapNotNull { if (it.isCompleted && !it.isCancelled) it.await() else null }
+                .filter { it.isPlaying }
+            repeat(SAMPLE_FADE_STEPS) { i ->
+                val up = (i + 1f) / SAMPLE_FADE_STEPS
+                next?.volume = maxOf(next.volume, up)
+                others.forEach { it.volume = minOf(it.volume, 1f - up) }
+                delay(SAMPLE_FADE_STEP)
             }
-            val player = samplePlayer ?: return@launch
-            if (uri == null) {
-                android.util.Log.w("AudioPlayerService", "no sample for ${track.name}")
-                return@launch
-            }
-            player.setMediaItem(androidx.media3.common.MediaItem.fromUri(uri), startMs)
-            player.prepare()
-            player.play()
+            others.forEach { it.pause() }
         }
     }
 
     override fun endSample() {
         sampleJob?.cancel()
-        sampleJob = null
-        samplePlayer?.release()
-        samplePlayer = null
+        samplesAhead?.cancel()
+        samplePlayers.values.forEach { made ->
+            made.cancel()
+            if (made.isCompleted && !made.isCancelled) mainScope.launch { made.await()?.release() }
+        }
+        samplePlayers.clear()
+        sampleId = null
         if (resumeAfterSample) {
             resumeAfterSample = false
             play()
         }
     }
+
+    private val SAMPLE_READY_MS = 8_000L
+    private val SAMPLE_FADE_STEPS = 12
+    private val SAMPLE_FADE_STEP = 40.milliseconds
 
     // -----------------------------------------------------------------------
     // Public API

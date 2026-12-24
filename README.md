@@ -10,7 +10,7 @@ account; your own Spotify session brings in your library and Home, plus whatever
 you pick asks for. It keeps everything it knows about you on your own devices, and Google Drive (your
 own, private app folder) can keep them in sync.
 
-> **Current:** app `5.8.3b` · core `5.8.3` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV
+> **Current:** app `5.9.0b` · core `5.9.0` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV
 >
 > The Rust core is built from the same commit as every app and carries the same version number.
 
@@ -202,6 +202,8 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
   several at once; a song you skipped past does not qualify, and something you finished disappears.
 - **What you have already heard** — Albums and playlists mark fully-listened tracks with a tick where
   the track number goes. It survives a playlist being edited.
+- **Mixes on Home** — "Your mix" and "Discoveries", made on the device each day from what you play and
+  like, on Spotify and YouTube Music together.
 - **AI DJ** — Automixes from your listening history in three modes: heuristic (offline,
   rule-based), an external OpenAI-compatible API, and **on-device** — Gemini Nano through Android's
   AICore, on the phone's NPU where it has one: offline, no key, nothing leaves the phone. One-tap
@@ -214,10 +216,13 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
   per-artist records (bronze to platinum) by track, artist and album, against the previous period,
   with a full history. Imports Spotify's Extended and legacy `StreamingHistory*.json` exports, with
   deduplication.
-- **Your year in music** — A Wrapped-style recap of any year from the history on your phone —
-  minutes, top artist and song, what kind of listener you are — as full-screen cards that move on by
-  themselves, each with its song playing behind it, and each shareable as an image. In December it
-  waits for you on Home. What was playing pauses and comes back when it ends.
+- **Your year in music** — A Wrapped-style recap of any year from your history: minutes, top song,
+  artist and album, your top fives with their covers and photos, when you listen, and a summary to
+  share. Full-screen cards that move on by themselves, each with its song behind it, made ready while
+  the recap opens. In December it waits for you on Home. What was playing comes back when it ends.
+- **What you play in Spotify (optional)** — Adds what your account plays in Spotify's own apps, on any
+  device, to these statistics. Spotify only remembers the last 50 songs, so it is asked while Rustify
+  is open and, on Android, every couple of hours with it closed.
 - **Keep Spotify up to date (optional)** — Spotify cannot be told about a song played elsewhere, but
   it does read your library. Switched on, once a day what you play most in Rustify goes to a private
   playlist in your account, and optionally the songs you play to the end again and again get a like
@@ -269,7 +274,8 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 ### 🔄 Updates
 - **In-app updater** — Checks GitHub Releases on demand or at startup, shows the changelog for every
   version you missed, downloads the build matching your device (the APK for your ABI, or the desktop
-  package for your system and architecture), and lets you pick the installer.
+  package for your system and architecture), and lets you pick the installer. Only a file whose SHA-256
+  is the one GitHub publishes is accepted, and on Android only one signed with Rustify's key.
 
 ### 📱 Outside the App
 - **Home-screen widget, Quick Settings tile and launcher shortcuts.**

@@ -23,7 +23,16 @@ data class Recap(
     val peakWeekday: Int?,
     val listener: ListenerType,
     val longestStreakDays: Int,
-)
+    val topAlbums: List<TopRow> = emptyList(),
+    val distinctTracks: Int = 0,
+    val playsByHour: List<Int> = emptyList(),
+) {
+    /** The same recap with its rows' pictures (and ids) filled in; the first of each list is the top one. */
+    fun withRows(artists: List<TopRow>, tracks: List<TopRow>, albums: List<TopRow>): Recap = copy(
+        topArtists = artists, topTracks = tracks, topAlbums = albums,
+        topArtist = artists.firstOrNull(), topTrack = tracks.firstOrNull(), topAlbum = albums.firstOrNull(),
+    )
+}
 
 /** When you listen most, as one word. */
 enum class ListenerType { NIGHT_OWL, EARLY_BIRD, DAYTIME, EVENING, NONE }
@@ -47,6 +56,9 @@ object RecapBuilder {
             peakWeekday = s.playsByWeekday.peakIndex(),
             listener = listenerType(s.playsByHour),
             longestStreakDays = s.longestStreakDays,
+            topAlbums = s.topAlbums.take(5),
+            distinctTracks = s.distinctTracks,
+            playsByHour = s.playsByHour,
         )
     }
 

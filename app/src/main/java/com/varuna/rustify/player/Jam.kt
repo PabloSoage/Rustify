@@ -123,6 +123,9 @@ object Jam {
         jobs.forEach { it.cancel() }
         jobs.clear()
         _ui.value = Ui()
+        // One [leave] launched just before counts too: it would close the room entered next.
+        leaving?.join()
+        leaving = null
         if (inRoom) NativeEngine.jamLeave()
     }
 
@@ -149,10 +152,13 @@ object Jam {
     fun pretty(code: String): String =
         code.filter { it.isLetterOrDigit() }.uppercase().chunked(4).joinToString("-")
 
+    /** The last [leave], until the room has been told. */
+    private var leaving: Job? = null
+
     fun leave() {
         jobs.forEach { it.cancel() }
         jobs.clear()
-        if (_ui.value.role != Role.NONE) scope.launch { NativeEngine.jamLeave() }
+        if (_ui.value.role != Role.NONE) leaving = scope.launch { NativeEngine.jamLeave() }
         _ui.value = Ui()
     }
 

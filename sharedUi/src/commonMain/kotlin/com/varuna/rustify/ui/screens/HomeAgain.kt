@@ -37,11 +37,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import com.varuna.rustify.bridge.FullTrack
+import com.varuna.rustify.bridge.HomeMixes
 import com.varuna.rustify.bridge.ListenAgain
 import com.varuna.rustify.metrics.PlayEvent
 import com.varuna.rustify.ui.resources.Res
 import com.varuna.rustify.ui.resources.home_listen_again
 import com.varuna.rustify.ui.resources.home_local_music
+import com.varuna.rustify.ui.resources.home_mix_discoveries
+import com.varuna.rustify.ui.resources.home_mix_yours
+import com.varuna.rustify.ui.resources.home_mixes
 import com.varuna.rustify.ui.resources.library_tab_liked_tracks
 import org.jetbrains.compose.resources.stringResource
 
@@ -52,6 +57,7 @@ class HomeAgainActions(
     /** Null where there is none to open: no account, no local music. */
     val onLiked: (() -> Unit)?,
     val onLocalMusic: (() -> Unit)?,
+    val onPlayTracks: (List<FullTrack>) -> Unit,
 )
 
 private class Tile(val name: String, val image: String?, val icon: ImageVector?, val round: Boolean, val open: () -> Unit)
@@ -134,6 +140,41 @@ fun ListenAgainRow(songs: List<PlayEvent>, actions: HomeAgainActions) {
                     Text(
                         song.artistNames.joinToString(", "), color = Color(0xFF9E9E9E), fontSize = 11.sp, maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The day's mixes ([com.varuna.rustify.bridge.HomeMixes]); nothing until there are some. */
+@Composable
+fun MixesRow(mixes: HomeMixes.Mixes, actions: HomeAgainActions) {
+    val shown = listOf(Res.string.home_mix_yours to mixes.yours, Res.string.home_mix_discoveries to mixes.discoveries)
+        .filter { it.second.isNotEmpty() }
+    if (shown.isEmpty()) return
+    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+        Text(
+            stringResource(Res.string.home_mixes),
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, color = Color.White),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            itemsIndexed(shown) { _, (title, tracks) ->
+                Column(Modifier.width(150.dp).clickable { actions.onPlayTracks(tracks) }) {
+                    val covers = tracks.distinctBy { it.artists.firstOrNull()?.name }.mapNotNull { it.album?.images?.firstOrNull()?.url?.ifBlank { null } }.distinct().take(4)
+                    Column(Modifier.size(150.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF2A2A2A))) {
+                        covers.chunked(2).take(2).forEach { pair ->
+                            Row { pair.forEach { AsyncImage(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(75.dp)) } }
+                        }
+                    }
+                    Text(
+                        stringResource(title), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp),
+                    )
+                    Text(
+                        tracks.mapNotNull { it.artists.firstOrNull()?.name }.distinct().take(3).joinToString(", "),
+                        color = Color(0xFF9E9E9E), fontSize = 11.sp, lineHeight = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

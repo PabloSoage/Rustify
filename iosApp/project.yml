@@ -23,7 +23,7 @@ targets:
       path: Sources/Info.plist
       properties:
         CFBundleDisplayName: Rustify
-        CFBundleShortVersionString: "5.8.3"
+        CFBundleShortVersionString: "5.9.0"
         CFBundleVersion: "1"
         UILaunchScreen: {}
         # Compose draws on its own: without this iOS holds it to 60 Hz on a ProMotion screen.
@@ -41,6 +41,32 @@ targets:
         # The user's own server, as often as not plain http on the LAN (Subsonic, as on the phone).
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
+          # Never in the clear for these, as on the phone (app/src/main/res/xml/network_security_config.xml).
+          NSExceptionDomains:
+            spotify.com: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: false }
+            spotifycdn.com: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: false }
+            scdn.co: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: false }
+            google.com: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: false }
+            googleapis.com: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: false }
+            youtube.com: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: false }
+            googlevideo.com: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: false }
+            ytimg.com: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: false }
+            ggpht.com: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: false }
+            googleusercontent.com: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: false }
+            github.com: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: false }
+            githubusercontent.com: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: false }
+            github.io: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: false }
+            deezer.com: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: false }
+            dzcdn.net: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: false }
+            last.fm: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: false }
+            audioscrobbler.com: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: false }
+            listenbrainz.org: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: false }
+            musicbrainz.org: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: false }
+            lrclib.net: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: false }
+            musixmatch.com: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: false }
+            genius.com: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: false }
+            maptiler.com: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: false }
+            openai.com: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: false }
         # The Travel screen's route starts where you are.
         NSLocationWhenInUseUsageDescription: Rustify starts the trip's route where you are, to fit the playlist to the drive.
         NSLocalNetworkUsageDescription: Rustify plays from your own music server on this network when you set one up.

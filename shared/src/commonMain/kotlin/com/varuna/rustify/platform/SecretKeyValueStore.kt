@@ -81,10 +81,18 @@ class SecretKeyValueStore(
         /** In `rustify_spotify_prefs`: the cookie, which is the whole account, and its token. */
         val SPOTIFY_SECRETS: Set<String> = setOf(SpotifyLibrary.KEY_SP_DC, SpotifyLibrary.KEY_ACCESS_TOKEN)
 
-        /** In `rustify_settings`: what signs in to Drive and to YouTube Music, and what opens the Drive copy. */
+        /**
+         * In `rustify_settings`: what signs in to Drive, YouTube Music, Deezer, the user's own server,
+         * Last.fm and ListenBrainz; what opens the Drive copy; and the keys of the services paid for by
+         * use (the DJ's, the maps').
+         */
         val SETTINGS_SECRETS: Set<String> = setOf(
             "drive_oauth_refresh", "drive_oauth_access", "drive_appauth_state",
             "drive_backup_key", "devices_key", "ytm_account_cookie",
+            "dz_arl", "dz_arl_working", "subsonic_password",
+            "lastfm_api_key", "lastfm_secret", "lastfm_session", "listenbrainz_token",
+            "dj_api_key", "dj_custom_providers", "dj_voice_cloud_key",
+            "travel_maptiler_key", "travel_geocoding_api_key",
         )
     }
 }

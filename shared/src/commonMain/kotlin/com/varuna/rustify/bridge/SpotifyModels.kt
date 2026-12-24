@@ -502,13 +502,16 @@ fun FullTrack.effectiveCoverUrl(): String? =
 fun List<SpotifyImage>.largest(): SpotifyImage? =
     maxByOrNull { (it.width ?: 0) * (it.height ?: 0) }
 
-/** Maximise a YouTube Music thumbnail URL. Removes size-restricting params (`=w120-h120` → `=w720-h720`). */
+/**
+ * Maximise a YouTube Music thumbnail URL: `=w120-h120` → `=w720-h720`. A video's own picture
+ * (`i.ytimg.com`) is left as it comes, which is the largest there is: `hqdefault` is what an old video
+ * has, and asking for its `maxresdefault` was a 404, a song without a cover.
+ */
 fun maximiseThumbnail(url: String): String {
     if (url.isBlank()) return url
     return url
         .replace(Regex("""=w\d+-h\d+"""), "=w720-h720")
         .replace(Regex("""=s\d+"""), "=s720")
-        .replace("/hqdefault.", "/maxresdefault.")
 }
 
 // =============================================================================

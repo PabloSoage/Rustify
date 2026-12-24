@@ -1,6 +1,6 @@
 [package]
 name = "core_engine"
-version = "5.8.3"
+version = "5.9.0"
 edition = "2021"
 license = "GPL-3.0-only"
 publish = false
@@ -208,3 +208,5 @@ cc = "1"
 # built, so server/Cargo.toml says it too.
 [patch.crates-io]
 rustypipe = { path = "vendor/rustypipe" }
+# rustls-webpki without its advisories: vendor/rumqttc/RUSTIFY.md.
+rumqttc = { path = "vendor/rumqttc" }

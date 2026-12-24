@@ -55,7 +55,7 @@ pub fn analyze<E: Env + 'static>(uri: &str) -> Result<Option<Estimate>, EngineEr
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::env::mock::MockEnv;
 

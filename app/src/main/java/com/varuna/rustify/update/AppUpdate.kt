@@ -2,6 +2,8 @@ package com.varuna.rustify.update
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -13,6 +15,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 import java.io.File
+import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
 /**
@@ -43,7 +46,8 @@ object AppUpdate {
         val htmlUrl: String,        // release page (fallback / "open in browser")
         val apkUrl: String?,        // browser_download_url of the ABI-matched APK (null → no direct install)
         val apkName: String?,       // asset file name (used for the cached file)
-        val apkSize: Long           // bytes (0 if unknown)
+        val apkSize: Long,          // bytes (0 if unknown)
+        val apkSha256: String?      // GitHub's own hash of the asset (null → no direct install)
     )
 
     private val client by lazy {
@@ -187,43 +191,55 @@ object AppUpdate {
             htmlUrl = latest.optString("html_url").ifBlank { RELEASES_PAGE },
             apkUrl = apk?.optString("browser_download_url")?.takeIf { it.isNotBlank() },
             apkName = apk?.optString("name")?.takeIf { it.isNotBlank() },
-            apkSize = apk?.optLong("size") ?: 0L
+            apkSize = apk?.optLong("size") ?: 0L,
+            apkSha256 = VerifiedDownload.sha256Of(apk?.optString("digest")),
         )
     }
 
     /**
      * Download the release APK into `cacheDir/updates/`, reporting progress in [0f, 1f] via
-     * [onProgress] (best-effort; unknown length reports -1f). Returns the downloaded file.
+     * [onProgress] (best-effort; unknown length reports -1f). Returns the downloaded file, which is the
+     * one GitHub published ([VerifiedDownload]) and signed with this app's own key ([verify]).
      */
     suspend fun download(context: Context, info: UpdateInfo, onProgress: (Float) -> Unit): File =
         withContext(Dispatchers.IO) {
             val url = info.apkUrl ?: error("No APK asset for this device")
+            val sha256 = info.apkSha256 ?: throw VerifiedDownload.Refused("GitHub gives no SHA-256 for this file")
             val dir = File(context.cacheDir, "updates").apply { mkdirs() }
             // Clear stale downloads so cacheDir doesn't accumulate old APKs.
             dir.listFiles()?.forEach { runCatching { it.delete() } }
-            val out = File(dir, info.apkName ?: "rustify-update.apk")
-
-            val req = Request.Builder().url(url).header("User-Agent", "Rustify-Updater").build()
-            client.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) error("Download HTTP ${resp.code}")
-                val body = resp.body
-                val total = body.contentLength().takeIf { it > 0 } ?: info.apkSize.takeIf { it > 0 } ?: -1L
-                body.byteStream().use { input ->
-                    out.outputStream().use { output ->
-                        val buf = ByteArray(64 * 1024)
-                        var read: Int
-                        var done = 0L
-                        while (input.read(buf).also { read = it } != -1) {
-                            output.write(buf, 0, read)
-                            done += read
-                            if (total > 0) onProgress((done.toFloat() / total).coerceIn(0f, 1f))
-                            else onProgress(-1f)
-                        }
-                    }
-                }
+            val out = File(dir, VerifiedDownload.safeName(info.apkName, "rustify-update.apk"))
+            VerifiedDownload.fetch(url, sha256, info.apkSize, out, onProgress)
+            try {
+                verify(context, out)
+            } catch (e: Exception) {
+                out.delete()
+                throw e
             }
             out
         }
+
+    /**
+     * Refuses an APK that is not this app signed with this app's key. Android's installer would refuse it
+     * too, but only as an update: with another package name it would install as a new app, and the user
+     * would have been told it was Rustify.
+     */
+    private fun verify(context: Context, apk: File) {
+        val pm = context.packageManager
+        val found = pm.getPackageArchiveInfo(apk.path, PackageManager.GET_SIGNING_CERTIFICATES)
+            ?: throw VerifiedDownload.Refused("The download is not an APK")
+        val mine = pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+        if (found.packageName != context.packageName) {
+            throw VerifiedDownload.Refused("The download is another app (${found.packageName})")
+        }
+        val ours = signers(mine)
+        if (ours.isEmpty() || signers(found) != ours) throw VerifiedDownload.Refused("The download is not signed with Rustify's key")
+    }
+
+    private fun signers(info: PackageInfo): Set<String> =
+        info.signingInfo?.apkContentsSigners.orEmpty().map { signature ->
+            MessageDigest.getInstance("SHA-256").digest(signature.toByteArray()).joinToString("") { "%02x".format(it) }
+        }.toSet()
 
     /** An app able to handle a package-archive VIEW intent (system installer, Install With Options, SAI…). */
     data class Installer(val label: String, val packageName: String, val activityName: String)

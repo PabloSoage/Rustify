@@ -46,7 +46,7 @@ object LocalReplayGain {
     /**
      * Player volume for [tags]: the album gain in album mode and the track gain otherwise, each
      * falling back to the other, plus [preampDb]; capped by the peak and at 1, floored so a bad tag
-     * cannot make a song inaudible. Untagged files play as they are. [inAlbumRun] decides [Mode.AUTO]
+     * cannot make a song inaudible. With no gain known it plays as it is. [inAlbumRun] decides [Mode.AUTO]
      * (see [inAlbumRun]).
      */
     fun volumeFor(tags: Tags?, mode: Mode, preampDb: Int, inAlbumRun: Boolean = false): Float {
@@ -68,8 +68,18 @@ object LocalReplayGain {
     fun inAlbumRun(previousAlbum: String?, album: String?, nextAlbum: String?): Boolean =
         !album.isNullOrBlank() && (album == previousAlbum || album == nextAlbum)
 
-    /** The tags of a `local:` track, read once per run. Off the main thread: it opens the file. */
+    /** What [volumeFor] takes for a `local:` track: its tags, or what [LocalLoudness] measured of it. */
     fun read(context: Context, trackId: String): Tags? {
+        val tags = tagsOf(context, trackId)
+        return if (tags.declareGain()) tags else LocalLoudness.cached(context, trackId) ?: tags
+    }
+
+    fun hasTags(context: Context, trackId: String): Boolean = tagsOf(context, trackId).declareGain()
+
+    private fun Tags?.declareGain() = this != null && (trackGainDb != null || albumGainDb != null)
+
+    /** Read once per run. Off the main thread: it opens the file. */
+    private fun tagsOf(context: Context, trackId: String): Tags? {
         cache[trackId]?.let { return it }
         val uri = android.net.Uri.parse(trackId.removePrefix("local:"))
         val tags = runCatching {

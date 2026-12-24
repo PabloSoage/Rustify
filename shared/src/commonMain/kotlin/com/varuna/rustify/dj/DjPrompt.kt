@@ -20,15 +20,16 @@ object DjPrompt {
         append("Respond ONLY with a compact JSON object, no markdown, of the exact shape: ")
         append("{\"intro\": string, \"seeds\": [string], \"queries\": [string]}. ")
         append("\"intro\" is one short spoken line to introduce the set, written in language code '")
-        append(context.language).append("'. ")
+        append(context.language).append("' and in no other, whatever language the request is in. ")
         append("\"seeds\" are artist names or \"Artist - Song\" strings to build a radio/automix from. ")
         append("\"queries\" are free-text search queries (moods/genres). ")
-        append("Return real artist/song names, NOT spotify URIs or ids. Keep 5-12 seeds/queries total.")
+        append("Return real artist/song names, NOT spotify URIs or ids, written as the artist writes them, never translated. ")
+        append("If the request names an artist, a song or a language of music, the seeds must be of it. Keep 5-12 seeds/queries total.")
     }
 
     fun userPrompt(context: DjContext, request: String): String = buildString {
-        append("Top artists: ").append(context.topArtists.joinToString(", ").ifBlank { "(unknown)" }).append("\n")
-        append("Top tracks: ").append(context.topTracks.joinToString(", ").ifBlank { "(unknown)" }).append("\n")
+        append("Top artists, this month's first: ").append(context.topArtists.joinToString(", ").ifBlank { "(unknown)" }).append("\n")
+        append("Top tracks, this month's first: ").append(context.topTracks.joinToString(", ").ifBlank { "(unknown)" }).append("\n")
         context.nowPlaying?.let { append("Now playing: ").append(it).append("\n") }
         if (context.queuePreview.isNotEmpty()) {
             append("Already queued (avoid repeating): ").append(context.queuePreview.joinToString(", ")).append("\n")

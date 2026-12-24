@@ -200,6 +200,9 @@ pub struct SpotifyClient<E: Env = AndroidEnv> {
     /// The `client-token` the web player sends to `spclient`, and when it expires (ms).
     pub(crate) client_token: RwLock<Option<(String, u64)>>,
     gql_hashes: RwLock<HashMap<String, String>>,
+    /// One reading of the web player at a time: it is a hundred scripts, and at a first start the
+    /// warm-up and the first request that needs a hash both wanted it. Only readings wait here.
+    hash_reading: tokio::sync::Semaphore,
     cache_dir: RwLock<Option<String>>,
     accept_language: RwLock<Option<String>>,
     _env: PhantomData<fn() -> E>,
@@ -223,10 +226,24 @@ impl<E: Env> SpotifyClient<E> {
             anonymous_token: RwLock::new(None),
             client_token: RwLock::new(None),
             gql_hashes: RwLock::new(HashMap::new()),
+            hash_reading: tokio::sync::Semaphore::new(1),
             cache_dir: RwLock::new(None),
             accept_language: RwLock::new(None),
             _env: PhantomData,
         }
+    }
+
+    /// A client with a session that does not expire, for the tests of what needs an account.
+    #[cfg(test)]
+    pub(crate) fn signed_in(token: &str) -> Self {
+        let client = Self::new();
+        client.session.write().unwrap_or_else(std::sync::PoisonError::into_inner).credentials = Some(SpotifyCredentials {
+            client_id: "c".into(),
+            access_token: token.into(),
+            expiration: u64::MAX / 2,
+            is_anonymous: false,
+        });
+        client
     }
 
     pub fn set_accept_language(&self, lang: &str) {
@@ -939,14 +956,23 @@ impl<E: Env> SpotifyClient<E> {
         Ok(json)
     }
 
-    /// Scrapes open.spotify.com and Spotify Web Player JS chunks to dynamically extract the latest sha256 GQL operation hashes.
-    pub async fn fetch_gql_hashes(&self) -> SpotifyResult<()> {
-        let new_hashes = scrape_gql_hashes::<E>().await?;
-        self.update_gql_hashes(new_hashes);
-        Ok(())
+    /// Reads the web player's operation hashes again if it changed, or if there are none. False when
+    /// what is on disk is current.
+    pub async fn refresh_hashes(&self) -> SpotifyResult<bool> {
+        let _one = self.hash_reading.acquire().await;
+        let have_some = !self.get_gql_hashes_snapshot().is_empty();
+        let fresh = refresh_gql_hashes::<E>(have_some).await?;
+        Ok(fresh.map(|hashes| self.update_gql_hashes(hashes)).is_some())
     }
 
-
+    /// For an operation nothing known has a hash for: whoever was already reading may have brought it.
+    async fn fetch_gql_hashes(&self, operation_name: &str) -> SpotifyResult<()> {
+        let _one = self.hash_reading.acquire().await;
+        if !self.get_gql_hashes_snapshot().contains_key(operation_name) {
+            self.update_gql_hashes(scrape_gql_hashes::<E>().await?);
+        }
+        Ok(())
+    }
 
     /// Retrieve GQL operation hash by name, either from cache or scraping open.spotify.com, with hardcoded fallbacks.
     pub async fn get_gql_hash(&self, operation_name: &str) -> SpotifyResult<String> {
@@ -959,7 +985,7 @@ impl<E: Env> SpotifyClient<E> {
         }
 
         // If not found, fetch them
-        if let Err(e) = self.fetch_gql_hashes().await {
+        if let Err(e) = self.fetch_gql_hashes(operation_name).await {
             E::log(LogLevel::Info, "Spotify", &format!("Failed to fetch GQL hashes dynamically: {}. Using fallback.", e));
         }
 
@@ -1402,6 +1428,8 @@ async fn find_web_player_pack<E: Env>() -> SpotifyResult<String> {
     }
 }
 
+const SCRIPTS_AT_ONCE: usize = 6;
+
 async fn scrape_pack<E: Env>(js_pack_url: String) -> SpotifyResult<HashMap<String, String>> {
 
     // Step 4: Extract CDN base URL from the JS pack URL
@@ -1445,13 +1473,21 @@ async fn scrape_pack<E: Env>(js_pack_url: String) -> SpotifyResult<HashMap<Strin
     // Step 8: Fetch main JS and chunks to search for operation hashes
     let mut raw_hashes = js_content;
 
-    // Fetch each chunk and append to raw_hashes
+    // A few at a time: one after another, the round trips alone were most of the wait on a phone.
     let mut whole = true;
-    for chunk in combined_chunks {
-        let url = format!("{}/{}", cdn_base, chunk);
-        match E::fetch(HttpRequest::get(url.as_str()).timeout_ms(SCRAPE_TIMEOUT_MS)).await {
-            Ok(resp) if resp.is_success() => raw_hashes.push_str(&resp.text()),
+    let mut urls = combined_chunks.into_iter().map(|chunk| format!("{cdn_base}/{chunk}"));
+    let get = |url: String| E::fetch(HttpRequest::get(url).timeout_ms(SCRAPE_TIMEOUT_MS));
+    let mut fetching = tokio::task::JoinSet::new();
+    for url in urls.by_ref().take(SCRIPTS_AT_ONCE) {
+        fetching.spawn(get(url));
+    }
+    while let Some(done) = fetching.join_next().await {
+        match done {
+            Ok(Ok(resp)) if resp.is_success() => raw_hashes.push_str(&resp.text()),
             _ => whole = false,
+        }
+        if let Some(url) = urls.next() {
+            fetching.spawn(get(url));
         }
     }
 

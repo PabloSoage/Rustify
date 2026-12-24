@@ -26,6 +26,22 @@ class RecapMusicTest {
     }
 
     @Test
+    fun aSongThatCannotPlayIsNeverChosenAndEachIsPreparedOnce() {
+        val imported = recap.withRows(emptyList(), listOf(row("n:x|y", "Imported", "Ado")) + recap.topTracks, emptyList())
+        assertEquals("Song A", RecapMusic.songFor(RecapMusic.Card.TOP_TRACK, imported)?.name)
+        assertEquals(listOf("Song A", "Usseewa"), RecapMusic.samples(imported).map { it.first.name })
+    }
+
+    @Test
+    fun aListOfOneHasNoCardOfItsOwn() {
+        val one = recap.withRows(listOf(row("ar", "Ado")), recap.topTracks.take(1), emptyList())
+        assertEquals(
+            listOf(RecapMusic.Card.MINUTES, RecapMusic.Card.TOP_TRACK, RecapMusic.Card.TOP_ARTIST, RecapMusic.Card.WHEN, RecapMusic.Card.SUMMARY),
+            RecapMusic.cards(one),
+        )
+    }
+
+    @Test
     fun theSampleStartsAThirdIn() {
         assertEquals(80_000L, RecapMusic.startMs(row("x", "x", plays = 2, ms = 480_000L)))
         assertEquals(45_000L, RecapMusic.startMs(row("x", "x", plays = 0, ms = 0)))

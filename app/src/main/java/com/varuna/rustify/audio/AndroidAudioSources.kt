@@ -2,18 +2,18 @@ package com.varuna.rustify.audio
 
 import android.content.Context
 import com.varuna.rustify.platform.KeyValueStore
-import com.varuna.rustify.platform.SharedPreferencesStore
+import com.varuna.rustify.platform.KeystoreSecrets
 
 /**
  * The audio sources (in :shared since docs serie-4.x/27 §2.5) over what the phone has: the
- * `rustify_settings` preferences file, unchanged, so every key and value stays where it was; the
+ * `rustify_settings` preferences file, with the ARL and the server's password sealed; the
  * stream cache ([StreamRouting]); and youtubedl-android's yt-dlp.
  */
 object AndroidAudioSources {
 
     /** The preferences file the sources always kept their settings in. */
     fun settings(context: Context): KeyValueStore =
-        SharedPreferencesStore(context.applicationContext.getSharedPreferences("rustify_settings", Context.MODE_PRIVATE))
+        KeystoreSecrets.prefs(context, "rustify_settings")
 
     fun environment(context: Context): AudioSourceEnvironment {
         val app = context.applicationContext

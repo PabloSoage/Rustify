@@ -50,18 +50,33 @@ import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.bridge.SimpleAlbum
 import com.varuna.rustify.bridge.SpotifyImage
 import com.varuna.rustify.bridge.SpotifyRepository
+import com.varuna.rustify.bridge.YtMusicRepository
+import com.varuna.rustify.ui.LocalAppPlatform
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 
 /**
  * Dedicated, paginated "New Releases" list (SpotifyRepository.getNewReleases).
+ * YouTube Music's own new albums go first: they need no account, and until 5.9 this screen had nothing
+ * without a Spotify one.
  * Reached from the Home top bar; Home itself only shows the browse-section preview.
  */
 @Composable
 fun NewReleasesScreen(
     spotifyRepo: SpotifyRepository,
+    ytmRepo: YtMusicRepository,
     onBackClick: () -> Unit,
-    onAlbumClick: (String, String, List<SpotifyImage>) -> Unit
+    onAlbumClick: (String, String, List<SpotifyImage>) -> Unit,
+    onYtmAlbumClick: (id: String, title: String) -> Unit
 ) {
     val albums = remember { mutableStateListOf<SimpleAlbum>() }
+    val withYtm = LocalAppPlatform.current.prefs().let { prefs -> remember { prefs.getBoolean("enable_ytm_music", true) } }
+    val ytmAlbums = if (withYtm) ytmRepo.home?.shelves?.firstOrNull { it.id == "new_albums" }?.albums.orEmpty() else emptyList()
+    var ytmLoading by remember { mutableStateOf(withYtm) }
+    LaunchedEffect(Unit) {
+        // The same seeds YouTube Music's own Home uses: what comes back is kept for it too.
+        try { if (withYtm) ytmRepo.ensureHome(ytmHomeSeeds(null, ytmRepo.favorites)) } finally { ytmLoading = false }
+    }
     var isLoading by remember { mutableStateOf(true) }
     var isLoadingMore by remember { mutableStateOf(false) }
     var nextOffset by remember { mutableStateOf<Int?>(0) }
@@ -124,11 +139,11 @@ fun NewReleasesScreen(
             )
         }
 
-        if (isLoading) {
+        if ((isLoading || ytmLoading) && albums.isEmpty() && ytmAlbums.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = Color(0xFF1DB954))
             }
-        } else if (albums.isEmpty()) {
+        } else if (albums.isEmpty() && ytmAlbums.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
                 val signedIn = remember { spotifyRepo.hasSavedSession() }
                 Text(
@@ -150,19 +165,33 @@ fun NewReleasesScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
+                if (ytmAlbums.isNotEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Column {
+                            GroupTitle("YouTube Music")
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                items(ytmAlbums) { album ->
+                                    AlbumCard(
+                                        name = album.title,
+                                        artists = album.year?.toString().orEmpty(),
+                                        image = album.thumbnailUrl,
+                                        modifier = Modifier.width(140.dp),
+                                    ) { onYtmAlbumClick(album.browseId, album.title) }
+                                }
+                            }
+                        }
+                    }
+                }
                 // Grouped by when they came out — point K. The dates come in three precisions and
                 // the core is what knows the difference; this only draws the headings.
                 for (group in groups) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
-                        Text(
-                            text = stringResource(group.titleRes),
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = Color(0xFF1DB954),
-                            modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
-                        )
+                        GroupTitle(stringResource(group.titleRes))
                     }
                     items(group.albums) { album ->
-                        NewReleaseCard(album = album, onClick = { onAlbumClick(album.id, album.name, album.images) })
+                        AlbumCard(album.name, album.artists.joinToString(", ") { it.name }, album.images.firstOrNull()?.url) {
+                            onAlbumClick(album.id, album.name, album.images)
+                        }
                     }
                 }
             }
@@ -171,9 +200,18 @@ fun NewReleasesScreen(
 }
 
 @Composable
-private fun NewReleaseCard(album: SimpleAlbum, onClick: () -> Unit) {
-    Column(modifier = Modifier.clickable(onClick = onClick)) {
-        val imgUrl = album.images.firstOrNull()?.url
+private fun GroupTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+        color = Color(0xFF1DB954),
+        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+    )
+}
+
+@Composable
+private fun AlbumCard(name: String, artists: String, image: String?, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(modifier = modifier.clickable(onClick = onClick)) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -181,13 +219,13 @@ private fun NewReleaseCard(album: SimpleAlbum, onClick: () -> Unit) {
                 .clip(RoundedCornerShape(6.dp)),
             color = Color.DarkGray
         ) {
-            if (!imgUrl.isNullOrEmpty()) {
-                AsyncImage(model = imgUrl, contentDescription = album.name, contentScale = ContentScale.Crop)
+            if (!image.isNullOrEmpty()) {
+                AsyncImage(model = image, contentDescription = name, contentScale = ContentScale.Crop)
             }
         }
         Spacer(Modifier.height(6.dp))
         Text(
-            text = album.name,
+            text = name,
             color = Color.White,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
@@ -195,7 +233,7 @@ private fun NewReleaseCard(album: SimpleAlbum, onClick: () -> Unit) {
             style = MaterialTheme.typography.bodyMedium
         )
         Text(
-            text = album.artists.joinToString(", ") { it.name },
+            text = artists,
             color = Color.Gray,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

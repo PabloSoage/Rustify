@@ -556,6 +556,10 @@ class SpotifyModelsContractTest {
             fixture<ListenAgain>("ListenAgain")
         )
         assertEquals(
+            TopGenres(genres = listOf(TopGenres.Genre(name = "trip hop", percent = 41.7)), pending = 3),
+            fixture<TopGenres>("TopGenres")
+        )
+        assertEquals(
             BackupKey(key = "a2V5", salt = "c2FsdA==", cost = BackupKey.Cost(memoryKib = 65_536, passes = 3, lanes = 1)),
             fixture<BackupKey>("BackupKey")
         )
@@ -596,7 +600,7 @@ class SpotifyModelsContractTest {
             "YtmSearchResults", "PlayEvent", "PlayImportReport", "PlayStats", "InnertubeAudio", "SpotifyLyrics",
             "TrackCredits", "ArtistAbout", "LocalTags",
             "YtmArtistItem", "YtmMood", "YtmHomeShelf", "YtmHome", "YtmGenre",
-            "ListenAgain", "BackupKey", "YtmAccount", "YtmAccountLibrary"
+            "ListenAgain", "TopGenres", "BackupKey", "YtmAccount", "YtmAccountLibrary"
         )
         val written = fixtures.listFiles { f -> f.extension == "json" }
             ?.map { it.nameWithoutExtension }

@@ -106,15 +106,25 @@ fn current() -> Result<Arc<Account>, AccountError> {
 pub fn normalise(pasted: &str) -> Option<String> {
     let text = pasted.trim();
     let joined = if text.contains('\t') {
-        text.lines()
-            .filter(|l| !l.starts_with('#') || l.starts_with("#HttpOnly_"))
-            .filter_map(|l| {
-                let f: Vec<&str> = l.split('\t').collect();
-                (f.len() >= 7 && f[0].trim_start_matches("#HttpOnly_").ends_with("youtube.com"))
-                    .then(|| format!("{}={}", f[5].trim(), f[6].trim()))
-            })
-            .collect::<Vec<_>>()
-            .join("; ")
+        let of = |site: &str| {
+            text.lines()
+                .filter(|l| !l.starts_with('#') || l.starts_with("#HttpOnly_"))
+                .filter_map(|l| {
+                    let f: Vec<&str> = l.split('\t').collect();
+                    (f.len() >= 7 && is_of(f[0].trim_start_matches("#HttpOnly_"), site))
+                        .then(|| format!("{}={}", f[5].trim(), f[6].trim()))
+                })
+                .collect::<Vec<_>>()
+                .join("; ")
+        };
+        let mut ours = of("youtube.com");
+        // Signed in, with the key kept on google.com only: it is the same value there.
+        if sapisid(&ours).is_none() && ["LOGIN_INFO=", "SID=", "__Secure-3PSID="].iter().any(|n| value_of(&ours, n).is_some()) {
+            if let Some(key) = sapisid(&of("google.com")) {
+                ours.push_str(&format!("; __Secure-3PAPISID={key}"));
+            }
+        }
+        ours
     } else {
         let bare = match text.get(..7) {
             Some(name) if name.eq_ignore_ascii_case("cookie:") => &text[7..],
@@ -126,11 +136,19 @@ pub fn normalise(pasted: &str) -> Option<String> {
     (sapisid(&joined).is_some() && !joined.contains(['\r', '\n'])).then_some(joined)
 }
 
+/// Whether a cookie's `domain` is [site] or something under it.
+fn is_of(domain: &str, site: &str) -> bool {
+    let domain = domain.trim_start_matches('.');
+    domain == site || domain.strip_suffix(site).is_some_and(|rest| rest.ends_with('.'))
+}
+
+/// The value after [name], which carries its `=`.
+fn value_of(cookie: &str, name: &str) -> Option<String> {
+    cookie.split(';').find_map(|c| c.trim().strip_prefix(name)).filter(|v| !v.is_empty()).map(str::to_owned)
+}
+
 fn sapisid(cookie: &str) -> Option<String> {
-    let named = |name: &str| {
-        cookie.split(';').find_map(|c| c.trim().strip_prefix(name)).filter(|v| !v.is_empty()).map(str::to_owned)
-    };
-    named("SAPISID=").or_else(|| named("__Secure-3PAPISID="))
+    value_of(cookie, "SAPISID=").or_else(|| value_of(cookie, "__Secure-3PAPISID="))
 }
 
 fn authorization(sapisid: &str, now_secs: i64) -> String {
@@ -422,6 +440,11 @@ mod tests {
         assert_eq!(normalise(file).as_deref(), Some("SAPISID=abc; HSID=b"));
         assert_eq!(normalise("SID=a"), None, "without SAPISID nothing can be signed");
         assert_eq!(normalise("SAPISID=a\r\nX-Evil: 1"), None);
+        // An account whose key is on google.com only, and one that is only somebody visiting.
+        let split = ".youtube.com\tTRUE\t/\tTRUE\t0\tLOGIN_INFO\tx\n.google.com\tTRUE\t/\tTRUE\t0\t__Secure-3PAPISID\tk\n";
+        assert_eq!(normalise(split).as_deref(), Some("LOGIN_INFO=x; __Secure-3PAPISID=k"));
+        assert_eq!(normalise(&split.replace("LOGIN_INFO", "PREF")), None);
+        assert_eq!(normalise(&split.replace(".google.com", ".notgoogle.com")), None);
     }
 
     #[test]

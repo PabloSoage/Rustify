@@ -25,7 +25,7 @@ object IosLogBook : LogBook {
 
     private fun add(level: Char, tag: String, message: String) {
         lock.locked {
-            val raw = "${time.stringFromDate(NSDate())} 0 0 $level $tag: $message"
+            val raw = "${time.stringFromDate(NSDate())} 0 0 $level $tag: ${com.varuna.rustify.platform.LogRedaction.redact(message)}"
             if (buf.size >= CAP) buf.removeFirst()
             buf.addLast(LogEntry(raw, level, tag))
             _entries.value = buf.toList()

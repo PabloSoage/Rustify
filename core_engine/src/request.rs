@@ -20,6 +20,8 @@ use serde_json::{json, Value};
 pub const METHODS: &[&str] = &[
     "romanize",
     "listenAgain",
+    "spotifyRecentPlays",
+    "topGenres",
     "backupKey",
     "backupSeal",
     "backupOpen",
@@ -30,6 +32,7 @@ pub const METHODS: &[&str] = &[
     "devicesSend",
     "devicesLeave",
     "ytmTrack",
+    "ytmRadio",
     "ytmSignIn",
     "ytmSignOut",
     "ytmLibrary",
@@ -73,6 +76,17 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
             serialize_result(events.map(|e| metrics::again::compute(&e, now, &zone, songs, shortcuts)))
         }
 
+        // {} → {read, added, duplicates}: the account's last plays anywhere, into the history
+        "spotifyRecentPlays" => {
+            serialize_result(rt.block_on(metrics::recent::sync(crate::spotify::client::get_spotify_client())))
+        }
+
+        // {artists: [{name, plays}], ask} → {genres: [{name, percent}], pending}; asks MusicBrainz
+        "topGenres" => {
+            let artists: Vec<metrics::genres::Artist> = arg(args, "artists")?;
+            serialize_result(rt.block_on(metrics::genres::top::<Real>(&artists, arg(args, "ask")?)))
+        }
+
         // {passphrase, copy?} → {key, salt, cost}
         "backupKey" => {
             let copy: Option<String> = arg(args, "copy")?;
@@ -100,6 +114,8 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
 
         // {id} → YtmTrack, for a link that carries nothing else
         "ytmTrack" => serialize_result(rt.block_on(youtube::ytmusic::ytm_track(&arg::<String>(args, "id")?))),
+        // {id} → [YtmTrack]
+        "ytmRadio" => serialize_result(rt.block_on(youtube::ytmusic::ytm_radio(&arg::<String>(args, "id")?))),
         "ytmSignIn" => serialize_result(rt.block_on(youtube::account::sign_in::<Real>(&arg::<String>(args, "cookie")?))),
         "ytmSignOut" => {
             youtube::account::sign_out();

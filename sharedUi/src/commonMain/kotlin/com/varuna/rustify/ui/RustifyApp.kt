@@ -145,6 +145,13 @@ fun RustifyApp(
             com.varuna.rustify.metrics.SpotifyKeepUp.runIfDue(platform.prefs(), spotifyRepo)
         }
     }
+    // What the account plays in Spotify's own apps, while this one is open.
+    LaunchedEffect(isLoggedIn) {
+        if (isLoggedIn) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            services.keepSpotifyPlaysInBackground(com.varuna.rustify.metrics.SpotifyPlays.enabled(platform.prefs()))
+            com.varuna.rustify.metrics.SpotifyPlays.keepSyncing(platform.prefs(), spotifyRepo)
+        }
+    }
     // The saved session was revoked: Home says so in place of its sections, once, instead of the
     // whole app turning into a login screen as it did up to 3.7.
     var sessionExpired by remember { mutableStateOf(false) }
@@ -516,6 +523,19 @@ fun RustifyApp(
                             }.onSuccess { listenAgain = it }
                                 .onFailure { com.varuna.rustify.platform.Log.w("RustifyApp", "nothing to listen to again", it) }
                         }
+                        // The day's mixes: the last ones at once, today's a while after, so that their
+                        // requests do not compete with Home's own.
+                        LaunchedEffect(currentScreen) {
+                            if (com.varuna.rustify.bridge.HomeMixes.restore(platform)) return@LaunchedEffect
+                            kotlinx.coroutines.delay(8_000)
+                            try {
+                                com.varuna.rustify.bridge.HomeMixes.refresh(platform, spotifyRepo, ytmRepo)
+                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                com.varuna.rustify.platform.Log.w("RustifyApp", "no mixes today", e)
+                            }
+                        }
                         val openLibrary = { tab: com.varuna.rustify.ui.screens.LibraryTab ->
                             librarySelectedTab = tab
                             navigationStack.removeAll { it in bottomNavScreens }
@@ -527,6 +547,7 @@ fun RustifyApp(
                             if (!isLoggedIn) publicSections = com.varuna.rustify.bridge.PublicHome.sections(platform, spotifyRepo)
                         }
                         HomeScreen(
+                            spotifyRepo = spotifyRepo,
                             browseSections = browseSections,
                             publicSections = publicSections,
                             isRunning = isRunning,
@@ -599,6 +620,7 @@ fun RustifyApp(
                                 },
                                 onLiked = if (isLoggedIn) ({ openLibrary(com.varuna.rustify.ui.screens.LibraryTab.TRACKS) }) else null,
                                 onLocalMusic = if (spotifyRepo.localTracks.isNotEmpty()) ({ openLibrary(com.varuna.rustify.ui.screens.LibraryTab.LOCAL) }) else null,
+                                onPlayTracks = { audioPlayerService.loadPlaylist(it, 0) },
                             ),
                             continueListening = continueListening,
                             resumingId = resumingSessionId,
@@ -840,8 +862,10 @@ fun RustifyApp(
                 is Screen.NewReleases -> {
                     NewReleasesScreen(
                         spotifyRepo = spotifyRepo,
+                        ytmRepo = ytmRepo,
                         onBackClick = { navigationStack.removeAt(navigationStack.lastIndex) },
-                        onAlbumClick = { id, name, images -> navigationStack.add(Screen.AlbumDetail(id, name, images)) }
+                        onAlbumClick = { id, name, images -> navigationStack.add(Screen.AlbumDetail(id, name, images)) },
+                        onYtmAlbumClick = { id, title -> navigationStack.add(Screen.YtmAlbumDetail(id, title)) }
                     )
                 }
                 is Screen.YtmSearch -> {
@@ -980,6 +1004,7 @@ fun RustifyApp(
                 }
                 is Screen.Metrics -> {
                     MetricsScreen(
+                        spotifyRepo = spotifyRepo,
                         onBack = { navigationStack.removeAt(navigationStack.lastIndex) }
                     )
                 }

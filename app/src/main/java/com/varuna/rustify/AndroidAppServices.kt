@@ -46,6 +46,8 @@ class AndroidAppServices(context: Context) : AppServices {
 
     override val driveAuth: com.varuna.rustify.sync.DriveAuth = com.varuna.rustify.sync.AndroidDriveAuth(app)
 
+    override fun keepSpotifyPlaysInBackground(on: Boolean) = com.varuna.rustify.metrics.SpotifyPlaysJob.schedule(app, on)
+
     override fun bpmCached(trackId: String): Float? = BpmAnalyzer.cached(app, trackId)
     override fun bpmScale(trackId: String, factor: Float): Float? = BpmAnalyzer.scale(app, trackId, factor)
     override suspend fun bpmAnalyze(trackId: String, durationMs: Long): Float? =

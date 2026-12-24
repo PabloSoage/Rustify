@@ -18,7 +18,7 @@
 #   NDK=~/android-ndk-r29 tools/ffmpeg/build.sh arm64-v8a  # one
 set -euo pipefail
 
-FFMPEG_VERSION=8.0
+FFMPEG_VERSION=8.1.4
 LAME_VERSION=3.100
 API=29   # the app's minSdk
 

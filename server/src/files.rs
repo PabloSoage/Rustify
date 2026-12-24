@@ -217,7 +217,7 @@ pub async fn raw(State(app): State<App>, Path_(path): Path_<String>, request: Re
         return StatusCode::NOT_FOUND.into_response();
     };
     match ServeFile::new(real).oneshot(request).await {
-        Ok(answer) => answer.into_response(),
+        Ok(answer) => ([(axum::http::header::CONTENT_SECURITY_POLICY, crate::fetch::SANDBOX)], answer).into_response(),
         Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
     }
 }

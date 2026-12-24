@@ -37,6 +37,8 @@
          the story: once the device is in Doze the system IGNORES wake locks outright, and only the
          battery-optimisation exemption helps — see REQUEST_IGNORE_BATTERY_OPTIMIZATIONS below. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Keeps SpotifyPlaysJob scheduled across a restart (JobInfo.setPersisted). Nothing runs at boot. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Lets Settings offer the Doze exemption prompt directly. Without the exemption Android
          "suspends network access" and "ignores wake locks" in Doze, so resolving the next track's
          stream never completes and playback stops at the track boundary until the device is woken.
@@ -90,7 +92,7 @@
         android:roundIcon="@mipmap/rustify_round"
         android:banner="@drawable/tv_banner"
         android:supportsRtl="true"
-        android:usesCleartextTraffic="true"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:theme="@style/Theme.Rustify">
         <!-- Android Auto: declare the media browse capability. -->
         <meta-data
@@ -176,14 +178,6 @@
                 <data android:scheme="https" android:host="pablosoage.github.io" android:pathPrefix="/r" />
             </intent-filter>
 
-            <!-- Reference placeholder (does NOT verify: rustify.example.com does not exist). -->
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="rustify.example.com" android:pathPrefix="/r" />
-            </intent-filter>
-
             <!-- Fallback without strong verification (any app can claim the scheme).
                  Registers rustify:// so the extractDeepLink branch is reachable. -->
             <intent-filter>
@@ -233,6 +227,12 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/player_widget_info" />
         </receiver>
+
+        <!-- The account's last plays, every two hours, only with the switch on (SpotifyPlays). -->
+        <service
+            android:name=".metrics.SpotifyPlaysJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <!-- Quick Settings tile: play/pause from the shade (4.9). -->
         <service

@@ -704,7 +704,7 @@
     <string name="settings_listenbrainz_connected">Connected as %1$s</string>
     <string name="settings_listenbrainz_invalid">ListenBrainz did not accept this token, or could not be reached.</string>
     <string name="settings_replaygain">ReplayGain (local files)</string>
-    <string name="settings_replaygain_desc">Evens out local files by the ReplayGain tags your tagger wrote. Album mode keeps the loudness steps within an album; Auto does so while an album plays through and evens out mixes. Untagged files play as they are.</string>
+    <string name="settings_replaygain_desc">Evens out local files by the ReplayGain tags your tagger wrote. Album mode keeps the loudness steps within an album; Auto does so while an album plays through and evens out mixes. Untagged files are measured on the device the first time they play, and evened out from then on.</string>
     <string name="settings_replaygain_off">Off</string>
     <string name="settings_replaygain_auto">Auto</string>
     <string name="settings_replaygain_track">Track</string>
@@ -1035,4 +1035,25 @@
     <string name="ytm_home_load_failed">YouTube Music did not answer. Check the connection and try again.</string>
     <string name="ytm_home_back">Back to home</string>
     <string name="ytm_home_refresh">Refresh</string>
+    <string name="recap_loading">Getting your year ready…</string>
+    <string name="recap_top_tracks">Your top songs</string>
+    <string name="recap_top_artists">Your top artists</string>
+    <string name="recap_top_albums">Your top albums</string>
+    <string name="recap_days">That is %1$s days of music</string>
+    <string name="recap_together">%1$s minutes together</string>
+    <string name="recap_songs">%1$s songs</string>
+    <string name="recap_minutes">Minutes</string>
+    <string name="recap_yours">Your %1$d</string>
+    <string name="recap_clock">When you listen</string>
+    <string name="spotify_plays_title">What you play in Spotify</string>
+    <string name="spotify_plays_desc">Adds what you listen to in Spotify's own apps, on any device, to these statistics. Spotify only remembers the last 50 songs, so it is asked every so often, also with Rustify closed on Android. Each one counts at its full length.</string>
+    <string name="spotify_plays_done">%1$d new plays from Spotify</string>
+    <string name="spotify_plays_failed">Spotify's plays could not be read: %1$s</string>
+    <string name="metrics_genres">Genres</string>
+    <string name="metrics_genres_desc">What your most played artists play. MusicBrainz, a free music encyclopaedia, is asked by their names; nothing else is sent.</string>
+    <string name="metrics_genres_pending">Looking up artists: %1$d to go</string>
+    <string name="metrics_genres_none">Nobody has tagged these artists yet.</string>
+    <string name="metrics_genres_failed">MusicBrainz did not answer. The rest will be looked up next time.</string>
+    <string name="spotify_plays_last">Last checked: %1$s</string>
+    <string name="spotify_plays_now">Check now</string>
 </resources>

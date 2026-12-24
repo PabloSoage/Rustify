@@ -22,6 +22,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,7 +50,9 @@ import com.varuna.rustify.ui.resources.desktop_mcp_enable
 import com.varuna.rustify.ui.resources.desktop_mcp_enable_desc
 import com.varuna.rustify.ui.resources.desktop_mcp_listening
 import com.varuna.rustify.ui.resources.desktop_mcp_section
+import com.varuna.rustify.ui.resources.desktop_update_open_folder
 import com.varuna.rustify.ui.resources.desktop_update_package
+import com.varuna.rustify.ui.resources.desktop_update_ready
 import com.varuna.rustify.ui.resources.desktop_window_section
 import com.varuna.rustify.ui.resources.settings_diagnostics
 import com.varuna.rustify.ui.resources.settings_view_logs
@@ -60,7 +63,11 @@ import com.varuna.rustify.ui.resources.update_check_failed
 import com.varuna.rustify.ui.resources.update_check_on_start
 import com.varuna.rustify.ui.resources.update_check_on_start_desc
 import com.varuna.rustify.ui.resources.update_checking
+import com.varuna.rustify.ui.resources.update_download
+import com.varuna.rustify.ui.resources.update_downloading
+import com.varuna.rustify.ui.resources.update_install
 import com.varuna.rustify.ui.resources.update_open_github
+import com.varuna.rustify.ui.resources.update_retry
 import com.varuna.rustify.ui.resources.update_up_to_date
 import com.varuna.rustify.ui.screens.SettingSwitchRow
 import kotlinx.coroutines.CoroutineScope
@@ -172,8 +179,7 @@ internal fun mcpClientConfig(): String {
 }
 
 /**
- * Advanced: the update check, as on the phone (check on launch, check now), ending in the release
- * page instead of an install.
+ * Advanced: the update check, as on the phone (check on launch, check now).
  */
 @Composable
 internal fun DesktopUpdatesSection() {
@@ -282,12 +288,22 @@ private fun rememberUpdateCheck(): UpdateCheck {
     return remember(scope, platform) { UpdateCheck(scope, platform) }
 }
 
-/** What is new, and the way to it: the release page, in the browser. */
+/** Where the download of an update is. */
+private sealed interface UpdateStep {
+    data object Offered : UpdateStep
+    data class Downloading(val progress: Float) : UpdateStep
+    data class Ready(val file: java.io.File) : UpdateStep
+    data class Failed(val reason: String) : UpdateStep
+}
+
+/** What is new, and the way to it: the checked package, or the release page when there is none to check. */
 @Composable
 internal fun DesktopUpdateDialog(info: DesktopUpdate.UpdateInfo, onDismiss: () -> Unit) {
     val platform = LocalAppPlatform.current
+    val scope = rememberCoroutineScope()
+    var step by remember(info) { mutableStateOf<UpdateStep>(UpdateStep.Offered) }
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (step !is UpdateStep.Downloading) onDismiss() },
         containerColor = CardColor,
         title = {
             Column {
@@ -308,22 +324,66 @@ internal fun DesktopUpdateDialog(info: DesktopUpdate.UpdateInfo, onDismiss: () -
                     Spacer(Modifier.height(12.dp))
                     Text(stringResource(Res.string.desktop_update_package, asset), color = Color.Gray, fontSize = 12.sp)
                 }
+                when (val now = step) {
+                    UpdateStep.Offered -> {}
+                    is UpdateStep.Downloading -> {
+                        Spacer(Modifier.height(12.dp))
+                        if (now.progress < 0f) {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Green)
+                        } else {
+                            LinearProgressIndicator(progress = { now.progress }, modifier = Modifier.fillMaxWidth(), color = Green)
+                        }
+                    }
+                    is UpdateStep.Ready -> {
+                        Spacer(Modifier.height(12.dp))
+                        Text(stringResource(Res.string.desktop_update_ready, now.file.path), color = Color.White, fontSize = 12.sp)
+                    }
+                    is UpdateStep.Failed -> {
+                        Spacer(Modifier.height(12.dp))
+                        Text(now.reason, color = Color(0xFFFF6B6B), fontSize = 12.sp)
+                    }
+                }
             }
         },
         confirmButton = {
+            val now = step
             Button(
+                enabled = now !is UpdateStep.Downloading,
                 onClick = {
-                    platform.openUrl(info.htmlUrl)
-                    onDismiss()
+                    when {
+                        info.file == null -> {
+                            platform.openUrl(info.htmlUrl)
+                            onDismiss()
+                        }
+                        now is UpdateStep.Ready -> scope.launch { if (DesktopUpdate.open(now.file)) onDismiss() }
+                        else -> scope.launch {
+                            step = UpdateStep.Downloading(-1f)
+                            step = try {
+                                UpdateStep.Ready(DesktopUpdate.download(info) { step = UpdateStep.Downloading(it) })
+                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                Log.w("DesktopUpdate", "the download failed: ${e.message}")
+                                UpdateStep.Failed(e.message ?: "")
+                            }
+                        }
+                    }
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = Green),
                 shape = RoundedCornerShape(10.dp),
             ) {
-                Text(stringResource(Res.string.update_open_github), color = Color.Black, fontWeight = FontWeight.Bold)
+                val label = when {
+                    info.file == null -> Res.string.update_open_github
+                    now is UpdateStep.Ready -> if (DesktopUpdate.isInstaller(now.file)) Res.string.update_install else Res.string.desktop_update_open_folder
+                    now is UpdateStep.Downloading -> Res.string.update_downloading
+                    now is UpdateStep.Failed -> Res.string.update_retry
+                    else -> Res.string.update_download
+                }
+                Text(stringResource(label), color = Color.Black, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.update_cancel), color = Color.Gray) }
+            TextButton(onClick = onDismiss, enabled = step !is UpdateStep.Downloading) { Text(stringResource(Res.string.update_cancel), color = Color.Gray) }
         },
     )
 }

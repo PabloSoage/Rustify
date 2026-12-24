@@ -194,3 +194,10 @@ if (rootProject.findProject(":desktopApp") != null) {
 tasks.withType<Test>().configureEach {
     testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }
+
+// Ktor's npm module pins a `ws` with known advisories; it is Node's WebSocket, which a page never runs.
+if (providers.gradleProperty("rustify.web").orNull.toBoolean()) {
+    rootProject.plugins.withType<org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnPlugin> {
+        rootProject.the<org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnRootExtension>().resolution("ws", "8.23.4")
+    }
+}

@@ -107,6 +107,12 @@ import com.varuna.rustify.ui.components.TrackOptionsMenuBottomSheet
 import com.varuna.rustify.ui.components.TrackRowItem
 import kotlinx.coroutines.launch
 
+/**
+ * Where [selected] is among the tabs shown. Not its ordinal: with local music or YouTube Music off the
+ * row is shorter than the enum, and the line sat under the wrong tab, or past the last one.
+ */
+internal fun tabIndex(tabs: List<LibraryTab>, selected: LibraryTab): Int = tabs.indexOf(selected).coerceAtLeast(0)
+
 enum class LibraryTab {
     PLAYLISTS,
     ALBUMS,
@@ -415,12 +421,12 @@ fun LibraryScreen(
 
             // Tabs
             androidx.compose.material3.SecondaryScrollableTabRow(
-                selectedTabIndex = selectedTab.ordinal,
+                selectedTabIndex = tabIndex(tabs, selectedTab),
                 containerColor = darkBackground,
                 contentColor = Color.White,
                 indicator = {
                     TabRowDefaults.SecondaryIndicator(
-                        modifier = Modifier.tabIndicatorOffset(selectedTab.ordinal),
+                        modifier = Modifier.tabIndicatorOffset(tabIndex(tabs, selectedTab)),
                         color = spotifyGreen
                     )
                 },

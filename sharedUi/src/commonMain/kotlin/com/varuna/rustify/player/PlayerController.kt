@@ -53,6 +53,13 @@ interface PlayerController {
      * and the miniplayer do not move, and nothing is cached or persisted for the track.
      */
     fun playSample(track: FullTrack, startMs: Long)
+
+    /**
+     * Gets the samples ready, each a track and where it starts: returns when the first can sound at
+     * once and goes on with the others, in order. Finding a song's audio takes seconds, and without
+     * this they were a silence behind each card. What is playing goes on until [playSample].
+     */
+    suspend fun prepareSamples(samples: List<Pair<FullTrack, Long>>) {}
     fun endSample()
     fun playSpecificTrackInQueue(trackId: String, youtubeId: String? = null, queueIndex: Int? = null)
     fun retryCurrentTrack(youtubeId: String? = null, fallbackTrackId: String? = null, isAutoRetry: Boolean = false)

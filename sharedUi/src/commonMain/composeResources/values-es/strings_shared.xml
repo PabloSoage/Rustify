@@ -24,6 +24,8 @@
     <string name="desktop_close_to_tray_unavailable">Este escritorio no tiene bandeja del sistema, así que cerrar la ventana cierra Rustify.</string>
     <string name="desktop_logs_desc">Lo que Rustify ha escrito desde que arrancó; se guarda en memoria hasta que se cierra.</string>
     <string name="desktop_update_package">Para este ordenador: %1$s</string>
+    <string name="desktop_update_ready">Guardada y comprobada: %1$s</string>
+    <string name="desktop_update_open_folder">Abrir su carpeta</string>
     <string name="desktop_link_not_understood">Rustify no sabe abrir ese enlace</string>
     <string name="tray_show">Mostrar Rustify</string>
     <string name="tray_quit">Salir</string>
@@ -135,6 +137,9 @@
     <string name="smart_downloads_waiting">Esperando una red sin límite de datos</string>
     <string name="offline_banner">Sin conexión: lo que hay en este dispositivo sigue sonando</string>
     <string name="home_listen_again">Volver a escuchar</string>
+    <string name="home_mixes">Hecho hoy para ti</string>
+    <string name="home_mix_yours">Tu mezcla</string>
+    <string name="home_mix_discoveries">Descubrimientos</string>
     <string name="home_local_music">Música local</string>
     <string name="my_devices">Mis dispositivos</string>
     <string name="my_devices_desc">Ve qué suena en tus otros dispositivos, contrólalos, pasa la música de uno a otro o suena en todos a la vez. Se encuentran mediante una clave guardada en tu copia de Google Drive, y solo mientras Rustify está abierto o sonando en ellos.</string>

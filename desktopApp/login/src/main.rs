@@ -244,17 +244,40 @@ const GOOGLE_LOGIN: &str = "https://accounts.google.com/ServiceLogin?continue=ht
 /// Every cookie of youtube.com, once the page is back on the site signed in: Google sets part of them
 /// before the sign-in ends.
 fn find_youtube(webview: &WebView) -> Option<String> {
-    if !webview.url().ok()?.starts_with("https://music.youtube.com") {
+    if !webview.url().ok()?.starts_with("https://music.youtube.com/") {
         return None;
     }
     let cookies = webview.cookies().ok()?;
-    let ours: Vec<_> = cookies
-        .iter()
-        .filter(|c| c.domain().is_some_and(|d| d.trim_start_matches('.') == "youtube.com" || d.ends_with(".youtube.com")))
-        .collect();
-    ours.iter().any(|c| c.name() == "SAPISID" && !c.value().is_empty()).then(|| {
-        ours.iter().map(|c| format!("{}={}", c.name(), c.value())).collect::<Vec<_>>().join("; ")
-    })
+    let pairs = |site: &str| -> Vec<(String, String)> {
+        cookies
+            .iter()
+            .filter(|c| c.domain().is_some_and(|d| {
+                let d = d.trim_start_matches('.');
+                d == site || d.strip_suffix(site).is_some_and(|rest| rest.ends_with('.'))
+            }))
+            .map(|c| (c.name().to_string(), c.value().to_string()))
+            .collect()
+    };
+    whole(pairs("youtube.com"), &pairs("google.com"))
+}
+
+/// One `Cookie` header out of youtube.com's cookies, once signed in. Some accounts come back with the key
+/// the requests are signed with on google.com only, where it is the same value: it is taken from there
+/// (`YtmCookies.kt` does the same on the phones).
+fn whole(mut site: Vec<(String, String)>, google: &[(String, String)]) -> Option<String> {
+    let key_in = |from: &[(String, String)]| {
+        ["SAPISID", "__Secure-3PAPISID"]
+            .iter()
+            .find_map(|name| from.iter().find(|(n, v)| n == name && !v.is_empty()).map(|(_, v)| v.clone()))
+    };
+    if key_in(&site).is_none() {
+        let signed_in = |n: &str| ["LOGIN_INFO", "SID", "__Secure-3PSID", "__Secure-1PSID"].contains(&n);
+        if !site.iter().any(|(n, v)| signed_in(n) && !v.is_empty()) {
+            return None;
+        }
+        site.push(("__Secure-3PAPISID".to_string(), key_in(google)?));
+    }
+    Some(site.iter().map(|(n, v)| format!("{n}={v}")).collect::<Vec<_>>().join("; "))
 }
 
 /// The one line on standard output; a second call (a panic on the way out) writes nothing.
