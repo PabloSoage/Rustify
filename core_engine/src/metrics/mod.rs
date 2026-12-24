@@ -25,6 +25,7 @@
 // it, so the deduplication also recognises events in the old interpretation; see [`ImportKeys`].
 
 pub mod again;
+pub mod recent;
 pub mod stats;
 
 use crate::env::{Env, EnvError};
@@ -43,6 +44,8 @@ pub const COUNT_THRESHOLD_MS: i64 = 30_000;
 /// 4.0, which is exactly what lets the deduplication tell the old interpretation apart.
 pub const ORIGIN_EXTENDED: &str = "spotify-extended";
 pub const ORIGIN_LEGACY: &str = "spotify-legacy";
+/// Read from the account's "recently played" ([`recent`]): the app never saw it play.
+pub const ORIGIN_RECENT: &str = "spotify-recent";
 
 /// One play. Field names are the ones `metrics.json` always had, so old files read unchanged.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -240,18 +243,22 @@ pub async fn import<E: Env>(json_text: &str) -> Result<ImportReport, EnvError> {
         _ => return Err(EnvError::Storage("unrecognised history format".into())),
     };
 
-    let existing = load_all::<E>().await?;
-    let mut keys = ImportKeys::of(&existing);
-    let mut report = ImportReport::default();
+    add::<E>(items.iter().filter_map(normalise).collect(), &load_all::<E>().await?).await
+}
+
+/// Appends those of `incoming` that `existing` does not have yet.
+async fn add<E: Env>(incoming: Vec<Event>, existing: &[Event]) -> Result<ImportReport, EnvError> {
+    let mut keys = ImportKeys::of(existing);
+    let mut heard = recent::Heard::of(existing, &incoming);
+    let mut report = ImportReport { read: incoming.len(), ..ImportReport::default() };
     let mut fresh = Vec::new();
-    for item in items {
-        let Some(event) = normalise(item) else { continue };
-        report.read += 1;
-        if keys.contains(&event) {
+    for event in incoming {
+        if keys.contains(&event) || heard.contains(&event) {
             report.duplicates += 1;
             continue;
         }
         keys.insert(&event);
+        heard.insert(&event);
         fresh.push(event);
     }
     report.added = fresh.len();

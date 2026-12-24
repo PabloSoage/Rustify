@@ -2,6 +2,7 @@
 package com.varuna.rustify.bridge
 
 import com.varuna.rustify.metrics.PlayEvent
+import com.varuna.rustify.metrics.PlayImportReport
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -82,6 +83,9 @@ object CoreRequests {
             put("songs", songs)
             put("shortcuts", shortcuts)
         })
+
+    /** The account's last 50 plays on any device, into the history. Needs a session. */
+    suspend fun spotifyRecentPlays(): PlayImportReport = decodeCheckedWire(ask("spotifyRecentPlays"))
 
     /** The key for [passphrase]: the one [copy] was written with (fails if it does not open it), or a new one. */
     suspend fun backupKey(passphrase: String, copy: String?): BackupKey =

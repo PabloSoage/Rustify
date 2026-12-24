@@ -20,6 +20,7 @@ use serde_json::{json, Value};
 pub const METHODS: &[&str] = &[
     "romanize",
     "listenAgain",
+    "spotifyRecentPlays",
     "backupKey",
     "backupSeal",
     "backupOpen",
@@ -71,6 +72,11 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
             let now = <Real as crate::env::Env>::now_ms();
             let events = rt.block_on(metrics::load_since::<Real>(now - metrics::again::WINDOW_MS));
             serialize_result(events.map(|e| metrics::again::compute(&e, now, &zone, songs, shortcuts)))
+        }
+
+        // {} → {read, added, duplicates}: the account's last plays anywhere, into the history
+        "spotifyRecentPlays" => {
+            serialize_result(rt.block_on(metrics::recent::sync(crate::spotify::client::get_spotify_client())))
         }
 
         // {passphrase, copy?} → {key, salt, cost}

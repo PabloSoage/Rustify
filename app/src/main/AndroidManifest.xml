@@ -37,6 +37,8 @@
          the story: once the device is in Doze the system IGNORES wake locks outright, and only the
          battery-optimisation exemption helps — see REQUEST_IGNORE_BATTERY_OPTIMIZATIONS below. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Keeps SpotifyPlaysJob scheduled across a restart (JobInfo.setPersisted). Nothing runs at boot. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Lets Settings offer the Doze exemption prompt directly. Without the exemption Android
          "suspends network access" and "ignores wake locks" in Doze, so resolving the next track's
          stream never completes and playback stops at the track boundary until the device is woken.
@@ -233,6 +235,12 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/player_widget_info" />
         </receiver>
+
+        <!-- The account's last plays, every two hours, only with the switch on (SpotifyPlays). -->
+        <service
+            android:name=".metrics.SpotifyPlaysJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <!-- Quick Settings tile: play/pause from the shade (4.9). -->
         <service

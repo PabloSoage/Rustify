@@ -140,6 +140,8 @@ class EnginePlayerController(
 
     override fun playSample(track: FullTrack, startMs: Long) = player.sample(track, startMs)
 
+    override suspend fun prepareSamples(samples: List<Pair<FullTrack, Long>>) = player.prepareSamples(samples.map { it.first })
+
     override fun endSample() = player.endSample()
 
     // [youtubeId], when given, is the recording to play: an alternative just chosen.

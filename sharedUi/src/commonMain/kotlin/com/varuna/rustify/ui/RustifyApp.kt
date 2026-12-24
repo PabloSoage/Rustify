@@ -145,6 +145,13 @@ fun RustifyApp(
             com.varuna.rustify.metrics.SpotifyKeepUp.runIfDue(platform.prefs(), spotifyRepo)
         }
     }
+    // What the account plays in Spotify's own apps, while this one is open.
+    LaunchedEffect(isLoggedIn) {
+        if (isLoggedIn) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            services.keepSpotifyPlaysInBackground(com.varuna.rustify.metrics.SpotifyPlays.enabled(platform.prefs()))
+            com.varuna.rustify.metrics.SpotifyPlays.keepSyncing(platform.prefs(), spotifyRepo)
+        }
+    }
     // The saved session was revoked: Home says so in place of its sections, once, instead of the
     // whole app turning into a login screen as it did up to 3.7.
     var sessionExpired by remember { mutableStateOf(false) }
@@ -527,6 +534,7 @@ fun RustifyApp(
                             if (!isLoggedIn) publicSections = com.varuna.rustify.bridge.PublicHome.sections(platform, spotifyRepo)
                         }
                         HomeScreen(
+                            spotifyRepo = spotifyRepo,
                             browseSections = browseSections,
                             publicSections = publicSections,
                             isRunning = isRunning,
@@ -980,6 +988,7 @@ fun RustifyApp(
                 }
                 is Screen.Metrics -> {
                     MetricsScreen(
+                        spotifyRepo = spotifyRepo,
                         onBack = { navigationStack.removeAt(navigationStack.lastIndex) }
                     )
                 }

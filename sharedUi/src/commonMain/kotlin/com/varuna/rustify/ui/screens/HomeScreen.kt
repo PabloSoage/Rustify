@@ -66,6 +66,7 @@ import com.varuna.rustify.ui.components.PlaylistItemCard
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
+    spotifyRepo: com.varuna.rustify.bridge.SpotifyRepository,
     browseSections: List<BrowseSection>?,
     isRunning: Boolean,
     errorMessage: String?,
@@ -265,7 +266,7 @@ fun HomeScreen(
                 if (december) {
                     item {
                         var showRecap by remember { mutableStateOf(false) }
-                        if (showRecap) RecapDialog(year = year, onDismiss = { showRecap = false })
+                        if (showRecap) RecapDialog(year = year, spotifyRepo = spotifyRepo, onDismiss = { showRecap = false })
                         androidx.compose.material3.Card(
                             onClick = { showRecap = true },
                             colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = Color(0xFF1DB954)),

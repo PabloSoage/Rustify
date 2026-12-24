@@ -1033,4 +1033,20 @@
     <string name="ytm_home_load_failed">YouTube Music no ha respondido. Comprueba la conexión y vuelve a intentarlo.</string>
     <string name="ytm_home_back">Volver al inicio</string>
     <string name="ytm_home_refresh">Actualizar</string>
+    <string name="recap_loading">Preparando tu año…</string>
+    <string name="recap_top_tracks">Tus canciones del año</string>
+    <string name="recap_top_artists">Tus artistas del año</string>
+    <string name="recap_top_albums">Tus álbumes del año</string>
+    <string name="recap_days">Son %1$s días de música</string>
+    <string name="recap_together">%1$s minutos en su compañía</string>
+    <string name="recap_songs">%1$s canciones</string>
+    <string name="recap_minutes">Minutos</string>
+    <string name="recap_yours">Tu %1$d</string>
+    <string name="recap_clock">Cuándo escuchas</string>
+    <string name="spotify_plays_title">Lo que escuchas en Spotify</string>
+    <string name="spotify_plays_desc">Suma a estas estadísticas lo que escuchas en las propias aplicaciones de Spotify, en cualquier dispositivo. Spotify solo recuerda las últimas 50 canciones, así que se le pregunta cada cierto tiempo, en Android también con Rustify cerrado. Cada una cuenta con su duración completa.</string>
+    <string name="spotify_plays_done">%1$d reproducciones nuevas de Spotify</string>
+    <string name="spotify_plays_failed">No se pudieron leer las reproducciones de Spotify: %1$s</string>
+    <string name="spotify_plays_last">Última consulta: %1$s</string>
+    <string name="spotify_plays_now">Consultar ahora</string>
 </resources>

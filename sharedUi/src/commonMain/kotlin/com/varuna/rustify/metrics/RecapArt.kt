@@ -1,0 +1,78 @@
+package com.varuna.rustify.metrics
+
+import com.varuna.rustify.bridge.NativeEngine
+import com.varuna.rustify.bridge.SpotifyRepository
+import com.varuna.rustify.bridge.TrackRef
+import com.varuna.rustify.bridge.YtmArtist
+import com.varuna.rustify.bridge.decodeWire
+import com.varuna.rustify.platform.Log
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
+
+/**
+ * The pictures of a [Recap]'s rows. The history keeps the cover of each play and never the artist's
+ * photo, and an imported play has neither cover nor, in the older export, an id. What is missing is
+ * asked for here, each row on its own: one that cannot be found keeps what it had.
+ */
+object RecapArt {
+    private const val TAG = "RecapArt"
+    private const val ROW_MS = 6_000L
+
+    suspend fun complete(r: Recap, repo: SpotifyRepository): Recap = coroutineScope {
+        val tracks = r.topTracks.map { async { row(it) { track(it, repo) } } }
+        val artists = r.topArtists.map { async { row(it) { artist(it, r, repo) } } }
+        val albums = r.topAlbums.map { async { row(it) { album(it, repo) } } }
+        r.withRows(artists.awaitAll(), tracks.awaitAll(), albums.awaitAll())
+    }
+
+    private suspend fun row(row: TopRow, find: suspend () -> TopRow?): TopRow =
+        withTimeoutOrNull(ROW_MS) { attempt { find() } } ?: row
+
+    private suspend fun <T> attempt(ask: suspend () -> T): T? = try {
+        ask()
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "a picture is missing", e)
+        null
+    }
+
+    private suspend fun track(row: TopRow, repo: SpotifyRepository): TopRow? {
+        if (RecapMusic.trackOf(row) == null) {
+            // By name only: the song it was is also what lets its card sound.
+            val found = repo.searchTracks("${row.name} ${row.subtitle}", limit = 5).items
+                .firstOrNull { it.name.equals(row.name, ignoreCase = true) && it.id != null } ?: return null
+            return row.copy(key = found.id!!, imageUrl = found.album?.images?.firstOrNull()?.url.orEmpty())
+        }
+        if (row.imageUrl.isNotBlank()) return row
+        val id = (TrackRef.parse(row.key) as? TrackRef.Spotify)?.id ?: return row
+        return row.copy(imageUrl = repo.getTrack(id).album?.images?.firstOrNull()?.url.orEmpty())
+    }
+
+    private suspend fun artist(row: TopRow, r: Recap, repo: SpotifyRepository): TopRow {
+        val theirs = r.topTracks.filter { it.subtitle.contains(row.name, ignoreCase = true) }
+        // The id is YouTube Music's when their songs are; nothing in the id itself says so.
+        val onYtm = theirs.isNotEmpty() && theirs.all { TrackRef.isYtm(it.key) }
+        val known = RecapMusic.hasId(row)
+        val photo = when {
+            known && onYtm -> attempt { decodeWire<YtmArtist>(NativeEngine.getYtmArtist(row.key)).thumbnailUrl }
+            known -> attempt { repo.getArtist(row.key).images.firstOrNull()?.url }
+            else -> null
+        }?.takeIf { it.isNotBlank() }
+            // The exact name or nobody: a stranger's face is worse than a record's cover.
+            ?: attempt {
+                repo.searchArtists(row.name, limit = 5).items
+                    .firstOrNull { it.name.equals(row.name, ignoreCase = true) }?.images?.firstOrNull()?.url
+            }
+        return row.copy(imageUrl = photo ?: theirs.firstOrNull { it.imageUrl.isNotBlank() }?.imageUrl.orEmpty())
+    }
+
+    private suspend fun album(row: TopRow, repo: SpotifyRepository): TopRow {
+        if (row.imageUrl.isNotBlank()) return row
+        val found = repo.searchAlbums("${row.name} ${row.subtitle}", limit = 5).items
+            .firstOrNull { it.name.equals(row.name, ignoreCase = true) }
+        return row.copy(imageUrl = found?.images?.firstOrNull()?.url.orEmpty())
+    }
+}

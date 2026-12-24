@@ -1091,6 +1091,12 @@ loadLocalTracksFromCache()
         }
     }
 
+    /** The account's last plays anywhere, into the listening history (`SpotifyPlays`). */
+    suspend fun importRecentPlays(): com.varuna.rustify.metrics.PlayImportReport = withContext(Dispatchers.IO) {
+        ensureSession()
+        retrying(onAuthError = { ensureSession() }) { CoreRequests.spotifyRecentPlays() }
+    }
+
     /**
      * Get the user's saved/liked tracks.
      * Returns FullTrack directly (GraphQL + REST batch approach).

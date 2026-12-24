@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.varuna.rustify.ui.resources.*
+import com.varuna.rustify.bridge.SpotifyRepository
 import com.varuna.rustify.metrics.ListeningTracker
 import com.varuna.rustify.metrics.PlayEvent
 import com.varuna.rustify.metrics.PlayImportReport
@@ -60,7 +61,7 @@ private val BG = Color(0xFF121212)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MetricsScreen(onBack: () -> Unit) {
+fun MetricsScreen(spotifyRepo: SpotifyRepository, onBack: () -> Unit) {
     val platform = com.varuna.rustify.ui.LocalAppPlatform.current
     val scope = rememberCoroutineScope()
     var selectedRange by remember { mutableStateOf(MetricsRange.WEEK) }
@@ -77,6 +78,10 @@ fun MetricsScreen(onBack: () -> Unit) {
         }
     }
     LaunchedEffect(selectedRange) { load() }
+    // What was just played in Spotify's own app is what one comes here to see.
+    LaunchedEffect(Unit) {
+        if (com.varuna.rustify.metrics.SpotifyPlays.syncIfDue(platform.prefs(), spotifyRepo, every = 60_000L)) load()
+    }
 
     val ranges = listOf(
         MetricsRange.TODAY to stringResource(Res.string.metrics_range_today),
@@ -116,7 +121,7 @@ fun MetricsScreen(onBack: () -> Unit) {
     }
 
     var showRecap by remember { mutableStateOf(false) }
-    if (showRecap) RecapDialog(year = currentYear(), onDismiss = { showRecap = false })
+    if (showRecap) RecapDialog(year = currentYear(), spotifyRepo = spotifyRepo, onDismiss = { showRecap = false })
 
     Scaffold(
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
@@ -176,6 +181,10 @@ fun MetricsScreen(onBack: () -> Unit) {
                     Text(stringResource(Res.string.recap_open, currentYear()), color = Color.White)
                 }
                 Spacer(Modifier.height(12.dp))
+                if (spotifyRepo.hasSavedSession()) {
+                    SpotifyPlaysCard(spotifyRepo, onNewPlays = ::load)
+                    Spacer(Modifier.height(12.dp))
+                }
             }
 
             if (isLoading) {

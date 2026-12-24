@@ -85,6 +85,7 @@ extern "C" {
  *   decodeToWav {src, dst}
  *   secretGet {key}  secretSet {key, value}  secretRemove {key}
  *   romanize {lines: [string]}         listenAgain {zone, songs, shortcuts}
+ *   spotifyRecentPlays {}
  *   backupKey {passphrase, copy}  backupSeal {key, text}  backupOpen {key, text}
  *   devicesNewKey {}  devicesJoin {config}  devicesPoll {timeoutMs}  devicesPublish {status}
  *   devicesSend {to, body}  devicesLeave {}

@@ -23,6 +23,31 @@ impl<E: Env> SpotifyClient<E> {
         Ok(SpotifyUser::from(rest))
     }
 
+    /// The account's last 50 plays, on any device, newest first, each with its `played_at`.
+    ///
+    /// The user's own token or nothing: this is not something to ask for as nobody.
+    pub async fn recently_played(&self) -> SpotifyResult<Vec<(FullTrack, String)>> {
+        #[derive(serde::Deserialize)]
+        struct Page {
+            #[serde(default)]
+            items: Vec<Value>,
+        }
+        #[derive(serde::Deserialize)]
+        struct Item {
+            track: RestFullTrack,
+            played_at: String,
+        }
+        self.access_token()?;
+        let page: Page = self.api_get("/me/player/recently-played?limit=50").await?;
+        // One by one: an item in a shape not seen before costs itself, not the other 49.
+        Ok(page
+            .items
+            .into_iter()
+            .filter_map(|item| serde_json::from_value::<Item>(item).ok())
+            .map(|item| (FullTrack::from(item.track), item.played_at))
+            .collect())
+    }
+
     /// Get user's saved tracks.
     ///
     /// Uses GQL `fetchLibraryTracks` and parses track data **directly** from

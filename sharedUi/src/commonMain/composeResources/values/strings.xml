@@ -1035,4 +1035,20 @@
     <string name="ytm_home_load_failed">YouTube Music did not answer. Check the connection and try again.</string>
     <string name="ytm_home_back">Back to home</string>
     <string name="ytm_home_refresh">Refresh</string>
+    <string name="recap_loading">Getting your year ready…</string>
+    <string name="recap_top_tracks">Your top songs</string>
+    <string name="recap_top_artists">Your top artists</string>
+    <string name="recap_top_albums">Your top albums</string>
+    <string name="recap_days">That is %1$s days of music</string>
+    <string name="recap_together">%1$s minutes together</string>
+    <string name="recap_songs">%1$s songs</string>
+    <string name="recap_minutes">Minutes</string>
+    <string name="recap_yours">Your %1$d</string>
+    <string name="recap_clock">When you listen</string>
+    <string name="spotify_plays_title">What you play in Spotify</string>
+    <string name="spotify_plays_desc">Adds what you listen to in Spotify's own apps, on any device, to these statistics. Spotify only remembers the last 50 songs, so it is asked every so often, also with Rustify closed on Android. Each one counts at its full length.</string>
+    <string name="spotify_plays_done">%1$d new plays from Spotify</string>
+    <string name="spotify_plays_failed">Spotify's plays could not be read: %1$s</string>
+    <string name="spotify_plays_last">Last checked: %1$s</string>
+    <string name="spotify_plays_now">Check now</string>
 </resources>

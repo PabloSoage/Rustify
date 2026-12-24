@@ -229,6 +229,19 @@ impl<E: Env> SpotifyClient<E> {
         }
     }
 
+    /// A client with a session that does not expire, for the tests of what needs an account.
+    #[cfg(test)]
+    pub(crate) fn signed_in(token: &str) -> Self {
+        let client = Self::new();
+        client.session.write().unwrap_or_else(std::sync::PoisonError::into_inner).credentials = Some(SpotifyCredentials {
+            client_id: "c".into(),
+            access_token: token.into(),
+            expiration: u64::MAX / 2,
+            is_anonymous: false,
+        });
+        client
+    }
+
     pub fn set_accept_language(&self, lang: &str) {
         *self.accept_language.write().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(lang.to_string());
     }

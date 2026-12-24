@@ -25,7 +25,7 @@ data class PlayEvent(
     val counted: Boolean = false,
     val completed: Boolean = false,
     val source: String = "",
-    /** Where an imported play came from (`spotify-extended`, `spotify-legacy`); null for the app's own. */
+    /** Where an imported play came from (`spotify-extended`, `spotify-legacy`, `spotify-recent`); null for the app's own. */
     val origin: String? = null
 )
 

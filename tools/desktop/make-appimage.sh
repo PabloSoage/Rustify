@@ -20,6 +20,10 @@ ARCH="$(uname -m)"
   echo "No $APP_DIR/bin/Rustify: run ./gradlew -Prustify.desktop=true :desktopApp:createDistributable first" >&2
   exit 1
 }
+[ -s "$APP_DIR/lib/app/resources/libcore_engine.so" ] || {
+  echo "No core in $APP_DIR/lib/app/resources: the AppImage would not start" >&2
+  exit 1
+}
 command -v appimagetool >/dev/null || { echo "appimagetool is not on PATH" >&2; exit 1; }
 
 rm -rf "$OUT_DIR/Rustify.AppDir"
