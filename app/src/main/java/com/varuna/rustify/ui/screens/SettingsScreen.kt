@@ -226,7 +226,7 @@ private fun GeneralCategory(
                                         strokeWidth = 2.dp
                                     )
                                 } else {
-                                    Icon(Icons.Default.Refresh, contentDescription = "Actualizar", tint = Color.White)
+                                    Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.update_check), tint = Color.White)
                                 }
                             }
                         }

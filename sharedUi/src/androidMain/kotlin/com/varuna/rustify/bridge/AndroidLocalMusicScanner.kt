@@ -2,35 +2,36 @@
 package com.varuna.rustify.bridge
 
 import android.content.Context
-import androidx.documentfile.provider.DocumentFile
+import android.net.Uri
+import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
+import com.varuna.rustify.platform.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * The phone's local scan, moved out of `SpotifyRepository` unchanged: folders are tree URIs granted
- * through the Storage Access Framework, tags come from `MediaMetadataRetriever`, and the embedded cover
- * is written once per album.
+ * The phone's local scan: folders are tree URIs granted through the Storage Access Framework, tags
+ * come from `MediaMetadataRetriever`, and the embedded cover is written once per album.
+ *
+ * A folder is read with **one** query for everything a scan asks of its files. It used `DocumentFile`,
+ * whose every `name`, `type`, `isDirectory` and `lastModified()` is a query of its own to another
+ * process: five per song, on each scan, whether or not the song had changed.
  */
 class AndroidLocalMusicScanner(context: Context) : LocalMusicScanner {
     private val appCtx = context.applicationContext
 
     override suspend fun scan(request: LocalScanRequest): List<FullTrack> {
-        val supportedExtensions = setOf("mp3", "m4a", "flac", "wav", "ogg", "opus", "webm", "aac")
         val coversDir = request.coversDir
         val coversFullRes = request.coversFullRes
         val separators = request.separators
-        val newLocalTracks = java.util.Collections.synchronizedList(mutableListOf<FullTrack>())
-        val totalFileCount = java.util.concurrent.atomic.AtomicInteger(0)
 
         // Extract metadata + optional cover for a single file
-        fun extractTrack(file: DocumentFile, existingTrack: FullTrack?): FullTrack? {
+        fun extractTrack(file: AudioFile, existingTrack: FullTrack?): FullTrack? {
             val trackId = "local:${file.uri}"
-            val lastModifiedStr = file.lastModified().toString()
-            val name = file.name ?: return null
+            val lastModifiedStr = file.lastModified.toString()
 
             // Fast path: unchanged existing track with valid cover
             if (existingTrack != null && existingTrack.addedAt == lastModifiedStr && !request.resplit) {
@@ -43,7 +44,7 @@ class AndroidLocalMusicScanner(context: Context) : LocalMusicScanner {
             val retriever = android.media.MediaMetadataRetriever()
             return try {
                 retriever.setDataSource(appCtx, file.uri)
-                val title = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_TITLE) ?: name
+                val title = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_TITLE) ?: file.name
                 val artist = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ARTIST) ?: "Unknown Artist"
                 val album = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ALBUM) ?: "Unknown Album"
                 val durationStr = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)
@@ -108,67 +109,77 @@ class AndroidLocalMusicScanner(context: Context) : LocalMusicScanner {
             }
         }
 
-        // Process directories in parallel: one coroutine per root directory
-        val scanDispatcher = Dispatchers.IO.limitedParallelism(32)
-        coroutineScope {
-            request.dirs.map { dirUriStr ->
-                async(Dispatchers.IO) {
-                    val dirTracks = java.util.Collections.synchronizedList(mutableListOf<FullTrack>())
-                    try {
-                        val treeUri = android.net.Uri.parse(dirUriStr)
-                        val dirFile = DocumentFile.fromTreeUri(appCtx, treeUri)
-
-                        // Recursive directory scanner
-                        suspend fun processDirectory(df: DocumentFile?) {
-                            if (df == null) return
-                            val files = df.listFiles()
-
-                            val audioFiles = mutableListOf<DocumentFile>()
-                            val subdirs = mutableListOf<DocumentFile>()
-
-                            for (file in files) {
-                                if (file.isDirectory) {
-                                    val path = M3u.pathOf("local:${file.uri}")
-                                    if (path == null || request.excludedFolders.none { LocalFolders.isUnder(path, it) }) subdirs.add(file)
-                                } else {
-                                    val mime = file.type
-                                    val fname = file.name?.lowercase() ?: ""
-                                    val hasAudioExtension = supportedExtensions.any { fname.endsWith(".$it") }
-                                    if (mime?.startsWith("audio/") == true || hasAudioExtension) {
-                                        audioFiles.add(file)
-                                    }
-                                }
-                            }
-
-                            coroutineScope {
-                                val fileJob = async(scanDispatcher) {
-                                    for (file in audioFiles) {
-                                        if (totalFileCount.incrementAndGet() % 16 == 0) {
-                                            delay(1.milliseconds)
-                                        }
-                                        val trackId = "local:${file.uri}"
-                                        val existing = request.existing[trackId]
-                                        val track = extractTrack(file, existing)
-                                        if (track != null) dirTracks.add(track)
-                                    }
-                                }
-
-                                val subdirJobs = subdirs.map { subdir ->
-                                    async(scanDispatcher) {
-                                        processDirectory(subdir)
-                                    }
-                                }
-
-                                fileJob.await()
-                                subdirJobs.awaitAll()
-                            }
-                        }
-                        processDirectory(dirFile)
-                    } catch (_: Exception) { }
-                    dirTracks
-                }
-            }.awaitAll().forEach { newLocalTracks.addAll(it) }
+        // The files of every folder are read side by side: with one coroutine per folder, a library
+        // that is a single folder was read one song at a time.
+        val reading = Dispatchers.IO.limitedParallelism(PARALLEL_READS)
+        return coroutineScope {
+            filesUnder(request.dirs, request.excludedFolders)
+                .map { file -> async(reading) { extractTrack(file, request.existing["local:${file.uri}"]) } }
+                .awaitAll()
+                .filterNotNull()
         }
-        return newLocalTracks.toList()
+    }
+
+    private class AudioFile(val uri: Uri, val name: String, val lastModified: Long)
+
+    /** The audio files in [dirs] and below, each folder's subfolders listed side by side. */
+    private suspend fun filesUnder(dirs: Set<String>, excluded: Set<String>): List<AudioFile> {
+        val listing = Dispatchers.IO.limitedParallelism(PARALLEL_READS)
+
+        suspend fun walk(tree: Uri, folderId: String): List<AudioFile> {
+            val files = mutableListOf<AudioFile>()
+            val folders = mutableListOf<String>()
+            val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, folderId)
+            // A folder that cannot be read is left out, not the whole scan.
+            runCatching {
+                appCtx.contentResolver.query(children, COLUMNS, null, null, null)?.use { row ->
+                    while (row.moveToNext()) {
+                        val id = row.getString(0) ?: continue
+                        val uri = DocumentsContract.buildDocumentUriUsingTree(tree, id)
+                        val mime = row.getString(2).orEmpty()
+                        if (mime == Document.MIME_TYPE_DIR) {
+                            val path = M3u.pathOf("local:$uri")
+                            if (path == null || excluded.none { LocalFolders.isUnder(path, it) }) folders.add(id)
+                            continue
+                        }
+                        val name = row.getString(1) ?: continue
+                        if (mime.startsWith("audio/") || name.substringAfterLast('.', "").lowercase() in EXTENSIONS) {
+                            files.add(AudioFile(uri, name, row.getLong(3)))
+                        }
+                    }
+                }
+            }.onFailure { Log.w(TAG, "a folder could not be read", it) }
+            return files + coroutineScope { folders.map { async(listing) { walk(tree, it) } }.awaitAll() }.flatten()
+        }
+
+        return coroutineScope {
+            dirs.map { dir ->
+                async(listing) {
+                    runCatching {
+                        val tree = Uri.parse(dir)
+                        val root = if (DocumentsContract.isDocumentUri(appCtx, tree)) {
+                            DocumentsContract.getDocumentId(tree)
+                        } else {
+                            DocumentsContract.getTreeDocumentId(tree)
+                        }
+                        walk(tree, root)
+                    }.getOrElse { e ->
+                        if (e is CancellationException) throw e
+                        Log.w(TAG, "a music folder could not be opened", e)
+                        emptyList()
+                    }
+                }
+            }.awaitAll().flatten().distinctBy { it.uri }
+        }
+    }
+
+    private companion object {
+        const val TAG = "LocalMusic"
+        val EXTENSIONS = setOf("mp3", "m4a", "flac", "wav", "ogg", "opus", "webm", "aac")
+        val COLUMNS = arrayOf(
+            Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE, Document.COLUMN_LAST_MODIFIED,
+        )
+        /** Files read at once, as the desktop's scan: each read waits on the media service and the disk. */
+        const val PARALLEL_READS = 8
     }
 }

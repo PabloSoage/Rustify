@@ -133,6 +133,10 @@ val copyRustCoreDesktop = tasks.register<Copy>("copyRustCoreDesktop") {
 compose.desktop {
     application {
         mainClass = "com.varuna.rustify.desktop.MainKt"
+        // Java's own choice for a PC is a server's: a heap that starts at 1/64 of the machine's memory
+        // and a collector with a thread per core. Measured on a 32-thread PC with 64 GB (docs 37): 990 MB
+        // taken by an app that keeps under 100 MB of objects, 399 with these and the archive below.
+        jvmArgs("-XX:+UseSerialGC", "-Xms48m")
 
         nativeDistributions {
             // Per host, because jpackage only builds for the system it runs on, and because asking a
@@ -216,6 +220,29 @@ compose.desktop {
 // creates them after this script runs.
 tasks.matching { it.name == "prepareAppResources" || it.name == "run" || it.name.startsWith("package") || it.name.startsWith("createDistributable") }
     .configureEach { dependsOn(copyRustCoreDesktop) }
+
+// The JDK's own classes, already parsed, for the JVM to map at start: every JDK ships this archive and
+// jlink leaves it out. The image has no `java` to write it with, so the JDK's is lent for the while.
+tasks.matching { it.name == "createRuntimeImage" }.configureEach {
+    val jdk = File(compose.desktop.application.javaHome)
+    val image = layout.buildDirectory.dir("compose/tmp/main/runtime")
+    val java = if (hostOs == "windows") "bin/java.exe" else "bin/java"
+    doLast {
+        val lent = image.get().file(java).asFile
+        check(!lent.exists()) { "The runtime image has a java of its own now: use it" }
+        jdk.resolve(java).copyTo(lent)
+        try {
+            lent.setExecutable(true)
+            val result = ProcessBuilder(lent.absolutePath, "-Xshare:dump")
+                .redirectErrorStream(true)
+                .redirectOutput(File(temporaryDir, "cds.log"))
+                .start().waitFor()
+            check(result == 0) { "Could not write the class archive: ${File(temporaryDir, "cds.log")}" }
+        } finally {
+            lent.delete()
+        }
+    }
+}
 
 // jpackage converts JVM startup options using the Windows process code page.
 // Set it before the JVM sees the classpath, including for the installer image.

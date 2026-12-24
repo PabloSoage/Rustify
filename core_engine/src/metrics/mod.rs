@@ -32,6 +32,7 @@ pub mod stats;
 use crate::env::{Env, EnvError};
 use crate::links::{self, LinkTarget};
 use serde::{Deserialize, Serialize};
+use serde_json::value::RawValue;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
@@ -171,15 +172,47 @@ pub async fn load_since<E: Env>(from_ms: i64) -> Result<Vec<Event>, EnvError> {
         let Some(text) = E::get_storage(&segment_key(year)).await? else {
             continue;
         };
-        all.extend(
-            text.lines()
-                .filter(|line| !line.trim().is_empty())
-                .filter_map(|line| serde_json::from_str::<Event>(line).ok())
-                .filter(|e| e.started_at >= from_ms),
-        );
+        parse_segment(&text, from_ms, &mut all);
     }
     all.sort_by_key(|e| e.started_at);
     Ok(all)
+}
+
+/// Threads a year's file is parsed on, and the size below which starting them costs more than it saves.
+const PARSE_THREADS: usize = 4;
+const PARSE_ALONE_BELOW: usize = 256 * 1024;
+
+/// A year's file, a play per line, appended to `into`. In pieces at once when it is long: a decade of
+/// history is tens of megabytes, and reading it is most of what opening Statistics waits for.
+fn parse_segment(text: &str, from_ms: i64, into: &mut Vec<Event>) {
+    fn plays(text: &str, from_ms: i64) -> impl Iterator<Item = Event> + '_ {
+        text.lines()
+            .filter(|line| !line.trim().is_empty())
+            .filter_map(|line| serde_json::from_str::<Event>(line).ok())
+            .filter(move |e| e.started_at >= from_ms)
+    }
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get()).min(PARSE_THREADS);
+    if threads == 1 || text.len() < PARSE_ALONE_BELOW {
+        into.extend(plays(text, from_ms));
+        return;
+    }
+    let mut pieces = Vec::with_capacity(threads);
+    let mut rest = text;
+    for left in (2..=threads).rev() {
+        // Cut at the end of the line the even share falls in; a newline is never inside a character.
+        let share = rest.len() / left;
+        let cut = rest.as_bytes()[share..].iter().position(|b| *b == b'\n').map_or(rest.len(), |n| share + n + 1);
+        let (piece, after) = rest.split_at(cut);
+        pieces.push(piece);
+        rest = after;
+    }
+    pieces.push(rest);
+    std::thread::scope(|scope| {
+        let parsed: Vec<_> = pieces.into_iter().map(|piece| scope.spawn(move || plays(piece, from_ms).collect::<Vec<_>>())).collect();
+        for piece in parsed {
+            into.extend(piece.join().unwrap_or_default());
+        }
+    });
 }
 
 /// How many events there are, without keeping them.
@@ -234,17 +267,25 @@ impl ImportKeys {
 /// Nothing is ever dropped to make room. Duplicates — the same file twice, overlapping exports, or
 /// the same plays imported before 4.0 — are skipped.
 pub async fn import<E: Env>(json_text: &str) -> Result<ImportReport, EnvError> {
-    let value: Value = serde_json::from_str(json_text)?;
-    let items = match &value {
-        Value::Array(items) => items.as_slice(),
-        Value::Object(map) => match map.get("events") {
-            Some(Value::Array(items)) => items.as_slice(),
-            _ => return Err(EnvError::Storage("unrecognised history format".into())),
-        },
+    // The entries are found first and parsed one at a time: a decade of history read whole as `Value`
+    // took ten times the file's size in memory, 330 MB on a phone for 100,000 plays.
+    let items: Vec<&RawValue> = match json_text.trim_start().as_bytes().first() {
+        Some(b'[') => serde_json::from_str(json_text)?,
+        Some(b'{') => {
+            #[derive(Deserialize)]
+            struct Container<'a> {
+                #[serde(borrow)]
+                events: Option<Vec<&'a RawValue>>,
+            }
+            serde_json::from_str::<Container>(json_text)?
+                .events
+                .ok_or_else(|| EnvError::Storage("unrecognised history format".into()))?
+        }
         _ => return Err(EnvError::Storage("unrecognised history format".into())),
     };
+    let incoming = items.iter().filter_map(|item| normalise(&serde_json::from_str(item.get()).ok()?)).collect();
 
-    add::<E>(items.iter().filter_map(normalise).collect(), &load_all::<E>().await?).await
+    add::<E>(incoming, &load_all::<E>().await?).await
 }
 
 /// Appends those of `incoming` that `existing` does not have yet.

@@ -222,7 +222,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/fetch", any(fetch::forward).layer(DefaultBodyLimit::max(MAX_CALL_BYTES)));
     let router = match args.web_root.as_ref().filter(|root| root.join("index.html").is_file()) {
         Some(root) => {
-            let files = ServeDir::new(root).fallback(ServeFile::new(root.join("index.html")));
+            // The release carries each big file already compressed beside it (release.yml): a NAS spent
+            // a second of processor on them at every first visit. Without the .br, compressed here.
+            let files = ServeDir::new(root).precompressed_br().fallback(ServeFile::new(root.join("index.html")));
             router.fallback_service(Compression::new(files))
         }
         None => {
