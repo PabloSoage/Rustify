@@ -45,11 +45,11 @@ jobs:
           - { os: macos-15-intel, name: macos-x86_64 }
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: ${{ env.TAG }}
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: |
             core_engine -> target/desktop
@@ -57,11 +57,11 @@ jobs:
           # main's cache, read only: what a tag saves no other ref can read, and it was 2.5 GB of the 10.
           key: desktop
           save-if: false
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
       - if: runner.os == 'Linux'
         # The sign-in window (desktopApp/login) builds against the system's webview: WebKitGTK 4.1.
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev libdbus-1-dev pkg-config rpm libwebkit2gtk-4.1-dev libgtk-3-dev
@@ -105,7 +105,7 @@ jobs:
               ;;
           esac
           ls -l "$out"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-desktop-${{ matrix.name }}
           path: release-out/*
@@ -117,17 +117,17 @@ jobs:
     env:
       IOS_TARGETS: iosArm64
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: ${{ env.TAG }}
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           targets: aarch64-apple-ios
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
       # One link at a time: this runner has 7 GB, and the Gradle started by Xcode reads this file too.
       - run: |
           mkdir -p ~/.gradle
@@ -145,7 +145,7 @@ jobs:
           cp -R build/Release-iphoneos/Rustify.app Payload/
           zip -qr "../release-out/Rustify-${TAG#v}-ios-unsigned.ipa" Payload
           ls -l ../release-out
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-ios
           path: release-out/*
@@ -155,16 +155,16 @@ jobs:
   web:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: ${{ env.TAG }}
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
       - run: ./gradlew -Prustify.web=true :sharedUi:wasmJsBrowserDistribution --no-daemon
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: web-root
           path: sharedUi/build/dist/wasmJs/productionExecutable/
@@ -184,10 +184,10 @@ jobs:
     # armv7 is cross-compiled with the core's C code (QuickJS) in it: new, so it may not hold yet.
     continue-on-error: ${{ matrix.arch == 'armv7' }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: ${{ env.TAG }}
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           targets: ${{ matrix.target }}
       - name: Build
@@ -208,7 +208,7 @@ jobs:
             cargo build --release
             echo "BIN=server/target/release/rustify-server" >> "$GITHUB_ENV"
           fi
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: web-root
           path: web-root
@@ -223,12 +223,12 @@ jobs:
           cp server/rustify-server.service "$name/"
           tar -czf "release-out/$name.tar.gz" "$name"
           cp "$BIN" "docker-bin/${{ matrix.docker }}/rustify-server"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-server-${{ matrix.arch }}
           path: release-out/*
           if-no-files-found: error
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: docker-bin-${{ matrix.docker }}
           path: docker-bin/
@@ -240,15 +240,15 @@ jobs:
     if: ${{ !cancelled() && vars.PUBLISH_DOCKER == 'true' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: ${{ env.TAG }}
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: docker-bin-*
           path: server/dist
           merge-multiple: true
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: web-root
           path: server/dist/web
@@ -265,14 +265,14 @@ jobs:
           echo "PLATFORMS=${platforms#,}" >> "$GITHUB_ENV"
           owner="${{ github.repository_owner }}"
           echo "IMAGE=ghcr.io/${owner,,}/rustify-server" >> "$GITHUB_ENV"
-      - uses: docker/setup-qemu-action@v4
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v7
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: server
           platforms: ${{ env.PLATFORMS }}
@@ -291,20 +291,20 @@ jobs:
       - if: env.HAS_KEY != 'true'
         run: echo "::notice::No ANDROID_KEYSTORE_B64 secret, so no APKs here; attach the ones built at home."
       - if: env.HAS_KEY == 'true'
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: ${{ env.TAG }}
       - if: env.HAS_KEY == 'true'
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
       - if: env.HAS_KEY == 'true'
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: '21'
       - if: env.HAS_KEY == 'true'
-        uses: gradle/actions/setup-gradle@v5
+        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
       - if: env.HAS_KEY == 'true'
         name: Build the signed APKs
         shell: bash
@@ -337,7 +337,7 @@ jobs:
           rm -f "$RUNNER_TEMP/release.jks"
           ls -l release-out
       - if: env.HAS_KEY == 'true'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-android
           path: release-out/*
@@ -350,7 +350,7 @@ jobs:
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: release-*
           path: out

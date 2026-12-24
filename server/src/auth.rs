@@ -17,7 +17,7 @@ use std::collections::HashMap;
 use std::net::{IpAddr, SocketAddr};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use argon2::password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString};
 use argon2::Argon2;
@@ -35,7 +35,7 @@ const ACCOUNT_FILE: &str = "account.json";
 const SESSIONS_FILE: &str = "sessions";
 /// Chrome keeps no cookie longer than 400 days; a year is under that everywhere.
 const SESSION_DAYS: u64 = 365;
-const MIN_PASSWORD: usize = 6;
+const MIN_PASSWORD: usize = 8;
 
 /// 32 random bytes as base64url: unguessable, and safe in a cookie as it is.
 pub fn random_text() -> std::io::Result<String> {
@@ -166,6 +166,90 @@ impl Sessions {
                 self.save(&open);
             }
         }
+    }
+}
+
+/// Wrong passwords in a row, from one address, before it has to wait.
+const FREE_TRIES: u32 = 5;
+const LONGEST_WAIT: Duration = Duration::from_secs(15 * 60);
+
+/// What stands between the sign-in form and someone trying passwords: an address that keeps getting it
+/// wrong waits, longer each time, and only a couple of passwords are hashed at once whoever asks, since
+/// Argon2 takes 19 MiB and a slice of a NAS's processor each time by design.
+#[derive(Clone)]
+pub struct Guard {
+    hashing: Arc<tokio::sync::Semaphore>,
+    wrong: Arc<Mutex<HashMap<IpAddr, (u32, Instant)>>>,
+}
+
+impl Default for Guard {
+    fn default() -> Self {
+        Guard { hashing: Arc::new(tokio::sync::Semaphore::new(2)), wrong: Arc::default() }
+    }
+}
+
+impl Guard {
+    /// How long after the last of [wrong] mistakes the next try is heard.
+    fn wait_after(wrong: u32) -> Duration {
+        match wrong.checked_sub(FREE_TRIES) {
+            None => Duration::ZERO,
+            Some(past) => Duration::from_secs(30u64 << past.min(5)).min(LONGEST_WAIT),
+        }
+    }
+
+    fn must_wait(&self, who: IpAddr, now: Instant) -> bool {
+        self.wrong.lock().is_ok_and(|w| w.get(&who).is_some_and(|(n, last)| now.duration_since(*last) < Self::wait_after(*n)))
+    }
+
+    fn got_wrong(&self, who: IpAddr, now: Instant) {
+        if let Ok(mut wrong) = self.wrong.lock() {
+            // An hour quiet and it is forgotten, which also bounds what this keeps.
+            wrong.retain(|_, (_, last)| now.duration_since(*last) < Duration::from_secs(3600));
+            let entry = wrong.entry(who).or_insert((0, now));
+            *entry = (entry.0 + 1, now);
+        }
+    }
+
+    fn got_right(&self, who: IpAddr) {
+        if let Ok(mut wrong) = self.wrong.lock() {
+            wrong.remove(&who);
+        }
+    }
+
+    /// Runs [work], a password's hash, off the threads that answer everyone else.
+    async fn hash<T: Send + 'static>(&self, work: impl FnOnce() -> T + Send + 'static) -> Option<T> {
+        let _turn = self.hashing.acquire().await.ok()?;
+        tokio::task::spawn_blocking(work).await.ok()
+    }
+}
+
+/// Whose tries these are. Behind a reverse proxy at home everyone comes from its address, so it is the
+/// last one it says it forwards; from anywhere else what the header says is the visitor's own word.
+fn visitor(peer: IpAddr, headers: &HeaderMap) -> IpAddr {
+    let peer = peer.to_canonical();
+    if !home_network(peer) {
+        return peer;
+    }
+    headers
+        .get_all("x-forwarded-for")
+        .iter()
+        .next_back()
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.rsplit(',').next()?.trim().parse::<IpAddr>().ok())
+        .map_or(peer, |ip| ip.to_canonical())
+}
+
+/// Whether a form was sent by our own page. Making the account needs no secret, so without this any page
+/// open in a browser at home could make it, with a password of its choosing, on a server just installed.
+fn from_our_page(headers: &HeaderMap) -> bool {
+    let text = |name: &str| headers.get(name).and_then(|v| v.to_str().ok());
+    if let Some(site) = text("sec-fetch-site") {
+        return matches!(site, "same-origin" | "none");
+    }
+    match text("origin") {
+        // Not a browser's form: they all say it on a POST.
+        None => true,
+        Some(origin) => origin.split_once("://").is_some_and(|(_, at)| text("host").is_some_and(|host| host.eq_ignore_ascii_case(at))),
     }
 }
 
@@ -319,6 +403,10 @@ pub async fn login(
     let user = form.get("user").map(|u| u.trim()).unwrap_or("");
     let password = form.get("password").map(String::as_str).unwrap_or("");
     let token = form.get("token").map(|t| t.trim()).unwrap_or("");
+    let who = visitor(peer.ip(), &headers);
+    if app.guard.must_wait(who, Instant::now()) {
+        return (StatusCode::TOO_MANY_REQUESTS, Html(page(lang, Screen::SignIn, Some(Problem::Wait)))).into_response();
+    }
     let by_token = app.token.as_deref().is_some_and(|t| !token.is_empty() && same(token.as_bytes(), t.as_bytes()));
 
     let admitted = if by_token {
@@ -327,7 +415,7 @@ pub async fn login(
         // The first visit makes the account, from the home network only.
         let mut extensions = axum::http::Extensions::new();
         extensions.insert(ConnectInfo(peer));
-        if !may_make_account(&extensions, &headers) {
+        if !may_make_account(&extensions, &headers) || !from_our_page(&headers) {
             return (StatusCode::FORBIDDEN, Html(page(lang, Screen::OnlyAtHome, None))).into_response();
         }
         let repeated = form.get("repeat").map(String::as_str).unwrap_or("");
@@ -337,21 +425,25 @@ pub async fn login(
         if password != repeated {
             return (StatusCode::BAD_REQUEST, Html(page(lang, Screen::Make, Some(Problem::NotRepeated)))).into_response();
         }
-        match app.account.make(user, password) {
-            Ok(made) => made,
-            Err(e) => {
+        let (account, user, password) = (app.account.clone(), user.to_string(), password.to_string());
+        match app.guard.hash(move || account.make(&user, &password)).await {
+            Some(Ok(made)) => made,
+            None => return StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+            Some(Err(e)) => {
                 tracing::warn!("could not keep the account: {e}");
                 return StatusCode::INTERNAL_SERVER_ERROR.into_response();
             }
         }
     } else {
-        app.account.check(user, password)
+        let (account, user, password) = (app.account.clone(), user.to_string(), password.to_string());
+        app.guard.hash(move || account.check(&user, &password)).await.unwrap_or(false)
     };
     if !admitted {
-        // Slows guessing down without a counter to keep.
+        app.guard.got_wrong(who, Instant::now());
         tokio::time::sleep(Duration::from_millis(500)).await;
         return (StatusCode::UNAUTHORIZED, Html(page(lang, Screen::SignIn, Some(Problem::Wrong)))).into_response();
     }
+    app.guard.got_right(who);
     let Ok(id) = app.sessions.open() else {
         return StatusCode::INTERNAL_SERVER_ERROR.into_response();
     };
@@ -387,6 +479,7 @@ enum Screen {
 #[derive(Clone, Copy)]
 enum Problem {
     Wrong,
+    Wait,
     TooShort,
     NotRepeated,
 }
@@ -401,6 +494,7 @@ struct Words {
     make_intro: &'static str,
     only_at_home: &'static str,
     wrong: &'static str,
+    wait: &'static str,
     too_short: &'static str,
     not_repeated: &'static str,
 }
@@ -417,7 +511,8 @@ fn words(lang: Lang) -> Words {
             make_intro: "First time here: choose a name and a password. You will be asked for them once on each other phone or computer; on this one, never.",
             only_at_home: "This server has no account yet. Create it from a device on the same network as the server.",
             wrong: "That name and password do not match.",
-            too_short: "Choose a name, and a password of at least 6 characters.",
+            wait: "Too many wrong tries from here. Wait a while and try again.",
+            too_short: "Choose a name, and a password of at least 8 characters.",
             not_repeated: "The two passwords are not the same.",
         },
         Lang::Es => Words {
@@ -430,7 +525,8 @@ fn words(lang: Lang) -> Words {
             make_intro: "Primera vez: elige un nombre y una contraseña. Se pedirán una sola vez en cada otro móvil u ordenador; en este, nunca.",
             only_at_home: "Este servidor aún no tiene cuenta. Créala desde un dispositivo en la misma red que el servidor.",
             wrong: "Ese nombre y esa contraseña no coinciden.",
-            too_short: "Elige un nombre y una contraseña de al menos 6 caracteres.",
+            wait: "Demasiados intentos fallidos desde aquí. Espera un rato y vuelve a probar.",
+            too_short: "Elige un nombre y una contraseña de al menos 8 caracteres.",
             not_repeated: "Las dos contraseñas no son iguales.",
         },
         Lang::Ja => Words {
@@ -443,7 +539,8 @@ fn words(lang: Lang) -> Words {
             make_intro: "初めての方へ: 名前とパスワードを決めてください。ほかのスマホやパソコンでは一度だけ聞かれます。このパソコンでは聞かれません。",
             only_at_home: "このサーバーにはまだアカウントがありません。サーバーと同じネットワークの端末から作成してください。",
             wrong: "名前とパスワードが一致しません。",
-            too_short: "名前と、6 文字以上のパスワードを決めてください。",
+            wait: "間違いが続きました。しばらく待ってからもう一度お試しください。",
+            too_short: "名前と、8 文字以上のパスワードを決めてください。",
             not_repeated: "2 つのパスワードが一致しません。",
         },
     }
@@ -454,6 +551,7 @@ fn page(lang: Lang, form: Screen, problem: Option<Problem>) -> String {
     let error = match problem {
         None => String::new(),
         Some(Problem::Wrong) => format!("<p class=\"error\">{}</p>", w.wrong),
+        Some(Problem::Wait) => format!("<p class=\"error\">{}</p>", w.wait),
         Some(Problem::TooShort) => format!("<p class=\"error\">{}</p>", w.too_short),
         Some(Problem::NotRepeated) => format!("<p class=\"error\">{}</p>", w.not_repeated),
     };
@@ -617,5 +715,51 @@ mod tests {
         headers.insert(header::ACCEPT_LANGUAGE, HeaderValue::from_static("fr-FR,ja;q=0.8"));
         assert!(page(language(&headers), Screen::SignIn, None).contains("パスワード"));
         assert!(page(language(&HeaderMap::new()), Screen::SignIn, None).contains("Password"));
+    }
+
+    #[test]
+    fn whoever_keeps_getting_it_wrong_waits_and_nobody_else_does() {
+        let (guard, now) = (Guard::default(), Instant::now());
+        let (them, me): (IpAddr, IpAddr) = ("203.0.113.9".parse().unwrap(), "192.168.1.5".parse().unwrap());
+        for _ in 0..FREE_TRIES - 1 {
+            guard.got_wrong(them, now);
+            assert!(!guard.must_wait(them, now));
+        }
+        guard.got_wrong(them, now);
+        assert!(guard.must_wait(them, now));
+        assert!(!guard.must_wait(me, now));
+        assert!(!guard.must_wait(them, now + Duration::from_secs(31)));
+        guard.got_wrong(them, now + Duration::from_secs(31));
+        assert!(guard.must_wait(them, now + Duration::from_secs(80)));
+        assert_eq!(Guard::wait_after(u32::MAX), LONGEST_WAIT);
+        guard.got_right(them);
+        assert!(!guard.must_wait(them, now + Duration::from_secs(80)));
+    }
+
+    #[test]
+    fn a_proxy_at_home_names_the_visitor_and_a_stranger_cannot() {
+        let mut headers = HeaderMap::new();
+        headers.insert("x-forwarded-for", HeaderValue::from_static("1.1.1.1, 203.0.113.9"));
+        let ip = |s: &str| s.parse::<IpAddr>().unwrap();
+        assert_eq!(visitor(ip("172.17.0.1"), &headers), ip("203.0.113.9"));
+        assert_eq!(visitor(ip("198.51.100.7"), &headers), ip("198.51.100.7"));
+        assert_eq!(visitor(ip("192.168.1.5"), &HeaderMap::new()), ip("192.168.1.5"));
+    }
+
+    #[test]
+    fn the_account_is_made_from_our_own_page_only() {
+        let with = |pairs: &[(&'static str, &'static str)]| {
+            let mut h = HeaderMap::new();
+            for (k, v) in pairs {
+                h.insert(*k, HeaderValue::from_static(v));
+            }
+            from_our_page(&h)
+        };
+        assert!(with(&[("host", "192.168.1.5:8484"), ("origin", "http://192.168.1.5:8484")]));
+        assert!(with(&[("host", "nas:8484")]));
+        assert!(with(&[("sec-fetch-site", "same-origin"), ("origin", "https://nas"), ("host", "upstream")]));
+        assert!(!with(&[("host", "192.168.1.5:8484"), ("origin", "https://evil.example")]));
+        assert!(!with(&[("host", "192.168.1.5:8484"), ("origin", "null")]));
+        assert!(!with(&[("sec-fetch-site", "cross-site")]));
     }
 }

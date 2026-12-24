@@ -22,7 +22,7 @@ use std::sync::Arc;
 
 use axum::body::Bytes;
 use axum::extract::{DefaultBodyLimit, Path, State};
-use axum::http::{header, StatusCode};
+use axum::http::{header, HeaderValue, StatusCode};
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{any, get, post};
 use axum::Router;
@@ -83,6 +83,8 @@ pub struct Inner {
     pub token: Option<String>,
     pub account: auth::Account,
     pub sessions: auth::Sessions,
+    /// Who got the password wrong lately, and how many passwords are checked at once.
+    pub guard: auth::Guard,
     /// AI agents, handed to the page that is open.
     pub mcp: mcp::Mcp,
     pub secure_cookies: bool,
@@ -93,7 +95,7 @@ pub struct Inner {
     /// The stream cache's folder, the only one its methods may be pointed at.
     pub stream_cache: String,
     pub http: reqwest::Client,
-    /// For `/api/fetch`: follows redirects, as the platforms' clients do.
+    /// For `/api/fetch` (`fetch::client`).
     pub fetcher: reqwest::Client,
     /// What a browser can name (`files`).
     pub roots: files::Roots,
@@ -185,6 +187,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         token: args.token.clone().map(|t| t.trim().to_string()).filter(|t| !t.is_empty()),
         account: auth::Account::load(&data),
         sessions: auth::Sessions::load(&data),
+        guard: auth::Guard::default(),
         mcp: mcp::Mcp::load(&data),
         secure_cookies: args.secure_cookies,
         trust_this_machine: !args.password_on_this_machine,
@@ -194,7 +197,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             .no_proxy()
             .redirect(reqwest::redirect::Policy::none())
             .build()?,
-        fetcher: reqwest::Client::builder().build()?,
+        fetcher: fetch::client()?,
         roots: files::Roots { web: web_files, music: args.music_dirs.clone(), downloads: download_dir },
     }));
 
@@ -229,6 +232,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     let router = router
         .layer(axum::middleware::from_fn_with_state(app.clone(), auth::require))
+        .layer(axum::middleware::map_response(harden))
         .with_state(app);
 
     if !args.bind.ip().is_loopback() {
@@ -241,6 +245,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .with_graceful_shutdown(shutdown())
         .await?;
     Ok(())
+}
+
+/// What every answer carries: the type it says is the type it is, no other site frames it, and the
+/// address it was at is told to nobody.
+async fn harden(mut response: Response) -> Response {
+    let headers = response.headers_mut();
+    headers.insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
+    headers.insert(header::X_FRAME_OPTIONS, HeaderValue::from_static("DENY"));
+    headers.insert(header::REFERRER_POLICY, HeaderValue::from_static("no-referrer"));
+    response
 }
 
 /// `POST /api/call/{method}`: the body is the arguments object, the answer is the core's.

@@ -6,15 +6,6 @@ all-features = true
 [advisories]
 version = 2
 yanked = "deny"
-# All five are about rustls-webpki 0.102. An exception here is by advisory, not by version, so [bans]
-# below refuses the 0.103 releases that 0382 also names: that is the copy that does the verifying.
-ignore = [
-    { id = "RUSTSEC-2026-0049", reason = "rumqttc 0.25.1 names this webpki only as an error type (tls.rs); certificates are verified by rustls 0.23 with webpki 0.103" },
-    { id = "RUSTSEC-2026-0098", reason = "rumqttc 0.25.1 names this webpki only as an error type (tls.rs); certificates are verified by rustls 0.23 with webpki 0.103" },
-    { id = "RUSTSEC-2026-0099", reason = "rumqttc 0.25.1 names this webpki only as an error type (tls.rs); certificates are verified by rustls 0.23 with webpki 0.103" },
-    { id = "RUSTSEC-2026-0104", reason = "rumqttc 0.25.1 names this webpki only as an error type (tls.rs); certificates are verified by rustls 0.23 with webpki 0.103" },
-    { id = "RUSTSEC-2026-0382", reason = "rumqttc 0.25.1 names this webpki only as an error type (tls.rs); certificates are verified by rustls 0.23 with webpki 0.103" },
-]
 
 [licenses]
 version = 2
