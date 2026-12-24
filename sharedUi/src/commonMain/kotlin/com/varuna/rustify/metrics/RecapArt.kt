@@ -20,11 +20,17 @@ object RecapArt {
     private const val TAG = "RecapArt"
     private const val ROW_MS = 6_000L
 
-    suspend fun complete(r: Recap, repo: SpotifyRepository): Recap = coroutineScope {
+    /** The songs alone, first: which one opens the recap depends on the ids found here. */
+    suspend fun songs(r: Recap, repo: SpotifyRepository): Recap = coroutineScope {
         val tracks = r.topTracks.map { async { row(it) { track(it, repo) } } }
+        r.withRows(r.topArtists, tracks.awaitAll(), r.topAlbums)
+    }
+
+    /** Artists and albums, after [songs]. */
+    suspend fun complete(r: Recap, repo: SpotifyRepository): Recap = coroutineScope {
         val artists = r.topArtists.map { async { row(it) { artist(it, r, repo) } } }
         val albums = r.topAlbums.map { async { row(it) { album(it, repo) } } }
-        r.withRows(artists.awaitAll(), tracks.awaitAll(), albums.awaitAll())
+        r.withRows(artists.awaitAll(), r.topTracks, albums.awaitAll())
     }
 
     private suspend fun row(row: TopRow, find: suspend () -> TopRow?): TopRow =
@@ -42,8 +48,13 @@ object RecapArt {
     private suspend fun track(row: TopRow, repo: SpotifyRepository): TopRow? {
         if (RecapMusic.trackOf(row) == null) {
             // By name only: the song it was is also what lets its card sound.
-            val found = repo.searchTracks("${row.name} ${row.subtitle}", limit = 5).items
-                .firstOrNull { it.name.equals(row.name, ignoreCase = true) && it.id != null } ?: return null
+            val found = repo.searchTracks("${row.name} ${row.subtitle}", limit = 10).items
+                .filter { t -> t.id != null && t.artists.any { row.subtitle.contains(it.name, ignoreCase = true) } }
+                .let { theirs ->
+                    // "Get Lucky" is "Get Lucky (feat. Pharrell Williams…)" today.
+                    theirs.firstOrNull { it.name.equals(row.name, ignoreCase = true) }
+                        ?: theirs.firstOrNull { it.name.startsWith("${row.name} ", ignoreCase = true) }
+                } ?: return null
             return row.copy(key = found.id!!, imageUrl = found.album?.images?.firstOrNull()?.url.orEmpty())
         }
         if (row.imageUrl.isNotBlank()) return row

@@ -214,10 +214,13 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
   per-artist records (bronze to platinum) by track, artist and album, against the previous period,
   with a full history. Imports Spotify's Extended and legacy `StreamingHistory*.json` exports, with
   deduplication.
-- **Your year in music** — A Wrapped-style recap of any year from the history on your phone —
-  minutes, top artist and song, what kind of listener you are — as full-screen cards that move on by
-  themselves, each with its song playing behind it, and each shareable as an image. In December it
-  waits for you on Home. What was playing pauses and comes back when it ends.
+- **Your year in music** — A Wrapped-style recap of any year from your history: minutes, top song,
+  artist and album, your top fives with their covers and photos, when you listen, and a summary to
+  share. Full-screen cards that move on by themselves, each with its song behind it, made ready while
+  the recap opens. In December it waits for you on Home. What was playing comes back when it ends.
+- **What you play in Spotify (optional)** — Adds what your account plays in Spotify's own apps, on any
+  device, to these statistics. Spotify only remembers the last 50 songs, so it is asked while Rustify
+  is open and, on Android, every couple of hours with it closed.
 - **Keep Spotify up to date (optional)** — Spotify cannot be told about a song played elsewhere, but
   it does read your library. Switched on, once a day what you play most in Rustify goes to a private
   playlist in your account, and optionally the songs you play to the end again and again get a like

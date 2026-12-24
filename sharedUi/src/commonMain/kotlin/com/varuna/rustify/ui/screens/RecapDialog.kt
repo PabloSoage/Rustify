@@ -52,6 +52,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -103,6 +104,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -110,7 +112,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** How long the opening may wait for the first song and the pictures; then it goes on without them. */
-private const val OPENING_MAX_MS = 9_000L
+private const val OPENING_MAX_MS = 15_000L
 
 /** And how long it stays even when everything was ready. */
 private const val OPENING_MIN_MS = 1_800L
@@ -122,6 +124,7 @@ private const val OPENING_MIN_MS = 1_800L
  *
  * The opening is what hides the wait: while it shows, the first song is made ready to sound and the
  * pictures are fetched, so the first card comes in with its music instead of a silence and a jump.
+ * A tap goes on without waiting.
  */
 @Composable
 fun RecapDialog(year: Int, spotifyRepo: SpotifyRepository, onDismiss: () -> Unit) {
@@ -131,6 +134,8 @@ fun RecapDialog(year: Int, spotifyRepo: SpotifyRepository, onDismiss: () -> Unit
     var recap by remember(year) { mutableStateOf<Recap?>(null) }
     var loaded by remember(year) { mutableStateOf(false) }
     var ready by remember(year) { mutableStateOf(false) }
+    var hurried by remember(year) { mutableStateOf(false) }
+    var gathered by remember(year) { mutableStateOf(false) }
 
     LaunchedEffect(year) {
         val from = startOfYearMillis(year)
@@ -140,11 +145,13 @@ fun RecapDialog(year: Int, spotifyRepo: SpotifyRepository, onDismiss: () -> Unit
         loaded = true
         if (told == null) return@LaunchedEffect
         val opened = currentTimeMillis()
-        withTimeoutOrNull(OPENING_MAX_MS) {
+        // It outlives the opening: what arrives late takes its place on the cards.
+        val gathering = launch {
+            val songs = RecapArt.songs(told, spotifyRepo)
+            recap = songs
             coroutineScope {
-                // The songs need no picture, only the ids most rows already have.
-                val song = async { player.prepareSamples(RecapMusic.samples(told).take(1)) }
-                val full = RecapArt.complete(told, spotifyRepo)
+                val song = async { player.prepareSamples(RecapMusic.samples(songs).take(1)) }
+                val full = RecapArt.complete(songs, spotifyRepo)
                 recap = full
                 (full.topTracks + full.topArtists + full.topAlbums).map { it.imageUrl }.filter { it.isNotBlank() }.distinct().forEach {
                     SingletonImageLoader.get(images).enqueue(ImageRequest.Builder(images).data(it).build())
@@ -152,9 +159,12 @@ fun RecapDialog(year: Int, spotifyRepo: SpotifyRepository, onDismiss: () -> Unit
                 song.await()
             }
         }
-        delay((OPENING_MIN_MS - (currentTimeMillis() - opened)).coerceAtLeast(0L))
+        gathering.invokeOnCompletion { gathered = true }
+        withTimeoutOrNull(OPENING_MAX_MS) { snapshotFlow { hurried || gathered }.first { it } }
+        if (!hurried) delay((OPENING_MIN_MS - (currentTimeMillis() - opened)).coerceAtLeast(0L))
         ready = true
-        // The other songs while the first card is on screen, with the ids the pictures brought.
+        gathering.join()
+        // The other songs while the first card is on screen.
         recap?.let { player.prepareSamples(RecapMusic.samples(it)) }
     }
     DisposableEffect(Unit) { onDispose { player.endSample() } }
@@ -168,7 +178,7 @@ fun RecapDialog(year: Int, spotifyRepo: SpotifyRepository, onDismiss: () -> Unit
                     stringResource(Res.string.recap_empty, year), color = Color.Gray,
                     modifier = Modifier.align(Alignment.Center).padding(32.dp), textAlign = TextAlign.Center
                 )
-                else -> Crossfade(ready, animationSpec = tween(700)) { if (it) RecapStory(r, onDismiss) else Opening(r) }
+                else -> Crossfade(ready, animationSpec = tween(700)) { if (it) RecapStory(r, onDismiss) else Opening(r) { hurried = true } }
             }
             if (r == null || !ready) IconButton(onClick = onDismiss, modifier = Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(8.dp)) {
                 Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.settings_close), tint = Color.White)
@@ -211,11 +221,16 @@ private fun RecapStory(r: Recap, onDismiss: () -> Unit) {
             timed = page
             progress = 0f
         }
+        var before = currentTimeMillis()
         while (!held && progress < 1f) {
             delay(TICK_MS)
-            progress = (progress + TICK_MS.toFloat() / RecapMusic.CARD_MS).coerceAtMost(1f)
+            val now = currentTimeMillis()
+            progress = (progress + (now - before).toFloat() / RecapMusic.CARD_MS).coerceAtMost(1f)
+            before = now
         }
-        if (progress >= 1f && page < cards.lastIndex) pagerState.animateScrollToPage(page + 1)
+        // Not from here: the page changes half way through the move, which restarts this effect and
+        // would leave the two cards side by side.
+        if (progress >= 1f && page < cards.lastIndex) scope.launch { pagerState.animateScrollToPage(page + 1) }
     }
 
     // A song behind each card; the same song across two cards keeps playing. Whatever was playing
@@ -224,6 +239,13 @@ private fun RecapStory(r: Recap, onDismiss: () -> Unit) {
     LaunchedEffect(song?.key, soundOn) {
         val track = song?.let { RecapMusic.trackOf(it) }
         if (soundOn && track != null) player.playSample(track, RecapMusic.startMs(song)) else if (!soundOn) player.endSample()
+    }
+
+    // Muting lets go of every sample; the ones to come are made ready again with the sound.
+    var muted by remember { mutableStateOf(false) }
+    LaunchedEffect(soundOn) {
+        if (soundOn && muted) player.prepareSamples(RecapMusic.samples(r))
+        muted = !soundOn
     }
 
     // One layer is enough: what is shared is the card on screen, without the bars and buttons.
@@ -292,12 +314,15 @@ private const val TICK_MS = 50L
 
 /** The year's covers, drifting, while the first song and the pictures arrive. */
 @Composable
-private fun Opening(r: Recap) {
+private fun Opening(r: Recap, onTap: () -> Unit) {
     val covers = remember(r) { coversOf(r) }
     val breath by rememberInfiniteTransition().animateFloat(
         1f, 1.12f, infiniteRepeatable(tween(4_000, easing = LinearEasing), RepeatMode.Reverse)
     )
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1DB954), Color(0xFF06280F))))) {
+    Box(
+        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1DB954), Color(0xFF06280F))))
+            .pointerInput(Unit) { detectTapGestures { onTap() } }
+    ) {
         CoverWall(covers, Modifier.fillMaxSize().graphicsLayer { scaleX = breath; scaleY = breath; alpha = 0.55f })
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.35f), Color.Black.copy(alpha = 0.85f)))))
         Column(Modifier.align(Alignment.Center).padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {

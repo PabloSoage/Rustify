@@ -2132,6 +2132,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                     player.volume = 0f
                     player.setMediaItem(androidx.media3.common.MediaItem.fromUri(uri), startMs)
                     player.prepare()
+                    android.util.Log.d("AudioPlayerService", "sample found: ${track.name}")
                     kotlinx.coroutines.withTimeoutOrNull(SAMPLE_READY_MS) {
                         while (player.playbackState == Player.STATE_BUFFERING) delay(50.milliseconds)
                     }
@@ -2146,6 +2147,18 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
     private suspend fun sampleUri(track: FullTrack): String? = withContext(Dispatchers.IO) {
         val trackId = track.id ?: return@withContext null
         (TrackRef.parse(trackId) as? TrackRef.Local)?.let { return@withContext it.uri }
+        // The year's favourites are the songs most likely to be here already, and finding one again
+        // is seconds of silence: a file, the stream cache, or an address that is still good.
+        val here = runCatching {
+            localStreamFor(track, null)
+                ?: SmartDownloads.streamFor(platform, track)?.url
+                ?: com.varuna.rustify.audio.StreamRouting.cachedUrlFor(context, trackId)
+                ?: getCachedStreamUrl(trackId)?.takeIf { url ->
+                    val until = android.net.Uri.parse(url).getQueryParameter("expire")?.toLongOrNull()
+                    until != null && until * 1000 > System.currentTimeMillis() + 10 * 60_000
+                }
+        }.getOrNull()
+        if (here != null) return@withContext here
         if (!TrackRef.isYtm(trackId)) {
             val artistsJson = "[" + track.artists.joinToString(",") { "\"" + it.name.replace("\"", "\\\"") + "\"" } + "]"
             NativeEngine.registerTrackMetadataNative(trackId, track.name, artistsJson, track.durationMs, track.isrc)
@@ -2177,6 +2190,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         sampleJob = mainScope.launch {
             val next = samplePlayer(track, startMs).await()
             if (next != null) next.play()
+            android.util.Log.d("AudioPlayerService", "sample playing: ${track.name} (ready=${next?.playbackState == Player.STATE_READY})")
             val others = samplePlayers.filterKeys { it != trackId }.values
                 .mapNotNull { if (it.isCompleted && !it.isCancelled) it.await() else null }
                 .filter { it.isPlaying }
