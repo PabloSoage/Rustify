@@ -36,8 +36,8 @@
       ]
     },
     {
-      "title": "Web, first visit in MB",
-      "where": "What rustify-server sends, compressed",
+      "title": "Web, MB to download before it opens",
+      "where": "On a first visit, compressed. 5.9.1 then fetches the Chinese font behind, 2 MB more",
       "unit": "MB", "max": 11, "ticks": [0, 2, 4, 6, 8, 10],
       "rows": [["Program and Japanese font", 9.6, 7.8]]
     }

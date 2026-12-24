@@ -76,9 +76,10 @@ object PublicHome {
         // Spotify's own short names where they differ from the English country name. The system's
         // country, not the default locale's: a language picked in Settings has none.
         val code = platform.systemCountry
-        val country = when (code) {
-            "US" -> "USA"
-            "GB" -> "UK"
+        val country = when {
+            !hasChart(code) -> null
+            code == "US" -> "USA"
+            code == "GB" -> "UK"
             else -> runCatching { countryNameInEnglish(code) }
                 .getOrNull()?.takeIf { it.isNotBlank() }
         }
@@ -87,6 +88,17 @@ object PublicHome {
         if (found.isEmpty()) null
         else BrowseSection(id = "public-charts", title = appString(Res.string.home_charts), items = found.map { BrowseSectionItem.PlaylistItem(it) })
     }
+
+    /**
+     * Whether Spotify makes a Top 50 for this country. Asked for one it does not make, its search answers
+     * with another country's: Ukraine's in Russia, Japan's in China.
+     */
+    internal fun hasChart(code: String): Boolean = code.uppercase() in CHART_COUNTRIES
+
+    private val CHART_COUNTRIES = (
+        "AE AR AT AU BE BG BO BR BY CA CH CL CO CR CY CZ DE DK DO EC EE EG ES FI FR GB GR GT HK HN HU ID IE IL IN IS IT " +
+            "JP KR KZ LT LU LV MA MX MY NG NI NL NO NZ PA PE PH PK PL PT PY RO SA SE SG SK SV TH TR TW UA US UY VE VN ZA"
+        ).split(' ').toSet()
 
     private suspend fun moods(platform: AppPlatform, repo: SpotifyRepository): BrowseSection? = coroutineScope {
         val queries = listOf("chill", "focus", "workout", "party", "sleep", "happy")
