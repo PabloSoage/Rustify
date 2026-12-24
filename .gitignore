@@ -9,6 +9,8 @@
 /.idea/assetWizardSettings.xml
 .DS_Store
 build/
+# Desktop release archives and installers collected by the release workflow
+/release-out/
 /captures
 .externalNativeBuild
 .cxx
