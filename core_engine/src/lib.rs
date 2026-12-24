@@ -71,7 +71,17 @@ static RUNTIME: OnceLock<Runtime> = OnceLock::new();
 /// `pub(crate)` since 3.0: `env::android::AndroidEnv::exec_concurrent` needs *this* runtime. A bare
 /// `tokio::spawn` panics when no runtime is in scope, and JNI calls arrive on JVM threads.
 pub(crate) fn get_runtime() -> &'static Runtime {
-    RUNTIME.get_or_init(|| Runtime::new().expect("Failed to initialize Tokio Runtime"))
+    RUNTIME.get_or_init(|| {
+        // Tokio's default is a thread per core (32 on a big PC) for work that is waiting on the network
+        // nearly all of its time; the CPU's own work goes to threads of its own.
+        let workers = std::thread::available_parallelism().map_or(2, |n| n.get()).clamp(2, 4);
+        tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(workers)
+            .thread_name("rustify-core")
+            .enable_all()
+            .build()
+            .expect("Failed to initialize Tokio Runtime")
+    })
 }
 
 /// The failure half of the bridge's answer.

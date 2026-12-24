@@ -187,6 +187,21 @@ lto = true          # Link Time Optimization: removes dead code
 codegen-units = 1   # Slower compilation, but smaller/faster binary
 strip = true        # Strips debugging symbols
 
+# At 3 what runs for as long as the music does, and is loops over samples or blocks: measured on x86-64,
+# Deezer's cipher goes from 178 to 220 MB/s. The rest of the core gains nothing from it (JSON, search).
+[profile.release.package.blowfish]
+opt-level = 3
+[profile.release.package.symphonia-bundle-flac]
+opt-level = 3
+[profile.release.package.symphonia-bundle-mp3]
+opt-level = 3
+[profile.release.package.symphonia-codec-aac]
+opt-level = 3
+[profile.release.package.symphonia-codec-vorbis]
+opt-level = 3
+[profile.release.package.symphonia-core]
+opt-level = 3
+
 # The end-to-end tests drive the engine through `MockEnv`, which only exists outside `cfg(test)`
 # with this feature. Declared so a plain `cargo test` skips them instead of failing to compile them —
 # which is what it did, and why these tests had never run. CI passes the feature.

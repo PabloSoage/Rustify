@@ -57,8 +57,13 @@ pub(crate) enum Role {
 /// How often a position is reported while playing. The UI's progress bar; not a clock anyone syncs to.
 const POSITION_EVERY: Duration = Duration::from_millis(250);
 
-/// How long to wait for a message when there is nothing to decode.
+/// How long to wait for a message when the device is about to need something: it takes a few
+/// milliseconds of audio at a time, so looking sooner finds nothing new.
 const IDLE_WAIT: Duration = Duration::from_millis(20);
+
+/// The same with nothing playing. A message ends any wait at once: this only bounds how late a device
+/// that changed its format by itself is noticed.
+const RESTING_WAIT: Duration = Duration::from_secs(1);
 
 /// Ring size in seconds of audio. Small enough that a flush (seek, skip) is not a long silence,
 /// large enough to ride out a decode hiccup. Pause and volume do not wait on it: they act in the
@@ -178,6 +183,8 @@ pub(crate) struct Player<E: Env> {
     chain: Option<Chain>,
     xfade: Option<Crossfade>,
     last_position: Instant,
+    /// How much the device had played when the position was last told.
+    reported: usize,
     // `fn() -> E` rather than `E`: the player is moved to its own thread, and `Env` does not ask
     // implementors to be `Send` (they are unit structs; this keeps it from mattering).
     _env: std::marker::PhantomData<fn() -> E>,
@@ -212,18 +219,14 @@ impl<E: Env> Player<E> {
             chain: None,
             xfade: None,
             last_position: Instant::now(),
+            reported: 0,
             _env: std::marker::PhantomData,
         }
     }
 
     pub(crate) fn run(mut self) {
         loop {
-            let wait = if self.has_work() {
-                Duration::ZERO
-            } else {
-                IDLE_WAIT
-            };
-            match self.rx.recv_timeout(wait) {
+            match self.rx.recv_timeout(self.wait()) {
                 Ok(msg) => {
                     if !self.handle(msg) {
                         break;
@@ -256,6 +259,42 @@ impl<E: Env> Player<E> {
     fn has_work(&self) -> bool {
         let room = self.producer.as_ref().is_some_and(|p| p.free() > 0);
         room && self.current.is_some() && self.end_at.is_none()
+    }
+
+    /// How long there is nothing to do, unless a message comes. The ring is filled to the top and left to
+    /// drain to its half, so a quarter of a second of music is decoded at once and the processor sleeps the
+    /// rest; topping it up as it drained woke it a hundred times a second, and fifty with nothing playing.
+    fn wait(&self) -> Duration {
+        let (Some(producer), Some(format)) = (self.producer.as_ref(), self.format) else {
+            return RESTING_WAIT;
+        };
+        if !self.output.keeps_time() {
+            return if self.has_work() { Duration::ZERO } else { IDLE_WAIT };
+        }
+        if producer.flush_pending() {
+            return IDLE_WAIT;
+        }
+        let queued = producer.capacity() - producer.free();
+        let half = producer.capacity() / 2;
+        let resting = !self.wants_play || (self.current.is_none() && self.end_at.is_none());
+        if self.has_work() && (resting || queued <= half) {
+            return Duration::ZERO;
+        }
+        if resting {
+            // Still sounding, the fade of a pause: its last position is not told a second late.
+            let still = self.reported == producer.played();
+            return if still { RESTING_WAIT } else { POSITION_EVERY };
+        }
+        let played = producer.played();
+        let mut samples = if self.end_at.is_some() { queued } else { queued - half.min(queued) };
+        // A song that ends or gives way to the next is told when it happens.
+        for at in self.end_at.into_iter().chain(self.segments.get(1).map(|s| s.start_sample)) {
+            samples = samples.min(at.saturating_sub(played));
+        }
+        let per_second = f64::from(format.sample_rate) * format.channels as f64;
+        Duration::from_secs_f64(samples as f64 / per_second.max(1.0))
+            .min(POSITION_EVERY.saturating_sub(self.last_position.elapsed()))
+            .max(Duration::from_millis(5))
     }
 
     fn emit(&self, event: Event) {
@@ -876,6 +915,7 @@ impl<E: Env> Player<E> {
         }
         if self.last_position.elapsed() >= POSITION_EVERY {
             self.last_position = Instant::now();
+            self.reported = played;
             if let (Some(seg), Some(format)) = (self.segments.front(), self.format) {
                 let position_ms = position_of(seg, played, format);
                 self.emit(Event::Position {

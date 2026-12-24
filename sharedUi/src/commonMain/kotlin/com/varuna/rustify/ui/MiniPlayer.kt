@@ -51,7 +51,8 @@ fun MiniPlayer(
     track: FullTrack,
     isPlaying: Boolean,
     isBuffering: Boolean,
-    positionMs: Long,
+    /** Asked while drawing, so that the bar moving lays nothing out again. */
+    positionMs: () -> Long,
     durationMs: Long,
     hasPrevious: Boolean,
     hasNext: Boolean,
@@ -62,7 +63,6 @@ fun MiniPlayer(
     modifier: Modifier = Modifier
 ) {
     val spotifyGreen = Color(0xFF1DB954)
-    val progress = if (durationMs > 0) positionMs.toFloat() / durationMs.toFloat() else 0f
     val imgUrl = track.effectiveCoverUrl()
 
     Column(
@@ -75,7 +75,7 @@ fun MiniPlayer(
     ) {
         // Thin progress indicator at the top
         LinearProgressIndicator(
-            progress = { progress.coerceIn(0f, 1f) },
+            progress = { if (durationMs > 0) (positionMs().toFloat() / durationMs).coerceIn(0f, 1f) else 0f },
             modifier = Modifier.fillMaxWidth().height(2.dp),
             color = spotifyGreen,
             trackColor = Color.Gray.copy(alpha = 0.3f),

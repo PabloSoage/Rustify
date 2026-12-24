@@ -10,6 +10,10 @@
 // .rpm and AppImage, macOS → .dmg. Each carries the core and the sign-in window (desktopApp/login)
 // built for the host it was made on.
 
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
+import org.gradle.api.artifacts.component.ProjectComponentIdentifier
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 plugins {
@@ -39,6 +43,65 @@ kotlin {
         }
     }
 }
+
+// --- THE ICONS IT DRAWS, NOT ALL OF THEM ---------------------------------------------------------
+//
+// Material's extended set is 11,000 icons in 38 MB, a third of every package, and Rustify draws under a
+// hundred. The phone's R8 drops the rest by itself; here the library is rewritten with the icons the
+// project's own classes name, and takes the whole one's place when the app runs or is packaged.
+@CacheableTask
+abstract class TrimIcons : DefaultTask() {
+    @get:InputFiles @get:Classpath abstract val library: ConfigurableFileCollection
+    @get:InputFiles @get:Classpath abstract val users: ConfigurableFileCollection
+    @get:OutputFile abstract val out: RegularFileProperty
+
+    @TaskAction
+    fun trim() {
+        val icon = Regex("androidx/compose/material/icons/[a-z]+/(?:[a-z]+/)?\\w+Kt")
+        val used = HashSet<String>()
+        fun read(classFile: ByteArray) = icon.findAll(String(classFile, Charsets.ISO_8859_1)).forEach { used += it.value + ".class" }
+        users.files.forEach { file ->
+            if (file.isDirectory) file.walk().filter { it.extension == "class" }.forEach { read(it.readBytes()) }
+            else if (file.exists()) ZipFile(file).use { jar ->
+                jar.entries().asSequence().filter { it.name.endsWith(".class") }.forEach { read(jar.getInputStream(it).readBytes()) }
+            }
+        }
+        var kept = 0
+        ZipFile(library.singleFile).use { jar ->
+            ZipOutputStream(out.get().asFile.outputStream()).use { to ->
+                jar.entries().asSequence().filter { !it.isDirectory }.forEach { entry ->
+                    val isIcon = icon.matches(entry.name.removeSuffix(".class"))
+                    if (isIcon && entry.name !in used) return@forEach
+                    if (isIcon) kept++
+                    to.putNextEntry(ZipEntry(entry.name).apply { time = 0 })
+                    jar.getInputStream(entry).use { it.copyTo(to) }
+                    to.closeEntry()
+                }
+            }
+        }
+        check(kept > 0) { "No icon of ${library.singleFile.name} is used: has the library changed its names?" }
+        logger.lifecycle("$kept icons kept")
+    }
+}
+
+val iconsLibrary = libs.compose.material.icons.extended.get()
+val trimIcons = tasks.register<TrimIcons>("trimIcons") {
+    library.from(
+        configurations.detachedConfiguration(
+            dependencies.create("${iconsLibrary.group}:${iconsLibrary.name}-desktop:${iconsLibrary.version}")
+        ).apply { isTransitive = false }
+    )
+    users.from(kotlin.jvm().compilations["main"].output.classesDirs)
+    users.from(configurations.named("jvmCompileClasspath").map { classpath ->
+        classpath.incoming.artifactView { componentFilter { it is ProjectComponentIdentifier } }.files
+    })
+    out.set(layout.buildDirectory.file("icons/material-icons-used.jar"))
+}
+configurations.named("jvmRuntimeClasspath") {
+    exclude(group = iconsLibrary.group, module = iconsLibrary.name)
+    exclude(group = iconsLibrary.group, module = "${iconsLibrary.name}-desktop")
+}
+dependencies { "jvmMainRuntimeOnly"(files(trimIcons)) }
 
 // --- THE CORE, BUILT FOR THIS HOST ---------------------------------------------------------------
 //

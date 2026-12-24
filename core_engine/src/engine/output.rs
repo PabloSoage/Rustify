@@ -45,6 +45,12 @@ pub trait AudioOutput: Send {
     /// Opens the device again if it is running, keeping what it plays. Does nothing where nothing
     /// outside the output can stop it.
     fn reopen(&mut self) {}
+
+    /// Whether it consumes at the format's own rate, as every device does: the player then works out
+    /// how long what is queued lasts, and sleeps through it.
+    fn keeps_time(&self) -> bool {
+        true
+    }
 }
 
 // =============================================================================
@@ -167,6 +173,10 @@ impl AudioOutput for NullOutput {
 
     fn reopen(&mut self) {
         self.reopens.fetch_add(1, Ordering::Relaxed);
+    }
+
+    fn keeps_time(&self) -> bool {
+        self.pace == Pace::RealTime { speed: 1.0 }
     }
 }
 

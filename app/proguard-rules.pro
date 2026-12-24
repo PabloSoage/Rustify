@@ -28,20 +28,22 @@
 -keep class com.yausername.youtubedl_android.** { *; }
 -keepclassmembers class com.yausername.youtubedl_android.** { *; }
 
-# Jackson (Used by YoutubeDL-android)
--keep class com.fasterxml.jackson.** { *; }
--keepclassmembers class com.fasterxml.jackson.** { *; }
+# Jackson (Used by YoutubeDL-android, to read yt-dlp's answer into the mapper classes kept above). It
+# finds their fields by their annotations, and its own enums and serializers by reflection; the rest of
+# it R8 may drop: kept whole, it was 0.9 MB of the APK.
+-keepattributes RuntimeVisibleAnnotations,AnnotationDefault,Signature,InnerClasses,EnclosingMethod
+-keep @interface com.fasterxml.jackson.annotation.** { *; }
+-keepclassmembers enum com.fasterxml.jackson.** { *; }
+-keepclassmembers class com.fasterxml.jackson.databind.** { public <init>(...); }
 -dontwarn com.fasterxml.jackson.databind.**
 -dontwarn java.beans.**
 -dontwarn org.w3c.dom.bootstrap.**
 
-# Apache Commons (Used by YoutubeDL-android / FFmpeg)
--keep class org.apache.commons.compress.** { *; }
--keepclassmembers class org.apache.commons.compress.** { *; }
+# Apache Commons (Used by YoutubeDL-android to unpack its Python): called, never looked up by name, but
+# for the extra fields of a zip entry, which compress creates through their constructors.
+-keepclassmembers class * implements org.apache.commons.compress.archivers.zip.ZipExtraField { public <init>(); }
 -dontwarn org.apache.commons.compress.**
 
--keep class org.apache.commons.io.** { *; }
--keepclassmembers class org.apache.commons.io.** { *; }
 -dontwarn org.apache.commons.io.**
 
 # Ktor's client (the shared module's lyrics, DJ and share requests). Its JVM utilities name

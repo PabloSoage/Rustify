@@ -37,7 +37,7 @@ object IosPlayerBackend : PlayerBackend {
 
     override fun events(): Flow<EngineEvent> = flow {
         while (currentCoroutineContext().isActive) {
-            val raw = CoreCall.callBlocking("enginePoll", buildJsonObject { put("timeoutMs", 250) })
+            val raw = CoreCall.callBlocking("enginePoll", buildJsonObject { put("timeoutMs", 1_000) })
             EngineEvent.parse(raw)?.let { emit(it) }
         }
     }.flowOn(Dispatchers.IO)

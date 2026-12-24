@@ -118,7 +118,7 @@ fun TravelScreen(
     currentTrack: FullTrack?,
     isPlaying: Boolean,
     isBuffering: Boolean,
-    positionMs: Long,
+    positionMs: () -> Long,
     durationMs: Long,
     hasPrev: Boolean,
     hasNext: Boolean,

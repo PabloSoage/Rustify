@@ -45,6 +45,8 @@ import com.varuna.rustify.MainActivity
 import com.varuna.rustify.R
 import com.varuna.rustify.player.AudioPlayerService
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 /**
@@ -67,7 +69,9 @@ class PlayerWidget : GlanceAppWidget() {
             ?: kotlinx.coroutines.flow.MutableStateFlow(com.varuna.rustify.player.AudioPlayerState())
 
         provideContent {
-            val state by flow.collectAsState()
+            // Without the clock, which the widget does not show: it was composed again on every tick.
+            val state by remember { flow.map { it.copy(positionMs = 0L, bufferPercent = 0) }.distinctUntilChanged() }
+                .collectAsState(flow.value)
             val track = state.currentTrack
             val title = track?.name?.takeIf { it.isNotBlank() } ?: context.getString(R.string.app_name)
             val artist = track?.artists?.joinToString(", ") { it.name }.orEmpty()

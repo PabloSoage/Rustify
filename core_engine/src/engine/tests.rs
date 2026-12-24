@@ -215,6 +215,22 @@ fn pausing_holds_the_position() {
     assert_eq!(a, b, "the position moved while paused");
 }
 
+/// The player sleeps while the ring drains to its half: a gap would be silence, and the song would end late.
+#[test]
+fn a_device_in_real_time_is_never_left_without_audio() {
+    let track = TempWav::new(48_000, 2, 2.0);
+    let engine = engine(NullOutput::new(Pace::RealTime { speed: 1.0 }));
+    engine.send(load(5, track.uri(), true));
+    collect_until(&engine, |e| *e == Event::State { playing: true });
+    let started = std::time::Instant::now();
+    let events = collect_until(&engine, |e| *e == Event::Ended { token: 5 });
+    let took = started.elapsed().as_millis();
+    // Windows' sleeps are up to 6 ms longer than asked, in the output's own clock of 10 ms.
+    assert!((1_900..3_600).contains(&took), "{took} ms");
+    let told = events.iter().filter(|e| matches!(e, Event::Position { .. })).count();
+    assert!((7..=15).contains(&told), "{told} positions");
+}
+
 #[test]
 fn something_undecodable_is_an_unsupported_error_for_that_token() {
     let path = std::env::temp_dir().join(format!("rustify-engine-{}-junk.bin", std::process::id()));
