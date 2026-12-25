@@ -1,6 +1,6 @@
 {
   "before": "5.9.0",
-  "after": "5.9.1",
+  "after": "5.9.2",
   "panels": [
     {
       "title": "Core, milliseconds",
@@ -22,7 +22,8 @@
         ["Phone: open the app", null, 0.51],
         ["Phone: look for changes in local music", 6.4, 1.4],
         ["Phone: read all the local music", 13.2, 10.6],
-        ["Desktop: open the window", 1.5, 1.2]
+        ["Desktop: open the window", 1.5, 1.4],
+        ["Desktop: processor time to open", 6.1, 2.6]
       ]
     },
     {
@@ -32,12 +33,30 @@
       "rows": [
         ["Phone: on Home", null, 104],
         ["Phone: peak importing 100,000 plays", 605, 313],
-        ["Desktop: on Home", 990, 399]
+        ["Desktop: on Home", 954, 350]
+      ]
+    },
+    {
+      "title": "Size, MB",
+      "where": "The APK for most phones, and the desktop app once installed on Windows",
+      "unit": "MB", "max": 220, "ticks": [0, 50, 100, 150, 200],
+      "rows": [
+        ["Phone: APK", 54.2, 49.4],
+        ["Desktop: installed", 196, 139]
+      ]
+    },
+    {
+      "title": "Playing, times a second it wakes the processor",
+      "where": "Phone: the screen off. Desktop: the music engine. Before is 5.9.1",
+      "unit": "times", "max": 36, "ticks": [0, 10, 20, 30],
+      "rows": [
+        ["Phone", 12, 10],
+        ["Desktop: music engine", 32, 3]
       ]
     },
     {
       "title": "Web, MB to download before it opens",
-      "where": "On a first visit, compressed. 5.9.1 then fetches the Chinese font behind, 2 MB more",
+      "where": "On a first visit, compressed. It then fetches the Chinese font behind, 2 MB more",
       "unit": "MB", "max": 11, "ticks": [0, 2, 4, 6, 8, 10],
       "rows": [["Program and Japanese font", 9.6, 7.8]]
     }

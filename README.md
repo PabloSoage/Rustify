@@ -426,7 +426,7 @@ with no problem.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="tools/perf/performance-dark.svg">
-  <img alt="Bar charts of the time and memory each part of Rustify takes, in 5.9.0 and 5.9.1" src="tools/perf/performance-light.svg">
+  <img alt="Bar charts of the time and memory each part of Rustify takes, in 5.9.0 and 5.9.2" src="tools/perf/performance-light.svg">
 </picture>
 
 Medians of several runs with the machine otherwise idle; a single bar is a part that did not change. The
