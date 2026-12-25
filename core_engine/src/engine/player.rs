@@ -65,6 +65,10 @@ const IDLE_WAIT: Duration = Duration::from_millis(20);
 /// that changed its format by itself is noticed.
 const RESTING_WAIT: Duration = Duration::from_secs(1);
 
+/// Paused this long with nobody asking for anything, the device is stopped: open, it asks for silence
+/// about a hundred times a second and keeps the sound card from sleeping.
+const DEVICE_RESTS_AFTER: Duration = Duration::from_secs(5);
+
 /// Ring size in seconds of audio. Small enough that a flush (seek, skip) is not a long silence,
 /// large enough to ride out a decode hiccup. Pause and volume do not wait on it: they act in the
 /// device callback (`ring::Consumer::fill`).
@@ -185,6 +189,8 @@ pub(crate) struct Player<E: Env> {
     last_position: Instant,
     /// How much the device had played when the position was last told.
     reported: usize,
+    last_message: Instant,
+    device_resting: bool,
     // `fn() -> E` rather than `E`: the player is moved to its own thread, and `Env` does not ask
     // implementors to be `Send` (they are unit structs; this keeps it from mattering).
     _env: std::marker::PhantomData<fn() -> E>,
@@ -220,6 +226,8 @@ impl<E: Env> Player<E> {
             xfade: None,
             last_position: Instant::now(),
             reported: 0,
+            last_message: Instant::now(),
+            device_resting: false,
             _env: std::marker::PhantomData,
         }
     }
@@ -228,6 +236,11 @@ impl<E: Env> Player<E> {
         loop {
             match self.rx.recv_timeout(self.wait()) {
                 Ok(msg) => {
+                    // Whatever it is, a seek while paused included, may need the device running.
+                    self.last_message = Instant::now();
+                    if std::mem::take(&mut self.device_resting) {
+                        self.output.rest(false);
+                    }
                     if !self.handle(msg) {
                         break;
                     }
@@ -245,6 +258,7 @@ impl<E: Env> Player<E> {
             self.follow_output_format();
             self.pump();
             self.track_progress();
+            self.rest_device();
         }
         self.shutdown();
     }
@@ -261,9 +275,20 @@ impl<E: Env> Player<E> {
         room && self.current.is_some() && self.end_at.is_none()
     }
 
+    fn rest_device(&mut self) {
+        let quiet = !self.wants_play
+            && !self.device_resting
+            && self.last_message.elapsed() >= DEVICE_RESTS_AFTER
+            && self.producer.as_ref().is_some_and(|p| !p.flush_pending());
+        if quiet {
+            self.device_resting = true;
+            self.output.rest(true);
+        }
+    }
+
     /// How long there is nothing to do, unless a message comes. The ring is filled to the top and left to
     /// drain to its half, so a quarter of a second of music is decoded at once and the processor sleeps the
-    /// rest; topping it up as it drained woke it a hundred times a second, and fifty with nothing playing.
+    /// rest: 3 wake-ups a second where topping it up as it drained took 32, playing or paused (docs 37).
     fn wait(&self) -> Duration {
         let (Some(producer), Some(format)) = (self.producer.as_ref(), self.format) else {
             return RESTING_WAIT;

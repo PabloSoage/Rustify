@@ -66,21 +66,24 @@ abstract class TrimIcons : DefaultTask() {
                 jar.entries().asSequence().filter { it.name.endsWith(".class") }.forEach { read(jar.getInputStream(it).readBytes()) }
             }
         }
-        var kept = 0
-        ZipFile(library.singleFile).use { jar ->
-            ZipOutputStream(out.get().asFile.outputStream()).use { to ->
-                jar.entries().asSequence().filter { !it.isDirectory }.forEach { entry ->
-                    val isIcon = icon.matches(entry.name.removeSuffix(".class"))
-                    if (isIcon && entry.name !in used) return@forEach
-                    if (isIcon) kept++
-                    to.putNextEntry(ZipEntry(entry.name).apply { time = 0 })
-                    jar.getInputStream(entry).use { it.copyTo(to) }
-                    to.closeEntry()
+        val written = HashSet<String>()
+        ZipOutputStream(out.get().asFile.outputStream()).use { to ->
+            library.files.forEach { file ->
+                ZipFile(file).use { jar ->
+                    jar.entries().asSequence().filter { it.name.endsWith(".class") }.forEach { entry ->
+                        if (icon.matches(entry.name.removeSuffix(".class")) && entry.name !in used) return@forEach
+                        if (!written.add(entry.name)) return@forEach
+                        to.putNextEntry(ZipEntry(entry.name).apply { time = 0 })
+                        jar.getInputStream(entry).use { it.copyTo(to) }
+                        to.closeEntry()
+                    }
                 }
             }
         }
-        check(kept > 0) { "No icon of ${library.singleFile.name} is used: has the library changed its names?" }
-        logger.lifecycle("$kept icons kept")
+        // One missing is a window with nothing in it, and only when it opens.
+        val missing = used + "androidx/compose/material/icons/Icons.class" - written
+        check(used.isNotEmpty() && missing.isEmpty()) { "Icons the app draws and the package would lack: $missing" }
+        logger.lifecycle("${used.size} icons kept")
     }
 }
 
@@ -88,7 +91,10 @@ val iconsLibrary = libs.compose.material.icons.extended.get()
 val trimIcons = tasks.register<TrimIcons>("trimIcons") {
     library.from(
         configurations.detachedConfiguration(
-            dependencies.create("${iconsLibrary.group}:${iconsLibrary.name}-desktop:${iconsLibrary.version}")
+            // The common ones, and what they all stand on, are in -core.
+            *listOf(iconsLibrary.name, iconsLibrary.name.replace("-extended", "-core")).map {
+                dependencies.create("${iconsLibrary.group}:$it-desktop:${iconsLibrary.version}")
+            }.toTypedArray()
         ).apply { isTransitive = false }
     )
     users.from(kotlin.jvm().compilations["main"].output.classesDirs)
@@ -199,7 +205,9 @@ compose.desktop {
         // Java's own choice for a PC is a server's: a heap that starts at 1/64 of the machine's memory
         // and a collector with a thread per core. Measured on a 32-thread PC with 64 GB (docs 37): 990 MB
         // taken by an app that keeps under 100 MB of objects, 399 with these and the archive below.
-        jvmArgs("-XX:+UseSerialGC", "-Xms48m")
+        // Only the JVM's quick compiler: a frame of a scrolling list takes the same (0.96 ms against 0.89),
+        // and compiling everything a second time cost two to four times the processor while the app warmed up.
+        jvmArgs("-XX:+UseSerialGC", "-Xms48m", "-XX:TieredStopAtLevel=1")
 
         nativeDistributions {
             // Per host, because jpackage only builds for the system it runs on, and because asking a
@@ -290,7 +298,11 @@ tasks.matching { it.name == "createRuntimeImage" }.configureEach {
     val jdk = File(compose.desktop.application.javaHome)
     val image = layout.buildDirectory.dir("compose/tmp/main/runtime")
     val java = if (hostOs == "windows") "bin/java.exe" else "bin/java"
+    // The JDK's classes compressed, 55 MB to 25 installed; the archive below holds the ones a start needs.
+    (this as org.jetbrains.compose.desktop.application.tasks.AbstractJLinkTask).freeArgs.addAll("--compress", "zip-6")
     doLast {
+        // What a C program links against to embed a JVM.
+        image.get().file("lib/jvm.lib").asFile.delete()
         val lent = image.get().file(java).asFile
         check(!lent.exists()) { "The runtime image has a java of its own now: use it" }
         jdk.resolve(java).copyTo(lent)

@@ -46,6 +46,10 @@ pub trait AudioOutput: Send {
     /// outside the output can stop it.
     fn reopen(&mut self) {}
 
+    /// Stops the device while nothing plays, and starts it again, keeping it open. The player says so
+    /// before it plays or needs anything taken from the ring.
+    fn rest(&mut self, _resting: bool) {}
+
     /// Whether it consumes at the format's own rate, as every device does: the player then works out
     /// how long what is queued lasts, and sleeps through it.
     fn keeps_time(&self) -> bool {
@@ -211,7 +215,7 @@ mod cpal_output {
     /// device. The ring's consumer is shared with the callback behind a mutex the callback only ever
     /// `try_lock`s, so a rebuild costs at most one buffer of silence and the callback never waits.
     pub struct CpalOutput {
-        stop_tx: Option<mpsc::Sender<()>>,
+        stop_tx: Option<mpsc::Sender<Order>>,
         thread: Option<JoinHandle<()>>,
         /// The running format, packed as `rate << 8 | channels`; 0 before the first start.
         format: Arc<std::sync::atomic::AtomicU64>,
@@ -243,6 +247,12 @@ mod cpal_output {
 
     /// How often the output thread looks for a lost device or a new default.
     const WATCH_EVERY: Duration = Duration::from_millis(500);
+
+    /// What the output thread is told.
+    pub(super) enum Order {
+        Stop,
+        Rest(bool),
+    }
 
     impl Default for CpalOutput {
         fn default() -> Self {
@@ -367,7 +377,7 @@ mod cpal_output {
         fn start(&mut self, wanted: Format, consumer: Consumer) -> Result<Format, EngineError> {
             self.stop();
             let (ready_tx, ready_rx) = mpsc::channel::<Result<Format, EngineError>>();
-            let (stop_tx, stop_rx) = mpsc::channel::<()>();
+            let (stop_tx, stop_rx) = mpsc::channel::<Order>();
             let current = self.format.clone();
             let lost = self.lost.clone();
             let thread = std::thread::Builder::new()
@@ -387,13 +397,34 @@ mod cpal_output {
                     current.store(pack(format), Ordering::Release);
                     let _ = ready_tx.send(Ok(format));
                     let mut device = default_device_name();
+                    let mut resting = false;
                     // Until stop() (or the handle is dropped, which closes the channel): every
                     // WATCH_EVERY, reopen on the default device if the stream died or the default
                     // moved. Asking for the format already in use keeps the player's conversion valid
                     // whenever the new device can take it.
-                    while let Err(mpsc::RecvTimeoutError::Timeout) =
-                        stop_rx.recv_timeout(WATCH_EVERY)
-                    {
+                    loop {
+                        // Resting there is nothing to watch: a new default matters when it plays.
+                        let order = if resting {
+                            stop_rx.recv().map_err(|_| mpsc::RecvTimeoutError::Disconnected)
+                        } else {
+                            stop_rx.recv_timeout(WATCH_EVERY)
+                        };
+                        match order {
+                            Ok(Order::Rest(true)) => {
+                                // One that cannot pause goes on asking for silence, as before.
+                                resting = stream.as_ref().is_some_and(|s| s.pause().is_ok());
+                                continue;
+                            }
+                            Ok(Order::Rest(false)) => {
+                                if resting && stream.as_ref().is_some_and(|s| s.play().is_err()) {
+                                    lost.store(true, Ordering::Release);
+                                }
+                                // And on to see whether it is still the device to play on.
+                                resting = false;
+                            }
+                            Err(mpsc::RecvTimeoutError::Timeout) => {}
+                            Ok(Order::Stop) | Err(mpsc::RecvTimeoutError::Disconnected) => break,
+                        }
                         let now_default = default_device_name();
                         let moved = now_default.is_some() && now_default != device;
                         if !lost.load(Ordering::Acquire) && !moved {
@@ -441,7 +472,7 @@ mod cpal_output {
 
         fn stop(&mut self) {
             if let Some(tx) = self.stop_tx.take() {
-                let _ = tx.send(());
+                let _ = tx.send(Order::Stop);
             }
             if let Some(thread) = self.thread.take() {
                 let _ = thread.join();
@@ -455,6 +486,15 @@ mod cpal_output {
 
         fn reopen(&mut self) {
             self.lost.store(true, Ordering::Release);
+        }
+
+        // Not on iOS: whether the app goes on in the background hangs on its audio, and that has not
+        // been tried on a phone.
+        #[cfg(not(target_os = "ios"))]
+        fn rest(&mut self, resting: bool) {
+            if let Some(tx) = &self.stop_tx {
+                let _ = tx.send(Order::Rest(resting));
+            }
         }
     }
 
