@@ -46,7 +46,7 @@ object RustAudioEngine {
      * Every event, for as long as the collector is active. One collector at a time: the engine has a
      * single event queue and two readers would split it between them.
      */
-    fun events(pollMs: Int = 250): Flow<EngineEvent> = flow {
+    fun events(pollMs: Int = 1_000): Flow<EngineEvent> = flow {
         while (currentCoroutineContext().isActive) {
             EngineEvent.parse(pollNative(pollMs))?.let { emit(it) }
         }

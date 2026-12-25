@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use super::decode::tests::wav;
-use super::output::{Format, NullOutput, Pace};
+use super::output::{AudioOutput, Format, NullOutput, Pace};
 use super::*;
 use crate::env::mock::MockEnv;
 
@@ -213,6 +213,55 @@ fn pausing_holds_the_position() {
     std::thread::sleep(Duration::from_millis(600));
     let b = fresh_position(&engine);
     assert_eq!(a, b, "the position moved while paused");
+}
+
+/// The player sleeps while the ring drains to its half: a gap would be silence, and the song would end late.
+#[test]
+fn a_device_in_real_time_is_never_left_without_audio() {
+    let track = TempWav::new(48_000, 2, 2.0);
+    let engine = engine(NullOutput::new(Pace::RealTime { speed: 1.0 }));
+    engine.send(load(5, track.uri(), true));
+    collect_until(&engine, |e| *e == Event::State { playing: true });
+    let started = std::time::Instant::now();
+    let events = collect_until(&engine, |e| *e == Event::Ended { token: 5 });
+    let took = started.elapsed().as_millis();
+    // Windows' sleeps are up to 6 ms longer than asked, in the output's own clock of 10 ms.
+    assert!((1_900..3_600).contains(&took), "{took} ms");
+    let told = events.iter().filter(|e| matches!(e, Event::Position { .. })).count();
+    assert!((7..=15).contains(&told), "{told} positions");
+}
+
+/// Notes when the player lets the device rest, over an output that keeps real time.
+struct Resting(NullOutput, std::sync::Arc<std::sync::Mutex<Vec<bool>>>);
+
+impl AudioOutput for Resting {
+    fn start(&mut self, wanted: Format, consumer: ring::Consumer) -> Result<Format, EngineError> {
+        self.0.start(wanted, consumer)
+    }
+    fn stop(&mut self) {
+        self.0.stop()
+    }
+    fn rest(&mut self, resting: bool) {
+        self.1.lock().unwrap().push(resting);
+    }
+}
+
+#[test]
+fn the_device_rests_after_a_pause_and_wakes_for_the_next_order() {
+    let track = TempWav::new(48_000, 2, 5.0);
+    let said = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let output = Resting(NullOutput::new(Pace::RealTime { speed: 1.0 }), said.clone());
+    let engine = Engine::start::<MockEnv>(Box::new(output)).expect("engine");
+    engine.send(load(6, track.uri(), true));
+    collect_until(&engine, |e| *e == Event::State { playing: true });
+    engine.send(Command::Pause);
+    std::thread::sleep(Duration::from_secs(2));
+    assert!(said.lock().unwrap().is_empty(), "a short pause leaves it running");
+    std::thread::sleep(Duration::from_millis(5_500));
+    assert_eq!(*said.lock().unwrap(), [true]);
+    engine.send(Command::Play);
+    collect_until(&engine, |e| *e == Event::Ended { token: 6 });
+    assert_eq!(*said.lock().unwrap(), [true, false]);
 }
 
 #[test]

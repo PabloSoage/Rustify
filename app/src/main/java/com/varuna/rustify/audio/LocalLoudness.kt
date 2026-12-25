@@ -12,6 +12,7 @@ import com.varuna.rustify.bridge.RustifyJson
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.nullable
@@ -26,12 +27,14 @@ import kotlin.coroutines.coroutineContext
  * The loudness of local files no tagger measured, so [LocalReplayGain] can level them too: decoded here
  * with MediaCodec, measured by the core (`audio::loudness`) and kept, so a song is decoded for this
  * once. The whole song has to be, a few seconds of one core: it is done for the song that plays and the
- * one after it, one at a time at background priority, and not while saving battery.
+ * one after it, one at a time at background priority, not while saving battery, and only once a song has
+ * been left to play: skipping through a list started a measure per song and finished none.
  */
 object LocalLoudness {
     private const val TAG = "LocalLoudness"
     /** One JSON object per line, appended. */
     private const val FILE = "loudness.jsonl"
+    private const val SETTLED_MS = 5_000L
 
     private val measured = ConcurrentHashMap<String, LocalReplayGain.Tags>()
     @Volatile private var loaded = false
@@ -54,6 +57,7 @@ object LocalLoudness {
     fun prepare(context: Context, scope: CoroutineScope, trackIds: List<String>) {
         job?.cancel()
         job = scope.launch(worker) {
+            delay(SETTLED_MS)
             for (id in trackIds) {
                 if (context.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true) return@launch
                 if (cached(context, id) != null || LocalReplayGain.hasTags(context, id)) continue

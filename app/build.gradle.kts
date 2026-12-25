@@ -26,7 +26,7 @@ android {
         minSdk = 29
         targetSdk = 37
         versionCode = 1
-        versionName = "5.9.1b"
+        versionName = "5.9.2b"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -66,6 +66,8 @@ android {
             useLegacyPackaging = true
             keepDebugSymbols.add("**/libytdlp.zip.so")
             keepDebugSymbols.add("**/libpython.zip.so")
+            // trimPython's, not the library's own: the project's files come first.
+            pickFirsts.add("**/libpython.zip.so")
         }
     }
 
@@ -209,6 +211,62 @@ dependencies {
     implementation(libs.mlkit.language.id)
 }
 
+// --- YT-DLP'S PYTHON, WITHOUT WHAT NOTHING OPENS ---
+//
+// youtubedl-android's Python carries a static library of QuickJS (6 MB; the JavaScript engine yt-dlp
+// runs is libqjs.so), Python's own tests, and the terminal and database libraries of an interactive
+// one. Each phone keeps it twice: in the APK and unpacked. The entries that stay are copied as they
+// are, still compressed, with the links and permissions java.util.zip would lose.
+@CacheableTask
+abstract class TrimPython : DefaultTask() {
+    @get:InputFiles @get:PathSensitive(PathSensitivity.NONE) abstract val library: ConfigurableFileCollection
+    @get:Input abstract val abis: ListProperty<String>
+    @get:OutputDirectory abstract val out: DirectoryProperty
+
+    private val unused = listOf(
+        "usr/lib/quickjs/",
+        """usr/lib/lib(c\+\+_shared|n?cursesw?|tinfo|termcap|tic|formw?|menuw?|panelw?|readline|history|gdbm(_compat)?)\.so.*""",
+        """usr/lib/python3\.\d+/lib-dynload/(_test\w*|_ctypes_test|_xxtestfuzz|xx\w+|_curses(_panel)?|readline|_g?dbm)\..*""",
+        """usr/lib/python3\.\d+/(lib2to3|idlelib|tkinter|turtledemo|pydoc_data|curses|ensurepip|venv|test)/.*""",
+        """usr/lib/python3\.\d+/(pydoc|doctest|turtle)\.py""",
+        """.*\.(a|orig)""",
+    ).map(::Regex)
+
+    @TaskAction
+    fun trim() {
+        val aar = org.apache.commons.compress.archivers.zip.ZipFile.builder().setFile(library.singleFile).get()
+        aar.use {
+            abis.get().forEach { abi ->
+                val whole = File(temporaryDir, "$abi.zip")
+                aar.getInputStream(aar.getEntry("jni/$abi/libpython.zip.so")).use { from -> whole.outputStream().use(from::copyTo) }
+                val slim = out.get().file("$abi/libpython.zip.so").asFile.apply { parentFile.mkdirs() }
+                org.apache.commons.compress.archivers.zip.ZipFile.builder().setFile(whole).get().use { zip ->
+                    org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream(slim).use { to ->
+                        zip.entriesInPhysicalOrder.asSequence()
+                            .filter { entry -> unused.none { it.matches(entry.name) } }
+                            .forEach { to.addRawArchiveEntry(it, zip.getRawInputStream(it)) }
+                    }
+                }
+                whole.delete()
+            }
+        }
+    }
+}
+
+val trimPython = tasks.register<TrimPython>("trimPython") {
+    val youtubedl = libs.youtubedl.android.get()
+    library.from(
+        configurations.detachedConfiguration(dependencies.create("${youtubedl.module}:${youtubedl.version}@aar"))
+            .apply { isTransitive = false }
+    )
+    abis.set(listOf("arm64-v8a", "armeabi-v7a", "x86_64"))
+    out.set(layout.buildDirectory.dir("trimmed-python"))
+}
+
+androidComponents {
+    onVariants { it.sources.jniLibs?.addGeneratedSourceDirectory(trimPython, TrimPython::out) }
+}
+
 // --- RUST CORE INTEGRATION ---
 
 // Target architectures: 64-bit phones, 32-bit ARM phones (4.7.1; yt-dlp and ffmpeg ship armeabi-v7a
@@ -277,6 +335,7 @@ targets.forEach { target ->
         }
 
         inputs.dir("../core_engine/src")
+        inputs.files("../core_engine/Cargo.toml", "../core_engine/Cargo.lock", "../core_engine/.cargo/config.toml")
         outputs.dir("src/main/jniLibs/$target")
 
         // Execute the cargo-ndk command with explicit job parallelism and specific architecture target

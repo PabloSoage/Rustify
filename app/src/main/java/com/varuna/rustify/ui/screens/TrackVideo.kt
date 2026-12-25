@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import com.varuna.rustify.player.AudioPlayerService
+import com.varuna.rustify.player.shownState
 
 /**
  * Renders a looping, muted mp4 canvas in an independent ExoPlayer + SurfaceView.
@@ -83,7 +83,7 @@ fun CanvasVideoPlayer(url: String, fitWidth: Boolean = true) {
  */
 @Composable
 fun YouTubeVideoPlayer(videoUrlPair: Pair<String, String?>, audioPlayerService: AudioPlayerService) {
-    val videoRatio = audioPlayerService.state.collectAsState().value.videoSizeRatio
+    val videoRatio = audioPlayerService.shownState().value.videoSizeRatio
 
     DisposableEffect(videoUrlPair) {
         audioPlayerService.switchToVideoStream(videoUrlPair.first, videoUrlPair.second)

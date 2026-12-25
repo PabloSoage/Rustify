@@ -1,3 +1,13 @@
 [target.aarch64-linux-android]
 # NEON and hardware crypto algorithms are standard and mandatory in arm64-v8a
-rustflags = ["-C", "target-feature=+neon"]
+# pack-dyn-relocs: 26,000 relocations, 24 bytes each, in a few KB (Android 9 on; the app asks for 10).
+# icf: functions that came out identical, once; safe, because QuickJS compares the addresses of its own.
+rustflags = ["-C", "target-feature=+neon", "-C", "link-arg=-Wl,--pack-dyn-relocs=relr,--icf=safe,--hash-style=gnu"]
+
+[target.armv7-linux-androideabi]
+# NEON: every 32-bit phone with Android 10 has it, and Rust leaves it out of this target by default.
+rustflags = ["-C", "target-feature=+neon", "-C", "link-arg=-Wl,--pack-dyn-relocs=relr,--icf=safe,--hash-style=gnu"]
+
+[target.x86_64-linux-android]
+rustflags = ["-C", "link-arg=-Wl,--pack-dyn-relocs=relr,--icf=safe,--hash-style=gnu"]
+

@@ -10,6 +10,10 @@
 // .rpm and AppImage, macOS → .dmg. Each carries the core and the sign-in window (desktopApp/login)
 // built for the host it was made on.
 
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
+import org.gradle.api.artifacts.component.ProjectComponentIdentifier
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 plugins {
@@ -39,6 +43,71 @@ kotlin {
         }
     }
 }
+
+// --- THE ICONS IT DRAWS, NOT ALL OF THEM ---------------------------------------------------------
+//
+// Material's extended set is 11,000 icons in 38 MB, a third of every package, and Rustify draws under a
+// hundred. The phone's R8 drops the rest by itself; here the library is rewritten with the icons the
+// project's own classes name, and takes the whole one's place when the app runs or is packaged.
+@CacheableTask
+abstract class TrimIcons : DefaultTask() {
+    @get:InputFiles @get:Classpath abstract val library: ConfigurableFileCollection
+    @get:InputFiles @get:Classpath abstract val users: ConfigurableFileCollection
+    @get:OutputFile abstract val out: RegularFileProperty
+
+    @TaskAction
+    fun trim() {
+        val icon = Regex("androidx/compose/material/icons/[a-z]+/(?:[a-z]+/)?\\w+Kt")
+        val used = HashSet<String>()
+        fun read(classFile: ByteArray) = icon.findAll(String(classFile, Charsets.ISO_8859_1)).forEach { used += it.value + ".class" }
+        users.files.forEach { file ->
+            if (file.isDirectory) file.walk().filter { it.extension == "class" }.forEach { read(it.readBytes()) }
+            else if (file.exists()) ZipFile(file).use { jar ->
+                jar.entries().asSequence().filter { it.name.endsWith(".class") }.forEach { read(jar.getInputStream(it).readBytes()) }
+            }
+        }
+        val written = HashSet<String>()
+        ZipOutputStream(out.get().asFile.outputStream()).use { to ->
+            library.files.forEach { file ->
+                ZipFile(file).use { jar ->
+                    jar.entries().asSequence().filter { it.name.endsWith(".class") }.forEach { entry ->
+                        if (icon.matches(entry.name.removeSuffix(".class")) && entry.name !in used) return@forEach
+                        if (!written.add(entry.name)) return@forEach
+                        to.putNextEntry(ZipEntry(entry.name).apply { time = 0 })
+                        jar.getInputStream(entry).use { it.copyTo(to) }
+                        to.closeEntry()
+                    }
+                }
+            }
+        }
+        // One missing is a window with nothing in it, and only when it opens.
+        val missing = used + "androidx/compose/material/icons/Icons.class" - written
+        check(used.isNotEmpty() && missing.isEmpty()) { "Icons the app draws and the package would lack: $missing" }
+        logger.lifecycle("${used.size} icons kept")
+    }
+}
+
+val iconsLibrary = libs.compose.material.icons.extended.get()
+val trimIcons = tasks.register<TrimIcons>("trimIcons") {
+    library.from(
+        configurations.detachedConfiguration(
+            // The common ones, and what they all stand on, are in -core.
+            *listOf(iconsLibrary.name, iconsLibrary.name.replace("-extended", "-core")).map {
+                dependencies.create("${iconsLibrary.group}:$it-desktop:${iconsLibrary.version}")
+            }.toTypedArray()
+        ).apply { isTransitive = false }
+    )
+    users.from(kotlin.jvm().compilations["main"].output.classesDirs)
+    users.from(configurations.named("jvmCompileClasspath").map { classpath ->
+        classpath.incoming.artifactView { componentFilter { it is ProjectComponentIdentifier } }.files
+    })
+    out.set(layout.buildDirectory.file("icons/material-icons-used.jar"))
+}
+configurations.named("jvmRuntimeClasspath") {
+    exclude(group = iconsLibrary.group, module = iconsLibrary.name)
+    exclude(group = iconsLibrary.group, module = "${iconsLibrary.name}-desktop")
+}
+dependencies { "jvmMainRuntimeOnly"(files(trimIcons)) }
 
 // --- THE CORE, BUILT FOR THIS HOST ---------------------------------------------------------------
 //
@@ -136,7 +205,9 @@ compose.desktop {
         // Java's own choice for a PC is a server's: a heap that starts at 1/64 of the machine's memory
         // and a collector with a thread per core. Measured on a 32-thread PC with 64 GB (docs 37): 990 MB
         // taken by an app that keeps under 100 MB of objects, 399 with these and the archive below.
-        jvmArgs("-XX:+UseSerialGC", "-Xms48m")
+        // Only the JVM's quick compiler: a frame of a scrolling list takes the same (0.96 ms against 0.89),
+        // and compiling everything a second time cost two to four times the processor while the app warmed up.
+        jvmArgs("-XX:+UseSerialGC", "-Xms48m", "-XX:TieredStopAtLevel=1")
 
         nativeDistributions {
             // Per host, because jpackage only builds for the system it runs on, and because asking a
@@ -227,7 +298,11 @@ tasks.matching { it.name == "createRuntimeImage" }.configureEach {
     val jdk = File(compose.desktop.application.javaHome)
     val image = layout.buildDirectory.dir("compose/tmp/main/runtime")
     val java = if (hostOs == "windows") "bin/java.exe" else "bin/java"
+    // The JDK's classes compressed, 55 MB to 25 installed; the archive below holds the ones a start needs.
+    (this as org.jetbrains.compose.desktop.application.tasks.AbstractJLinkTask).freeArgs.addAll("--compress", "zip-6")
     doLast {
+        // What a C program links against to embed a JVM.
+        image.get().file("lib/jvm.lib").asFile.delete()
         val lent = image.get().file(java).asFile
         check(!lent.exists()) { "The runtime image has a java of its own now: use it" }
         jdk.resolve(java).copyTo(lent)

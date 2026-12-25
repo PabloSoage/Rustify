@@ -95,6 +95,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.varuna.rustify.player.shownState
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import androidx.compose.ui.layout.onSizeChanged
@@ -214,7 +215,7 @@ fun YouTubeMappingDialog(
     var playingPreviewId by remember { mutableStateOf<String?>(null) }
     
     val coroutineScope = rememberCoroutineScope()
-    val playerState by audioPlayerService.state.collectAsState()
+    val playerState by audioPlayerService.shownState()
     // Current match for this track, used to indicate and highlight the active option in the list.
     val currentAltId = remember(track.id) {
         runCatching { NativeEngine.getAlternativeTrackNative(track.id ?: "") }.getOrDefault("")
@@ -369,7 +370,7 @@ fun TrackScreen(
     var showQueueBottomSheet by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { if (openQueueOnOpen) showQueueBottomSheet = true }
 
-    val playerState by audioPlayerService.state.collectAsState()
+    val playerState by audioPlayerService.shownState()
     val coroutineScope = rememberCoroutineScope()
     val platform = com.varuna.rustify.ui.LocalAppPlatform.current
     val services = LocalAppServices.current

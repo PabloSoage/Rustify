@@ -59,6 +59,7 @@ import com.varuna.rustify.devices.DeviceStatus
 import com.varuna.rustify.devices.MyDevices
 import com.varuna.rustify.platform.currentTimeMillis
 import com.varuna.rustify.player.LocalPlayer
+import com.varuna.rustify.player.shownState
 import com.varuna.rustify.sync.DevicesKey
 import com.varuna.rustify.sync.DriveSyncPrefs
 import com.varuna.rustify.ui.AppPlatform
@@ -201,7 +202,7 @@ private fun titleOf(d: DeviceStatus): String? = d.track?.let { t ->
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DeviceCard(d: DeviceStatus, ui: MyDevices.Ui) {
-    val mine by LocalPlayer.current.state.collectAsState()
+    val mine by LocalPlayer.current.shownState()
     val now by produceState(currentTimeMillis(), d) {
         while (d.playing) {
             value = currentTimeMillis()
@@ -270,7 +271,7 @@ private fun DeviceCard(d: DeviceStatus, ui: MyDevices.Ui) {
 @Composable
 fun PlayingElsewhereNotice() {
     val ui by MyDevices.ui.collectAsState()
-    val mine by LocalPlayer.current.state.collectAsState()
+    val mine by LocalPlayer.current.shownState()
     var closedFor by remember { mutableStateOf<String?>(null) }
     var open by remember { mutableStateOf(false) }
     if (open) MyDevicesDialog(onDismiss = { open = false })

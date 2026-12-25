@@ -74,7 +74,7 @@ object SystemMediaControls {
     }
 
     /** What the system asks for, for as long as it is collected. */
-    fun requests(pollMs: Int = 250): Flow<MediaRequest> = flow {
+    fun requests(pollMs: Int = 1_000): Flow<MediaRequest> = flow {
         while (currentCoroutineContext().isActive) {
             val raw = pollNative(pollMs)
             if (raw != "null") {

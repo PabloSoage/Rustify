@@ -12,7 +12,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,6 +30,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.varuna.rustify.player.AudioPlayerService
+import com.varuna.rustify.player.shownState
 import com.varuna.rustify.ui.AppShell
 import com.varuna.rustify.ui.SettingsSlot
 import com.varuna.rustify.ui.ShellHost
@@ -180,7 +180,7 @@ class AndroidAppShell(context: Context) : AppShell {
     override fun PlatformScreen(screen: Screen, host: ShellHost) {
         val context = LocalContext.current
         val audioPlayerService = remember { AudioPlayerService.getInstance(context) }
-        val playerState by audioPlayerService.state.collectAsState()
+        val playerState by audioPlayerService.shownState()
         val currentTrack = playerState.currentTrack
         when (screen) {
             is Screen.WebPlayer -> {

@@ -63,6 +63,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import com.varuna.rustify.player.shownState
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -97,6 +98,7 @@ import com.varuna.rustify.util.LinkTarget
 import com.varuna.rustify.util.canonicalUrl
 import com.varuna.rustify.util.deepLinkToken
 import com.varuna.rustify.util.bouncingMarquee
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import com.varuna.rustify.Screen
 import com.varuna.rustify.bridge.toFullTrack
@@ -326,8 +328,11 @@ fun RustifyApp(
     val isBottomNavScreen = bottomNavScreens.contains(currentScreen)
     val isTravelScreen = currentScreen is Screen.Travel
 
-    val playerStateHolder = audioPlayerService.state.collectAsState()
-    val playerState by playerStateHolder
+    val playerStateHolder = audioPlayerService.shownState()
+    // Without the clock, which moves twice a second: what shows it asks playerStateHolder.
+    val playerState by remember(playerStateHolder) {
+        derivedStateOf { playerStateHolder.value.copy(positionMs = 0L, bufferPercent = 0) }
+    }
     // IMPORTANT: currentTrack must be a LIVE read (derivedStateOf), not a flat snapshot. The screen
     // content is wrapped in `remember(currentScreen){ movableContentOf { … } }` (below), which
     // captures variables once per screen. A `val currentTrack = playerState.currentTrack` would
@@ -376,7 +381,7 @@ fun RustifyApp(
                         track = currentTrack!!,
                         isPlaying = playerState.isPlaying,
                         isBuffering = playerState.isBuffering,
-                        positionMs = playerState.positionMs,
+                        positionMs = { playerStateHolder.value.positionMs },
                         durationMs = playerState.durationMs,
                         hasPrevious = hasPrevious,
                         hasNext = hasNext,
@@ -935,7 +940,7 @@ fun RustifyApp(
                         currentTrack = currentTrack,
                         isPlaying = playerState.isPlaying,
                         isBuffering = playerState.isBuffering,
-                        positionMs = playerState.positionMs,
+                        positionMs = { playerStateHolder.value.positionMs },
                         durationMs = playerState.durationMs,
                         hasPrev = index > 0,
                         hasNext = index != -1 && index < playerState.queue.lastIndex,
@@ -1099,9 +1104,12 @@ fun RustifyApp(
  */
 @Composable
 private fun OfflineBanner(platform: AppPlatform) {
-    val offline by androidx.compose.runtime.produceState(false, platform) {
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val offline by androidx.compose.runtime.produceState(false, platform, lifecycle) {
         var missed = 0
         while (true) {
+            // Nobody to tell while the app is not on screen: asked again on coming back.
+            lifecycle.currentStateFlow.first { it.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) }
             val online = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { platform.isOnline() }
             missed = if (online) 0 else missed + 1
             value = missed >= 2

@@ -42,7 +42,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import com.varuna.rustify.player.shownState
 import org.jetbrains.compose.resources.stringResource
 import com.varuna.rustify.ui.resources.*
 import androidx.compose.runtime.getValue
@@ -100,7 +100,7 @@ fun MatchEditorScreen(
 
     // Feedback for the play button: which row is still resolving. Cleared as soon as the player
     // reports that track (or reports an error), so the spinner can't get stuck.
-    val playerState by audioPlayerService.state.collectAsState()
+    val playerState by audioPlayerService.shownState()
     var startingId by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(
         playerState.currentTrack?.id, playerState.isPlaying,

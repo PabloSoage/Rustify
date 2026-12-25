@@ -40,9 +40,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
@@ -1213,7 +1215,9 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                     lastContextRecord = now
                     recordListeningContext()
                 }
-                delay(500.milliseconds)
+                // Half a second while something moves; paused, there is only a seek to notice.
+                if (exoPlayer.isPlaying || _state.value.isBuffering) delay(500.milliseconds)
+                else withTimeoutOrNull(5_000) { _state.first { it.isPlaying || it.isBuffering } }
             }
         }
 
@@ -2138,7 +2142,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                     player.setMediaItem(androidx.media3.common.MediaItem.fromUri(uri), startMs)
                     player.prepare()
                     android.util.Log.d("AudioPlayerService", "sample found: ${track.name}")
-                    kotlinx.coroutines.withTimeoutOrNull(SAMPLE_READY_MS) {
+                    withTimeoutOrNull(SAMPLE_READY_MS) {
                         while (player.playbackState == Player.STATE_BUFFERING) delay(50.milliseconds)
                     }
                     player

@@ -26,7 +26,7 @@ targets:
         # The interface's languages: iOS offers an app only the ones it declares.
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [en, es, ja, pt-BR, fr, de, it, ru, zh-Hans]
-        CFBundleShortVersionString: "5.9.1"
+        CFBundleShortVersionString: "5.9.2"
         CFBundleVersion: "1"
         UILaunchScreen: {}
         # Compose draws on its own: without this iOS holds it to 60 Hz on a ProMotion screen.

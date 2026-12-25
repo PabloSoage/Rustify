@@ -4,6 +4,7 @@ package com.varuna.rustify.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.window.ApplicationScope
 import androidx.compose.ui.window.Tray
@@ -15,6 +16,8 @@ import com.varuna.rustify.ui.resources.tray_quit
 import com.varuna.rustify.ui.resources.tray_show
 import com.varuna.rustify.ui.resources.widget_next
 import com.varuna.rustify.ui.resources.widget_previous
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -27,7 +30,9 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 fun ApplicationScope.DesktopTray(icon: Painter, player: PlayerController, onShow: () -> Unit, onQuit: () -> Unit) {
-    val state by player.state.collectAsState()
+    // Without the clock: the menu is rebuilt when the song or the button changes, not twice a second.
+    val state by remember(player) { player.state.map { it.copy(positionMs = 0L, bufferPercent = 0) }.distinctUntilChanged() }
+        .collectAsState(player.state.value)
     val track = state.currentTrack
     val tooltip = if (track == null) "Rustify" else buildString {
         append(track.name)

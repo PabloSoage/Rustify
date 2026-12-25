@@ -10,7 +10,7 @@ account; your own Spotify session brings in your library and Home, plus whatever
 you pick asks for. It keeps everything it knows about you on your own devices, and Google Drive (your
 own, private app folder) can keep them in sync.
 
-> **Current:** app `5.9.1b` · core `5.9.1` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV
+> **Current:** app `5.9.2b` · core `5.9.2` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV
 >
 > The Rust core is built from the same commit as every app and carries the same version number.
 
@@ -426,7 +426,7 @@ with no problem.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="tools/perf/performance-dark.svg">
-  <img alt="Bar charts of the time and memory each part of Rustify takes, in 5.9.0 and 5.9.1" src="tools/perf/performance-light.svg">
+  <img alt="Bar charts of the time and memory each part of Rustify takes, in 5.9.0 and 5.9.2" src="tools/perf/performance-light.svg">
 </picture>
 
 Medians of several runs with the machine otherwise idle; a single bar is a part that did not change. The
