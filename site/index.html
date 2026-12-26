@@ -9,7 +9,10 @@
 <meta property="og:description" content="One player for all the places your music lives. Android, Windows, Linux, macOS, iOS and the web.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://pablosoage.github.io/Rustify/">
-<meta property="og:image" content="https://pablosoage.github.io/Rustify/shots/platforms/macos-local-music.webp">
+<meta property="og:image" content="https://pablosoage.github.io/Rustify/card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0c0d0c">
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
@@ -43,66 +46,64 @@
   </section>
 
   <section id="demo" aria-labelledby="demo-title">
-    <h2 id="demo-title">Press play</h2>
-    <p class="intro">Six made-up songs that this page plays by itself: turn the sound on to hear them. Or drop one of yours anywhere on the page; it plays right here and is sent nowhere. The colours follow the cover, as they do in the app.</p>
-    <div class="app" id="app">
-      <div class="side" role="tablist" aria-label="Demo screens">
-        <button role="tab" data-view="library" aria-selected="true">Library</button>
-        <button role="tab" data-view="lyrics" aria-selected="false">Lyrics</button>
-        <button role="tab" data-view="lab" aria-selected="false">Audio lab</button>
-        <button role="tab" data-view="tundle" aria-selected="false">Tundle</button>
-        <button role="tab" data-view="lights" aria-selected="false">Lights</button>
-      </div>
-      <div class="stage">
-        <div class="view" id="view-library" role="tabpanel"></div>
-        <div class="view" id="view-lyrics" role="tabpanel" hidden></div>
-        <div class="view" id="view-lab" role="tabpanel" hidden>
+    <h2 id="demo-title">Try it here</h2>
+    <p class="intro">This is the app’s interface, with six made-up records that the page plays by itself. Look around, search, open a song and read along, or drop a song of yours anywhere: it plays right here and is sent nowhere.</p>
+    <div class="try">
+      <div class="shapes" role="group" aria-label="Shape"><button data-shape="desktop" aria-pressed="true">Computer</button><button data-shape="phone" aria-pressed="false">Phone</button></div>
+      <div class="jumps" role="group" aria-label="Jump to"><button class="pill plain" data-view="player">Lyrics</button><button class="pill plain" data-view="lab">Audio lab</button><button class="pill plain" data-view="tundle">Tundle</button><button class="pill plain" data-view="lights">Keyboard lights</button><button class="pill plain" data-view="look">Colours</button></div>
+      <div class="loud"><button id="mute" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4.5v-15L8 9z"/><path id="waves" d="M16 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/></svg></button><input id="volume" type="range" min="0" max="11" step="1" value="0" aria-label="Volume, 0 to 11"><span id="volume-text">Sound off</span></div>
+    </div>
+    <div class="app" id="app" data-shape="desktop">
+      <div class="titlebar" aria-hidden="true"><i></i><i></i><i></i><span>Rustify</span></div>
+      <nav class="rail" aria-label="Demo"></nav>
+      <div class="screen">
+        <div class="drawn"></div>
+        <div class="view" id="view-lab" hidden>
           <canvas id="spectrum" aria-label="The spectrum of what is playing"></canvas>
           <div class="lab"><div class="eq" id="eq" role="group" aria-label="Equaliser"></div>
-          <p class="hint"><span id="lab-text"></span><span>Your keyboard is a piano here, from A to K.</span><button class="pill plain" id="open">Open a song of yours</button><input type="file" id="file" accept="audio/*,image/*" hidden></p></div>
+          <p class="hint"><span id="lab-text"></span><span>Your keyboard is a piano here, from A to K.</span><button class="pill plain" id="open">Open a song of yours</button></p></div>
         </div>
-        <div class="view" id="view-tundle" role="tabpanel" hidden></div>
-        <div class="view" id="view-lights" role="tabpanel" hidden><div class="keys" id="keys" aria-hidden="true"></div>
+        <div class="view" id="view-tundle" hidden></div>
+        <div class="view" id="view-lights" hidden><div class="keys" id="keys" aria-hidden="true"></div>
           <p class="hint"><label><input type="checkbox" id="by-beat" checked> With the beat</label> <label><input type="checkbox" id="by-cover" checked> In the cover’s colours</label><span>In the app these are the lights of your own keyboard and case. Type something.</span></p></div>
       </div>
-      <div class="player">
-        <div class="art" id="art"></div>
-        <div class="what"><strong id="song"></strong><span id="artist"></span></div>
-        <div class="buttons">
-          <button id="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 5h2.5v14H6zM20 5v14L9.5 12z"/></svg></button>
-          <button id="play" aria-label="Play"><svg viewBox="0 0 24 24"><path id="play-icon" d="M7 4.5v15l12.5-7.5z"/></svg></button>
-          <button id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M15.5 5H18v14h-2.5zM4 5l10.5 7L4 19z"/></svg></button>
-        </div>
-        <div class="time"><span id="now">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position"><span id="total">0:00</span></div>
-        <div class="loud"><button id="mute" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4.5v-15L8 9z"/><path id="waves" d="M16 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/></svg></button><input id="volume" type="range" min="0" max="11" step="1" value="0" aria-label="Volume, 0 to 11"><span id="volume-text">Sound off</span></div>
-      </div>
+      <div class="mini"><div class="thin"><i></i></div><button class="go"><span class="cover"></span><span class="names2"><b></b><small></small></span></button><i class="keep"></i><button class="tap previous" aria-label="Previous"></button><button class="tap play" aria-label="Play"></button><button class="tap next" aria-label="Next"></button></div>
+      <input type="file" id="file" accept="audio/*,image/*" hidden>
     </div>
   </section>
 
   <section id="does" aria-labelledby="does-title">
     <h2 id="does-title">What it does</h2>
-    <dl class="does">
-      <div><dt>Plays from anywhere</dt><dd>Your Spotify library, YouTube Music, local folders, Subsonic or Navidrome, free archives, internet radio, podcasts, and the phone’s FM tuner when the network is down. Sources race, and the first to answer plays.<div class="race" id="race"><button class="pill plain">Race them</button></div></dd></div>
-      <div><dt>Sounds right</dt><dd>Even volume from song to song, fades, an equaliser, correction for your headphones, bit-perfect USB on Android 14, and playback on the audio chip to save battery.</dd></div>
-      <div><dt>Knows the song</dt><dd>Synced lyrics with translation on the device and romanised Japanese and Chinese. Hears what is playing around you and names it.</dd></div>
-      <div><dt>Remembers with you</dt><dd>Every play counted on your own devices: a recap of any year, records by artist, a listening calendar, and daily mixes made from it.</dd></div>
-      <div><dt>Goes with others</dt><dd>Listen in step with friends over an encrypted session, send the music to a Chromecast or a DLNA speaker, or move it to another of your devices.</dd></div>
-      <div><dt>Plays along</dt><dd>Keyboard and case lights that follow the beat or the cover, an alarm that wakes you with a playlist, a floating player, and a daily game with your own songs.</dd></div>
+    <div class="beside"><dl class="does">
+      <div data-shows="search"><dt>Plays from anywhere</dt><dd>Your Spotify library, YouTube Music, local folders, Subsonic or Navidrome, free archives, internet radio, podcasts, and the phone’s FM tuner when the network is down. Sources race, and the first to answer plays.<div class="race" id="race"><button class="pill plain">Race them</button></div></dd></div>
+      <div data-shows="now-playing"><dt>Sounds right</dt><dd>Even volume from song to song, fades, an equaliser, correction for your headphones, bit-perfect USB on Android 14, and playback on the audio chip to save battery.</dd></div>
+      <div data-shows="lyrics-translate"><dt>Knows the song</dt><dd>Synced lyrics with translation on the device and romanised Japanese and Chinese. Hears what is playing around you and names it.</dd></div>
+      <div data-shows="recap"><dt>Remembers with you</dt><dd>Every play counted on your own devices: a recap of any year, records by artist, a listening calendar, and daily mixes made from it.</dd></div>
+      <div data-shows="queue"><dt>Goes with others</dt><dd>Listen in step with friends over an encrypted session, send the music to a Chromecast or a DLNA speaker, or move it to another of your devices.</dd></div>
+      <div data-shows="playlist"><dt>Plays along</dt><dd>Keyboard and case lights that follow the beat or the cover, an alarm that wakes you with a playlist, a floating player, and a daily game with your own songs.</dd></div>
     </dl>
+    <div class="shown"><img src="shots/search.webp" data-of="search" alt="Search, with recent searches and genres" width="360" height="800" class="on"><img src="shots/now-playing.webp" data-of="now-playing" alt="A song playing" width="360" height="800" loading="lazy"><img src="shots/lyrics-translate.webp" data-of="lyrics-translate" alt="Lyrics with their translation under each line" width="360" height="800" loading="lazy"><img src="shots/recap.webp" data-of="recap" alt="The five songs of a year" width="360" height="800" loading="lazy"><img src="shots/queue.webp" data-of="queue" alt="The queue" width="360" height="800" loading="lazy"><img src="shots/playlist.webp" data-of="playlist" alt="A playlist" width="360" height="800" loading="lazy"></div></div>
   </section>
 
   <section id="look" aria-labelledby="look-title">
     <h2 id="look-title">The same app on six platforms</h2>
-    <div class="strip" id="strip" tabindex="0" aria-label="Screenshots; scroll sideways">
-      <figure class="wide"><img loading="lazy" src="shots/platforms/macos-local-music.webp" alt="Local music on macOS"><figcaption>macOS, local music</figcaption></figure>
-      <figure><img loading="lazy" src="shots/audio-lab.webp" alt="The audio lab, with a spectrum and a spectrogram"><figcaption>Android, the audio lab</figcaption></figure>
-      <figure><img loading="lazy" src="shots/platforms/ios-dj.webp" alt="The DJ on iOS"><figcaption>iOS, the DJ</figcaption></figure>
-      <figure><img loading="lazy" src="shots/travel-route.webp" alt="A playlist as long as a route"><figcaption>Android, a playlist as long as the trip</figcaption></figure>
-      <figure class="wide"><img loading="lazy" src="shots/platforms/web-search.webp" alt="Search in a browser"><figcaption>The web, from your own server</figcaption></figure>
-      <figure><img loading="lazy" src="shots/backends.webp" alt="The audio sources, in the order you choose"><figcaption>Android, the audio sources</figcaption></figure>
-      <figure><img loading="lazy" src="shots/platforms/ios-settings.webp" alt="Settings on iOS"><figcaption>iOS, settings</figcaption></figure>
-      <figure><img loading="lazy" src="shots/dj.webp" alt="The DJ on Android"><figcaption>Android, the DJ</figcaption></figure>
+    <p class="intro">One interface, written once. It speaks nine languages; some of these were taken in Spanish.</p>
+    <div class="wall">
+      <figure class="wide"><img loading="lazy" src="shots/platforms/macos-home.webp" alt="Home on macOS" width="997" height="688"><figcaption>macOS</figcaption></figure>
+      <figure class="tall"><img loading="lazy" src="shots/platforms/ios-search.webp" alt="Search on an iPhone, with a song playing" width="540" height="1174"><figcaption>iOS</figcaption></figure>
+      <figure class="half"><img loading="lazy" src="shots/platforms/windows-artist.webp" alt="An artist on Windows" width="1100" height="598"><figcaption>Windows</figcaption></figure>
+      <figure class="half"><img loading="lazy" src="shots/platforms/linux-library.webp" alt="Local music on Linux, playing" width="1100" height="825"><figcaption>Linux</figcaption></figure>
+      <figure class="full"><img loading="lazy" src="shots/platforms/web-search.webp" alt="Search in a browser" width="1280" height="726"><figcaption>The web, from your own server</figcaption></figure>
     </div>
+    <h3>And on Android</h3>
+    <div class="phones">
+      <figure class=""><img loading="lazy" src="shots/home.webp" alt="Home without an account" width="360" height="800"><figcaption>Home</figcaption></figure>
+      <figure class=""><img loading="lazy" src="shots/album.webp" alt="An album" width="360" height="800"><figcaption>An album</figcaption></figure>
+      <figure class=""><img loading="lazy" src="shots/now-playing.webp" alt="A song playing" width="360" height="800"><figcaption>Now playing</figcaption></figure>
+      <figure class=""><img loading="lazy" src="shots/lyrics-translate.webp" alt="Lyrics and their translation" width="360" height="800"><figcaption>Lyrics, translated</figcaption></figure>
+      <figure class=""><img loading="lazy" src="shots/artist.webp" alt="An artist" width="360" height="800"><figcaption>An artist</figcaption></figure>
+    </div>
+    <p class="intro"><a href="https://github.com/PabloSoage/Rustify#screenshots">All the screenshots</a> are in the README.</p>
   </section>
 
   <section id="get" aria-labelledby="get-title">
@@ -110,7 +111,7 @@
     <div id="downloads"><p class="intro">Every file is on the <a href="https://github.com/PabloSoage/Rustify/releases/latest">latest release</a>.</p></div>
     <h3>With Docker</h3>
     <p class="intro">The server with everything it needs, for a NAS or a home server. Then open port 8484 in a browser.</p>
-    <div class="command"><code>docker build -t rustify https://github.com/PabloSoage/Rustify.git#main:server &amp;&amp; docker run -d --name rustify -p 8484:8484 -v rustify:/data rustify</code><button class="pill plain copy">Copy</button></div>
+    <div class="command"><code>docker run -d --name rustify -p 8484:8484 -v rustify:/data ghcr.io/pablosoage/rustify-server</code><button class="pill plain copy">Copy</button></div>
   </section>
 
   <section id="build" aria-labelledby="build-title">

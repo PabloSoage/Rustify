@@ -1,6 +1,6 @@
 // The web page, ready to publish: site/ with the screenshots it shows and what every release holds.
 //   node tools/site/build.mjs [out]        (GITHUB_TOKEN raises GitHub's hourly limit)
-import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 
 const out = process.argv[2] ?? 'build/site';
 const headers = { 'User-Agent': 'rustify-site', ...(process.env.GITHUB_TOKEN && { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` }) };
@@ -17,7 +17,8 @@ for (let page = 1; ; page++) {
 await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
 await cp('site', out, { recursive: true });
-for (const shot of ['audio-lab', 'dj', 'travel-route', 'backends', 'platforms/ios-dj', 'platforms/ios-settings', 'platforms/macos-local-music', 'platforms/web-search']) {
+const page = await readFile('site/index.html', 'utf8');
+for (const [, shot] of page.matchAll(/src="shots\/([\w/-]+)\.webp"/g)) {
   await cp(`assets/screenshots/${shot}.webp`, `${out}/shots/${shot}.webp`);
 }
 await writeFile(`${out}/releases.json`, JSON.stringify(releases.filter((r) => !r.draft).map((r) => ({

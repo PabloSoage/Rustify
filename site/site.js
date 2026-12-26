@@ -3,6 +3,7 @@
 import * as sound from './sound.js';
 import { game } from './game.js';
 import { downloads, here } from './downloads.js';
+import { app as interfaceOf } from './app.js';
 
 /** Where to donate; empty hides the line. */
 const DONATE = '';
@@ -64,7 +65,7 @@ console.log('%c◉ Rustify%c\nYou read the sleeve notes. So: hold a triangle up 
 
 // ---- The songs ------------------------------------------------------------------------------------------
 
-const SONGS = [
+const RECORDS = [
   { song: 'Low Tide', artist: 'Marea Alta', a: '#2fb3a4', a2: '#f2d28b', length: 214, bpm: 92, key: 'D minor', root: 50, mode: 'minor', seed: 3, swing: 0.2, lead: 'sine', kick: [0, 7, 10], art: 'waves',
     lyrics: ['The harbour lights are counting down', 'One by one, and none for me', 'I left my name upon the sand', 'And let the morning set it free', 'Low tide, low tide', 'Show me what you hide'] },
   { song: 'Night Bus', artist: 'Orla Finch', a: '#7f8bf5', a2: '#ff9ec4', length: 187, bpm: 118, key: 'F♯ minor', root: 54, mode: 'minor', seed: 8, swing: 0, lead: 'square', kick: [0, 4, 8, 12], art: 'windows',
@@ -78,6 +79,21 @@ const SONGS = [
   { song: 'Static Bloom', artist: 'Halfway Signal', a: '#b57cea', a2: '#66e0ff', length: 225, bpm: 140, key: 'C minor', root: 48, mode: 'minor', seed: 30, swing: 0, lead: 'square', kick: [0, 6, 8, 14], art: 'lines',
     lyrics: ['Between two stations something grew', 'A garden made of missing news', 'I tuned it slowly into view', 'And lost it when I thought of you', 'Bloom, static, bloom', 'Fill the empty room'] },
 ];
+
+/** What else is on each record: the first song is the one with words. */
+const MORE = {
+  'Low Tide': ['Salt Stairs', 'Gull Season', 'Breakwater', 'The Keeper’s Radio'],
+  'Night Bus': ['Last Orders', 'Taxi Rank Waltz', 'Request Stop', 'Depot'],
+  'Paper Suns': ['Kite Weather', 'Glue and String', 'Backyard Planets', 'Long Exposure'],
+  'Slow Machines': ['Idle', 'Second Gear', 'Toll Road', 'Overdrive'],
+  Rosewater: ['Safety Pins', 'Linen', 'Tin of Letters', 'Pressed Flowers'],
+  'Static Bloom': ['Between Stations', 'Aerial', 'White Noise Garden', 'Sign-off'],
+};
+const KEYS = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+const SONGS = RECORDS.flatMap((r) => [{ ...r, album: r.song }, ...MORE[r.song].map((song, i) => {
+  const root = r.root + [5, -2, 3, 7][i];
+  return { ...r, album: r.song, song, lyrics: null, root, key: `${KEYS[root % 12]} ${r.mode}`, seed: r.seed + 7 * (i + 1), bpm: r.bpm + [-8, 12, -14, 6][i], length: 160 + (r.seed * 37 + i * 53) % 120 };
+})]);
 
 function art({ art: kind, a, a2, picture }) {
   if (picture) return `<img src="${encodeURI(picture)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">`;
@@ -96,9 +112,8 @@ function art({ art: kind, a, a2, picture }) {
 
 // ---- The player --------------------------------------------------------------------------------------------
 
-let at = 0, position = 0, playing = false, view = 'library', line = -1;
-const now = () => SONGS[at];
-const time = (s) => `${(s / 60) | 0}:${String((s % 60) | 0).padStart(2, '0')}`;
+let song = SONGS[0], queue = SONGS.slice(0, 5), position = 0, playing = false, view = 'home', wasHeld = false;
+const now = () => song;
 /** How strongly the beat is felt right now, 0 to 1. */
 const beat = () => !playing ? 0 : now().own ? (sound.measured(0.06) ?? 0) ** 2 : Math.exp(-4 * ((position * now().bpm / 60) % 1));
 /** The spectrum at `x` (0 to 1): the real one of what sounds, or a drawn one while it is silent. */
@@ -117,76 +132,35 @@ function hear() {
   else sound.stop();
 }
 
-const library = $('view-library'), lyrics = $('view-lyrics');
-function card(s) {
-  const el = document.createElement('button');
-  el.className = 'album';
-  el.innerHTML = `<div class="cover">${art(s)}</div><b></b><span></span>`;
-  el.querySelector('b').textContent = s.song;
-  el.querySelector('span').textContent = s.artist;
-  el.onclick = () => { choose(SONGS.indexOf(s)); setPlaying(true); };
-  el.onpointermove = (e) => {
-    if (still.matches || e.pointerType === 'touch') return;
-    const box = el.getBoundingClientRect();
-    el.style.setProperty('--ry', `${((e.clientX - box.left) / box.width - 0.5) * 26}deg`);
-    el.style.setProperty('--rx', `${(0.5 - (e.clientY - box.top) / box.height) * 26}deg`);
-  };
-  el.onpointerleave = () => { el.style.removeProperty('--rx'); el.style.removeProperty('--ry'); };
-  library.append(el);
-}
-SONGS.forEach(card);
-
 function colours(a, a2) {
   root.style.setProperty('--a', a);
   root.style.setProperty('--a2', a2);
 }
 function describe() {
   const s = now();
-  $('art').innerHTML = art(s);
   $('lab-text').textContent = [s.bpm && `${s.bpm} BPM`, s.key].filter(Boolean).join(', ') || 'Measuring its tempo…';
   if (s.bpm === null) $('lab-text').textContent = 'No steady beat found';
 }
-function choose(i) {
-  at = (i + SONGS.length) % SONGS.length;
-  position = 0; line = -1;
-  const s = now();
+function choose(next, list = queue) {
+  song = next; queue = list.includes(next) ? [...list] : [next];
+  position = 0;
   root.classList.remove('rusty');
-  colours(s.a, s.a2);
-  $('song').textContent = s.song;
-  $('artist').textContent = s.artist;
-  $('total').textContent = time(s.length);
+  colours(song.a, song.a2);
   describe();
-  [...library.children].forEach((c, n) => c.setAttribute('aria-current', n === at));
-  const lines = document.createElement('div');
-  s.lyrics.forEach((words, n) => {
-    const b = document.createElement('button');
-    b.textContent = words;
-    b.onclick = () => { position = n * s.length / s.lyrics.length; setPlaying(true); show(); };
-    lines.append(b);
-  });
-  lyrics.replaceChildren(lines);
-  sound.choose(!!s.own);
-  if (s.own && !sound.isLoud()) loud(4);
-  hear(); show(); named();
+  sound.choose(!!song.own);
+  if (song.own && !sound.isLoud()) loud(4);
+  hear(); named(); ui.draw();
 }
+const step = (by) => {
+  if (by < 0 && position > 3) { position = 0; hear(); ui.tick(); return; }
+  choose(queue[(queue.indexOf(song) + by + queue.length) % queue.length]);
+};
 
 function named() { document.title = playing ? `♪ ${now().song} · Rustify` : 'Rustify · one player for all your music'; }
 function setPlaying(on) {
   playing = on;
-  $('play').setAttribute('aria-label', on ? 'Pause' : 'Play');
-  $('play-icon').setAttribute('d', on ? 'M6.5 5h4v14h-4zM13.5 5h4v14h-4z' : 'M7 4.5v15l12.5-7.5z');
+  ui.playState();
   hear(); named(); wake();
-}
-function show() {
-  const s = now();
-  $('now').textContent = time(position);
-  $('seek').value = Math.round(position / s.length * 1000);
-  const n = Math.min(s.lyrics.length - 1, (position / s.length * s.lyrics.length) | 0);
-  if (n === line) return;
-  line = n;
-  const rows = lyrics.firstChild;
-  [...rows.children].forEach((b, i) => b.classList.toggle('on', i === n));
-  if (!lyrics.hidden) rows.style.transform = `translateY(${150 - rows.children[n].offsetTop}px)`;
 }
 function loud(n) {
   sound.setLoud(n);
@@ -197,45 +171,48 @@ function loud(n) {
   if (n === 11) find('eleven');
 }
 
-$('next').onclick = () => choose(at + 1);
-$('prev').onclick = () => { if (position > 3) { position = 0; hear(); show(); } else choose(at - 1); };
-$('seek').oninput = (e) => { position = e.target.value / 1000 * now().length; hear(); show(); wake(); };
+const ui = interfaceOf($('app'), {
+  art, now, step, songs: () => SONGS, position: () => position, playing: () => playing, queue: () => queue,
+  play: (s, list) => { choose(s, list); setPlaying(true); },
+  toggle: () => setPlaying(!playing),
+  seek: (to) => { position = clamp(to, 0, now().length - 0.1); hear(); ui.tick(); wake(); },
+  open: () => $('file').click(),
+}, (to) => {
+  view = to;
+  for (const b of document.querySelectorAll('.try button[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === to);
+  wake();
+});
+for (const b of document.querySelectorAll('.try button[data-view]')) b.onclick = () => ui.go(b.dataset.view);
+const small = matchMedia('(max-width: 760px)');
+const shape = (to) => {
+  $('app').dataset.shape = to;
+  for (const b of document.querySelectorAll('.try button[data-shape]')) b.setAttribute('aria-pressed', b.dataset.shape === to);
+  ui.draw(); wake();
+};
+for (const b of document.querySelectorAll('.try button[data-shape]')) b.onclick = () => shape(b.dataset.shape);
+small.addEventListener('change', () => shape(small.matches ? 'phone' : 'desktop'));
+
 $('volume').oninput = (e) => loud(+e.target.value);
 $('mute').onclick = () => { loud(sound.isLoud() ? 0 : 5); if (!playing) setPlaying(true); };
 
 // A triangle, held up to the light, does what a prism does.
-let held = 0, wasHeld = false;
-$('play').onpointerdown = () => {
+let held = 0;
+$('app').addEventListener('pointerdown', (e) => {
+  const button = e.target.closest('.play');
+  if (!button) return;
   wasHeld = false;
   held = setTimeout(() => {
     wasHeld = true;
-    const app = $('app').getBoundingClientRect(), p = $('play').getBoundingClientRect();
+    const app = $('app').getBoundingClientRect(), p = button.getBoundingClientRect();
     $('app').style.setProperty('--px', `${p.left + p.width / 2 - app.left}px`);
     $('app').style.setProperty('--py', `${p.top + p.height / 2 - app.top}px`);
     $('app').classList.add('prism');
     find('prism');
   }, 700);
-};
-for (const end of ['pointerup', 'pointercancel', 'pointerleave']) $('play').addEventListener(end, () => { clearTimeout(held); $('app').classList.remove('prism'); });
-$('play').onclick = () => { if (!wasHeld) setPlaying(!playing); wasHeld = false; };
-$('play').oncontextmenu = (e) => e.preventDefault();
-
-const tabs = [...document.querySelectorAll('[role=tab]')];
-tabs.forEach((tab, i) => {
-  tab.onclick = () => {
-    view = tab.dataset.view;
-    tabs.forEach((t) => { t.setAttribute('aria-selected', t === tab); t.tabIndex = t === tab ? 0 : -1; $(`view-${t.dataset.view}`).hidden = t !== tab; });
-    line = -1; show(); wake();
-  };
-  tab.tabIndex = i ? -1 : 0;
-  tab.onkeydown = (e) => {
-    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
-    if (!step) return;
-    e.preventDefault();
-    const to = tabs[(i + step + tabs.length) % tabs.length];
-    to.focus(); to.click();
-  };
 });
+for (const end of ['pointerup', 'pointercancel', 'pointerleave']) $('app').addEventListener(end, () => { clearTimeout(held); $('app').classList.remove('prism'); });
+$('app').addEventListener('click', (e) => { if (e.target.closest('.play')) { if (!wasHeld) setPlaying(!playing); wasHeld = false; } });
+$('app').addEventListener('contextmenu', (e) => { if (e.target.closest('.play')) e.preventDefault(); });
 
 // ---- A song or a picture of the visitor's ---------------------------------------------------------------------
 
@@ -246,12 +223,10 @@ async function take(file) {
     const element = await sound.load(file);
     let s = SONGS.find((x) => x.own);
     if (!s) { s = { own: true, art: 'own', a: '#e2703a', a2: '#f3c14b' }; SONGS.push(s); }
-    else library.lastChild.remove();
-    Object.assign(s, { song: file.name.replace(/\.[^.]+$/, ''), artist: 'Yours', length: element.duration || 1, bpm: undefined, picture: null, lyrics: ['This one is yours.', 'It plays from your own disk', 'and never left this tab.'] });
-    card(s);
-    element.onended = () => choose(at + 1);
-    choose(SONGS.indexOf(s)); setPlaying(true);
-    tabs.find((t) => t.dataset.view === 'lab').click();
+    Object.assign(s, { song: file.name.replace(/\.[^.]+$/, ''), artist: 'Yours', length: element.duration || 1, bpm: undefined, album: 'Yours', picture: null, lyrics: ['This one is yours.', 'It plays from your own disk', 'and never left this tab.'] });
+    element.onended = () => step(1);
+    choose(s, [s, ...RECORDS.map((r) => SONGS.find((x) => x.song === r.song))]); setPlaying(true);
+    ui.go('player');
     $('demo').scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth' });
     s.bpm = await sound.tempo(file).catch(() => null);
     if (now() === s) describe();
@@ -277,8 +252,7 @@ async function picture(file) {
   if (s.picture) URL.revokeObjectURL(s.picture);
   // Light enough for the dark text of the buttons to be read on it.
   Object.assign(s, { a: shade(best[0], 62), a2: shade(best[1] ?? best[0], 76), picture: URL.createObjectURL(file) });
-  library.children[at].querySelector('.cover').innerHTML = art(s);
-  colours(s.a, s.a2); describe(); wake();
+  colours(s.a, s.a2); describe(); ui.draw(); wake();
 }
 $('open').onclick = () => $('file').click();
 $('file').onchange = (e) => { take(e.target.files[0]); e.target.value = ''; };
@@ -301,6 +275,21 @@ function sized(canvas) {
   return [g, w, h];
 }
 
+/** The video of a song that has none: its two colours, moved by what sounds. */
+function film(canvas) {
+  const [g, w, h] = sized(canvas), s = now(), most = Math.hypot(w, h) / 2;
+  g.fillStyle = '#0a0a0a'; g.fillRect(0, 0, w, h);
+  for (let i = 22; i >= 0; i--) {
+    const at = i / 22, r = most * at * (0.75 + 0.5 * level(at));
+    g.beginPath();
+    for (let k = 0; k <= 90; k++) {
+      const angle = k / 90 * Math.PI * 2, out = r * (1 + 0.13 * Math.sin(angle * 3 + position * 0.9 + i * 0.35) * Math.cos(angle * 2 - position * 0.6));
+      g[k ? 'lineTo' : 'moveTo'](w / 2 + Math.cos(angle) * out, h / 2 + Math.sin(angle) * out);
+    }
+    g.globalAlpha = 0.85; g.fillStyle = i % 3 ? (i % 2 ? '#101110' : s.a) : s.a2; g.fill();
+  }
+  g.globalAlpha = 1;
+}
 let pulsar = false;
 const past = [];
 function spectrum(stamp) {
@@ -556,31 +545,32 @@ addEventListener('pointercancel', () => { hand = null; });
 let last = 0, running = false;
 function wake() { if (!running) { running = true; last = 0; requestAnimationFrame(frame); } }
 function frame(stamp) {
-  const step = last ? Math.min(0.1, (stamp - last) / 1000) : 0;
+  const passed = last ? Math.min(0.1, (stamp - last) / 1000) : 0;
   last = stamp;
   if (playing) {
-    position = sound.own ? sound.own.currentTime : position + step;
-    if (!sound.own && position >= now().length) choose(at + 1);
-    show();
+    position = sound.own ? sound.own.currentTime : position + passed;
+    if (!sound.own && position >= now().length) step(1);
+    ui.tick();
   }
-  needle.on += (needle.wanted - needle.on) * Math.min(1, step * 6);
+  needle.on += (needle.wanted - needle.on) * Math.min(1, passed * 6);
   while (ripples.length && stamp - ripples[0].t > 1800) ripples.shift();
   if (!hand) {
     // 33⅓ turns a minute are 3.5 radians a second.
     const wanted = still.matches ? 0 : playing ? 3.49 : 0.12;
-    pace += (wanted - pace) * Math.min(1, step * 2.2);
-    spin += pace * step;
+    pace += (wanted - pace) * Math.min(1, passed * 2.2);
+    spin += pace * passed;
   }
   if (flip) {
     const before = flip;
-    flip += still.matches ? 1 : step * 1.7;
+    flip += still.matches ? 1 : passed * 1.7;
     if (before < 0.5 && flip >= 0.5) side = 1 - side;
     if (flip >= 1) flip = 0;
   }
   const seen = scrollY < record.clientHeight;
-  if (seen) { grooves(stamp); if (!still.matches) title(step); }
+  if (seen) { grooves(stamp); if (!still.matches) title(passed); }
   if (view === 'lab') spectrum(stamp);
   if (view === 'lights') lights(stamp);
+  if (ui.video()) film(ui.video());
   if (!document.hidden && (playing || (seen && !still.matches) || ripples.length || flip || (view === 'lights' && waves.length))) requestAnimationFrame(frame);
   else running = false;
 }
@@ -626,11 +616,11 @@ $('race').querySelector('button').onclick = (e) => {
   e.target.textContent = 'Again';
 };
 
-const strip = $('strip');
-let pulled = null;
-strip.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') { pulled = { x: e.clientX, from: strip.scrollLeft }; strip.classList.add('held'); } });
-addEventListener('pointermove', (e) => { if (pulled) strip.scrollLeft = pulled.from + pulled.x - e.clientX; });
-addEventListener('pointerup', () => { pulled = null; strip.classList.remove('held'); });
+// The phone beside the list shows the screen each line talks about.
+const seen = new IntersectionObserver((rows) => {
+  for (const r of rows) if (r.isIntersecting) for (const img of document.querySelectorAll('.shown img')) img.classList.toggle('on', img.dataset.of === r.target.dataset.shows);
+}, { rootMargin: '-45% 0px -50% 0px' });
+document.querySelectorAll('.does > div').forEach((row) => seen.observe(row));
 
 document.querySelectorAll('.copy').forEach((b) => {
   b.onclick = async () => {
@@ -694,5 +684,6 @@ downloads($('downloads'), $('download'));
 here().then(({ os }) => { const recipe = os && document.querySelector(`#recipes [data-os~=${os}]`); if (recipe) recipe.open = true; });
 if (DONATE) { $('donate').hidden = false; $('donate').querySelector('a').href = DONATE; }
 
-choose(0);
+colours(song.a, song.a2); describe();
+shape(small.matches ? 'phone' : 'desktop');
 wake();
