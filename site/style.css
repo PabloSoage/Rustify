@@ -325,3 +325,16 @@ figcaption { color: var(--soft); font-size: 15px; margin-top: 10px; }
   .wall .wide, .wall .half, .wall .full { grid-column: 1 / -1; } .wall .tall { grid-column: 3 / span 8; }
   .phones { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: calc(-1 * clamp(16px, 5vw, 72px)); padding-inline: clamp(16px, 5vw, 72px); } .phones figure { flex: 0 0 62%; scroll-snap-align: center; }
 }
+
+/* Time, stopped: the page in negative from where the ninth blow fell, and then an old photograph of it. */
+.ora { position: fixed; z-index: 21; translate: -50% -50%; pointer-events: none; color: var(--a2); font: 900 clamp(34px, 6vw, 72px)/1 system-ui; font-style: italic; -webkit-text-stroke: 2px #0c0d0c; animation: ora .6s cubic-bezier(.2, 1.6, .4, 1) both; }
+@keyframes ora { from { scale: .3; } 40% { scale: 1.2; opacity: 1; } to { scale: 1; opacity: 0; } }
+#world { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; text-align: center; color: #f3f0e7; backdrop-filter: invert(1) hue-rotate(180deg) saturate(1.6); animation: stop .7s ease-out; }
+#world[hidden] { display: none; }
+#world p { margin: 0; padding: 4px 18px; background: #0c0d0c; font-size: 20px; } #world p:first-child { color: #ffd700; font-size: clamp(30px, 7vw, 76px); font-weight: 900; }
+#world .continued { display: none; }
+#world.over { backdrop-filter: sepia(1) contrast(1.1) brightness(.8); } #world.over p:first-child { display: none; }
+#world.over .continued { display: block; position: absolute; left: 0; bottom: 9vh; padding: 14px 40px 14px 80px; background: #f3f0e7; color: #0c0d0c; font: italic 700 clamp(22px, 4vw, 40px)/1.2 Georgia, serif; clip-path: polygon(0 50%, 46px 0, 46px 16%, 100% 16%, 100% 84%, 46px 84%, 46px 100%); animation: arrive .5s ease-out; }
+@keyframes stop { from { clip-path: circle(0 at var(--x) var(--y)); } to { clip-path: circle(150vmax at var(--x) var(--y)); } }
+@keyframes arrive { from { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) { .ora, #world, #world.over .continued { animation: none; } }

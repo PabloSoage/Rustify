@@ -254,6 +254,22 @@ fn choose(song: &Song, found: Vec<YtmTrack>) -> Option<YtmTrack> {
     // A line of text with no dash in it is all there is to go by: the first answer is the best guess.
     let Some(artist) = song.artists.first() else { return found.into_iter().next() };
     let ours = candidate(&song.title, song.artists.clone(), song.duration_ms);
+    // By that very artist first: `Celtic Pink Floyd` is also a match for `Pink Floyd`.
+    let named = |name: &str| fold(name).trim_start_matches("the ").to_string();
+    let by_them = |t: &YtmTrack| t.artists.iter().any(|a| named(&a.name) == named(artist));
+    if let Some(i) = found.iter().position(|t| by_them(t) && same_song(&ours, &theirs(t))) {
+        return found.into_iter().nth(i);
+    }
+    // With no length to go by, `Song (Remastered 2011)` by them is `Song`, and `Song Two` is not. On
+    // stage only when there is no other.
+    if song.duration_ms == 0 {
+        let wanted = normalise(&song.title);
+        let edition = |t: &YtmTrack| by_them(t) && t.title.split(" - ").chain([t.title.as_str()]).any(|part| normalise(part.split(['(', '[']).next().unwrap_or_default()) == wanted);
+        let live = |t: &YtmTrack| fold(&t.title).split(' ').any(|word| word == "live");
+        if let Some(i) = (0..found.len()).filter(|&i| !wanted.is_empty() && edition(&found[i])).min_by_key(|&i| live(&found[i])) {
+            return found.into_iter().nth(i);
+        }
+    }
     // Written the other way round, `Title - Artist`.
     let turned = candidate(artist, vec![song.title.clone()], song.duration_ms);
     if let Some(i) = found.iter().position(|t| same_song(&ours, &theirs(t))).or_else(|| found.iter().position(|t| same_song(&turned, &theirs(t)))) {
@@ -347,6 +363,10 @@ mod tests {
         let editions = vec![track("Sleigh Ride", "The Ventures", 215), track("Sleigh Ride", "The Ventures", 147), track("Sleigh Ride", "Others", 140)];
         assert_eq!(choose(&Song { duration_ms: 140_000, ..song("Sleigh Ride", "The Ventures") }, editions).map(|t| t.duration_sec), Some(147));
         assert_eq!(asked(song("David Bowie", "Heroes (Remastered 2017)"), 0), Some(371));
+        // A line of text has no length.
+        assert_eq!(asked(song("Heroes", "David Bowie"), 0), Some(371));
+        let harvest = vec![track("Harvest", "A Tribute to Neil Young", 180), track("Harvest Moon", "Neil Young", 304), track("Harvest (Live)", "Neil Young", 200), track("Harvest (2009 Remaster)", "Neil Young", 190)];
+        assert_eq!(choose(&song("Harvest", "Neil Young"), harvest).map(|t| t.duration_sec), Some(190));
     }
 
     #[tokio::test]

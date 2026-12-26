@@ -187,6 +187,10 @@ final class WalkthroughTests: XCTestCase {
         gone("own-server-paused", "Pause")
         sleep(2)
 
+        // What played was a recent, which has no menu: the search it came from has the results.
+        let words = app.buttons.matching(NSPredicate(format: "label == %@", "Around the World Daft Punk")).firstMatch
+        if words.exists { words.tap() }
+
         // The menu first, tapped again when the simulator drops the tap (seen in CI: the results
         // scrolled under scrollTo with no menu open). Then further down it than the screen reaches.
         guard tap("More options") else { return }
