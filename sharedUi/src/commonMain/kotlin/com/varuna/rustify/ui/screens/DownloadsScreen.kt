@@ -1,5 +1,19 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.util.RecentDownloads
+import com.varuna.rustify.bridge.effectiveCoverUrl
+import com.varuna.rustify.bridge.FullTrack
+import coil3.compose.AsyncImage
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
@@ -48,11 +62,18 @@ import com.varuna.rustify.bridge.DownloadTask
 @Composable
 fun DownloadsScreen(
     onBack: () -> Unit,
+    onPlay: (List<FullTrack>, Int) -> Unit,
     modifier: Modifier = Modifier,
     onOpenCustom: () -> Unit = {}
 ) {
     val services = com.varuna.rustify.ui.LocalAppServices.current
     val downloads by services.downloads.collectAsState()
+    val prefs = com.varuna.rustify.ui.LocalAppPlatform.current.prefs()
+    var kept by remember { mutableStateOf(RecentDownloads.list(prefs)) }
+    val ended = downloads.count { it.status == DownloadStatus.COMPLETE }
+    LaunchedEffect(ended) { kept = RecentDownloads.list(prefs) }
+    // One that ended is among the kept ones, unless nothing but its name was known.
+    val tasks = downloads.filter { it.status != DownloadStatus.COMPLETE || it.track == null }
 
     Scaffold(
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
@@ -66,8 +87,8 @@ fun DownloadsScreen(
                     }
                 },
                 actions = {
-                    if (downloads.any { it.status == DownloadStatus.COMPLETE || it.status == DownloadStatus.ERROR }) {
-                        TextButton(onClick = { services.clearCompleted() }) {
+                    if (kept.isNotEmpty() || downloads.any { it.status == DownloadStatus.COMPLETE || it.status == DownloadStatus.ERROR }) {
+                        TextButton(onClick = { services.clearCompleted(); RecentDownloads.clear(prefs); kept = emptyList() }) {
                             Text(stringResource(Res.string.downloads_clear), color = AccentColor)
                         }
                     }
@@ -82,7 +103,7 @@ fun DownloadsScreen(
         containerColor = AppBackground,
         modifier = modifier
     ) { innerPadding ->
-        if (downloads.isEmpty()) {
+        if (tasks.isEmpty() && kept.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
                 Text(stringResource(Res.string.downloads_no_active), color = Color.Gray, style = MaterialTheme.typography.bodyLarge)
             }
@@ -91,8 +112,20 @@ fun DownloadsScreen(
                 contentPadding = innerPadding,
                 modifier = Modifier.fillMaxSize()
             ) {
-                items(downloads, key = { it.id }) { task ->
-                    DownloadRow(task = task)
+                items(tasks, key = { "task:${it.id}" }) { task ->
+                    DownloadRow(task, Modifier.animateItem()) { task.track?.let { onPlay(listOf(it), 0) } }
+                }
+                if (kept.isNotEmpty()) item(key = "recent") {
+                    Text(
+                        stringResource(Res.string.downloads_recent), color = Color.White, fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    )
+                }
+                itemsIndexed(kept, key = { _, track -> "kept:${track.id}" }) { index, track ->
+                    SearchResultRow(
+                        track.name, track.artists.joinToString(", ") { it.name }, track.effectiveCoverUrl(),
+                        onClick = { onPlay(kept, index) }, modifier = Modifier.animateItem(),
+                    )
                 }
             }
         }
@@ -100,23 +133,20 @@ fun DownloadsScreen(
 }
 
 @Composable
-fun DownloadRow(task: DownloadTask) {
+private fun DownloadRow(task: DownloadTask, modifier: Modifier, onClick: () -> Unit) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier.fillMaxWidth().clickable(enabled = task.track != null, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(48.dp)
-                .background(Color(0xFF282828), shape = MaterialTheme.shapes.small),
-            contentAlignment = Alignment.Center
-        ) {
-            when (task.status) {
-                DownloadStatus.COMPLETE -> Icon(Icons.Default.CheckCircle, contentDescription = stringResource(Res.string.track_menu_download_complete), tint = AccentColor)
-                DownloadStatus.ERROR -> Icon(Icons.Default.Error, contentDescription = stringResource(Res.string.general_error), tint = Color.Red)
-                else -> Icon(Icons.Default.FileDownload, contentDescription = stringResource(Res.string.a11y_downloading), tint = Color.White)
+        Box(Modifier.size(56.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFF282828)), contentAlignment = Alignment.Center) {
+            val cover = task.track?.effectiveCoverUrl()
+            if (cover != null) AsyncImage(cover, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            Box(if (cover == null) Modifier else Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
+                when (task.status) {
+                    DownloadStatus.COMPLETE -> Icon(Icons.Default.CheckCircle, contentDescription = stringResource(Res.string.track_menu_download_complete), tint = AccentColor)
+                    DownloadStatus.ERROR -> Icon(Icons.Default.Error, contentDescription = stringResource(Res.string.general_error), tint = Color(0xFFFF6B6B))
+                    else -> Icon(Icons.Default.FileDownload, contentDescription = stringResource(Res.string.a11y_downloading), tint = Color.White)
+                }
             }
         }
 

@@ -13,13 +13,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -76,35 +73,30 @@ fun YtmAccountSection(shell: AppShell, repo: YtMusicRepository) {
     val scope = rememberCoroutineScope()
     var connecting by remember { mutableStateOf(false) }
     val copied = stringResource(Res.string.ytm_account_copied)
-    Text(stringResource(Res.string.ytm_account), color = Green, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
-    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
-            Text(stringResource(Res.string.ytm_account_desc), color = Color.Gray, fontSize = 12.sp)
-            ProblemText()
-            val account = session.account
-            if (account == null) {
-                Spacer(Modifier.height(8.dp))
-                Button(
-                    onClick = { connecting = true }, enabled = !session.busy,
-                    colors = ButtonDefaults.buttonColors(containerColor = Green, contentColor = Color.Black),
-                ) { Text(stringResource(if (session.busy) Res.string.ytm_account_checking else Res.string.ytm_account_connect)) }
-            } else {
-                Spacer(Modifier.height(8.dp))
-                Text(listOf(account.name, account.handle).filter { it.isNotBlank() }.joinToString(" · "), color = Color.White, fontWeight = FontWeight.SemiBold)
-                val lib = session.library
-                Text(
-                    if (session.busy) stringResource(Res.string.ytm_account_checking)
-                    else stringResource(Res.string.ytm_account_counts, lib.tracks.size, lib.albums.size, lib.artists.size, lib.playlists.size),
-                    color = Color.Gray, fontSize = 12.sp,
-                )
-                @Composable
-                fun Action(label: String, run: suspend () -> Unit) =
-                    TextButton(onClick = { scope.launch { run() } }, enabled = !session.busy) { Text(label, color = Green, fontSize = 13.sp) }
-                Action(stringResource(Res.string.ytm_account_refresh)) { session.refresh() }
-                Action(stringResource(Res.string.ytm_account_to_account)) { platform.toast(formatTemplate(copied, session.copyToAccount(repo))) }
-                Action(stringResource(Res.string.ytm_account_to_device)) { platform.toast(formatTemplate(copied, session.copyToDevice(repo))) }
-                Action(stringResource(Res.string.ytm_account_disconnect)) { session.disconnect() }
-            }
+    SettingsTitle(stringResource(Res.string.ytm_account))
+    SettingsCard {
+        Hint(stringResource(Res.string.ytm_account_desc))
+        ProblemText()
+        val account = session.account
+        if (account == null) {
+            Spacer(Modifier.height(8.dp))
+            Button(
+                onClick = { connecting = true }, enabled = !session.busy,
+                colors = ButtonDefaults.buttonColors(containerColor = Green, contentColor = Color.Black),
+            ) { Text(stringResource(if (session.busy) Res.string.ytm_account_checking else Res.string.ytm_account_connect)) }
+        } else {
+            Spacer(Modifier.height(8.dp))
+            Text(listOf(account.name, account.handle).filter { it.isNotBlank() }.joinToString(" · "), color = Color.White, fontWeight = FontWeight.SemiBold)
+            val lib = session.library
+            Hint(if (session.busy) stringResource(Res.string.ytm_account_checking)
+                else stringResource(Res.string.ytm_account_counts, lib.tracks.size, lib.albums.size, lib.artists.size, lib.playlists.size))
+            @Composable
+            fun Action(label: String, run: suspend () -> Unit) =
+                TextButton(onClick = { scope.launch { run() } }, enabled = !session.busy) { Text(label, color = Green, fontSize = 13.sp) }
+            Action(stringResource(Res.string.ytm_account_refresh)) { session.refresh() }
+            Action(stringResource(Res.string.ytm_account_to_account)) { platform.toast(formatTemplate(copied, session.copyToAccount(repo))) }
+            Action(stringResource(Res.string.ytm_account_to_device)) { platform.toast(formatTemplate(copied, session.copyToDevice(repo))) }
+            Action(stringResource(Res.string.ytm_account_disconnect)) { session.disconnect() }
         }
     }
     if (connecting) ConnectDialog(shell, onDone = { connecting = false })
@@ -148,14 +140,14 @@ private fun ConnectDialog(shell: AppShell, onDone: () -> Unit) {
                 Text(stringResource(Res.string.ytm_account_risk), fontSize = 13.sp)
                 ProblemText()
                 if (pasting) {
-                    Text(stringResource(Res.string.ytm_account_paste_help), color = Color.Gray, fontSize = 12.sp)
+                    Hint(stringResource(Res.string.ytm_account_paste_help))
                     OutlinedTextField(
                         value = cookie, onValueChange = { cookie = it }, singleLine = true,
                         label = { Text(stringResource(Res.string.ytm_account_cookie)) },
                         visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(),
                     )
                 } else {
-                    TextButton(onClick = { pasting = true }) { Text(stringResource(Res.string.ytm_account_paste), color = Color.Gray, fontSize = 12.sp) }
+                    TextButton(onClick = { pasting = true }) { Hint(stringResource(Res.string.ytm_account_paste)) }
                 }
             }
         },

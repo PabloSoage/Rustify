@@ -20,8 +20,6 @@
 
     <!-- E60 — Audio backends -->
     <string name="settings_audio_backends">Audioquellen</string>
-    <string name="settings_backends_stream_order">Reihenfolge beim Hören</string>
-    <string name="settings_backends_download_order">Reihenfolge beim Herunterladen</string>
     <string name="settings_backends_drag_hint">Zum Sortieren lange drücken und ziehen. Der Schalter aktiviert eine Quelle.</string>
     <string name="backend_ytdlp">yt-dlp (YouTube)</string>
     <string name="backend_invidious">Invidious (YouTube)</string>

@@ -94,7 +94,7 @@ class EngineDownloads(
             if (list.any { it.id == trackId }) {
                 list.map { if (it.id == trackId) it.copy(status = DownloadStatus.QUEUED, progress = 0, errorMessage = null) else it }
             } else {
-                list + DownloadTask(trackId, trackName, trackArtist, DownloadStatus.QUEUED)
+                list + DownloadTask(trackId, trackName, trackArtist, DownloadStatus.QUEUED, track = track)
             }
         }
         updateActiveCount()

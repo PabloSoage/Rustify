@@ -9,9 +9,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,7 +21,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.varuna.rustify.cast.CastDiscovery
@@ -74,156 +70,134 @@ fun CastingSection() {
     val noneFound = stringResource(Res.string.settings_casting_none)
     val player = LocalPlayer.current
 
-    Spacer(modifier = Modifier.height(24.dp))
-    Text(
-        stringResource(Res.string.settings_casting),
-        color = AccentColor,
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(bottom = 8.dp)
-    )
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    stringResource(Res.string.settings_casting_enabled),
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    modifier = Modifier.weight(1f)
-                )
-                Switch(
-                    checked = enabled,
-                    onCheckedChange = { on ->
-                        if (on) {
-                            scope.launch {
-                                val ok = platform.ensureLocalNetwork()
-                                if (ok) {
-                                    enabled = true
-                                    CastSession.setEnabled(store, true)
-                                    localNetworkDenied = false
-                                } else {
-                                    localNetworkDenied = true
-                                }
+    SettingsTitle(stringResource(Res.string.settings_casting))
+    SettingsCard {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            SettingName(stringResource(Res.string.settings_casting_enabled), Modifier.weight(1f))
+            Switch(
+                checked = enabled,
+                onCheckedChange = { on ->
+                    if (on) {
+                        scope.launch {
+                            val ok = platform.ensureLocalNetwork()
+                            if (ok) {
+                                enabled = true
+                                CastSession.setEnabled(store, true)
+                                localNetworkDenied = false
+                            } else {
+                                localNetworkDenied = true
                             }
-                        } else {
-                            enabled = false
-                            CastSession.setEnabled(store, false)
-                            devices = emptyList()
-                            active = null
-                            failure = null
-                            localNetworkDenied = false
-                        }
-                    },
-                    colors = RustifySwitch.colors()
-                )
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(
-                stringResource(Res.string.settings_casting_desc),
-                color = Color.Gray,
-                fontSize = 12.sp
-            )
-
-            if (localNetworkDenied) {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    stringResource(Res.string.settings_local_network_permission_denied),
-                    color = Color(0xFFE57373),
-                    fontSize = 12.sp
-                )
-                TextButton(onClick = { platform.openAppSettings() }) {
-                    Text(
-                        stringResource(Res.string.settings_open_app_settings),
-                        color = AccentColor,
-                        fontSize = 12.sp
-                    )
-                }
-            }
-
-            if (enabled) {
-                Spacer(Modifier.height(14.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        active?.let { stringResource(Res.string.settings_casting_to, it.friendlyName) }
-                            ?: stringResource(Res.string.settings_casting_idle),
-                        color = Color.White,
-                        fontSize = 13.sp,
-                        modifier = Modifier.weight(1f)
-                    )
-                    if (active != null) {
-                        TextButton(onClick = {
-                            player.stopCasting()
-                            active = null
-                            failure = null
-                        }) {
-                            Text(
-                                stringResource(Res.string.settings_casting_stop),
-                                color = AccentColor
-                            )
                         }
                     } else {
-                        TextButton(
-                            enabled = !searching,
-                            onClick = {
-                                scope.launch {
-                                    val ok = platform.ensureLocalNetwork()
-                                    if (!ok) {
-                                        localNetworkDenied = true
-                                        return@launch
-                                    }
-                                    localNetworkDenied = false
-                                    searching = true
-                                    devices = CastDiscovery.search()
-                                    searching = false
+                        enabled = false
+                        CastSession.setEnabled(store, false)
+                        devices = emptyList()
+                        active = null
+                        failure = null
+                        localNetworkDenied = false
+                    }
+                },
+                colors = RustifySwitch.colors()
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        Hint(stringResource(Res.string.settings_casting_desc))
+
+        if (localNetworkDenied) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(Res.string.settings_local_network_permission_denied),
+                color = Color(0xFFE57373),
+                fontSize = 12.sp
+            )
+            TextButton(onClick = { platform.openAppSettings() }) {
+                Text(
+                    stringResource(Res.string.settings_open_app_settings),
+                    color = AccentColor,
+                    fontSize = 12.sp
+                )
+            }
+        }
+
+        if (enabled) {
+            Spacer(Modifier.height(14.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    active?.let { stringResource(Res.string.settings_casting_to, it.friendlyName) }
+                        ?: stringResource(Res.string.settings_casting_idle),
+                    color = Color.White,
+                    fontSize = 13.sp,
+                    modifier = Modifier.weight(1f)
+                )
+                if (active != null) {
+                    TextButton(onClick = {
+                        player.stopCasting()
+                        active = null
+                        failure = null
+                    }) {
+                        Text(
+                            stringResource(Res.string.settings_casting_stop),
+                            color = AccentColor
+                        )
+                    }
+                } else {
+                    TextButton(
+                        enabled = !searching,
+                        onClick = {
+                            scope.launch {
+                                val ok = platform.ensureLocalNetwork()
+                                if (!ok) {
+                                    localNetworkDenied = true
+                                    return@launch
                                 }
+                                localNetworkDenied = false
+                                searching = true
+                                devices = CastDiscovery.search()
+                                searching = false
                             }
-                        ) {
-                            Text(
-                                stringResource(
-                                    if (searching) Res.string.settings_casting_searching
-                                    else Res.string.settings_casting_search
-                                ),
-                                color = AccentColor
-                            )
                         }
+                    ) {
+                        Text(
+                            stringResource(
+                                if (searching) Res.string.settings_casting_searching
+                                else Res.string.settings_casting_search
+                            ),
+                            color = AccentColor
+                        )
                     }
                 }
+            }
 
-                if (active == null && !searching && devices.isEmpty()) {
-                    Text(noneFound, color = Color.Gray, fontSize = 12.sp)
-                }
-                failure?.let {
-                    Spacer(Modifier.height(6.dp))
-                    Text(it, color = Color(0xFFE57373), fontSize = 12.sp)
-                }
-                for (found in devices) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(enabled = !starting) {
-                                failure = null
-                                starting = true
-                                scope.launch {
-                                    val why = player.startCastingTo(found)
-                                    failure = why
-                                    active = if (why == null) found else null
-                                    starting = false
-                                }
+            if (active == null && !searching && devices.isEmpty()) {
+                Text(noneFound, color = Color.Gray, fontSize = 12.sp)
+            }
+            failure?.let {
+                Spacer(Modifier.height(6.dp))
+                Text(it, color = Color(0xFFE57373), fontSize = 12.sp)
+            }
+            for (found in devices) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = !starting) {
+                            failure = null
+                            starting = true
+                            scope.launch {
+                                val why = player.startCastingTo(found)
+                                failure = why
+                                active = if (why == null) found else null
+                                starting = false
                             }
-                            .padding(vertical = 8.dp)
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(found.friendlyName, color = Color.White, fontSize = 14.sp)
-                            Text(found.address, color = Color.Gray, fontSize = 11.sp)
                         }
+                        .padding(vertical = 8.dp)
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(found.friendlyName, color = Color.White, fontSize = 14.sp)
+                        Text(found.address, color = Color.Gray, fontSize = 11.sp)
                     }
                 }
             }

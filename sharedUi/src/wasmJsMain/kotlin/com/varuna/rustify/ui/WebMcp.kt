@@ -3,6 +3,9 @@
 
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.ui.screens.SettingsCard
+import com.varuna.rustify.ui.screens.SettingsTitle
+import com.varuna.rustify.ui.screens.Hint
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -166,29 +169,30 @@ internal fun WebMcpSection() {
     val copied = stringResource(Res.string.desktop_mcp_copied)
     LaunchedEffect(Unit) { state = WebMcp.state() }
     val url = "${pageOrigin()}/mcp"
-    Text(stringResource(Res.string.desktop_mcp_section), color = Color.White, fontSize = 18.sp)
-    Spacer(Modifier.height(8.dp))
-    SettingSwitchRow(
-        title = stringResource(Res.string.desktop_mcp_enable),
-        desc = stringResource(Res.string.web_mcp_enable_desc),
-        checked = state?.enabled == true,
-        onChange = { on ->
-            scope.launch {
-                val now = WebMcp.set(on)
-                if (now != null) state = now else platform.toast(failed)
-            }
-        },
-    )
-    state?.token?.let { token ->
-        Spacer(Modifier.height(8.dp))
-        Text(stringResource(Res.string.desktop_mcp_listening, url), color = Color.Gray, fontSize = 12.sp)
-        Spacer(Modifier.height(8.dp))
-        Button(
-            onClick = {
-                platform.copyToClipboard("Rustify MCP", WebMcp.clientConfig(url, token))
-                platform.toast(copied)
+    SettingsTitle(stringResource(Res.string.desktop_mcp_section))
+    SettingsCard {
+        SettingSwitchRow(
+            title = stringResource(Res.string.desktop_mcp_enable),
+            desc = stringResource(Res.string.web_mcp_enable_desc),
+            checked = state?.enabled == true,
+            onChange = { on ->
+                scope.launch {
+                    val now = WebMcp.set(on)
+                    if (now != null) state = now else platform.toast(failed)
+                }
             },
-            colors = ButtonDefaults.buttonColors(containerColor = AccentColor),
-        ) { Text(stringResource(Res.string.desktop_mcp_copy_config), color = Color.Black) }
+        )
+        state?.token?.let { token ->
+            Spacer(Modifier.height(8.dp))
+            Hint(stringResource(Res.string.desktop_mcp_listening, url))
+            Spacer(Modifier.height(8.dp))
+            Button(
+                onClick = {
+                    platform.copyToClipboard("Rustify MCP", WebMcp.clientConfig(url, token))
+                    platform.toast(copied)
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = AccentColor),
+            ) { Text(stringResource(Res.string.desktop_mcp_copy_config), color = Color.Black) }
+        }
     }
 }

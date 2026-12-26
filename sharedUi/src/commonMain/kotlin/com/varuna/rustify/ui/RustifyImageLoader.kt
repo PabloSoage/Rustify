@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/RustifyImageLoader.kt
 package com.varuna.rustify.ui
 
+import coil3.request.crossfade
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.disk.DiskCache
@@ -34,6 +35,7 @@ fun newRustifyImageLoader(
                 .maxSizeBytes(cacheMaxMb * 1024 * 1024)
                 .build()
         }
+        .crossfade(180)
         .apply { configure?.invoke(this) }
         .build()
 }

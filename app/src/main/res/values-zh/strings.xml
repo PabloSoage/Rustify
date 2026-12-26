@@ -218,4 +218,6 @@
     <string name="notif_mode_shuffle">随机播放</string>
     <string name="notif_mode_repeat">循环播放</string>
     <string name="auto_section_recent">最近播放</string>
+    <string name="settings_headphones">耳机和汽车</string>
+    <string name="settings_video">视频</string>
 </resources>

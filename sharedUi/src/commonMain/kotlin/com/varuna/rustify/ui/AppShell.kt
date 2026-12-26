@@ -65,6 +65,10 @@ interface AppShell {
     @Composable
     fun EasterEggPage(url: String, onClose: () -> Unit)
 
+    /** The names of the settings only this platform draws, for the search over them all. */
+    @Composable
+    fun settingsIndex(): List<Pair<String, SettingsSlot>> = emptyList()
+
     /** The Settings menu's top-bar actions (Android: check for an update). */
     @Composable
     fun SettingsActions(host: ShellHost)
@@ -76,24 +80,12 @@ interface AppShell {
     fun applyLanguage(code: String)
 }
 
-/** Where in Settings a platform's own sections go; see [AppShell.SettingsSections]. */
+/** The categories of Settings, at each of which the platform draws what only it has ([AppShell.SettingsSections]). */
 enum class SettingsSlot {
-    /** General, before the language: the yt-dlp engine, caches, local data, Drive, storage. */
-    GENERAL,
+    LOOK, PLAYBACK, SOUND, DJ, SOURCES, DOWNLOADS, ACCOUNTS, DEVICES, BACKUP, ADVANCED,
 
-    /** General, between the Rustify link and the session: the DJ. */
-    GENERAL_DJ,
-
-    /** Audio, before the lyrics providers: Android's battery exemption. */
-    AUDIO,
-
-    /** Audio, after the lyrics providers: local music and the audio sources. */
-    AUDIO_SOURCES,
-    DOWNLOADS,
-    INTEGRATIONS,
-
-    /** Advanced, before the links to the tools. */
-    ADVANCED,
+    /** Not a category: the end of [DOWNLOADS], what the app takes up. */
+    STORAGE,
 }
 
 /**

@@ -7,15 +7,10 @@ import com.varuna.rustify.ui.theme.AccentColor
 import android.annotation.SuppressLint
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.varuna.rustify.R
@@ -71,58 +65,36 @@ internal fun StreamCacheSection(context: Context) {
 
     LaunchedEffect(Unit) { refreshSize() }
 
-    Spacer(modifier = Modifier.height(24.dp))
-    Text(
-        stringResource(R.string.settings_stream_cache),
-        color = AccentColor,
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(bottom = 8.dp)
-    )
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    stringResource(R.string.settings_stream_cache_enabled),
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    modifier = Modifier.weight(1f)
-                )
-                Switch(
-                    checked = enabled,
-                    onCheckedChange = { on ->
-                        enabled = on
-                        com.varuna.rustify.audio.StreamRouting.setEnabled(context, on)
-                    },
-                    colors = com.varuna.rustify.ui.theme.RustifySwitch.colors()
-                )
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(
-                stringResource(R.string.settings_stream_cache_desc),
-                color = Color.Gray,
-                fontSize = 12.sp
+    SettingsTitle(stringResource(R.string.settings_stream_cache))
+    SettingsCard {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            SettingName(stringResource(R.string.settings_stream_cache_enabled), Modifier.weight(1f))
+            Switch(
+                checked = enabled,
+                onCheckedChange = { on ->
+                    enabled = on
+                    com.varuna.rustify.audio.StreamRouting.setEnabled(context, on)
+                },
+                colors = com.varuna.rustify.ui.theme.RustifySwitch.colors()
             )
-            Spacer(Modifier.height(14.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    stringResource(R.string.settings_stream_cache_using, formatBytes(bytes)),
-                    color = Color.White,
-                    fontSize = 13.sp,
-                    modifier = Modifier.weight(1f)
-                )
-                TextButton(onClick = {
-                    scope.launch {
-                        com.varuna.rustify.audio.StreamRouting.clear(context)
-                        refreshSize()
-                    }
-                }) {
-                    Text(stringResource(R.string.settings_stream_cache_clear), color = AccentColor)
+        }
+        Spacer(Modifier.height(6.dp))
+        Hint(stringResource(R.string.settings_stream_cache_desc))
+        Spacer(Modifier.height(14.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text(
+                stringResource(R.string.settings_stream_cache_using, formatBytes(bytes)),
+                color = Color.White,
+                fontSize = 13.sp,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(onClick = {
+                scope.launch {
+                    com.varuna.rustify.audio.StreamRouting.clear(context)
+                    refreshSize()
                 }
+            }) {
+                Text(stringResource(R.string.settings_stream_cache_clear), color = AccentColor)
             }
         }
     }
@@ -161,50 +133,38 @@ internal fun AudioOffloadSection(context: Context) {
         bitPerfect = com.varuna.rustify.player.BitPerfect.active(context),
         stereo = com.varuna.rustify.player.StereoTools.load(context).active
     )
-    Spacer(modifier = Modifier.height(16.dp))
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    stringResource(R.string.settings_offload),
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    modifier = Modifier.weight(1f)
-                )
-                Switch(
-                    checked = enabled,
-                    onCheckedChange = { on ->
-                        enabled = on
-                        com.varuna.rustify.player.AudioOffload.setEnabled(context, on)
-                        com.varuna.rustify.player.AudioPlayerService.instance?.applyAudioOffload()
-                    },
-                    colors = com.varuna.rustify.ui.theme.RustifySwitch.colors()
-                )
-            }
-            Text(stringResource(R.string.settings_offload_desc), color = Color.Gray, fontSize = 12.sp)
-            when (blocker) {
-                com.varuna.rustify.player.AudioOffload.Blocker.EQUALIZER ->
-                    Text(stringResource(R.string.settings_offload_blocked_eq), color = Color(0xFFFFB74D), fontSize = 12.sp)
-                com.varuna.rustify.player.AudioOffload.Blocker.FADE ->
-                    Text(stringResource(R.string.settings_offload_blocked_fade), color = Color(0xFFFFB74D), fontSize = 12.sp)
-                com.varuna.rustify.player.AudioOffload.Blocker.SPEED ->
-                    Text(stringResource(R.string.settings_offload_blocked_speed), color = Color(0xFFFFB74D), fontSize = 12.sp)
-                com.varuna.rustify.player.AudioOffload.Blocker.SKIP_SILENCE ->
-                    Text(stringResource(R.string.settings_offload_blocked_silence), color = Color(0xFFFFB74D), fontSize = 12.sp)
-                com.varuna.rustify.player.AudioOffload.Blocker.AUTOEQ ->
-                    Text(stringResource(R.string.settings_offload_blocked_autoeq), color = Color(0xFFFFB74D), fontSize = 12.sp)
-                com.varuna.rustify.player.AudioOffload.Blocker.BIT_PERFECT ->
-                    Text(stringResource(R.string.settings_offload_blocked_bitperfect), color = Color(0xFFFFB74D), fontSize = 12.sp)
-                com.varuna.rustify.player.AudioOffload.Blocker.STEREO ->
-                    Text(stringResource(R.string.settings_offload_blocked_stereo), color = Color(0xFFFFB74D), fontSize = 12.sp)
-                com.varuna.rustify.player.AudioOffload.Blocker.POSITION_DRIFT ->
-                    Text(stringResource(R.string.settings_offload_blocked_drift), color = Color(0xFFFFB74D), fontSize = 12.sp)
-                else -> {}
-            }
+    SettingsCard {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            SettingName(stringResource(R.string.settings_offload), Modifier.weight(1f))
+            Switch(
+                checked = enabled,
+                onCheckedChange = { on ->
+                    enabled = on
+                    com.varuna.rustify.player.AudioOffload.setEnabled(context, on)
+                    com.varuna.rustify.player.AudioPlayerService.instance?.applyAudioOffload()
+                },
+                colors = com.varuna.rustify.ui.theme.RustifySwitch.colors()
+            )
+        }
+        Hint(stringResource(R.string.settings_offload_desc))
+        when (blocker) {
+            com.varuna.rustify.player.AudioOffload.Blocker.EQUALIZER ->
+                Text(stringResource(R.string.settings_offload_blocked_eq), color = Color(0xFFFFB74D), fontSize = 12.sp)
+            com.varuna.rustify.player.AudioOffload.Blocker.FADE ->
+                Text(stringResource(R.string.settings_offload_blocked_fade), color = Color(0xFFFFB74D), fontSize = 12.sp)
+            com.varuna.rustify.player.AudioOffload.Blocker.SPEED ->
+                Text(stringResource(R.string.settings_offload_blocked_speed), color = Color(0xFFFFB74D), fontSize = 12.sp)
+            com.varuna.rustify.player.AudioOffload.Blocker.SKIP_SILENCE ->
+                Text(stringResource(R.string.settings_offload_blocked_silence), color = Color(0xFFFFB74D), fontSize = 12.sp)
+            com.varuna.rustify.player.AudioOffload.Blocker.AUTOEQ ->
+                Text(stringResource(R.string.settings_offload_blocked_autoeq), color = Color(0xFFFFB74D), fontSize = 12.sp)
+            com.varuna.rustify.player.AudioOffload.Blocker.BIT_PERFECT ->
+                Text(stringResource(R.string.settings_offload_blocked_bitperfect), color = Color(0xFFFFB74D), fontSize = 12.sp)
+            com.varuna.rustify.player.AudioOffload.Blocker.STEREO ->
+                Text(stringResource(R.string.settings_offload_blocked_stereo), color = Color(0xFFFFB74D), fontSize = 12.sp)
+            com.varuna.rustify.player.AudioOffload.Blocker.POSITION_DRIFT ->
+                Text(stringResource(R.string.settings_offload_blocked_drift), color = Color(0xFFFFB74D), fontSize = 12.sp)
+            else -> {}
         }
     }
 }
@@ -215,50 +175,38 @@ internal fun DisconnectSection(context: Context) {
     val dr = com.varuna.rustify.player.DisconnectResume
     var window by remember { mutableIntStateOf(dr.windowSeconds(context)) }
     var ignorePlay by remember { mutableStateOf(dr.ignoreConnectPlay(context)) }
-    Spacer(modifier = Modifier.height(16.dp))
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(stringResource(R.string.settings_disconnect), color = Color.White, fontSize = 15.sp)
-            Text(stringResource(R.string.settings_disconnect_desc), color = Color.Gray, fontSize = 12.sp)
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                dr.WINDOW_CHOICES.forEach { s ->
-                    androidx.compose.material3.FilterChip(
-                        selected = window == s,
-                        onClick = { window = s; dr.setWindowSeconds(context, s) },
-                        label = {
-                            Text(
-                                when {
-                                    s == 0 -> stringResource(R.string.settings_disconnect_never)
-                                    s < 60 -> stringResource(R.string.settings_disconnect_seconds, s)
-                                    else -> stringResource(R.string.settings_disconnect_minutes, s / 60)
-                                },
-                                fontSize = 12.sp
-                            )
-                        }
-                    )
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    stringResource(R.string.settings_ignore_connect_play),
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    modifier = Modifier.weight(1f)
-                )
-                Switch(
-                    checked = ignorePlay,
-                    onCheckedChange = { on -> ignorePlay = on; dr.setIgnoreConnectPlay(context, on) },
-                    colors = com.varuna.rustify.ui.theme.RustifySwitch.colors()
+    SettingsCard {
+        SettingName(stringResource(R.string.settings_disconnect))
+        Hint(stringResource(R.string.settings_disconnect_desc))
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            dr.WINDOW_CHOICES.forEach { s ->
+                androidx.compose.material3.FilterChip(
+                    selected = window == s,
+                    onClick = { window = s; dr.setWindowSeconds(context, s) },
+                    label = {
+                        Text(
+                            when {
+                                s == 0 -> stringResource(R.string.settings_disconnect_never)
+                                s < 60 -> stringResource(R.string.settings_disconnect_seconds, s)
+                                else -> stringResource(R.string.settings_disconnect_minutes, s / 60)
+                            },
+                            fontSize = 12.sp
+                        )
+                    }
                 )
             }
-            Text(stringResource(R.string.settings_ignore_connect_play_desc), color = Color.Gray, fontSize = 12.sp)
         }
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            SettingName(stringResource(R.string.settings_ignore_connect_play), Modifier.weight(1f))
+            Switch(
+                checked = ignorePlay,
+                onCheckedChange = { on -> ignorePlay = on; dr.setIgnoreConnectPlay(context, on) },
+                colors = com.varuna.rustify.ui.theme.RustifySwitch.colors()
+            )
+        }
+        Hint(stringResource(R.string.settings_ignore_connect_play_desc))
     }
 }
 
@@ -293,19 +241,12 @@ internal fun HeadsetButtonSection(context: Context) {
             }
         }
     }
-    Spacer(modifier = Modifier.height(16.dp))
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(stringResource(R.string.settings_headset), color = Color.White, fontSize = 15.sp)
-            Text(stringResource(R.string.settings_headset_desc), color = Color.Gray, fontSize = 12.sp)
-            Spacer(Modifier.height(8.dp))
-            choices(stringResource(R.string.settings_headset_double), double) { double = it; hb.setDouble(context, it) }
-            choices(stringResource(R.string.settings_headset_triple), triple) { triple = it; hb.setTriple(context, it) }
-        }
+    SettingsCard {
+        SettingName(stringResource(R.string.settings_headset))
+        Hint(stringResource(R.string.settings_headset_desc))
+        Spacer(Modifier.height(8.dp))
+        choices(stringResource(R.string.settings_headset_double), double) { double = it; hb.setDouble(context, it) }
+        choices(stringResource(R.string.settings_headset_triple), triple) { triple = it; hb.setTriple(context, it) }
     }
 }
 
@@ -336,41 +277,34 @@ internal fun BitPerfectSection(context: Context) {
     val pcm = status.pcm
     val format = if (pcm == null) "" else "${pcm.sampleRate} Hz, " +
         (if (pcm.encoding == androidx.media3.common.C.ENCODING_PCM_FLOAT) "32-bit float" else "16-bit")
-    Spacer(modifier = Modifier.height(16.dp))
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.settings_bitperfect), color = Color.White, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                Switch(
-                    checked = enabled,
-                    enabled = bp.supported,
-                    onCheckedChange = { on ->
-                        enabled = on
-                        bp.setEnabled(context, on)
-                        com.varuna.rustify.player.AudioPlayerService.instance?.applyAudioOffload()
-                    },
-                    colors = com.varuna.rustify.ui.theme.RustifySwitch.colors()
-                )
-            }
-            Text(stringResource(R.string.settings_bitperfect_desc), color = Color.Gray, fontSize = 12.sp)
-            val warn = Color(0xFFFFB74D)
-            val good = AccentColor
-            when {
-                !bp.supported -> Text(stringResource(R.string.settings_bitperfect_old_android), color = warn, fontSize = 12.sp)
-                !enabled -> {}
-                usb == null -> Text(stringResource(R.string.settings_bitperfect_no_usb), color = warn, fontSize = 12.sp)
-                status.state == com.varuna.rustify.player.BitPerfect.State.ACTIVE ->
-                    Text(stringResource(R.string.settings_bitperfect_active, status.device ?: usb.orEmpty(), format), color = good, fontSize = 13.sp)
-                status.state == com.varuna.rustify.player.BitPerfect.State.SPOILED ->
-                    Text(stringResource(R.string.settings_bitperfect_spoiled, spoilerName), color = warn, fontSize = 12.sp)
-                status.state == com.varuna.rustify.player.BitPerfect.State.NO_MATCH ->
-                    Text(stringResource(R.string.settings_bitperfect_no_match, status.device ?: usb.orEmpty(), format), color = warn, fontSize = 12.sp)
-                else -> Text(stringResource(R.string.settings_bitperfect_next_song), color = Color.Gray, fontSize = 12.sp)
-            }
+    SettingsCard {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            SettingName(stringResource(R.string.settings_bitperfect), Modifier.weight(1f))
+            Switch(
+                checked = enabled,
+                enabled = bp.supported,
+                onCheckedChange = { on ->
+                    enabled = on
+                    bp.setEnabled(context, on)
+                    com.varuna.rustify.player.AudioPlayerService.instance?.applyAudioOffload()
+                },
+                colors = com.varuna.rustify.ui.theme.RustifySwitch.colors()
+            )
+        }
+        Hint(stringResource(R.string.settings_bitperfect_desc))
+        val warn = Color(0xFFFFB74D)
+        val good = AccentColor
+        when {
+            !bp.supported -> Text(stringResource(R.string.settings_bitperfect_old_android), color = warn, fontSize = 12.sp)
+            !enabled -> {}
+            usb == null -> Text(stringResource(R.string.settings_bitperfect_no_usb), color = warn, fontSize = 12.sp)
+            status.state == com.varuna.rustify.player.BitPerfect.State.ACTIVE ->
+                Text(stringResource(R.string.settings_bitperfect_active, status.device ?: usb.orEmpty(), format), color = good, fontSize = 13.sp)
+            status.state == com.varuna.rustify.player.BitPerfect.State.SPOILED ->
+                Text(stringResource(R.string.settings_bitperfect_spoiled, spoilerName), color = warn, fontSize = 12.sp)
+            status.state == com.varuna.rustify.player.BitPerfect.State.NO_MATCH ->
+                Text(stringResource(R.string.settings_bitperfect_no_match, status.device ?: usb.orEmpty(), format), color = warn, fontSize = 12.sp)
+            else -> Hint(stringResource(R.string.settings_bitperfect_next_song))
         }
     }
 }
@@ -382,36 +316,28 @@ internal fun JamSection(context: Context) {
     var broker by remember { mutableStateOf(jam.broker(context)) }
     var port by remember { mutableStateOf(jam.port(context).toString()) }
     var name by remember { mutableStateOf(jam.name(context)) }
-    Spacer(modifier = Modifier.height(16.dp))
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(stringResource(R.string.jam_title), color = Color.White, fontSize = 15.sp)
-            Text(stringResource(R.string.settings_jam_desc), color = Color.Gray, fontSize = 12.sp)
-            androidx.compose.material3.OutlinedTextField(
-                value = name, onValueChange = { name = it; jam.setName(context, it) }, singleLine = true,
-                label = { Text(stringResource(R.string.settings_jam_name)) }, modifier = Modifier.fillMaxWidth()
-            )
-            androidx.compose.material3.OutlinedTextField(
-                value = broker, onValueChange = { broker = it }, singleLine = true,
-                label = { Text(stringResource(R.string.settings_jam_broker)) }, modifier = Modifier.fillMaxWidth()
-            )
-            androidx.compose.material3.OutlinedTextField(
-                value = port, onValueChange = { port = it.filter(Char::isDigit).take(5) }, singleLine = true,
-                label = { Text(stringResource(R.string.settings_jam_port)) }, modifier = Modifier.fillMaxWidth()
-            )
-            Row {
-                androidx.compose.material3.TextButton(onClick = {
-                    jam.setBroker(context, broker, port.toIntOrNull() ?: jam.DEFAULT_PORT)
-                }) { Text(stringResource(R.string.settings_jam_save), color = AccentColor) }
-                androidx.compose.material3.TextButton(onClick = {
-                    broker = jam.DEFAULT_BROKER; port = jam.DEFAULT_PORT.toString()
-                    jam.setBroker(context, broker, jam.DEFAULT_PORT)
-                }) { Text(stringResource(R.string.settings_jam_default), color = Color.Gray) }
-            }
+    SettingsFold(stringResource(R.string.jam_title)) {
+        Hint(stringResource(R.string.settings_jam_desc))
+        androidx.compose.material3.OutlinedTextField(
+            value = name, onValueChange = { name = it; jam.setName(context, it) }, singleLine = true,
+            label = { Text(stringResource(R.string.settings_jam_name)) }, modifier = Modifier.fillMaxWidth()
+        )
+        androidx.compose.material3.OutlinedTextField(
+            value = broker, onValueChange = { broker = it }, singleLine = true,
+            label = { Text(stringResource(R.string.settings_jam_broker)) }, modifier = Modifier.fillMaxWidth()
+        )
+        androidx.compose.material3.OutlinedTextField(
+            value = port, onValueChange = { port = it.filter(Char::isDigit).take(5) }, singleLine = true,
+            label = { Text(stringResource(R.string.settings_jam_port)) }, modifier = Modifier.fillMaxWidth()
+        )
+        Row {
+            androidx.compose.material3.TextButton(onClick = {
+                jam.setBroker(context, broker, port.toIntOrNull() ?: jam.DEFAULT_PORT)
+            }) { Text(stringResource(R.string.settings_jam_save), color = AccentColor) }
+            androidx.compose.material3.TextButton(onClick = {
+                broker = jam.DEFAULT_BROKER; port = jam.DEFAULT_PORT.toString()
+                jam.setBroker(context, broker, jam.DEFAULT_PORT)
+            }) { Text(stringResource(R.string.settings_jam_default), color = Color.Gray) }
         }
     }
 }

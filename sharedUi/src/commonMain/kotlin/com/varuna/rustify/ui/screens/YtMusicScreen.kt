@@ -27,7 +27,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -150,11 +149,7 @@ fun YtMusicLibraryContent(
                 FilterChip(
                     selected = section == s,
                     onClick = { section = s },
-                    label = { Text(stringResource(label)) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = Green,
-                        selectedLabelColor = Color.White
-                    )
+                    label = { Text(stringResource(label)) }
                 )
             }
         }

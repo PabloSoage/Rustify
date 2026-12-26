@@ -1,5 +1,20 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
+import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.Podcasts
+import androidx.compose.material.icons.filled.Radio
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material3.AssistChip
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.CircleShape
+import coil3.compose.AsyncImage
+import com.varuna.rustify.util.Recent
 import org.jetbrains.compose.resources.StringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -67,9 +82,9 @@ val searchCategories = listOf(
  */
 @Composable
 fun SearchEmptyState(
-    recent: List<String>,
-    onRecentClick: (String) -> Unit,
-    onRecentRemove: (String) -> Unit,
+    recent: List<Recent>,
+    onRecentClick: (Recent) -> Unit,
+    onRecentRemove: (Recent) -> Unit,
     onClearRecent: () -> Unit,
     onCategoryClick: (SearchCategory) -> Unit,
     onStations: () -> Unit,
@@ -97,32 +112,8 @@ fun SearchEmptyState(
                     }
                 }
             }
-            items(recent, key = { "recent:$it" }) { q ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onRecentClick(q) }
-                        .padding(start = 16.dp, end = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Default.History, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(16.dp))
-                    Text(
-                        q,
-                        color = Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    IconButton(onClick = { onRecentRemove(q) }) {
-                        Icon(
-                            Icons.Default.Close,
-                            contentDescription = stringResource(Res.string.search_recent_remove, q),
-                            tint = Color.Gray,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
+            items(recent, key = { "recent:${it.kind}:${it.id}:${it.name}" }) { item ->
+                RecentRow(item, { onRecentClick(item) }, { onRecentRemove(item) }, Modifier.animateItem())
             }
             item { Spacer(Modifier.height(12.dp)) }
         }
@@ -134,7 +125,11 @@ fun SearchEmptyState(
                 color = Color.White,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
-            Links(Res.string.radio_stations to onStations, Res.string.podcasts to onPodcasts, Res.string.minigames to onMinigames)
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Place(stringResource(Res.string.radio_stations), Icons.Default.Radio, onStations)
+                Place(stringResource(Res.string.podcasts), Icons.Default.Podcasts, onPodcasts)
+                Place(stringResource(Res.string.minigames), Icons.Default.SportsEsports, onMinigames)
+            }
         }
         // Rows of tiles, as many as fit at ~180 dp (two on a phone, five or six on a tablet in
         // landscape, where two stretched into bars). A nested grid cannot live inside a LazyColumn.
@@ -170,3 +165,41 @@ private fun CategoryTile(cat: SearchCategory, onClick: (SearchCategory) -> Unit,
         )
     }
 }
+
+@Composable
+private fun RecentRow(item: Recent, onClick: () -> Unit, onRemove: () -> Unit, modifier: Modifier) {
+    val query = item.kind == Recent.Kind.QUERY
+    val shape = if (query || item.kind == Recent.Kind.ARTIST) CircleShape else RoundedCornerShape(6.dp)
+    Row(
+        modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 16.dp, end = 4.dp, top = 5.dp, bottom = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(50.dp).clip(shape).background(Color(0xFF2A2A2A)), contentAlignment = Alignment.Center) {
+            Icon(if (query) Icons.Default.History else Icons.Default.MusicNote, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(22.dp))
+            if (item.image.isNotEmpty()) AsyncImage(item.image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(item.name, color = Color.White, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!query) Text(
+                when (item.kind) {
+                    Recent.Kind.TRACK -> stringResource(Res.string.search_subtitle_track, item.by)
+                    Recent.Kind.ALBUM -> stringResource(Res.string.search_subtitle_album, item.by)
+                    Recent.Kind.PLAYLIST -> stringResource(Res.string.search_subtitle_playlist, item.by)
+                    else -> stringResource(Res.string.search_subtitle_artist)
+                },
+                color = Color.Gray, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        IconButton(onClick = onRemove) {
+            Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.search_recent_remove, item.name), tint = Color.Gray, modifier = Modifier.size(18.dp))
+        }
+    }
+}
+
+@Composable
+private fun Place(name: String, icon: ImageVector, onClick: () -> Unit) = AssistChip(
+    onClick = onClick,
+    label = { Text(name, color = Color.White) },
+    leadingIcon = { Icon(icon, contentDescription = null, tint = AccentColor, modifier = Modifier.size(18.dp)) },
+)

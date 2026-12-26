@@ -2,14 +2,9 @@
 package com.varuna.rustify.ui.screens
 
 import com.varuna.rustify.ui.theme.AccentColor
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,7 +16,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
@@ -61,53 +55,39 @@ fun ListenBrainzSection() {
     var checking by remember { mutableStateOf(false) }
     var invalid by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    Spacer(modifier = Modifier.height(24.dp))
-    Text(
-        "ListenBrainz",
-        color = AccentColor,
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(bottom = 8.dp)
-    )
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(stringResource(Res.string.settings_listenbrainz_desc), color = Color.Gray, fontSize = 12.sp)
-            Spacer(Modifier.height(8.dp))
-            if (user != null) {
-                Text(stringResource(Res.string.settings_listenbrainz_connected, user!!), color = Color.White, fontSize = 15.sp)
-                TextButton(onClick = {
-                    prefs.remove(lb.PREF_TOKEN); prefs.remove(lb.PREF_USER)
-                    token = ""; user = null
-                }) { Text(stringResource(Res.string.settings_listenbrainz_disconnect), color = Color(0xFFCC2200)) }
-            } else {
-                OutlinedTextField(
-                    value = token,
-                    onValueChange = { token = it; invalid = false },
-                    singleLine = true,
-                    placeholder = { Text(stringResource(Res.string.settings_listenbrainz_token)) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                if (invalid) Text(stringResource(Res.string.settings_listenbrainz_invalid), color = Color(0xFFCC2200), fontSize = 12.sp)
-                TextButton(
-                    enabled = token.isNotBlank() && !checking,
-                    onClick = {
-                        checking = true
-                        scope.launch {
-                            val name = lb.validate(token)
-                            checking = false
-                            if (name == null) invalid = true
-                            else {
-                                prefs.putString(lb.PREF_TOKEN, token.trim()); prefs.putString(lb.PREF_USER, name)
-                                user = name
-                            }
+    SettingsFold("ListenBrainz", open = user != null) {
+        Hint(stringResource(Res.string.settings_listenbrainz_desc))
+        Spacer(Modifier.height(8.dp))
+        if (user != null) {
+            SettingName(stringResource(Res.string.settings_listenbrainz_connected, user!!))
+            TextButton(onClick = {
+                prefs.remove(lb.PREF_TOKEN); prefs.remove(lb.PREF_USER)
+                token = ""; user = null
+            }) { Text(stringResource(Res.string.settings_listenbrainz_disconnect), color = Color(0xFFCC2200)) }
+        } else {
+            OutlinedTextField(
+                value = token,
+                onValueChange = { token = it; invalid = false },
+                singleLine = true,
+                placeholder = { Text(stringResource(Res.string.settings_listenbrainz_token)) },
+                modifier = Modifier.fillMaxWidth()
+            )
+            if (invalid) Text(stringResource(Res.string.settings_listenbrainz_invalid), color = Color(0xFFCC2200), fontSize = 12.sp)
+            TextButton(
+                enabled = token.isNotBlank() && !checking,
+                onClick = {
+                    checking = true
+                    scope.launch {
+                        val name = lb.validate(token)
+                        checking = false
+                        if (name == null) invalid = true
+                        else {
+                            prefs.putString(lb.PREF_TOKEN, token.trim()); prefs.putString(lb.PREF_USER, name)
+                            user = name
                         }
                     }
-                ) { Text(stringResource(Res.string.settings_listenbrainz_connect), color = AccentColor) }
-            }
+                }
+            ) { Text(stringResource(Res.string.settings_listenbrainz_connect), color = AccentColor) }
         }
     }
 }
@@ -125,50 +105,42 @@ fun LastFmSection() {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    Spacer(modifier = Modifier.height(24.dp))
-    Text("Last.fm", color = AccentColor, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(stringResource(Res.string.settings_lastfm_desc), color = Color.Gray, fontSize = 12.sp)
-            Spacer(Modifier.height(8.dp))
-            if (user != null) {
-                Text(stringResource(Res.string.settings_listenbrainz_connected, user!!), color = Color.White, fontSize = 15.sp)
-                TextButton(onClick = { lf.logout(platform); user = null }) {
-                    Text(stringResource(Res.string.settings_listenbrainz_disconnect), color = Color(0xFFCC2200))
-                }
-            } else {
-                @Composable
-                fun field(value: String, hint: StringResource, secretText: Boolean = false, onChange: (String) -> Unit) =
-                    OutlinedTextField(
-                        value = value,
-                        onValueChange = { onChange(it); error = null },
-                        singleLine = true,
-                        placeholder = { Text(stringResource(hint)) },
-                        visualTransformation = if (secretText) PasswordVisualTransformation() else VisualTransformation.None,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                field(apiKey, Res.string.settings_lastfm_api_key) { apiKey = it }
-                field(secret, Res.string.settings_lastfm_secret, secretText = true) { secret = it }
-                field(name, Res.string.settings_lastfm_user) { name = it }
-                field(password, Res.string.settings_lastfm_password, secretText = true) { password = it }
-                error?.let { Text(it, color = Color(0xFFCC2200), fontSize = 12.sp) }
-                TextButton(
-                    enabled = !busy && apiKey.isNotBlank() && secret.isNotBlank() && name.isNotBlank() && password.isNotBlank(),
-                    onClick = {
-                        busy = true
-                        scope.launch {
-                            val why = lf.login(platform, apiKey, secret, name, password)
-                            busy = false
-                            password = ""
-                            if (why == null) user = lf.user(platform) else error = why
-                        }
-                    }
-                ) { Text(stringResource(Res.string.settings_listenbrainz_connect), color = AccentColor) }
+    SettingsFold("Last.fm", open = user != null) {
+        Hint(stringResource(Res.string.settings_lastfm_desc))
+        Spacer(Modifier.height(8.dp))
+        if (user != null) {
+            SettingName(stringResource(Res.string.settings_listenbrainz_connected, user!!))
+            TextButton(onClick = { lf.logout(platform); user = null }) {
+                Text(stringResource(Res.string.settings_listenbrainz_disconnect), color = Color(0xFFCC2200))
             }
+        } else {
+            @Composable
+            fun field(value: String, hint: StringResource, secretText: Boolean = false, onChange: (String) -> Unit) =
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = { onChange(it); error = null },
+                    singleLine = true,
+                    placeholder = { Text(stringResource(hint)) },
+                    visualTransformation = if (secretText) PasswordVisualTransformation() else VisualTransformation.None,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            field(apiKey, Res.string.settings_lastfm_api_key) { apiKey = it }
+            field(secret, Res.string.settings_lastfm_secret, secretText = true) { secret = it }
+            field(name, Res.string.settings_lastfm_user) { name = it }
+            field(password, Res.string.settings_lastfm_password, secretText = true) { password = it }
+            error?.let { Text(it, color = Color(0xFFCC2200), fontSize = 12.sp) }
+            TextButton(
+                enabled = !busy && apiKey.isNotBlank() && secret.isNotBlank() && name.isNotBlank() && password.isNotBlank(),
+                onClick = {
+                    busy = true
+                    scope.launch {
+                        val why = lf.login(platform, apiKey, secret, name, password)
+                        busy = false
+                        password = ""
+                        if (why == null) user = lf.user(platform) else error = why
+                    }
+                }
+            ) { Text(stringResource(Res.string.settings_listenbrainz_connect), color = AccentColor) }
         }
     }
 }

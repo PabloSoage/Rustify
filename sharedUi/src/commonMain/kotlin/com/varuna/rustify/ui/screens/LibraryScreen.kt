@@ -2,6 +2,14 @@
 
 package com.varuna.rustify.ui.screens
 
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Podcasts
+import androidx.compose.material.icons.filled.Radio
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.automirrored.filled.Sort
+import com.varuna.rustify.ui.components.AppMenuDivider
+import com.varuna.rustify.ui.components.AppMenuItem
+import com.varuna.rustify.ui.components.AppMenu
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.ui.toast
@@ -50,8 +58,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -371,44 +377,21 @@ fun LibraryScreen(
                                     IconButton(onClick = { showFilterMenu = true }) {
                                         Icon(Icons.Default.FilterList, contentDescription = "Filter", tint = Color.White)
                                     }
-                                    DropdownMenu(
-                                        expanded = showFilterMenu,
-                                        onDismissRequest = { showFilterMenu = false }
-                                    ) {
-                                        Text(stringResource(Res.string.ytm_search_filter_title), color = Color.Gray,
-                                            fontSize = 11.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
-                                        val filters = listOf("all" to Res.string.search_filter_all, "tracks" to Res.string.search_filter_tracks,
+                                    AppMenu(showFilterMenu, { showFilterMenu = false }) {
+                                        listOf("all" to Res.string.search_filter_all, "tracks" to Res.string.search_filter_tracks,
                                             "albums" to Res.string.search_filter_albums, "artists" to Res.string.search_filter_artists,
-                                            "playlists" to Res.string.search_filter_playlists)
-                                        filters.forEach { (f, label) ->
-                                            DropdownMenuItem(
-                                                text = { Text(stringResource(label), fontSize = 14.sp,
-                                                    color = if (ytmResultFilter == f) AccentColor else Color.White) },
-                                                onClick = { ytmResultFilter = f; showFilterMenu = false },
-                                                leadingIcon = if (ytmResultFilter == f) {{ Icon(Icons.Default.Check, null, tint = AccentColor) }}
-                                                    else {{ Spacer(Modifier.size(24.dp)) }}
-                                            )
-                                        }
-                                        HorizontalDivider(color = Color.DarkGray)
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(Res.string.settings_ytm_scraper), fontSize = 14.sp,
-                                                color = if (ytmUseScraper) Color(0xFFE65100) else Color.White) },
-                                            onClick = {
-                                                ytmUseScraper = !ytmUseScraper
-                                                prefs.putString("ytm_search_mode", if (ytmUseScraper) "scraper" else "api")
-                                                showFilterMenu = false
-                                            },
-                                            leadingIcon = {
-                                                Icon(Icons.Default.FilterList, null,
-                                                    tint = if (ytmUseScraper) Color(0xFFE65100) else Color.White)
+                                            "playlists" to Res.string.search_filter_playlists).forEach { (f, label) ->
+                                            AppMenuItem(stringResource(label), if (ytmResultFilter == f) Icons.Default.Check else null, ytmResultFilter == f) {
+                                                ytmResultFilter = f; showFilterMenu = false
                                             }
-                                        )
-                                        HorizontalDivider(color = Color.DarkGray)
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(Res.string.ytm_paste_link), fontSize = 14.sp, color = Color.White) },
-                                            onClick = { showFilterMenu = false; onYtmPasteLink() },
-                                            leadingIcon = { Icon(Icons.Default.Add, null, tint = Color.White) }
-                                        )
+                                        }
+                                        AppMenuDivider()
+                                        AppMenuItem(stringResource(Res.string.settings_ytm_scraper), Icons.Default.FilterList, ytmUseScraper) {
+                                            ytmUseScraper = !ytmUseScraper
+                                            prefs.putString("ytm_search_mode", if (ytmUseScraper) "scraper" else "api")
+                                            showFilterMenu = false
+                                        }
+                                        AppMenuItem(stringResource(Res.string.ytm_paste_link), Icons.Default.Add) { showFilterMenu = false; onYtmPasteLink() }
                                     }
                                 }
                             }
@@ -632,16 +615,6 @@ fun LibraryPlaylists(
     )
 }
 
-/** A few places to go, one after another. */
-@Composable
-internal fun Links(vararg places: Pair<org.jetbrains.compose.resources.StringResource, () -> Unit>) {
-    androidx.compose.foundation.layout.FlowRow(Modifier.padding(horizontal = 8.dp)) {
-        places.forEach { (label, open) ->
-            androidx.compose.material3.TextButton(onClick = open) { Text(stringResource(label), color = AccentColor) }
-        }
-    }
-}
-
 private val ORDERS = listOf(
     LibraryOrder.RECENT to Res.string.library_order_recent,
     LibraryOrder.ADDED to Res.string.library_order_added,
@@ -660,19 +633,22 @@ private fun LibraryMenu(
         IconButton(onClick = { open = true }) {
             Icon(Icons.Default.MoreVert, contentDescription = stringResource(Res.string.cd_more_options), tint = Color.White)
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        AppMenu(open, { open = false }) {
             if (order != null) {
                 for ((value, label) in ORDERS) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(label), color = if (order == value) AccentColor else Color.White) },
-                        onClick = { open = false; onOrder(value) },
-                        trailingIcon = if (order == value) {{ Icon(Icons.Default.Check, null, tint = AccentColor) }} else null,
-                    )
+                    AppMenuItem(stringResource(label), if (order == value) Icons.Default.Check else Icons.AutoMirrored.Filled.Sort, order == value) { open = false; onOrder(value) }
                 }
-                HorizontalDivider(color = Color.DarkGray)
+                AppMenuDivider()
             }
             for ((label, go) in places) {
-                DropdownMenuItem(text = { Text(stringResource(label), color = Color.White) }, onClick = { open = false; go() })
+                val icon = when (label) {
+                    Res.string.smart_playlists -> Icons.Default.AutoAwesome
+                    Res.string.radio_stations -> Icons.Default.Radio
+                    Res.string.podcasts -> Icons.Default.Podcasts
+                    Res.string.what_song -> Icons.Default.Mic
+                    else -> Icons.AutoMirrored.Filled.PlaylistAdd
+                }
+                AppMenuItem(stringResource(label), icon) { open = false; go() }
             }
         }
     }
@@ -1098,11 +1074,7 @@ fun LibraryLocalMusic(
                 androidx.compose.material3.FilterChip(
                     selected = selectedGroup == key,
                     onClick = { onGroupSelected(key) },
-                    label = { Text(label) },
-                    colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = AccentColor,
-                        selectedLabelColor = Color.White
-                    )
+                    label = { Text(label) }
                 )
             }
         }

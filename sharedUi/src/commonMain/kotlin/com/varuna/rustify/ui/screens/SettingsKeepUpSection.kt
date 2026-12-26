@@ -1,16 +1,12 @@
 package com.varuna.rustify.ui.screens
 
 import com.varuna.rustify.ui.theme.AccentColor
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -53,46 +49,36 @@ fun SpotifyKeepUpSection(repo: SpotifyRepository) {
     var automatic by remember { mutableStateOf(SpotifyKeepUp.automaticCounts(prefs)) }
     var busy by remember { mutableStateOf(false) }
 
-    Spacer(modifier = Modifier.height(16.dp))
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            KeepUpSwitch(stringResource(Res.string.settings_keepup_title), enabled, bold = true) {
-                enabled = it
-                prefs.putBoolean(SpotifyKeepUp.K_ENABLED, it)
-                // Switched on: the first batch now rather than at the next start.
-                if (it) scope.launch { withContext(Dispatchers.IO) { SpotifyKeepUp.runIfDue(prefs, repo) } }
+    SettingsCard {
+        KeepUpSwitch(stringResource(Res.string.settings_keepup_title), enabled, bold = true) {
+            enabled = it
+            prefs.putBoolean(SpotifyKeepUp.K_ENABLED, it)
+            // Switched on: the first batch now rather than at the next start.
+            if (it) scope.launch { withContext(Dispatchers.IO) { SpotifyKeepUp.runIfDue(prefs, repo) } }
+        }
+        Hint(stringResource(Res.string.settings_keepup_desc, SpotifyKeepUp.PLAYLIST_NAME))
+        if (enabled) {
+            Spacer(Modifier.height(8.dp))
+            KeepUpSwitch(stringResource(Res.string.settings_keepup_like, SpotifyKeepUp.LIKE_AFTER), like) {
+                like = it; prefs.putBoolean(SpotifyKeepUp.K_LIKE, it)
             }
-            Text(
-                stringResource(Res.string.settings_keepup_desc, SpotifyKeepUp.PLAYLIST_NAME),
-                color = Color.Gray, fontSize = 12.sp
-            )
-            if (enabled) {
-                Spacer(Modifier.height(8.dp))
-                KeepUpSwitch(stringResource(Res.string.settings_keepup_like, SpotifyKeepUp.LIKE_AFTER), like) {
-                    like = it; prefs.putBoolean(SpotifyKeepUp.K_LIKE, it)
-                }
-                KeepUpSwitch(stringResource(Res.string.settings_keepup_follow, SpotifyKeepUp.FOLLOW_AFTER), follow) {
-                    follow = it; prefs.putBoolean(SpotifyKeepUp.K_FOLLOW, it)
-                }
+            KeepUpSwitch(stringResource(Res.string.settings_keepup_follow, SpotifyKeepUp.FOLLOW_AFTER), follow) {
+                follow = it; prefs.putBoolean(SpotifyKeepUp.K_FOLLOW, it)
             }
-            if (automatic.first + automatic.second > 0) {
-                TextButton(enabled = !busy, onClick = {
-                    busy = true
-                    scope.launch {
-                        withContext(Dispatchers.IO) { SpotifyKeepUp.undoAutomatic(prefs, repo) }
-                        automatic = SpotifyKeepUp.automaticCounts(prefs)
-                        busy = false
-                    }
-                }) {
-                    Text(
-                        stringResource(Res.string.settings_keepup_undo, automatic.first, automatic.second),
-                        color = Color(0xFFCC2200)
-                    )
+        }
+        if (automatic.first + automatic.second > 0) {
+            TextButton(enabled = !busy, onClick = {
+                busy = true
+                scope.launch {
+                    withContext(Dispatchers.IO) { SpotifyKeepUp.undoAutomatic(prefs, repo) }
+                    automatic = SpotifyKeepUp.automaticCounts(prefs)
+                    busy = false
                 }
+            }) {
+                Text(
+                    stringResource(Res.string.settings_keepup_undo, automatic.first, automatic.second),
+                    color = Color(0xFFCC2200)
+                )
             }
         }
     }

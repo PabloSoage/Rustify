@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.components.rowClickable
+import com.varuna.rustify.util.Recent
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.ui.toast
@@ -119,10 +121,22 @@ fun SearchScreen(
     // The category being browsed, while its query is still the one in the field.
     var browsing by remember { mutableStateOf<SearchCategory?>(null) }
 
-    // Kept only when the search was meant: submitted, or followed by opening a result.
-    fun keepQuery() {
-        if (searchQuery.isNotBlank()) recentSearches = RecentSearches.add(platform.prefs(), searchQuery)
+    fun emptySearch() {
+        searchQuery = ""
+        searchResults = null
+        // The category chose the Playlists filter, not the user.
+        if (browsing != null) activeFilter = SearchFilter.ALL
+        browsing = null
     }
+    // Back leaves the results before it leaves the app.
+    com.varuna.rustify.ui.PlatformBackHandler(enabled = searchQuery.isNotEmpty(), onBack = ::emptySearch)
+    // Kept only when the search was meant: what was opened from the results, or the words submitted.
+    fun keep(item: Recent) {
+        recentSearches = RecentSearches.add(platform.prefs(), item)
+        // The keyboard covered the player that had just started.
+        focusManager.clearFocus()
+    }
+    fun List<com.varuna.rustify.bridge.SpotifyImage>.cover() = maxByOrNull { it.width ?: 0 }?.url.orEmpty()
 
     fun performSearch(query: String) {
         if (query.isBlank()) {
@@ -186,13 +200,7 @@ fun SearchScreen(
                 },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = {
-                            searchQuery = ""
-                            searchResults = null
-                            // The category chose the Playlists filter, not the user.
-                            if (browsing != null) activeFilter = SearchFilter.ALL
-                            browsing = null
-                        }) {
+                        IconButton(onClick = ::emptySearch) {
                             Icon(Icons.Default.Clear, contentDescription = "Clear", tint = Color.White)
                         }
                     } else {
@@ -236,7 +244,7 @@ fun SearchScreen(
                 keyboardActions = KeyboardActions(
                     onSearch = {
                         focusManager.clearFocus()
-                        keepQuery()
+                        keep(Recent(searchQuery))
                         performSearch(searchQuery)
                     }
                 )
@@ -245,7 +253,6 @@ fun SearchScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -291,13 +298,22 @@ fun SearchScreen(
             } else if (searchResults == null && searchQuery.isEmpty()) {
                 SearchEmptyState(
                     recent = recentSearches,
-                    onRecentClick = { q ->
-                        searchQuery = q
-                        focusManager.clearFocus()
-                        keepQuery()
-                        performSearch(q)
+                    onRecentClick = { item ->
+                        keep(item)
+                        val images = listOf(com.varuna.rustify.bridge.SpotifyImage(item.image)).filter { it.url.isNotEmpty() }
+                        when (item.kind) {
+                            Recent.Kind.TRACK -> item.track?.let(onTrackClick) ?: onOpenTrack(item.id)
+                            Recent.Kind.ALBUM -> onAlbumClick(item.id, item.name, images)
+                            Recent.Kind.PLAYLIST -> onPlaylistClick(item.id, item.name, images)
+                            Recent.Kind.ARTIST -> onArtistClick(item.id)
+                            Recent.Kind.QUERY -> {
+                                searchQuery = item.name
+                                focusManager.clearFocus()
+                                performSearch(item.name)
+                            }
+                        }
                     },
-                    onRecentRemove = { q -> recentSearches = RecentSearches.remove(platform.prefs(), q) },
+                    onRecentRemove = { recentSearches = RecentSearches.remove(platform.prefs(), it) },
                     onClearRecent = { recentSearches = RecentSearches.clear(platform.prefs()) },
                     onStations = onStations,
                     onPodcasts = onPodcasts,
@@ -366,7 +382,10 @@ fun SearchScreen(
                                             title = track.name,
                                             subtitle = stringResource(Res.string.search_subtitle_track, track.artists.joinToString(", ") { it.name }),
                                             imageUrl = track.album?.images?.maxByOrNull { it.width ?: 0 }?.url,
-                                            onClick = { keepQuery(); onTrackClick(track) },
+                                            onClick = {
+                                                keep(Recent(track.name, Recent.Kind.TRACK, trackId, track.artists.joinToString(", ") { it.name }, track.album?.images.orEmpty().cover(), track))
+                                                onTrackClick(track)
+                                            },
                                             isLiked = isLiked,
                                             isCurrentTrack = track.id == currentTrackId,
                                             onLikeToggle = {
@@ -393,7 +412,10 @@ fun SearchScreen(
                                     title = album.name,
                                     subtitle = stringResource(Res.string.search_subtitle_album, album.artists.joinToString(", ") { it.name }),
                                     imageUrl = album.images.maxByOrNull { it.width ?: 0 }?.url,
-                                    onClick = { keepQuery(); onAlbumClick(album.id, album.name, album.images) }
+                                    onClick = {
+                                        keep(Recent(album.name, Recent.Kind.ALBUM, album.id, album.artists.joinToString(", ") { it.name }, album.images.cover()))
+                                        onAlbumClick(album.id, album.name, album.images)
+                                    }
                                 )
                             }
                         }
@@ -410,7 +432,10 @@ fun SearchScreen(
                                     title = playlist.name,
                                     subtitle = stringResource(Res.string.search_subtitle_playlist, playlist.owner?.name ?: "Spotify"),
                                     imageUrl = playlist.images.maxByOrNull { it.width ?: 0 }?.url,
-                                    onClick = { keepQuery(); onPlaylistClick(playlist.id, playlist.name, playlist.images) }
+                                    onClick = {
+                                        keep(Recent(playlist.name, Recent.Kind.PLAYLIST, playlist.id, playlist.owner?.name ?: "Spotify", playlist.images.cover()))
+                                        onPlaylistClick(playlist.id, playlist.name, playlist.images)
+                                    }
                                 )
                             }
                         }
@@ -425,7 +450,10 @@ fun SearchScreen(
                                     subtitle = stringResource(Res.string.search_subtitle_artist),
                                     imageUrl = artist.images.maxByOrNull { it.width ?: 0 }?.url,
                                     isCircle = true,
-                                    onClick = { keepQuery(); onArtistClick(artist.id) }
+                                    onClick = {
+                                        keep(Recent(artist.name, Recent.Kind.ARTIST, artist.id, image = artist.images.cover()))
+                                        onArtistClick(artist.id)
+                                    }
                                 )
                             }
                         }
@@ -495,7 +523,7 @@ fun SearchResultRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .rowClickable(onClick, onMoreClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

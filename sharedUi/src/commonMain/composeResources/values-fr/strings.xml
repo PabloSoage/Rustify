@@ -20,8 +20,6 @@
 
     <!-- E60 — Audio backends -->
     <string name="settings_audio_backends">Sources audio</string>
-    <string name="settings_backends_stream_order">Ordre pour l'écoute</string>
-    <string name="settings_backends_download_order">Ordre pour les téléchargements</string>
     <string name="settings_backends_drag_hint">Appuyez longuement et faites glisser pour réordonner. L'interrupteur active une source.</string>
     <string name="backend_ytdlp">yt-dlp (YouTube)</string>
     <string name="backend_invidious">Invidious (YouTube)</string>

@@ -20,8 +20,6 @@
 
     <!-- E60 — Audio backends -->
     <string name="settings_audio_backends">Источники звука</string>
-    <string name="settings_backends_stream_order">Порядок при прослушивании</string>
-    <string name="settings_backends_download_order">Порядок при скачивании</string>
     <string name="settings_backends_drag_hint">Нажмите и удерживайте, чтобы перетащить. Переключатель включает источник.</string>
     <string name="backend_ytdlp">yt-dlp (YouTube)</string>
     <string name="backend_invidious">Invidious (YouTube)</string>

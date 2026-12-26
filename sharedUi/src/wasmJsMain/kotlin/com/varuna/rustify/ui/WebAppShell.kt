@@ -174,50 +174,24 @@ class WebAppShell(private val onLanguage: (String) -> Unit) : AppShell {
         }
     }
 
-    // What a page can act on: effects run in the player, which here is the browser's.
     @Composable
     override fun SettingsSections(slot: SettingsSlot, host: ShellHost) {
+        com.varuna.rustify.ui.screens.EngineSettings(slot, web = true)
         when (slot) {
-            SettingsSlot.GENERAL -> {
-                com.varuna.rustify.ui.screens.CacheStorageSection()
-                com.varuna.rustify.ui.screens.AdvancedDataSection()
-                com.varuna.rustify.ui.screens.DriveSyncSection(host.spotifyRepo, host.ytmRepo)
+            SettingsSlot.DOWNLOADS -> com.varuna.rustify.ui.screens.SettingsCard {
+                com.varuna.rustify.ui.screens.Hint(
+                    stringResource(
+                        if (LocalAppServices.current.can(AppServices.Feature.DOWNLOADS)) Res.string.web_downloads_on_server
+                        else Res.string.web_downloads_no_folder
+                    )
+                )
             }
-            SettingsSlot.AUDIO -> Unit
-            SettingsSlot.GENERAL_DJ -> com.varuna.rustify.ui.screens.DjSettingsSection()
-            SettingsSlot.AUDIO_SOURCES -> {
-                com.varuna.rustify.ui.screens.AudioSourcesOrderSection()
-                com.varuna.rustify.ui.screens.AutoplayRadioSection()
-                com.varuna.rustify.ui.screens.BlocklistSection()
-                // What Web Audio can do in the page (WebAudioGraph); not normalisation, ReplayGain
-                // or skipping silence, which need the track measured or read first.
-                com.varuna.rustify.ui.screens.EqualizerSection()
-                com.varuna.rustify.ui.screens.AutoEqSection()
-                com.varuna.rustify.ui.screens.StereoToolsSection()
-                com.varuna.rustify.ui.screens.FadeBetweenSongsSection()
-                com.varuna.rustify.ui.screens.PreviousButtonSection()
-                com.varuna.rustify.ui.screens.ShuffleSection()
-                com.varuna.rustify.ui.screens.PauseFadeSection()
-                com.varuna.rustify.ui.screens.MusicOnlySection()
-                com.varuna.rustify.ui.screens.DataExportSection()
-                com.varuna.rustify.ui.screens.ListenBrainzSection()
-                com.varuna.rustify.ui.screens.LastFmSection()
-                com.varuna.rustify.ui.screens.InvidiousBackendSection()
-                com.varuna.rustify.ui.screens.DeezerBackendSection()
-                com.varuna.rustify.ui.screens.SubsonicBackendSection()
-            }
-            SettingsSlot.DOWNLOADS -> Text(
-                stringResource(
-                    if (LocalAppServices.current.can(AppServices.Feature.DOWNLOADS)) Res.string.web_downloads_on_server
-                    else Res.string.web_downloads_no_folder
-                ),
-                color = Color.Gray
-            )
-            SettingsSlot.INTEGRATIONS -> WebMcpSection()
+            SettingsSlot.DEVICES -> WebMcpSection()
             SettingsSlot.ADVANCED -> {
                 com.varuna.rustify.ui.screens.DiagnosticsSection(onViewLogs = { host.navigate(Screen.LogViewer) })
                 com.varuna.rustify.ui.screens.SpotifyHashInspectorSection()
             }
+            else -> Unit
         }
     }
 

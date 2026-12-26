@@ -1,6 +1,10 @@
 
 package com.varuna.rustify.ui.components
 
+import com.varuna.rustify.bridge.effectiveCoverUrl
+import com.varuna.rustify.util.Pictures
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Edit
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.ui.formatFixedUs
@@ -90,7 +94,10 @@ fun TrackOptionsMenuBottomSheet(
     onGoToAlbum: (String, String, List<SpotifyImage>) -> Unit,
     onGoToArtist: (String) -> Unit,
     onGoToRadio: (() -> Unit)? = null,
-    onRemoveFromPlaylist: (() -> Unit)? = null
+    onRemoveFromPlaylist: (() -> Unit)? = null,
+    /** From the song's own screen: its cover can be saved, and its Canvas when [canvasUrl] is one. */
+    canSavePictures: Boolean = false,
+    canvasUrl: String? = null,
 ) {
     val coroutineScope = rememberCoroutineScope()
     val platform = com.varuna.rustify.ui.LocalAppPlatform.current
@@ -748,6 +755,8 @@ fun TrackOptionsMenuBottomSheet(
                     )
                 }
 
+                if (canSavePictures) SavePictures(track, canvasUrl, onDismiss)
+
                 // Blocklist (`23` §2): never from the radio, stepped over in the queue.
                 if (!track.id.isNullOrBlank()) {
                     val blocked by com.varuna.rustify.player.Blocklist.lists.collectAsState()
@@ -776,6 +785,28 @@ fun TrackOptionsMenuBottomSheet(
                 Spacer(modifier = Modifier.height(24.dp))
             }
         }
+    }
+}
+
+/** The cover and the Canvas, each to a file wherever the person says. */
+@Composable
+private fun SavePictures(track: FullTrack, canvasUrl: String?, onDone: () -> Unit) {
+    val platform = com.varuna.rustify.ui.LocalAppPlatform.current
+    val saved: (Result<Unit>?) -> Unit = { result ->
+        if (result != null) {
+            platform.toast(if (result.isSuccess) Res.string.settings_export_success else Res.string.settings_export_error)
+            onDone()
+        }
+    }
+    val saveCover = com.varuna.rustify.ui.rememberSaveFile("image/jpeg", saved)
+    val saveCanvas = com.varuna.rustify.ui.rememberSaveFile("video/mp4", saved)
+    val artist = track.artists.joinToString(", ") { it.name }
+    val cover = track.effectiveCoverUrl()?.takeIf { it.startsWith("http") }
+    if (cover != null) MenuOptionItem(Icons.Default.Image, stringResource(Res.string.save_cover)) {
+        saveCover(Pictures.fileName(artist, track.name, "jpg")) { Pictures.save(Pictures.sizes(cover), it) }
+    }
+    if (!canvasUrl.isNullOrEmpty()) MenuOptionItem(Icons.Default.Movie, stringResource(Res.string.save_canvas)) {
+        saveCanvas(Pictures.fileName(artist, track.name, "mp4")) { Pictures.save(listOf(canvasUrl), it) }
     }
 }
 

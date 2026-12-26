@@ -218,4 +218,6 @@
     <string name="notif_mode_shuffle">Вперемешку</string>
     <string name="notif_mode_repeat">Повтор</string>
     <string name="auto_section_recent">Недавно прослушанное</string>
+    <string name="settings_headphones">Наушники и машина</string>
+    <string name="settings_video">Видео</string>
 </resources>

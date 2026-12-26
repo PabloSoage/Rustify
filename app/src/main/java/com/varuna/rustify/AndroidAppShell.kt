@@ -130,6 +130,9 @@ class AndroidAppShell(context: Context) : AppShell {
     override fun SettingsSections(slot: SettingsSlot, host: ShellHost) = AndroidSettingsSections(slot, host)
 
     @Composable
+    override fun settingsIndex() = com.varuna.rustify.ui.screens.androidSettingsIndex()
+
+    @Composable
     override fun SettingsActions(host: ShellHost) = AndroidSettingsActions()
 
     @Composable

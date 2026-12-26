@@ -3,17 +3,12 @@ package com.varuna.rustify.ui.screens
 
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -75,8 +70,6 @@ import com.varuna.rustify.ui.resources.settings_no_mappings_export
 import com.varuna.rustify.ui.resources.settings_youtube_mappings
 import com.varuna.rustify.ui.toast
 import com.varuna.rustify.ui.writeTextAtomically
-import com.varuna.rustify.util.optStringOrNull
-import com.varuna.rustify.util.parseArray
 import kotlinx.coroutines.Dispatchers
 import com.varuna.rustify.platform.IO
 import kotlinx.coroutines.launch
@@ -188,7 +181,7 @@ private fun AppPlatform.toastExport(result: Result<Unit>?) {
  * ([newRustifyImageLoader]), and that is what the size limit applies to there.
  */
 @Composable
-fun CacheStorageSection(onReloadLocalData: () -> Unit = { SpotifyRepository.instance?.reloadLocalUserData() }) {
+fun CacheStorageSection() {
     val platform = LocalAppPlatform.current
     val hasAudioCache = LocalAppServices.current.can(AppServices.Feature.AUDIO_CACHE)
     val platformContext = LocalPlatformContext.current
@@ -212,112 +205,45 @@ fun CacheStorageSection(onReloadLocalData: () -> Unit = { SpotifyRepository.inst
         updateCacheSizes()
     }
 
-    val exportLocalLauncher = rememberSaveFile("application/json") { platform.toastExport(it) }
-    val importLocalLauncher = rememberOpenFile(listOf("application/json", "*/*"), read = { _, bytes ->
-        LocalDataBackup.importLocalUserData(platform.filesDir, bytes.decodeToString(), onReload = onReloadLocalData)
-    }) { result ->
-        platform.toastImport(result?.let { it.getOrNull() == true })
-    }
+    SettingsTitle(stringResource(Res.string.settings_cache_storage))
 
-    Spacer(modifier = Modifier.height(24.dp))
-    Text(
-        text = stringResource(Res.string.settings_cache_storage),
-        color = AccentColor,
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(bottom = 8.dp)
-    )
+    SettingsCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(stringResource(Res.string.settings_cleanup), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            val totalSizeMb = (audioCacheSize + imageCacheSize) / (1024 * 1024)
+            Text("$totalSizeMb MB", color = Color.Gray, fontSize = 14.sp)
+        }
+        if (hasAudioCache) {
+            Spacer(modifier = Modifier.height(4.dp))
+            Text("Audio: ${audioCacheSize / (1024 * 1024)} MB • Images: ${imageCacheSize / (1024 * 1024)} MB", color = Color.Gray, fontSize = 12.sp)
+        }
 
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                stringResource(Res.string.settings_local_data),
-                color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = {
-                        coroutineScope.launch(Dispatchers.IO) {
-                            val exported = LocalDataBackup.exportLocalUserData(platform.filesDir)
-                            withContext(Dispatchers.Main) {
-                                if (exported == null) {
-                                    platform.toast(Res.string.settings_export_local_empty)
-                                } else {
-                                    exportLocalLauncher("rustify_local_data.json") { it.write(exported.encodeToByteArray()) }
-                                }
-                            }
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)),
-                    modifier = Modifier.weight(1f)
-                ) { Text(stringResource(Res.string.settings_export), color = Color.White, fontSize = 12.sp) }
-                Button(
-                    onClick = importLocalLauncher,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)),
-                    modifier = Modifier.weight(1f)
-                ) { Text(stringResource(Res.string.settings_import), color = Color.White, fontSize = 12.sp) }
-            }
+        // Configurable maximum cache size.
+        Spacer(modifier = Modifier.height(12.dp))
+        var cacheMaxMb by remember { mutableIntStateOf(platform.prefs().getInt("cache_max_mb", 500)) }
+        Text(stringResource(Res.string.settings_cache_max, cacheMaxMb), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        Slider(
+            value = cacheMaxMb.toFloat(),
+            onValueChange = { cacheMaxMb = ((it / 50).toInt() * 50).coerceIn(100, 4096) },
+            onValueChangeFinished = { platform.prefs().putInt("cache_max_mb", cacheMaxMb) },
+            valueRange = 100f..4096f,
+            colors = SliderDefaults.colors(thumbColor = AccentColor, activeTrackColor = AccentColor)
+        )
+        Hint(stringResource(Res.string.settings_cache_max_hint))
+        Spacer(modifier = Modifier.height(8.dp))
 
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(stringResource(Res.string.settings_cleanup), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                val totalSizeMb = (audioCacheSize + imageCacheSize) / (1024 * 1024)
-                Text("$totalSizeMb MB", color = Color.Gray, fontSize = 14.sp)
-            }
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             if (hasAudioCache) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Text("Audio: ${audioCacheSize / (1024 * 1024)} MB • Images: ${imageCacheSize / (1024 * 1024)} MB", color = Color.Gray, fontSize = 12.sp)
-            }
-
-            // Configurable maximum cache size.
-            Spacer(modifier = Modifier.height(12.dp))
-            var cacheMaxMb by remember { mutableIntStateOf(platform.prefs().getInt("cache_max_mb", 500)) }
-            Text(stringResource(Res.string.settings_cache_max, cacheMaxMb), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-            Slider(
-                value = cacheMaxMb.toFloat(),
-                onValueChange = { cacheMaxMb = ((it / 50).toInt() * 50).coerceIn(100, 4096) },
-                onValueChangeFinished = { platform.prefs().putInt("cache_max_mb", cacheMaxMb) },
-                valueRange = 100f..4096f,
-                colors = SliderDefaults.colors(thumbColor = AccentColor, activeTrackColor = AccentColor)
-            )
-            Text(stringResource(Res.string.settings_cache_max_hint), color = Color.Gray, fontSize = 11.sp)
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                if (hasAudioCache) {
-                    Button(
-                        onClick = {
-                            coroutineScope.launch(Dispatchers.IO) {
-                                platform.cacheDir.child("audio_cache").deleteTree()
-                                withContext(Dispatchers.Main) {
-                                    platform.toast(Res.string.settings_cache_audio_cleared)
-                                    updateCacheSizes()
-                                }
-                            }
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(stringResource(Res.string.settings_cleanup_audio), color = Color.White)
-                    }
-                }
                 Button(
                     onClick = {
                         coroutineScope.launch(Dispatchers.IO) {
-                            // Through the cache, which is open: its folder pulled from under it is what it would not expect.
-                            SingletonImageLoader.get(platformContext).diskCache?.clear()
+                            platform.cacheDir.child("audio_cache").deleteTree()
                             withContext(Dispatchers.Main) {
-                                platform.toast(Res.string.settings_cache_images_cleared)
+                                platform.toast(Res.string.settings_cache_audio_cleared)
                                 updateCacheSizes()
                             }
                         }
@@ -325,9 +251,65 @@ fun CacheStorageSection(onReloadLocalData: () -> Unit = { SpotifyRepository.inst
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text(stringResource(Res.string.settings_cleanup_images), color = Color.White)
+                    Text(stringResource(Res.string.settings_cleanup_audio), color = Color.White)
                 }
             }
+            Button(
+                onClick = {
+                    coroutineScope.launch(Dispatchers.IO) {
+                        // Through the cache, which is open: its folder pulled from under it is what it would not expect.
+                        SingletonImageLoader.get(platformContext).diskCache?.clear()
+                        withContext(Dispatchers.Main) {
+                            platform.toast(Res.string.settings_cache_images_cleared)
+                            updateCacheSizes()
+                        }
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)),
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(stringResource(Res.string.settings_cleanup_images), color = Color.White)
+            }
+        }
+    }
+}
+
+/** The playlists and favourites kept on this device, out to a file and back. */
+@Composable
+fun LocalDataSection() {
+    val platform = LocalAppPlatform.current
+    val coroutineScope = rememberCoroutineScope()
+    val exportLocalLauncher = rememberSaveFile("application/json") { platform.toastExport(it) }
+    val importLocalLauncher = rememberOpenFile(listOf("application/json", "*/*"), read = { _, bytes ->
+        LocalDataBackup.importLocalUserData(platform.filesDir, bytes.decodeToString(), onReload = { SpotifyRepository.instance?.reloadLocalUserData() })
+    }) { result ->
+        platform.toastImport(result?.let { it.getOrNull() == true })
+    }
+
+    SettingsTitle(stringResource(Res.string.settings_local_data))
+    SettingsCard {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = {
+                    coroutineScope.launch(Dispatchers.IO) {
+                        val exported = LocalDataBackup.exportLocalUserData(platform.filesDir)
+                        withContext(Dispatchers.Main) {
+                            if (exported == null) {
+                                platform.toast(Res.string.settings_export_local_empty)
+                            } else {
+                                exportLocalLauncher("rustify_local_data.json") { it.write(exported.encodeToByteArray()) }
+                            }
+                        }
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)),
+                modifier = Modifier.weight(1f)
+            ) { Text(stringResource(Res.string.settings_export), color = Color.White, fontSize = 12.sp) }
+            Button(
+                onClick = importLocalLauncher,
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)),
+                modifier = Modifier.weight(1f)
+            ) { Text(stringResource(Res.string.settings_import), color = Color.White, fontSize = 12.sp) }
         }
     }
 }
@@ -345,66 +327,53 @@ fun AdvancedDataSection(onNavigateMatchEditor: (() -> Unit)? = null) {
         platform.toastImport(result?.let { it.getOrNull() == true })
     }
 
-    Spacer(modifier = Modifier.height(24.dp))
-    Text(
-        text = stringResource(Res.string.settings_advanced_data),
-        color = AccentColor,
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(bottom = 8.dp)
-    )
+    SettingsTitle(stringResource(Res.string.settings_advanced_data))
 
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                stringResource(Res.string.settings_youtube_mappings),
-                color = Color.White,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = {
-                        coroutineScope.launch(Dispatchers.IO) {
-                            val map = MatchStore.readAll(platform.filesDir)
-                            withContext(Dispatchers.Main) {
-                                if (map.isEmpty()) {
-                                    platform.toast(Res.string.settings_no_mappings_export)
-                                } else {
-                                    val json = Json.encodeToString(map)
-                                    exportLauncher("youtube_mappings.json") { it.write(json.encodeToByteArray()) }
-                                }
+    SettingsCard {
+        Text(
+            stringResource(Res.string.settings_youtube_mappings),
+            color = Color.White,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = {
+                    coroutineScope.launch(Dispatchers.IO) {
+                        val map = MatchStore.readAll(platform.filesDir)
+                        withContext(Dispatchers.Main) {
+                            if (map.isEmpty()) {
+                                platform.toast(Res.string.settings_no_mappings_export)
+                            } else {
+                                val json = Json.encodeToString(map)
+                                exportLauncher("youtube_mappings.json") { it.write(json.encodeToByteArray()) }
                             }
                         }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(stringResource(Res.string.settings_export), color = Color.White, fontSize = 12.sp)
-                }
-                Button(
-                    onClick = importLauncher,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(stringResource(Res.string.settings_import), color = Color.White, fontSize = 12.sp)
-                }
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)),
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(stringResource(Res.string.settings_export), color = Color.White, fontSize = 12.sp)
             }
-            if (onNavigateMatchEditor != null) {
-                Spacer(modifier = Modifier.height(8.dp))
-                // Structured editor: named list with edit/preview/delete and manual add.
-                Button(
-                    onClick = onNavigateMatchEditor,
-                    colors = ButtonDefaults.buttonColors(containerColor = AccentColor, contentColor = Color.Black),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(stringResource(Res.string.settings_edit_matches), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                }
+            Button(
+                onClick = importLauncher,
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)),
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(stringResource(Res.string.settings_import), color = Color.White, fontSize = 12.sp)
+            }
+        }
+        if (onNavigateMatchEditor != null) {
+            Spacer(modifier = Modifier.height(8.dp))
+            // Structured editor: named list with edit/preview/delete and manual add.
+            Button(
+                onClick = onNavigateMatchEditor,
+                colors = ButtonDefaults.buttonColors(containerColor = AccentColor, contentColor = Color.Black),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(stringResource(Res.string.settings_edit_matches), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }

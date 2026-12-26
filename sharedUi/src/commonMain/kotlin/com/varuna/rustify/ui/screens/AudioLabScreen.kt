@@ -23,7 +23,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
@@ -258,13 +257,11 @@ fun AudioLabScreen(onBack: () -> Unit) {
                         val autoName = kernels.firstOrNull { it.first == best }?.second.orEmpty()
                         FilterChip(
                             selected = kernel.isEmpty(), onClick = { kernel = "" },
-                            label = { Text(stringResource(Res.string.audio_lab_auto, autoName)) },
-                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = green, selectedLabelColor = Color.Black, labelColor = Color.White)
+                            label = { Text(stringResource(Res.string.audio_lab_auto, autoName)) }
                         )
                         kernels.forEach { (id, name) ->
                             FilterChip(
-                                selected = kernel == id, onClick = { kernel = id }, label = { Text(name) },
-                                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = green, selectedLabelColor = Color.Black, labelColor = Color.White)
+                                selected = kernel == id, onClick = { kernel = id }, label = { Text(name) }
                             )
                         }
                     }
@@ -272,8 +269,7 @@ fun AudioLabScreen(onBack: () -> Unit) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(1024, 2048, 4096, 8192).forEach { n ->
                         FilterChip(
-                            selected = fftSize == n, onClick = { fftSize = n }, label = { Text("FFT $n") },
-                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = green, selectedLabelColor = Color.Black, labelColor = Color.White)
+                            selected = fftSize == n, onClick = { fftSize = n }, label = { Text("FFT $n") }
                         )
                     }
                 }
@@ -330,12 +326,10 @@ fun AudioLabScreen(onBack: () -> Unit) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(Res.string.audio_lab_spectrogram), color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f))
                 FilterChip(
-                    selected = !melMode, onClick = { melMode = false }, label = { Text(stringResource(Res.string.audio_lab_spec_log)) },
-                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = green, selectedLabelColor = Color.Black, labelColor = Color.White)
+                    selected = !melMode, onClick = { melMode = false }, label = { Text(stringResource(Res.string.audio_lab_spec_log)) }
                 )
                 FilterChip(
-                    selected = melMode, onClick = { melMode = true }, label = { Text(stringResource(Res.string.audio_lab_spec_mel)) },
-                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = green, selectedLabelColor = Color.Black, labelColor = Color.White)
+                    selected = melMode, onClick = { melMode = true }, label = { Text(stringResource(Res.string.audio_lab_spec_mel)) }
                 )
             }
             Canvas(Modifier.fillMaxWidth().height(140.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black)) {

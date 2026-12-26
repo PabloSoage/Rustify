@@ -3,25 +3,18 @@ package com.varuna.rustify.ui.screens
 
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.varuna.rustify.bridge.NativeEngine
 import com.varuna.rustify.bridge.RustifyJson
 import com.varuna.rustify.ui.LocalAppPlatform
@@ -79,43 +72,26 @@ fun DataExportSection() {
         if (result != null) platform.toast(result.getOrElse { failMsg }, long = true)
     }
 
-    Spacer(modifier = Modifier.height(24.dp))
-    Text(
-        stringResource(Res.string.settings_data_export),
-        color = AccentColor,
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(bottom = 8.dp)
-    )
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                stringResource(Res.string.settings_data_export_desc),
-                color = Color.Gray,
-                fontSize = 12.sp
-            )
-            Spacer(Modifier.height(12.dp))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
+    SettingsTitle(stringResource(Res.string.settings_data_export))
+    SettingsCard {
+        Hint(stringResource(Res.string.settings_data_export_desc))
+        Spacer(Modifier.height(12.dp))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Button(
+                onClick = { export("rustify-data.json") { it.write(NativeEngine.exportData("Rustify").encodeToByteArray()) } },
+                colors = ButtonDefaults.buttonColors(containerColor = AccentColor),
+                modifier = Modifier.weight(1f)
             ) {
-                Button(
-                    onClick = { export("rustify-data.json") { it.write(NativeEngine.exportData("Rustify").encodeToByteArray()) } },
-                    colors = ButtonDefaults.buttonColors(containerColor = AccentColor),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(stringResource(Res.string.settings_data_export_button), color = Color.Black)
-                }
-                OutlinedButton(
-                    onClick = restore,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(stringResource(Res.string.settings_data_restore_button), color = Color.White)
-                }
+                Text(stringResource(Res.string.settings_data_export_button), color = Color.Black)
+            }
+            OutlinedButton(
+                onClick = restore,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(stringResource(Res.string.settings_data_restore_button), color = Color.White)
             }
         }
     }

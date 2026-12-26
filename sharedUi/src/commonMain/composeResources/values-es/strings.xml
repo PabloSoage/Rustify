@@ -20,8 +20,6 @@
 
     <!-- E60 — Backends de audio -->
     <string name="settings_audio_backends">Backends de Audio</string>
-    <string name="settings_backends_stream_order">Orden de streaming</string>
-    <string name="settings_backends_download_order">Orden de descarga</string>
     <string name="settings_backends_drag_hint">Mantén pulsado y arrastra para reordenar. Activa cada backend con el interruptor.</string>
     <string name="backend_ytdlp">yt-dlp (YouTube)</string>
     <string name="backend_invidious">Invidious (YouTube)</string>

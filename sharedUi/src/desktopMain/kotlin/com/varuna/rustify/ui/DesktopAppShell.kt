@@ -1,6 +1,10 @@
 // sharedUi/src/desktopMain/kotlin/com/varuna/rustify/ui/DesktopAppShell.kt
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.ui.resources.update_check
+import com.varuna.rustify.ui.resources.desktop_mcp_section
+import com.varuna.rustify.ui.resources.settings_shortcuts
+import com.varuna.rustify.ui.resources.desktop_window_section
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
@@ -44,7 +48,6 @@ import com.varuna.rustify.ui.resources.ytm_account
 import com.varuna.rustify.ui.resources.ytm_account_window
 import com.varuna.rustify.ui.resources.cancel
 import com.varuna.rustify.ui.resources.desktop_screen_not_here
-import com.varuna.rustify.ui.resources.desktop_settings_not_here
 import com.varuna.rustify.ui.resources.desktop_sign_in_cookie
 import com.varuna.rustify.ui.resources.desktop_sign_in_help
 import com.varuna.rustify.ui.resources.desktop_sign_in_open_window
@@ -229,67 +232,36 @@ class DesktopAppShell(private val onLanguage: (String) -> Unit = {}) : AppShell 
         }
     }
 
-    // What the phone has in General beside the shared sections (yt-dlp, Drive, storage) comes with
-    // those features; the DJ's is shared, and the window's is the desktop's own. Advanced has the
-    // phone's update check and log viewer. The other categories say they are not here yet.
+    // What only the desktop has, beside what it shares with the other players of the engine.
     @Composable
     override fun SettingsSections(slot: SettingsSlot, host: ShellHost) {
-        if (slot == SettingsSlot.GENERAL_DJ) {
-            com.varuna.rustify.ui.screens.DjSettingsSection()
-            return
+        com.varuna.rustify.ui.screens.EngineSettings(slot)
+        when (slot) {
+            SettingsSlot.LOOK -> DesktopWindowSection()
+            SettingsSlot.DOWNLOADS -> {
+                com.varuna.rustify.ui.screens.DownloadFolderSection { com.varuna.rustify.bridge.DesktopMp3.Switch() }
+                com.varuna.rustify.ui.screens.CustomDownloadSection(LocalAppServices.current.customDownloads!!) { host.navigate(Screen.CustomDownload) }
+            }
+            SettingsSlot.DEVICES -> {
+                com.varuna.rustify.ui.screens.CastingSection()
+                DesktopMcpSection()
+            }
+            SettingsSlot.ADVANCED -> {
+                DesktopUpdatesSection()
+                com.varuna.rustify.ui.screens.DiagnosticsSection(onViewLogs = { host.navigate(Screen.LogViewer) })
+                com.varuna.rustify.ui.screens.SpotifyHashInspectorSection()
+            }
+            else -> Unit
         }
-        if (slot == SettingsSlot.GENERAL) {
-            DesktopWindowSection()
-            DesktopMcpSection()
-            com.varuna.rustify.ui.screens.CacheStorageSection()
-            com.varuna.rustify.ui.screens.AdvancedDataSection()
-            com.varuna.rustify.ui.screens.DriveSyncSection(host.spotifyRepo, host.ytmRepo)
-            return
-        }
-        if (slot == SettingsSlot.AUDIO) return
-        if (slot == SettingsSlot.ADVANCED) {
-            DesktopUpdatesSection()
-            com.varuna.rustify.ui.screens.DiagnosticsSection(onViewLogs = { host.navigate(Screen.LogViewer) })
-            com.varuna.rustify.ui.screens.SpotifyHashInspectorSection()
-        }
-        // The shared sections the phone has further down Audio, in its order: local music, the
-        // audio sources' order and the add-ons, how the queue moves and how it sounds, the data and
-        // scrobbling sections, then Invidious, Deezer and Subsonic.
-        if (slot == SettingsSlot.AUDIO_SOURCES) {
-            com.varuna.rustify.ui.screens.LocalMusicSection()
-            com.varuna.rustify.ui.screens.AudioSourcesOrderSection()
-            com.varuna.rustify.ui.screens.AutoplayRadioSection()
-            com.varuna.rustify.ui.screens.BlocklistSection()
-            com.varuna.rustify.ui.screens.NormalizeVolumeSection()
-            com.varuna.rustify.ui.screens.EqualizerSection()
-            com.varuna.rustify.ui.screens.AutoEqSection()
-            com.varuna.rustify.ui.screens.StereoToolsSection()
-            com.varuna.rustify.ui.screens.FadeBetweenSongsSection()
-            com.varuna.rustify.ui.screens.PreviousButtonSection()
-            com.varuna.rustify.ui.screens.ShuffleSection()
-            com.varuna.rustify.ui.screens.PauseFadeSection()
-            com.varuna.rustify.ui.screens.SkipSilenceSection()
-            com.varuna.rustify.ui.screens.MusicOnlySection()
-            com.varuna.rustify.ui.screens.DataExportSection()
-            com.varuna.rustify.ui.screens.ListenBrainzSection()
-            com.varuna.rustify.ui.screens.LastFmSection()
-            com.varuna.rustify.ui.screens.CastingSection()
-            com.varuna.rustify.ui.screens.InvidiousBackendSection()
-            com.varuna.rustify.ui.screens.DeezerBackendSection()
-            com.varuna.rustify.ui.screens.SubsonicBackendSection()
-        }
-        if (slot == SettingsSlot.DOWNLOADS) {
-            com.varuna.rustify.ui.screens.DownloadFolderSection { com.varuna.rustify.bridge.DesktopMp3.Switch() }
-            com.varuna.rustify.ui.screens.CustomDownloadSection(LocalAppServices.current.customDownloads!!) { host.navigate(Screen.CustomDownload) }
-            return
-        }
-        Text(
-            stringResource(Res.string.desktop_settings_not_here),
-            color = Color.Gray,
-            fontSize = 13.sp,
-            modifier = Modifier.padding(vertical = 12.dp),
-        )
     }
+
+    @Composable
+    override fun settingsIndex(): List<Pair<String, SettingsSlot>> = listOf(
+        stringResource(Res.string.desktop_window_section) to SettingsSlot.LOOK,
+        stringResource(Res.string.settings_shortcuts) to SettingsSlot.LOOK,
+        stringResource(Res.string.desktop_mcp_section) to SettingsSlot.DEVICES,
+        stringResource(Res.string.update_check) to SettingsSlot.ADVANCED,
+    )
 
     @Composable
     override fun EasterEggPage(url: String, onClose: () -> Unit) {

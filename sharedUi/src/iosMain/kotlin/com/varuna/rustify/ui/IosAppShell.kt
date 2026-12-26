@@ -194,46 +194,16 @@ class IosAppShell(private val onLanguage: (String) -> Unit) : AppShell {
         }
     }
 
-    // The sections iOS has, in the phone's order; what is not here is said at the end of the category.
     @Composable
     override fun SettingsSections(slot: SettingsSlot, host: ShellHost) {
+        com.varuna.rustify.ui.screens.EngineSettings(slot)
         when (slot) {
-            SettingsSlot.GENERAL -> {
-                com.varuna.rustify.ui.screens.CacheStorageSection()
-                com.varuna.rustify.ui.screens.AdvancedDataSection()
-                com.varuna.rustify.ui.screens.DriveSyncSection(host.spotifyRepo, host.ytmRepo)
-            }
-            SettingsSlot.AUDIO -> Unit
-            SettingsSlot.GENERAL_DJ -> com.varuna.rustify.ui.screens.DjSettingsSection()
-            SettingsSlot.AUDIO_SOURCES -> {
-                com.varuna.rustify.ui.screens.LocalMusicSection()
-                com.varuna.rustify.ui.screens.AudioSourcesOrderSection()
-                com.varuna.rustify.ui.screens.AutoplayRadioSection()
-                com.varuna.rustify.ui.screens.BlocklistSection()
-                com.varuna.rustify.ui.screens.NormalizeVolumeSection()
-                com.varuna.rustify.ui.screens.EqualizerSection()
-                com.varuna.rustify.ui.screens.AutoEqSection()
-                com.varuna.rustify.ui.screens.StereoToolsSection()
-                com.varuna.rustify.ui.screens.FadeBetweenSongsSection()
-                com.varuna.rustify.ui.screens.PreviousButtonSection()
-                com.varuna.rustify.ui.screens.ShuffleSection()
-                com.varuna.rustify.ui.screens.PauseFadeSection()
-                com.varuna.rustify.ui.screens.SkipSilenceSection()
-                com.varuna.rustify.ui.screens.MusicOnlySection()
-                com.varuna.rustify.ui.screens.DataExportSection()
-                com.varuna.rustify.ui.screens.ListenBrainzSection()
-                com.varuna.rustify.ui.screens.LastFmSection()
-                com.varuna.rustify.ui.screens.InvidiousBackendSection()
-                com.varuna.rustify.ui.screens.DeezerBackendSection()
-                com.varuna.rustify.ui.screens.SubsonicBackendSection()
-            }
             SettingsSlot.DOWNLOADS -> com.varuna.rustify.ui.screens.DownloadFolderSection()
-            SettingsSlot.INTEGRATIONS ->
-                Text(stringResource(Res.string.feature_not_on_platform), color = Color.Gray)
             SettingsSlot.ADVANCED -> {
                 com.varuna.rustify.ui.screens.DiagnosticsSection(onViewLogs = { host.navigate(Screen.LogViewer) })
                 com.varuna.rustify.ui.screens.SpotifyHashInspectorSection()
             }
+            else -> Unit
         }
     }
 

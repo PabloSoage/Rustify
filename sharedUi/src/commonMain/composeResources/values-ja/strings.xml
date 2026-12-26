@@ -508,8 +508,6 @@
     <string name="settings_cat_integrations">連携</string>
     <string name="settings_cat_advanced">詳細設定</string>
     <string name="settings_audio_backends">オーディオバックエンド</string>
-    <string name="settings_backends_stream_order">ストリーミングの順序</string>
-    <string name="settings_backends_download_order">ダウンロードの順序</string>
     <string name="settings_backends_drag_hint">長押ししてドラッグで並べ替え。切り替えでバックエンドを有効化します。</string>
     <string name="settings_match_local_first">ローカル曲を優先</string>
     <string name="settings_match_local_first_desc">タイトルとアーティストが一致する場合、YouTubeストリームよりローカルファイルを優先して再生します。</string>

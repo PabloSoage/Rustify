@@ -30,7 +30,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -215,7 +214,6 @@ private fun SmartEditor(start: SmartPlaylist, taken: List<String>, onDismiss: ()
                     orders.forEach { (order, label) ->
                         FilterChip(
                             selected = rules.order == order, onClick = { rules = rules.copy(order = order) }, label = { Text(stringResource(label)) },
-                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Green, selectedLabelColor = Color.Black, labelColor = Color.White),
                         )
                     }
                 }

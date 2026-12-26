@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.components.AppMenuItem
+import com.varuna.rustify.ui.components.AppMenu
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.bridge.TrackRef
 import androidx.compose.foundation.background
@@ -425,16 +427,13 @@ fun TravelScreen(
                     IconButton(onClick = { showStyleMenu = true }) {
                         Icon(Icons.Filled.Layers, contentDescription = null, tint = onMapIconColor)
                     }
-                    DropdownMenu(expanded = showStyleMenu, onDismissRequest = { showStyleMenu = false }) {
+                    AppMenu(showStyleMenu, { showStyleMenu = false }) {
                         TravelSettings.STYLE_LABELS.forEachIndexed { idx, label ->
-                            DropdownMenuItem(
-                                text = { Text(if (idx == mapStyleIndex) "✔ $label" else label, color = Color.Black) },
-                                onClick = {
-                                    mapStyleIndex = idx
-                                    TravelSettings.setMapStyleIndex(prefs, idx)
-                                    showStyleMenu = false
-                                }
-                            )
+                            AppMenuItem(label, chosen = idx == mapStyleIndex) {
+                                mapStyleIndex = idx
+                                TravelSettings.setMapStyleIndex(prefs, idx)
+                                showStyleMenu = false
+                            }
                         }
                     }
                 }
