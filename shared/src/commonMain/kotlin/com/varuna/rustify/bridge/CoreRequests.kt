@@ -98,6 +98,10 @@ data class Episode(
 @Serializable
 data class PodcastShow(val item: FeedItem, val about: String = "", val episodes: List<Episode> = emptyList())
 
+/** A song of one's own to guess, what the songs it came from are called, and eight names with its own among them. */
+@Serializable
+data class OwnTundle(val song: PlayEvent, val names: List<String>, val options: List<String>)
+
 /** A song to guess: the names to choose from, which of them sounds, and from where. */
 @Serializable
 data class GuessRound(val choices: List<PlayEvent>, val right: Int, val startMs: Long)
@@ -116,6 +120,9 @@ data class Tundle(
     val streak: Int,
     val longest: Int,
     val share: String,
+    /** The names were asked for, and they are [options]: the song's among others. */
+    val helped: Boolean,
+    val options: List<String>,
 ) {
     @Serializable
     enum class Mark {
@@ -324,16 +331,29 @@ object CoreRequests {
     suspend fun feedsApply(feeds: JsonObject) = done("feedsApply") { put("feeds", feeds) }
     suspend fun feedsMerge(a: JsonObject, b: JsonObject): JsonObject = decodeCheckedWire(ask("feedsMerge") { put("a", a); put("b", b) })
 
-    /** Ten songs to guess among the ones played most; empty when there are too few. */
+    /** Ten songs to guess among the ones played most, and some spare ones; empty when there are too few. */
     suspend fun guessGame(): List<GuessRound> = decodeCheckedWire(ask("guessGame"))
 
     /** The song of the day and how it goes (`games::tundle` in the core, which keeps it). */
     suspend fun tundle(zoneJson: String): Tundle = decodeCheckedWire(ask("tundle") { put("zone", RustifyJson.parseToJsonElement(zoneJson)) })
 
     /** A try at [day]'s song; null gives it up for a longer clip. */
-    suspend fun tundlePlay(day: Long, guess: String?): Tundle = decodeCheckedWire(ask("tundlePlay") { put("day", day); put("guess", guess) })
+    suspend fun tundlePlay(day: Long, guess: String?, helped: Boolean): Tundle =
+        decodeCheckedWire(ask("tundlePlay") { put("day", day); put("guess", guess); put("helped", helped) })
 
-    suspend fun tundleSuggest(text: String): List<String> = decodeCheckedWire(ask("tundleSuggest") { put("text", text) })
+    /** One of the songs played most, not one of [heard] while there is another; null with too few of them. */
+    suspend fun tundleOwn(heard: List<String>): OwnTundle? = decodeCheckedWire(ask("tundleOwn") { put("heard", strings(heard)) })
+
+    /** How a game with [own] goes after [tries]. The core keeps nothing of it. */
+    suspend fun tundleOwnPlay(own: OwnTundle, tries: List<String?>, helped: Boolean): Tundle = decodeCheckedWire(ask("tundleOwnPlay") {
+        put("song", RustifyJson.encodeToJsonElement(PlayEvent.serializer(), own.song))
+        put("tries", JsonArray(tries.map { JsonPrimitive(it) }))
+        put("helped", helped); put("options", strings(own.options))
+    })
+
+    /** What is called like [text], of the days' songs or [among] others. */
+    suspend fun tundleSuggest(text: String, among: List<String>? = null): List<String> =
+        decodeCheckedWire(ask("tundleSuggest") { put("text", text); if (among != null) put("among", strings(among)) })
     suspend fun tundleExport(): JsonObject = decodeCheckedWire(ask("tundleExport"))
     suspend fun tundleApply(games: JsonObject) = done("tundleApply") { put("games", games) }
     suspend fun tundleMerge(a: JsonObject, b: JsonObject): JsonObject = decodeCheckedWire(ask("tundleMerge") { put("a", a); put("b", b) })

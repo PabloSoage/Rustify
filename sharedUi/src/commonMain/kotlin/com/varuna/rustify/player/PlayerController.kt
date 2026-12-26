@@ -54,6 +54,9 @@ interface PlayerController {
      */
     fun playSample(track: FullTrack, startMs: Long)
 
+    /** Waits until the last [playSample] is heard; false when it could not be. */
+    suspend fun sampleSounds(): Boolean = true
+
     /**
      * Gets the samples ready, each a track and where it starts: returns when the first can sound at
      * once and goes on with the others, in order. Finding a song's audio takes seconds, and without

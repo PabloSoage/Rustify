@@ -536,6 +536,7 @@ class QueuePlayer(
             if (token != currentToken) return@launch
             if (audio == null) {
                 Log.w(TAG, "no sample for \"${track.name}\"")
+                sampleAt.value = token to FAILED
                 return@launch
             }
             backend.send(EngineCommand.Load(token, audio.url, startMs, gainOf(audio), play = true))
@@ -551,11 +552,17 @@ class QueuePlayer(
         val token = sampleToken
         try {
             return withTimeoutOrNull(lengthMs + CLIP_PATIENCE_MS) {
-                sampleAt.first { (t, at) -> t == token && at >= startMs + lengthMs }
-            } != null
+                sampleAt.first { (t, at) -> t == token && (at == FAILED || at >= startMs + lengthMs) }.second != FAILED
+            } == true
         } finally {
             if (token != 0L && token == currentToken) backend.send(EngineCommand.Pause)
         }
+    }
+
+    /** Whether the sample asked for last is heard, once it is known: it starts to move, or it cannot. */
+    suspend fun sampleSounds(): Boolean {
+        val token = sampleToken
+        return (withTimeoutOrNull(CLIP_PATIENCE_MS) { sampleAt.first { (t, _) -> t == token }.second } ?: FAILED) != FAILED
     }
 
     /** Where each sample's audio is, found ahead: what takes long is finding it, not opening it. */
@@ -808,6 +815,7 @@ class QueuePlayer(
         if (auditioning && auditionEvent(event)) return
         // A sample's events are its own: they move nothing here.
         if (event is EngineEvent.Position && event.token == sampleToken) sampleAt.value = event.token to event.positionMs
+        if (event is EngineEvent.Error && event.token == sampleToken) sampleAt.value = event.token to FAILED
         if (sampleToken != 0L && (event is EngineEvent.State || eventToken(event) == sampleToken)) return
         when (event) {
             is EngineEvent.Ready -> if (event.token == currentToken) {
@@ -937,6 +945,8 @@ class QueuePlayer(
         const val TAG = "QueuePlayer"
         /** How long finding and opening a clip may take before it is given up. */
         const val CLIP_PATIENCE_MS = 15_000L
+        /** Where a sample is when it cannot be heard. */
+        const val FAILED = -1L
         // v2: the queue became FullTrack (v1 held YtmTrack and was never released).
         const val STORE_KEY = "queue_v2"
     }

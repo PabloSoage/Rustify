@@ -5,11 +5,13 @@
 // `songs.txt` is the songs in the order of their days, round again at the end. New ones only go at the
 // end: anything else changes which song tomorrow's is.
 
+use super::Dice;
 use crate::env::{Env, EnvError};
+use crate::metrics::Event;
 use crate::metrics::stats::Zone;
 use crate::search::fold;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 const SONGS: &str = include_str!("songs.txt");
 const CLIPS_MS: [i64; 6] = [1_000, 2_000, 4_000, 7_000, 11_000, 16_000];
@@ -18,6 +20,8 @@ const DAY_MS: i64 = 86_400_000;
 const FIRST_DAY: i64 = 20_813;
 const KEY: &str = "tundle";
 const SUGGESTED: usize = 6;
+/// How many names to choose from when the player asks for them.
+const OPTIONS: usize = 8;
 
 /// What was tried on a day, in order; `None` is a try given up for a longer clip.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -25,6 +29,9 @@ const SUGGESTED: usize = 6;
 pub struct Game {
     pub tries: Vec<Option<String>>,
     pub won: bool,
+    /// The names to choose from were shown.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub helped: bool,
 }
 
 impl Game {
@@ -72,6 +79,9 @@ pub struct State {
     pub clip_ms: i64,
     pub streak: usize,
     pub longest: usize,
+    pub helped: bool,
+    /// The song's name among others, for whoever does not know what it is called.
+    pub options: Vec<String>,
     /// The result in squares, which does not tell the song.
     pub share: String,
 }
@@ -105,27 +115,31 @@ fn longest(played: &Played) -> usize {
     best
 }
 
+/// `answer` and others of `names`, in an order that is always the same for a `seed`.
+fn options(answer: &str, names: &[String], seed: u64) -> Vec<String> {
+    let mut dice = Dice::new(seed);
+    let mut left: Vec<usize> = (0..names.len()).filter(|i| names[*i] != answer).collect();
+    let mut found: Vec<String> = (1..OPTIONS.min(left.len() + 1)).map(|_| names[dice.deal(&mut left)].clone()).collect();
+    found.insert(dice.below(found.len() + 1), answer.to_string());
+    found
+}
+
 fn state(played: &Played, day: i64) -> State {
     let game = played.get(&day).cloned().unwrap_or_default();
     let (title, artist) = song(day);
+    let names: Vec<String> = songs().into_iter().map(label).collect();
+    // The days follow one another; the dice want seeds that do not.
+    let options = options(&label((title, artist)), &names, (day as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15));
     let (number, streak, marks) = (day - FIRST_DAY + 1, streak(played, day), game.marks());
     let result = if game.won { game.tries.len().to_string() } else { "X".into() };
     let fire = if streak > 1 { format!(" 🔥{streak}") } else { String::new() };
-    let squares: String = marks
-        .iter()
-        .map(|m| match m {
-            Mark::Unused => '⬜',
-            Mark::Skipped => '⬛',
-            Mark::Wrong => '🟥',
-            Mark::Right => '🟩',
-        })
-        .collect();
+    let (squares, bulb) = (squares(&marks), if game.helped { " 💡" } else { "" });
     State {
         day,
         number,
         title: title.into(),
         artist: artist.into(),
-        share: format!("Tundle #{number} {result}/{}{fire}\n🔊{squares}", CLIPS_MS.len()),
+        share: format!("Tundle #{number} {result}/{}{bulb}{fire}\n🔊{squares}", CLIPS_MS.len()),
         won: game.won,
         over: game.over(),
         clip_ms: CLIPS_MS[game.tries.len().min(CLIPS_MS.len() - 1)],
@@ -133,25 +147,92 @@ fn state(played: &Played, day: i64) -> State {
         marks,
         streak,
         longest: longest(played),
+        helped: game.helped,
+        options,
     }
 }
 
-fn answer(played: &mut Played, day: i64, guess: Option<String>) {
+fn squares(marks: &[Mark]) -> String {
+    let square = |m: &Mark| match m {
+        Mark::Unused => '⬜',
+        Mark::Skipped => '⬛',
+        Mark::Wrong => '🟥',
+        Mark::Right => '🟩',
+    };
+    marks.iter().map(square).collect()
+}
+
+/// A game with one of the player's own songs. Nothing of it is kept: `tries` come back with each one.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Own {
+    pub song: Event,
+    /// What the songs it was chosen among are called, to be suggested.
+    pub names: Vec<String>,
+    pub options: Vec<String>,
+}
+
+fn named(song: &Event) -> String {
+    label((&song.track_name, song.artist_names.first().map_or("", String::as_str)))
+}
+
+/// One of `songs` to guess, none of `heard` (track ids) while there is another; null with too few to choose among.
+pub fn own(songs: Vec<Event>, heard: &[String], seed: u64) -> Option<Own> {
+    let mut known = HashSet::new();
+    let songs: Vec<Event> = songs.into_iter().filter(|s| !s.track_name.is_empty() && known.insert(fold(&s.track_name))).collect();
+    if songs.len() < OPTIONS {
+        return None;
+    }
+    let mut dice = Dice::new(seed);
+    let new: Vec<usize> = (0..songs.len()).filter(|i| !heard.contains(&songs[*i].track_id)).collect();
+    let at = if new.is_empty() { dice.below(songs.len()) } else { new[dice.below(new.len())] };
+    let mut names: Vec<String> = songs.iter().map(named).collect();
+    let options = options(&names[at], &names, seed);
+    names.sort();
+    Some(Own { song: songs[at].clone(), names, options })
+}
+
+/// How a game with `song` goes after `tries`.
+pub fn own_state(song: &Event, tries: Vec<Option<String>>, helped: bool, options: Vec<String>) -> State {
+    let won = tries.last().is_some_and(|t| t.as_deref() == Some(named(song).as_str()));
+    let game = Game { tries, won, helped };
+    let marks = game.marks();
+    let result = if won { game.tries.len().to_string() } else { "X".into() };
+    let bulb = if helped { " 💡" } else { "" };
+    State {
+        day: 0,
+        number: 0,
+        title: song.track_name.clone(),
+        artist: song.artist_names.first().cloned().unwrap_or_default(),
+        share: format!("Tundle {result}/{}{bulb}\n🔊{}", CLIPS_MS.len(), squares(&marks)),
+        won,
+        over: game.over(),
+        clip_ms: CLIPS_MS[game.tries.len().min(CLIPS_MS.len() - 1)],
+        tries: game.tries,
+        marks,
+        streak: 0,
+        longest: 0,
+        helped,
+        options,
+    }
+}
+
+fn answer(played: &mut Played, day: i64, guess: Option<String>, helped: bool) {
     let game = played.entry(day).or_default();
     if !game.over() {
         game.won = guess.as_deref() == Some(label(song(day)).as_str());
         game.tries.push(guess);
+        game.helped |= helped;
     }
 }
 
-/// The songs matching what is being typed, by title or artist.
-pub fn suggest(typed: &str) -> Vec<String> {
+/// The songs matching what is being typed, by title or artist: of the days', or `among` the player's own.
+pub fn suggest(typed: &str, among: Option<Vec<String>>) -> Vec<String> {
     let typed = fold(typed);
     let words: Vec<&str> = typed.split_whitespace().collect();
     if words.is_empty() {
         return Vec::new();
     }
-    let mut found: Vec<String> = songs().into_iter().map(label).filter(|s| words.iter().all(|w| fold(s).contains(w))).collect();
+    let mut found: Vec<String> = among.unwrap_or_else(|| songs().into_iter().map(label).collect()).into_iter().filter(|s| words.iter().all(|w| fold(s).contains(w))).collect();
     found.sort();
     found.truncate(SUGGESTED);
     found
@@ -193,9 +274,9 @@ pub async fn now<E: Env>(zone: &Zone) -> Result<State, EnvError> {
 }
 
 /// A try at `day`'s song, which is the one on screen though midnight may have passed.
-pub async fn play<E: Env>(day: i64, guess: Option<String>) -> Result<State, EnvError> {
+pub async fn play<E: Env>(day: i64, guess: Option<String>, helped: bool) -> Result<State, EnvError> {
     let mut played = load::<E>().await?;
-    answer(&mut played, day, guess);
+    answer(&mut played, day, guess, helped);
     save::<E>(&played).await?;
     Ok(state(&played, day))
 }
@@ -214,11 +295,11 @@ mod tests {
     const DAY: i64 = FIRST_DAY;
 
     fn won() -> Game {
-        Game { tries: vec![None, Some("x".into()), Some(label(song(DAY)))], won: true }
+        Game { tries: vec![None, Some("x".into()), Some(label(song(DAY)))], won: true, helped: false }
     }
 
     fn lost() -> Game {
-        Game { tries: vec![None; 6], won: false }
+        Game { tries: vec![None; 6], won: false, helped: false }
     }
 
     #[test]
@@ -235,13 +316,13 @@ mod tests {
     fn six_tries_and_no_more() {
         let mut played = Played::new();
         for _ in 0..8 {
-            answer(&mut played, DAY, None);
+            answer(&mut played, DAY, None, false);
         }
         assert_eq!(played[&DAY], lost());
         let mut played = Played::new();
-        answer(&mut played, DAY, Some("x".into()));
+        answer(&mut played, DAY, Some("x".into()), false);
         assert_eq!((state(&played, DAY).over, state(&played, DAY).clip_ms), (false, 2_000));
-        answer(&mut played, DAY, Some(label(song(DAY))));
+        answer(&mut played, DAY, Some(label(song(DAY))), false);
         assert!(state(&played, DAY).won);
     }
 
@@ -264,8 +345,8 @@ mod tests {
 
     #[test]
     fn two_devices_keep_every_day_and_the_one_that_got_further() {
-        let quick = Game { tries: vec![Some(label(song(DAY)))], won: true };
-        let started = Game { tries: vec![None], won: false };
+        let quick = Game { tries: vec![Some(label(song(DAY)))], won: true, helped: false };
+        let started = Game { tries: vec![None], won: false, helped: false };
         let a = Played::from([(DAY, started), (DAY + 1, won()), (DAY + 2, won())]);
         let b = Played::from([(DAY, lost()), (DAY + 1, quick.clone()), (DAY + 3, won())]);
         let both = Played::from([(DAY, lost()), (DAY + 1, quick), (DAY + 2, won()), (DAY + 3, won())]);
@@ -275,17 +356,59 @@ mod tests {
 
     #[test]
     fn typing_finds_by_title_or_artist_without_accents() {
-        assert_eq!(suggest("corazon SANZ"), ["Corazón partío — Alejandro Sanz"]);
-        assert!(suggest("  ").is_empty());
-        assert_eq!(suggest("the").len(), SUGGESTED);
+        assert_eq!(suggest("corazon SANZ", None), ["Corazón partío — Alejandro Sanz"]);
+        assert!(suggest("  ", None).is_empty());
+        assert_eq!(suggest("the", None).len(), SUGGESTED);
     }
 
     #[tokio::test]
     async fn a_game_is_kept_and_a_backup_adds_to_it() {
         let _guard = mock::lock_and_reset();
-        play::<MockEnv>(DAY, None).await.unwrap();
+        play::<MockEnv>(DAY, None, false).await.unwrap();
         assert_eq!(load::<MockEnv>().await.unwrap()[&DAY].tries, [None]);
         apply::<MockEnv>(Played::from([(DAY, won())])).await.unwrap();
-        assert!(play::<MockEnv>(DAY, None).await.unwrap().won, "a finished game takes no more tries");
+        assert!(play::<MockEnv>(DAY, None, false).await.unwrap().won, "a finished game takes no more tries");
+    }
+
+    fn mine(n: usize) -> Vec<Event> {
+        (0..n).map(|i| Event { track_id: format!("t{i}"), track_name: format!("Song {i}"), artist_names: vec!["Band".into()], ..Event::default() }).collect()
+    }
+
+    #[test]
+    fn the_names_to_choose_from_have_the_answer_and_are_the_same_all_day() {
+        let mut places = HashSet::new();
+        for day in DAY..DAY + 60 {
+            let shown = state(&Played::new(), day).options;
+            assert_eq!(shown.iter().collect::<HashSet<_>>().len(), OPTIONS);
+            assert_eq!(shown, state(&Played::new(), day).options);
+            places.insert(shown.iter().position(|s| *s == label(song(day))).expect("the answer"));
+        }
+        assert_eq!(places.len(), OPTIONS, "never always in the same place");
+    }
+
+    #[test]
+    fn asking_for_the_names_is_told_when_shared() {
+        let mut played = Played::new();
+        answer(&mut played, DAY, None, true);
+        answer(&mut played, DAY, Some(label(song(DAY))), false);
+        assert_eq!(state(&played, DAY).share, "Tundle #1 2/6 💡\n🔊⬛🟩⬜⬜⬜⬜");
+    }
+
+    #[test]
+    fn a_game_with_ones_own_songs_leaves_the_heard_ones_for_last() {
+        assert!(own(mine(OPTIONS - 1), &[], 1).is_none());
+        let heard: Vec<String> = (0..11).map(|i| format!("t{i}")).collect();
+        for seed in 1..40 {
+            let game = own(mine(12), &heard, seed).unwrap();
+            assert_eq!(game.song.track_id, "t11");
+            assert!(game.options.contains(&"Song 11 — Band".to_string()));
+            assert_eq!((game.options.len(), game.names.len()), (OPTIONS, 12));
+        }
+        assert!(own(mine(8), &heard, 3).is_some(), "all heard: round again");
+        let song = &mine(1)[0];
+        let end = own_state(song, vec![None, Some("Song 0 — Band".into())], false, vec![]);
+        assert_eq!((end.won, end.over, end.share.as_str()), (true, true, "Tundle 2/6\n🔊⬛🟩⬜⬜⬜⬜"));
+        assert_eq!(own_state(song, vec![Some("x".into())], false, vec![]).clip_ms, 2_000);
+        assert_eq!(suggest("song 1", Some(own(mine(12), &[], 1).unwrap().names)).len(), 3);
     }
 }

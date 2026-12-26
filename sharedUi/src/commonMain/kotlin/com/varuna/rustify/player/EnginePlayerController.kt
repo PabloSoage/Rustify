@@ -141,6 +141,7 @@ class EnginePlayerController(
 
     override suspend fun playClip(track: FullTrack, startMs: Long, lengthMs: Long): Boolean = player.clip(track, startMs, lengthMs)
     override fun playSample(track: FullTrack, startMs: Long) = player.sample(track, startMs)
+    override suspend fun sampleSounds(): Boolean = player.sampleSounds()
 
     override suspend fun prepareSamples(samples: List<Pair<FullTrack, Long>>) = player.prepareSamples(samples.map { it.first })
 
