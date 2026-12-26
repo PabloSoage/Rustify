@@ -1,14 +1,11 @@
 # server/Dockerfile: Rustify in a browser, from a container (docs serie-4.x/28 §6).
 #
-#   docker build -t rustify https://github.com/PabloSoage/Rustify.git#main:server
-#   docker run -d --name rustify -p 8484:8484 -v rustify:/data rustify
+#   docker run -d --name rustify -p 8484:8484 -v rustify:/data ghcr.io/pablosoage/rustify-server
 #   then open http://localhost:8484: the first visit creates the account (name and password)
 #
-# It takes the latest release's program, or the one in VERSION (5.10.0b); nothing is compiled. The
-# release workflow builds the same image from its own files, with SOURCE=dist. amd64 and arm64.
-ARG SOURCE=release
-
-FROM alpine:3.23 AS release
+# To build it: docker build -t rustify https://github.com/PabloSoage/Rustify.git#main:server
+# It takes the latest release's program, or the one in VERSION (5.10.0); nothing is compiled. amd64 and arm64.
+FROM alpine:3.23 AS files
 ARG TARGETARCH
 ARG VERSION=
 RUN set -eu; \
@@ -17,19 +14,16 @@ RUN set -eu; \
       arm64|aarch64) arch=aarch64 ;; \
       *) echo "No build for ${TARGETARCH:-$(uname -m)}" >&2; exit 1 ;; \
     esac; \
-    api=https://api.github.com/repos/PabloSoage/Rustify/releases; \
-    if [ -n "$VERSION" ]; then api="$api/tags/v${VERSION%b}-beta"; else api="$api/latest"; fi; \
-    wget -qO /release.json "$api"; \
-    url="$(grep -o "https://[^\"]*rustify-server-[^\"]*-linux-$arch\.tar\.gz" /release.json | head -n 1)"; \
+    repo=PabloSoage/Rustify; \
+    if [ -n "$VERSION" ]; then \
+      tag="${VERSION%b}-beta"; \
+      url="https://github.com/$repo/releases/download/v$tag/rustify-server-$tag-linux-$arch.tar.gz"; \
+    else \
+      wget -qO /release.json "https://api.github.com/repos/$repo/releases/latest"; \
+      url="$(grep -o "https://[^\"]*rustify-server-[^\"]*-linux-$arch\.tar\.gz" /release.json | head -n 1)"; \
+    fi; \
     [ -n "$url" ] || { echo "That release has no server for $arch" >&2; exit 1; }; \
     mkdir -p /files; wget -qO- "$url" | tar -xz -C /files --strip-components=1
-
-FROM alpine:3.23 AS dist
-ARG TARGETARCH
-COPY dist/${TARGETARCH}/rustify-server /files/rustify-server
-COPY dist/web/ /files/web/
-
-FROM ${SOURCE} AS files
 
 FROM alpine:3.23
 RUN adduser -S -D -H -u 10001 -h /data rustify && mkdir /data && chown rustify /data

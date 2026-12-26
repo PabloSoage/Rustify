@@ -4,7 +4,7 @@ name: release
 # by hand (docs serie-4.x/25 §6 and 28 §6). Nothing here publishes anything by itself:
 #
 # - the release is created as a draft (or, if the tag already has one, its files are replaced);
-# - the Docker image is pushed only when the repository variable PUBLISH_DOCKER is "true";
+# - the Docker image is made from the release once it is published (docker.yml);
 # - the APKs are built here only when the signing key is a secret (ANDROID_KEYSTORE_B64 and
 #   friends); otherwise attach the ones built at home with `gh release upload <tag> *.apk`.
 #
@@ -21,7 +21,6 @@ on:
 
 permissions:
   contents: write
-  packages: write
 
 env:
   TAG: ${{ github.event.inputs.tag || github.ref_name }}
@@ -180,16 +179,16 @@ jobs:
           path: sharedUi/build/dist/wasmJs/productionExecutable/
           if-no-files-found: error
 
-  # rustify-server (docs 28): a tarball per architecture, and the binary for the Docker image.
+  # rustify-server (docs 28): a tarball per architecture, which docker.yml makes the image of.
   server:
     needs: web
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, arch: x86_64, docker: amd64, target: x86_64-unknown-linux-musl }
-          - { os: ubuntu-24.04-arm, arch: aarch64, docker: arm64, target: aarch64-unknown-linux-musl }
-          - { os: ubuntu-latest, arch: armv7, docker: '', target: armv7-unknown-linux-gnueabihf }
+          - { os: ubuntu-latest, arch: x86_64, target: x86_64-unknown-linux-musl }
+          - { os: ubuntu-24.04-arm, arch: aarch64, target: aarch64-unknown-linux-musl }
+          - { os: ubuntu-latest, arch: armv7, target: armv7-unknown-linux-gnueabihf }
     runs-on: ${{ matrix.os }}
     # armv7 is cross-compiled with the core's C code (QuickJS) in it: new, so it may not hold yet.
     continue-on-error: ${{ matrix.arch == 'armv7' }}
@@ -236,65 +235,11 @@ jobs:
           cp -r web-root/. "$name/web/"
           cp server/rustify-server.service "$name/"
           tar -czf "release-out/$name.tar.gz" "$name"
-          if [ -n "${{ matrix.docker }}" ]; then install -D "$BIN" "docker-bin/${{ matrix.docker }}/rustify-server"; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-server-${{ matrix.arch }}
           path: release-out/*
           if-no-files-found: error
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: ${{ matrix.docker != '' }}
-        with:
-          name: docker-bin-${{ matrix.docker }}
-          path: docker-bin/
-          if-no-files-found: error
-
-  # Multi-architecture image from the binaries above, only when PUBLISH_DOCKER is "true".
-  docker:
-    needs: server
-    if: ${{ !cancelled() && vars.PUBLISH_DOCKER == 'true' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          ref: ${{ env.TAG }}
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          pattern: docker-bin-*
-          path: server/dist
-          merge-multiple: true
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: web-root
-          path: server/dist/web
-      - name: Platforms that were built
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p server/dist/web
-          chmod +x server/dist/*/rustify-server
-          platforms=""
-          [ -f server/dist/amd64/rustify-server ] && platforms="$platforms,linux/amd64"
-          [ -f server/dist/arm64/rustify-server ] && platforms="$platforms,linux/arm64"
-          echo "PLATFORMS=${platforms#,}" >> "$GITHUB_ENV"
-          owner="${{ github.repository_owner }}"
-          echo "IMAGE=ghcr.io/${owner,,}/rustify-server" >> "$GITHUB_ENV"
-      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
-        with:
-          context: server
-          build-args: SOURCE=dist
-          platforms: ${{ env.PLATFORMS }}
-          push: true
-          tags: |
-            ${{ env.IMAGE }}:${{ env.TAG }}
-            ${{ env.IMAGE }}:latest
 
   # One APK per ABI (arm64-v8a, armeabi-v7a, x86_64), never a universal one, with the baseline
   # profiles the release build always carries. Only with the signing key in secrets.
