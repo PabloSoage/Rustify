@@ -132,16 +132,17 @@ final class WalkthroughTests: XCTestCase {
 
     private func settings() {
         guard tap("Home"), tap("Open menu"), tap("Settings") else { return }
-        step("settings", shows: "Advanced")
-        guard tap("General") else { return }
-        step("settings-general", shows: "Cache and Storage")
+        step("settings", shows: "Search settings")
+        guard tap("Downloads and storage") else { return }
         // The engine has no audio cache here, so nothing offers to clear one; the images are real.
-        XCTAssertTrue(element("Clear images").exists, "the images can be cleared")
+        guard scrollTo(element("Clear images")) else { return }
+        record("settings-storage")
         XCTAssertFalse(element("Clear audio").exists, "no audio cache to clear on iOS")
-        guard back(), tap("Advanced") else { return }
-        step("settings-advanced", shows: "Diagnostics")
+        // The menu is longer than the screen, and what is off it is not in the tree.
+        guard back(), scrollTo(element("Advanced")), tap("Advanced") else { return }
+        step("settings-advanced", shows: "Audio lab")
         audioLab()
-        guard tap("View logs") else { return }
+        guard scrollTo(element("View logs")), tap("View logs") else { return }
         // The button is gone with the screen it was on; what the viewer holds is read on the screenshot.
         gone("logs", "View logs")
     }
@@ -158,7 +159,9 @@ final class WalkthroughTests: XCTestCase {
     /// Sets up the server own-server.py is, as a person would, then plays from it and downloads from it.
     /// That the bytes came from there is for simulator-check.sh to read, in the server's log.
     private func ownServer() {
-        guard back(), back(), tap("Audio & backends") else { return }
+        // The menu is where it was left, down at Advanced.
+        guard back(), back(), scrollTo(element("Music sources"), up: true), tap("Music sources") else { return }
+        guard scrollTo(element("Own music server")), tap("Own music server") else { return }
         guard fill("Server address", "http://127.0.0.1:8765"), fill("User", "walkthrough") else { return }
         guard scrollTo(element("Save and test")) else { return }
         element("Save and test").tap()
@@ -183,6 +186,10 @@ final class WalkthroughTests: XCTestCase {
         guard tap("Pause") else { return }
         gone("own-server-paused", "Pause")
         sleep(2)
+
+        // What played was a recent, which has no menu: the search it came from has the results.
+        let words = app.buttons.matching(NSPredicate(format: "label == %@", "Around the World Daft Punk")).firstMatch
+        if words.exists { words.tap() }
 
         // The menu first, tapped again when the simulator drops the tap (seen in CI: the results
         // scrolled under scrollTo with no menu open). Then further down it than the screen reaches.
@@ -260,13 +267,13 @@ final class WalkthroughTests: XCTestCase {
         return true
     }
 
-    private func scrollTo(_ target: XCUIElement) -> Bool {
+    private func scrollTo(_ target: XCUIElement, up: Bool = false) -> Bool {
         _ = target.waitForExistence(timeout: 5)
         // A drag held at its end, not swipeUp(): that one moved the audio settings some 180 points, and the
         // own server's field was some 42 of them down (CI, 2026-12-22: 40 were not enough). From above where
         // the keyboard starts, and down the middle: 12 points from the edge, 40 drags moved nothing.
-        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.58))
-        let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15))
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.3 : 0.58))
+        let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.7 : 0.15))
         for _ in 0..<60 where !(target.exists && target.isHittable) {
             from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 0.1)
         }

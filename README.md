@@ -42,7 +42,7 @@ docker run -d --name rustify -p 8484:8484 -v rustify:/data ghcr.io/pablosoage/ru
 Rustify is a personal project, released as betas, and is not affiliated with any of the services it can
 play from.
 
-> **Current:** app `5.10.1b` · core `5.10.1` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV
+> **Current:** app `5.10.2b` · core `5.10.2` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV
 >
 > The Rust core is built from the same commit as every app and carries the same version number.
 

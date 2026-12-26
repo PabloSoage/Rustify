@@ -27,6 +27,7 @@ const HIDDEN = {
   morse: ['In the key of Morse', 'The barcode is not only for the till.'],
   rider: ['Article 126', 'No brown ones.'],
   barefoot: ['Barefoot', 'One of the four is out of step.'],
+  world: ['The World', 'Nine blows to the record, with no breath between them.'],
   tacet: ['4′33″', 'Do nothing, for exactly long enough.'],
 };
 const KEPT = 'rustify-hidden';
@@ -534,17 +535,59 @@ addEventListener('pointerup', (e) => {
   if (!hand) return;
   if (hand.moved < 0.04) {
     if (hand.from < disc.outer * 0.2) { flip = 0.0001; find('sideb'); }
-    else if (!still.matches) { ripples.push({ x: e.clientX, y: e.clientY + scrollY, t: performance.now() }); if (ripples.length > 4) ripples.shift(); }
+    else { hit(e); if (!still.matches) { ripples.push({ x: e.clientX, y: e.clientY + scrollY, t: performance.now() }); if (ripples.length > 4) ripples.shift(); } }
   }
   hand = null; wake();
 });
 addEventListener('pointercancel', () => { hand = null; });
+
+// Hit it fast enough and it hits back; at the ninth, time stops for as many seconds.
+const world = $('world');
+let hits = 0, lastHit = 0, stopped = false;
+function hit(e) {
+  const t = performance.now();
+  hits = t - lastHit < 700 ? hits + 1 : 1; lastHit = t;
+  if (hits < 3) return;
+  const ora = document.createElement('b');
+  ora.className = 'ora'; ora.textContent = 'ORA'; ora.setAttribute('aria-hidden', 'true');
+  ora.style.left = `${e.clientX}px`; ora.style.top = `${e.clientY}px`;
+  ora.style.rotate = `${Math.random() * 40 - 20}deg`;
+  document.body.append(ora);
+  setTimeout(() => ora.remove(), 600);
+  if (sound.isLoud()) sound.note(38 + hits, 0.09, 'square');
+  if (hits >= 9) { hits = 0; stopTime(e); }
+}
+function stopTime(e) {
+  const resume = playing;
+  if (playing) setPlaying(false);
+  stopped = true;
+  world.style.setProperty('--x', `${e.clientX}px`); world.style.setProperty('--y', `${e.clientY}px`);
+  world.className = ''; world.hidden = false;
+  let second = 0;
+  const say = () => { $('seconds').textContent = second === 0 ? 'Time has stopped.' : second < 9 ? `${second} second${second > 1 ? 's have' : ' has'} passed` : 'Time moves again.'; };
+  const move = () => {
+    clearInterval(clock); removeEventListener('keydown', escape);
+    world.hidden = true; stopped = false;
+    if (resume && !document.hidden) setPlaying(true);
+    find('world'); wake();
+  };
+  const escape = (k) => { if (k.key === 'Escape') move(); };
+  const clock = setInterval(() => {
+    second++;
+    if (second < 9 && sound.isLoud()) sound.note(84, 0.03, 'square');
+    if (second === 9) world.className = 'over';
+    if (second <= 9) say();
+    if (second === 12) move();
+  }, 1000);
+  say(); world.onclick = move; addEventListener('keydown', escape);
+}
 
 // ---- One loop, asleep when there is nothing to move ------------------------------------------------------------------------
 
 let last = 0, running = false;
 function wake() { if (!running) { running = true; last = 0; requestAnimationFrame(frame); } }
 function frame(stamp) {
+  if (stopped) { running = false; return; }
   const passed = last ? Math.min(0.1, (stamp - last) / 1000) : 0;
   last = stamp;
   if (playing) {

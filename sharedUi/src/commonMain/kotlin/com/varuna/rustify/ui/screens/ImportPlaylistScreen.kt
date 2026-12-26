@@ -1,6 +1,7 @@
 package com.varuna.rustify.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.varuna.rustify.bridge.CoreRequests
@@ -100,8 +102,17 @@ fun ImportPlaylistScreen(repo: YtMusicRepository, onOpen: (id: String, name: Str
             item {
                 OutlinedTextField(
                     text, { text = it }, Modifier.fillMaxWidth(), minLines = 3, maxLines = 8, enabled = !working,
-                    placeholder = { Text("https://www.deezer.com/playlist/…\nhttps://music.apple.com/…\nQueen - Bohemian Rhapsody", color = Color.Gray) },
+                    placeholder = { Text("https://www.deezer.com/playlist/…\nhttps://music.apple.com/…\nQueen - Killer Queen", color = Color.Gray) },
                 )
+            }
+            // Easter egg: a list to try it with, the songs the stands of one part are named after.
+            if (!working && callsStands(text)) item {
+                Column(Modifier.fillMaxWidth()) {
+                    Text("「スタンド」 ゴゴゴゴ", color = Color(0xFFFFD700), fontSize = 20.sp, fontWeight = FontWeight.Black)
+                    for (part in STAND_PARTS) TextButton(onClick = { text = part.songs; name = part.name }) {
+                        Text("${part.number}  ${part.name}", color = Color(0xFFCE93D8), fontWeight = FontWeight.Bold)
+                    }
+                }
             }
             item { OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), singleLine = true, enabled = !working, label = { Text(stringResource(Res.string.import_name)) }) }
             item {
