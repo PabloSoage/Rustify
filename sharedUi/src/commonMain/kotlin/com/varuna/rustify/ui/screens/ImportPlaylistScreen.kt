@@ -47,7 +47,7 @@ private const val AT_ONCE = 4
  * the ones found kept as a playlist of this app. The ones not found are named, not passed over.
  */
 @Composable
-fun ImportPlaylistScreen(repo: YtMusicRepository, onOpen: (id: String, name: String) -> Unit, onBack: () -> Unit) {
+fun ImportPlaylistScreen(repo: YtMusicRepository, onOpen: (localId: String) -> Unit, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var text by rememberSaveable { mutableStateOf("") }
     var name by rememberSaveable { mutableStateOf("") }
@@ -127,7 +127,7 @@ fun ImportPlaylistScreen(repo: YtMusicRepository, onOpen: (id: String, name: Str
             }
             if (failed) item { Text(stringResource(Res.string.import_failed), color = Color(0xFFE57373)) }
             made?.let { (id, title) ->
-                item { Button(onClick = { onOpen(id, title) }) { Text(stringResource(Res.string.import_done, title, total - missing.size)) } }
+                item { Button(onClick = { onOpen(id) }) { Text(stringResource(Res.string.import_done, title, total - missing.size)) } }
             }
             if (missing.isNotEmpty()) {
                 item { FeedHeading(stringResource(Res.string.import_missing, missing.size)) }
