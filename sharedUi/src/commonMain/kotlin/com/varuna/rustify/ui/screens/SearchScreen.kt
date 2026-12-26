@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
@@ -145,6 +146,17 @@ fun SearchScreen(
         }
     }
 
+    // What another screen sent here to be looked for: a song on the radio.
+    LaunchedEffect(com.varuna.rustify.bridge.SearchFor.text) {
+        val text = com.varuna.rustify.bridge.SearchFor.text
+        if (text.isNotEmpty()) { searchQuery = text; com.varuna.rustify.bridge.SearchFor.text = ""; performSearch(text) }
+    }
+    val microphone = com.varuna.rustify.ui.LocalAppServices.current.rememberMicrophone()
+    var listening by remember { mutableStateOf(false) }
+    if (listening && microphone != null) com.varuna.rustify.ui.components.WhatSongDialog(
+        microphone, onFound = { listening = false; searchQuery = it; performSearch(it) }, onDismiss = { listening = false },
+    )
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -183,6 +195,10 @@ fun SearchScreen(
                             Icon(Icons.Default.Clear, contentDescription = "Clear", tint = Color.White)
                         }
                     } else {
+                        Row {
+                        if (microphone != null) IconButton(onClick = { listening = true }) {
+                            Icon(Icons.Default.Mic, contentDescription = stringResource(Res.string.what_song), tint = Color.White)
+                        }
                         // Paste a Spotify link from the clipboard and navigate to it rather than playing a stub.
                         IconButton(onClick = {
                             val pasted = platform.readClipboard()
@@ -203,6 +219,7 @@ fun SearchScreen(
                             }
                         }) {
                             Icon(Icons.Default.Add, contentDescription = "Paste Spotify link", tint = Color.White)
+                        }
                         }
                     }
                 },

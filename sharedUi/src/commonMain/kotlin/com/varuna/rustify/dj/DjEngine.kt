@@ -203,7 +203,7 @@ class DjEngine(
     private suspend fun radioOf(id: String): List<FullTrack> = when (val ref = TrackRef.parse(id)) {
         is TrackRef.Spotify -> orNone { repo.getTrackRadio(ref.id) }
         is TrackRef.Ytm -> orNone { CoreRequests.ytmRadio(ref.videoId).map { it.toFullTrack() } }
-        is TrackRef.Local, is TrackRef.SpotifyLocal, null -> emptyList()
+        is TrackRef.Local, is TrackRef.SpotifyLocal, is TrackRef.Radio, is TrackRef.Episode, null -> emptyList()
     }
 
     /**

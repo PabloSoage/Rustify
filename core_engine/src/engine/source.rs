@@ -30,6 +30,11 @@ use super::EngineError;
 pub fn open<E: Env + 'static>(
     uri: &str,
 ) -> Result<(Box<dyn MediaSource>, Option<String>), EngineError> {
+    if uri.ends_with(super::live::MARK) {
+        let source = super::live::LiveSource::open::<E>(uri)?;
+        let hint = source.mime.clone();
+        return Ok((Box::new(source), hint));
+    }
     if uri.starts_with("http://") || uri.starts_with("https://") {
         let source = HttpSource::open::<E>(uri)?;
         let hint = source.mime.clone().or_else(|| extension_of(uri));

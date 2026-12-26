@@ -102,7 +102,7 @@ object HomeMixes {
         when (ref) {
             is TrackRef.Spotify -> spotify.getTrackRadio(ref.id)
             is TrackRef.Ytm -> CoreRequests.ytmRadio(ref.videoId).map { it.toFullTrack() }
-            is TrackRef.Local, is TrackRef.SpotifyLocal -> emptyList()
+            is TrackRef.Local, is TrackRef.SpotifyLocal, is TrackRef.Radio, is TrackRef.Episode -> emptyList()
         }
     } catch (e: CancellationException) {
         throw e

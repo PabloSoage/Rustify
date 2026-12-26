@@ -100,7 +100,7 @@ class AddonAudioSource(
             is TrackRef.Spotify -> "spotify"
             is TrackRef.Ytm -> "ytm"
             // Never sent: see the class comment.
-            is TrackRef.Local, is TrackRef.SpotifyLocal -> return null
+            is TrackRef.Local, is TrackRef.SpotifyLocal, is TrackRef.Radio, is TrackRef.Episode -> return null
         }
         if (!addon.handlesKind(kind)) return null
         if (ref.raw.isBlank() && track.isrc.isBlank()) return null

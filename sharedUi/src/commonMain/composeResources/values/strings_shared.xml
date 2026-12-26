@@ -268,4 +268,27 @@ Ctrl + ↑ ↓: volume</string>
     <string name="tundle_whole">Play it whole</string>
     <string name="tundle_streak">Streak: %1$d · Longest: %2$d</string>
     <string name="tundle_tomorrow">Tomorrow there is another</string>
+    <string name="radio_stations">Radio stations</string>
+    <string name="radio_search">Find a station</string>
+    <string name="podcasts">Podcasts</string>
+    <string name="podcast_search">Find a podcast</string>
+    <string name="podcast_latest">New episodes</string>
+    <string name="podcast_top">Most popular</string>
+    <string name="podcast_import">Import subscriptions (OPML)</string>
+    <string name="podcast_export">Export subscriptions (OPML)</string>
+    <string name="podcast_imported">Podcasts imported: %1$d</string>
+    <string name="podcast_heard">Heard</string>
+    <string name="podcast_download">Download to listen offline</string>
+    <string name="podcast_delete">Delete the download</string>
+    <string name="feed_following">Following</string>
+    <string name="feed_follow">Follow</string>
+    <string name="feed_unfollow">Stop following</string>
+    <string name="feed_nothing">Nothing found</string>
+    <string name="feed_on_air">Find this song</string>
+    <string name="radio_fm">FM radio of this phone, no internet needed</string>
+    <string name="radio_fm_desc">Opens the FM app this phone came with. It needs wired headphones: their cable is the antenna.</string>
+    <string name="what_song">What song is this?</string>
+    <string name="what_song_listening">Listening… Only a fingerprint of the sound is sent, never the recording.</string>
+    <string name="what_song_unknown">Not recognised. Try closer to the speaker.</string>
+    <string name="what_song_no_mic">Rustify cannot use the microphone.</string>
 </resources>

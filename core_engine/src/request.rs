@@ -12,7 +12,7 @@
 // `RESERVED` — none of these does.
 
 use crate::env::android::AndroidEnv as Real;
-use crate::{backup, devices, feeds, games, get_runtime, metrics, romanize, serialize_result, youtube};
+use crate::{backup, devices, feeds, games, get_runtime, metrics, recognize, romanize, serialize_result, youtube};
 use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 
@@ -45,6 +45,7 @@ pub const METHODS: &[&str] = &[
     "repeatedSongs",
     "smartPlaylist",
     "listeningCalendar",
+    "recognize",
     "radioStations",
     "radioTitle",
     "podcastSearch",
@@ -133,6 +134,11 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
             // A day more than asked for: today is a day too, and began before now.
             let events = rt.block_on(metrics::load_since::<Real>(now - (days.clamp(1, 3_660) + 1) * 86_400_000));
             serialize_result(events.map(|e| metrics::smart::calendar(&e, &zone, now, days)))
+        }
+        // {samples: base64 of mono s16le at 16 kHz} → {title, artist, isrc, image} or null
+        "recognize" => {
+            let samples = recognize::samples_in(&arg::<String>(args, "samples")?)?;
+            serialize_result(rt.block_on(recognize::recognize::<Real>(&samples)))
         }
         // {name, tag, country} → [{id, title, subtitle, image}]
         "radioStations" => {

@@ -464,6 +464,8 @@ fun TrackOptionsMenuBottomSheet(
 
                 val isLocalTrack = TrackRef.isLocal(track.id)
                 val isYtmTrack = TrackRef.isYtm(track.id)
+                // A station or an episode: no service knows it, so what is asked of one is left out.
+                val isStream = TrackRef.isStream(track.id)
 
                 // Local favorite (only for "local:" tracks).
                 if (isLocalTrack) {
@@ -528,7 +530,7 @@ fun TrackOptionsMenuBottomSheet(
                     )
                 }
 
-                MenuOptionItem(
+                if (!isStream) MenuOptionItem(
                     icon = Icons.Default.Add,
                     label = stringResource(Res.string.track_menu_add_playlist),
                     onClick = {
@@ -580,14 +582,14 @@ fun TrackOptionsMenuBottomSheet(
                 )
 
                 // Manual lyrics sync adjustment (for slightly out-of-sync songs).
-                MenuOptionItem(
+                if (!isStream) MenuOptionItem(
                     icon = Icons.Default.Schedule,
                     label = stringResource(Res.string.track_menu_lyrics_offset),
                     onClick = { showLyricsOffsetDialog = true }
                 )
 
                 val album = track.album
-                if (album != null && !isYtmTrack) {
+                if (album != null && !isYtmTrack && !isStream) {
                     MenuOptionItem(
                         icon = Icons.Default.Album,
                         label = stringResource(Res.string.track_menu_go_album),
@@ -597,7 +599,7 @@ fun TrackOptionsMenuBottomSheet(
                     )
                 }
 
-                if (track.artists.isNotEmpty() && !isYtmTrack) {
+                if (track.artists.isNotEmpty() && !isYtmTrack && !isStream) {
                     MenuOptionItem(
                         icon = Icons.Default.Person,
                         label = stringResource(Res.string.track_options_view_artist),
@@ -617,7 +619,7 @@ fun TrackOptionsMenuBottomSheet(
                     )
                 }
 
-                if (onGoToRadio != null && !isLocalTrack && !isYtmTrack) {
+                if (onGoToRadio != null && !isLocalTrack && !isYtmTrack && !isStream) {
                     MenuOptionItem(
                         icon = Icons.Default.Radio,
                         label = stringResource(Res.string.track_menu_go_radio),
@@ -628,7 +630,7 @@ fun TrackOptionsMenuBottomSheet(
                     )
                 }
 
-                if (!isLocalTrack) {
+                if (!isLocalTrack && !isStream) {
                     if (isYtmTrack) {
                         // Share YTM link
                         MenuOptionItem(
@@ -704,7 +706,7 @@ fun TrackOptionsMenuBottomSheet(
 
                 // YouTube Music tracks are downloadable too: their "ytm:" id already carries the video
                 // id, so the yt-dlp chain resolves them without going through the Spotify resolver.
-                if (!isLocalTrack && downloadUriStr != null) {
+                if (!isLocalTrack && !isStream && downloadUriStr != null) {
                     val downloadingStr = stringResource(Res.string.track_menu_getting_url)
                     
                     MenuOptionItem(

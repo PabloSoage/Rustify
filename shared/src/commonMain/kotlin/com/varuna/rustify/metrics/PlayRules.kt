@@ -39,6 +39,9 @@ fun playEventOf(track: FullTrack, startedAt: Long, listenedMs: Long, completed: 
     val source = when {
         TrackRef.isLocal(tid) -> "local"
         TrackRef.isYtm(tid) -> "ytm"
+        // Neither reaches the statistics: the core drops the one and marks the other as heard.
+        TrackRef.isRadio(tid) -> "radio"
+        TrackRef.isEpisode(tid) -> "podcast"
         else -> "spotify"
     }
     return PlayEvent(

@@ -56,6 +56,20 @@
          resolving activities for http/geo are invisible, so the "Open in Google Maps" button opens
          nothing. Declares that we query apps handling VIEW http(s)/geo and the Maps package. -->
     <queries>
+        <!-- The FM radio each maker ships (FmRadio.kt), the only app its phones let at the tuner. -->
+        <package android:name="com.miui.fm" />
+        <package android:name="com.caf.fmradio" />
+        <package android:name="com.android.fmradio" />
+        <package android:name="com.sec.android.app.fm" />
+        <package android:name="com.sonyericsson.fmradio" />
+        <package android:name="com.motorola.fmplayer" />
+        <package android:name="com.huawei.android.FMRadio" />
+        <package android:name="com.lge.fmradio" />
+        <package android:name="com.vivo.fmradio" />
+        <package android:name="com.coloros.fmradio" />
+        <package android:name="com.transsion.fmradio" />
+        <package android:name="com.mediatek.FMRadio" />
+        <package android:name="com.realme.fmradio" />
         <package android:name="com.google.android.apps.maps" />
         <intent>
             <action android:name="android.intent.action.VIEW" />

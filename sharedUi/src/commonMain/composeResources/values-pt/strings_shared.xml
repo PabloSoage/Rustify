@@ -268,4 +268,27 @@ Ctrl + ↑ ↓: volume</string>
     <string name="tundle_whole">Tocar inteira</string>
     <string name="tundle_streak">Sequência: %1$d · Melhor: %2$d</string>
     <string name="tundle_tomorrow">Amanhã tem outra</string>
+    <string name="radio_stations">Estações de rádio</string>
+    <string name="radio_search">Procurar uma estação</string>
+    <string name="podcasts">Podcasts</string>
+    <string name="podcast_search">Procurar um podcast</string>
+    <string name="podcast_latest">Novos episódios</string>
+    <string name="podcast_top">Mais populares</string>
+    <string name="podcast_import">Importar assinaturas (OPML)</string>
+    <string name="podcast_export">Exportar assinaturas (OPML)</string>
+    <string name="podcast_imported">Podcasts importados: %1$d</string>
+    <string name="podcast_heard">Ouvido</string>
+    <string name="podcast_download">Baixar para ouvir offline</string>
+    <string name="podcast_delete">Excluir o download</string>
+    <string name="feed_following">Seguindo</string>
+    <string name="feed_follow">Seguir</string>
+    <string name="feed_unfollow">Deixar de seguir</string>
+    <string name="feed_nothing">Nada encontrado</string>
+    <string name="feed_on_air">Procurar esta música</string>
+    <string name="radio_fm">Rádio FM deste telefone, sem internet</string>
+    <string name="radio_fm_desc">Abre o app de FM deste telefone. Precisa de fones com fio: o cabo é a antena.</string>
+    <string name="what_song">Que música é esta?</string>
+    <string name="what_song_listening">Ouvindo… Só uma impressão do som é enviada, nunca a gravação.</string>
+    <string name="what_song_unknown">Não reconhecida. Tente mais perto do alto-falante.</string>
+    <string name="what_song_no_mic">O Rustify não pode usar o microfone.</string>
 </resources>

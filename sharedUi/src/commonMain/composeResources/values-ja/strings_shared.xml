@@ -266,4 +266,27 @@ Ctrl + ↑ ↓：音量</string>
     <string name="tundle_whole">全部聴く</string>
     <string name="tundle_streak">連勝：%1$d・最長：%2$d</string>
     <string name="tundle_tomorrow">明日また新しい曲があります</string>
+    <string name="radio_stations">ラジオ局</string>
+    <string name="radio_search">ラジオ局を探す</string>
+    <string name="podcasts">ポッドキャスト</string>
+    <string name="podcast_search">ポッドキャストを探す</string>
+    <string name="podcast_latest">新着エピソード</string>
+    <string name="podcast_top">人気</string>
+    <string name="podcast_import">購読をインポート (OPML)</string>
+    <string name="podcast_export">購読をエクスポート (OPML)</string>
+    <string name="podcast_imported">インポートしたポッドキャスト: %1$d</string>
+    <string name="podcast_heard">再生済み</string>
+    <string name="podcast_download">オフライン用にダウンロード</string>
+    <string name="podcast_delete">ダウンロードを削除</string>
+    <string name="feed_following">フォロー中</string>
+    <string name="feed_follow">フォロー</string>
+    <string name="feed_unfollow">フォロー解除</string>
+    <string name="feed_nothing">見つかりませんでした</string>
+    <string name="feed_on_air">この曲を探す</string>
+    <string name="radio_fm">この端末の FM ラジオ (ネット不要)</string>
+    <string name="radio_fm_desc">この端末の FM アプリを開きます。有線イヤホンが必要です (ケーブルがアンテナになります)。</string>
+    <string name="what_song">この曲は何？</string>
+    <string name="what_song_listening">聞き取り中… 送信されるのは音の指紋だけで、録音は送信されません。</string>
+    <string name="what_song_unknown">認識できませんでした。スピーカーに近づけてください。</string>
+    <string name="what_song_no_mic">Rustify はマイクを使えません。</string>
 </resources>

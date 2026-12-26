@@ -361,7 +361,8 @@ fun TrackScreen(
     onGoToRadio: ((String, String) -> Unit)? = null,
     ytmRepo: com.varuna.rustify.bridge.YtMusicRepository? = null,
     // Set by "Go to queue", which opens this screen *with* the queue sheet already showing.
-    openQueueOnOpen: Boolean = false
+    openQueueOnOpen: Boolean = false,
+    onSearch: (String) -> Unit = {},
 ) {
     var trackDetails by remember { mutableStateOf<FullTrack?>(null) }
     var isLoading by remember { mutableStateOf(true) }
@@ -478,7 +479,7 @@ fun TrackScreen(
     // identical — which is exactly the distinction needed to chase the reported crash.
     var videoLookup by remember(trackId) { mutableIntStateOf(0) }
     LaunchedEffect(mediaTab, trackId, maxQuality) {
-        if (mediaTab == 2 && videoUrl == null && !TrackRef.isLocal(trackId)) {
+        if (mediaTab == 2 && videoUrl == null && !TrackRef.isLocal(trackId) && !TrackRef.isStream(trackId)) {
             videoLookup = 1
             // resolveYouTubeIdNative blocks on network inside Rust, so it must not run on the main
             // thread (the canvas effect below already does this) — on the UI thread it freezes the
@@ -708,7 +709,8 @@ fun TrackScreen(
                                                 onArtistClick = onArtistClick,
                                                 coroutineScope = coroutineScope,
                                                 ytmRepo = ytmRepo,
-                                                isError = isError
+                                                isError = isError,
+                                                onSearch = onSearch,
                                             )
                                         }
                                     }
@@ -765,7 +767,8 @@ fun TrackScreen(
                                             onArtistClick = onArtistClick,
                                             coroutineScope = coroutineScope,
                                             ytmRepo = ytmRepo,
-                                            isError = isError
+                                            isError = isError,
+                                            onSearch = onSearch,
                                         )
                                     }
                                 }
@@ -777,7 +780,7 @@ fun TrackScreen(
                                     // Where the platform plays no video (the desktop, docs serie-4.x/27), only the image.
                                     val video = services.can(com.varuna.rustify.ui.AppServices.Feature.VIDEO)
                                     if (video && !canvasUrl.isNullOrEmpty()) add(1 to stringResource(Res.string.track_tab_canvas))
-                                    if (video && !TrackRef.isLocal(trackId)) add(2 to stringResource(Res.string.track_tab_video))
+                                    if (video && !TrackRef.isLocal(trackId) && !TrackRef.isStream(trackId)) add(2 to stringResource(Res.string.track_tab_video))
                                 }
                                 val tabSelector: @Composable () -> Unit = {
                                     if (mediaTabs.size > 1) {
@@ -1285,6 +1288,7 @@ fun TrackScreenControls(
     ytmRepo: com.varuna.rustify.bridge.YtMusicRepository? = null,
     onLyricsChanged: (LyricsResult?) -> Unit = {},
     isError: Boolean = isCurrentTrack && playerState.isError,
+    onSearch: (String) -> Unit = {},
 ) {
     var showLyrics by rememberSaveable { mutableStateOf(false) }
     val lyricsListState = rememberLazyListState()
@@ -1358,12 +1362,16 @@ fun TrackScreenControls(
                     modifier = Modifier.fillMaxWidth().bouncingMarquee()
                 )
                 Spacer(modifier = Modifier.height(4.dp))
+                // On a station, the song it says is on, which is looked for with a tap.
+                val onAir = if (isCurrentTrack && TrackRef.isRadio(track.id)) com.varuna.rustify.bridge.Feeds.onAir else ""
+                val leads = !isYtm && !TrackRef.isStream(track.id)
                 Text(
-                    text = track.artists.joinToString(", ") { it.name },
+                    text = onAir.ifEmpty { track.artists.joinToString(", ") { it.name } },
                     style = MaterialTheme.typography.titleMedium,
-                    color = if (isYtm) Color.White else Color(0xFF1DB954),
+                    color = if (leads || onAir.isNotEmpty()) Color(0xFF1DB954) else Color.White,
                     modifier = Modifier.fillMaxWidth().bouncingMarquee().run {
-                        if (!isYtm) clickable {
+                        if (onAir.isNotEmpty()) clickable(onClickLabel = stringResource(Res.string.feed_on_air)) { onSearch(onAir) }
+                        else if (leads) clickable {
                             if (track.artists.isNotEmpty()) {
                                 onArtistClick(track.artists.first().id)
                             }
@@ -1481,7 +1489,7 @@ fun TrackScreenControls(
                 verticalAlignment = Alignment.CenterVertically
             ) {
             // Alternative source picker (YouTube mapping)
-            val isLocal = TrackRef.isLocal(track.id)
+            val isLocal = TrackRef.isLocal(track.id) || TrackRef.isStream(track.id)
             if (!isLocal) {
                 IconButton(onClick = onShowMappingDialog, modifier = ctlMod) {
                     Icon(

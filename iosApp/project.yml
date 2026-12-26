@@ -73,7 +73,7 @@ targets:
         # The Travel screen's route starts where you are.
         NSLocationWhenInUseUsageDescription: Rustify starts the trip's route where you are, to fit the playlist to the drive.
         NSLocalNetworkUsageDescription: Rustify plays from your own music server on this network when you set one up.
-        NSMicrophoneUsageDescription: Rustify uses the microphone for DJ voice commands.
+        NSMicrophoneUsageDescription: Rustify uses the microphone for DJ voice commands and to tell you what song is playing around you.
         NSSpeechRecognitionUsageDescription: Rustify uses speech recognition to understand DJ voice commands.
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
     settings:

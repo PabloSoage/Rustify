@@ -126,6 +126,9 @@ class DesktopAppServices(
 
     // Not yet: a microphone (docs serie-4.x/27 §2.8).
     @Composable
+    override fun rememberMicrophone(): Microphone? = DesktopMicrophone
+
+    @Composable
     override fun rememberDjListener(): DjListener = NoMicrophone
 
     @Composable

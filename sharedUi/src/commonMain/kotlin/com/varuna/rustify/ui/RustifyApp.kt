@@ -340,6 +340,20 @@ fun RustifyApp(
     // would stay on the previous song. With derivedStateOf, reading `currentTrack` inside the
     // movableContent recomposes when the track changes.
     val currentTrack by remember { derivedStateOf { playerStateHolder.value.currentTrack } }
+
+    // What the station playing says is on. Android's player hears it by itself; elsewhere the core is asked.
+    val stationOn by remember {
+        derivedStateOf { playerStateHolder.value.run { currentTrack?.id?.takeIf { isPlaying && com.varuna.rustify.bridge.TrackRef.isRadio(it) } } }
+    }
+    LaunchedEffect(stationOn) {
+        val url = com.varuna.rustify.bridge.TrackRef.streamUrlOf(stationOn)
+        val feeds = com.varuna.rustify.bridge.Feeds
+        if (url == null) { if (!feeds.playerTellsTitle) feeds.onAir = "" }
+        while (url != null && !feeds.playerTellsTitle) {
+            feeds.onAir = runCatching { com.varuna.rustify.bridge.CoreRequests.radioTitle(url) }.getOrDefault("")
+            kotlinx.coroutines.delay(15_000)
+        }
+    }
     val likedLabel = stringResource(Res.string.library_tab_liked_tracks)
     val likedContext = remember(likedLabel) {
         com.varuna.rustify.player.PlaybackContext(
@@ -508,6 +522,9 @@ fun RustifyApp(
             is Screen.AudioLab -> "AudioLab"
             is Screen.Metrics -> "Metrics"
             is Screen.SmartPlaylists -> "SmartPlaylists"
+            is Screen.Stations -> "Stations"
+            is Screen.Podcasts -> "Podcasts"
+            is Screen.PodcastDetail -> "Podcast_${currentScreen.item.id}"
             is Screen.Guess -> "Guess"
             is Screen.Minigames -> "Minigames"
             is Screen.Tundle -> "Tundle"
@@ -727,6 +744,8 @@ fun RustifyApp(
                             },
                             onArtistClick = { id -> navigationStack.add(Screen.ArtistDetail(id)) },
                             onSmartPlaylists = { navigationStack.add(Screen.SmartPlaylists) },
+                            onStations = { navigationStack.add(Screen.Stations) },
+                            onPodcasts = { navigationStack.add(Screen.Podcasts) },
                             onGoToRadio = { id, name -> navigationStack.add(Screen.RadioDetail(id, name)) },
                             onOpenSettings = { navigationStack.add(Screen.Settings) },
                             ytmRepo = ytmRepo,
@@ -858,7 +877,8 @@ fun RustifyApp(
                         onArtistClick = { id -> navigationStack.add(Screen.ArtistDetail(id)) },
                         onGoToRadio = { id, name -> navigationStack.add(Screen.RadioDetail(id, name)) },
                         ytmRepo = ytmRepo,
-                        openQueueOnOpen = currentScreen.openQueue
+                        openQueueOnOpen = currentScreen.openQueue,
+                        onSearch = { com.varuna.rustify.bridge.SearchFor.text = it; navigationStack.add(Screen.Search) },
                     )
                 }
                 is Screen.RadioDetail -> {
@@ -1031,6 +1051,20 @@ fun RustifyApp(
                 is Screen.Tundle -> com.varuna.rustify.ui.screens.TundleScreen(
                     ytmRepo = ytmRepo,
                     onPlay = { audioPlayerService.loadAndPlay(it) },
+                    onBack = { host.back() },
+                )
+                is Screen.Stations -> com.varuna.rustify.ui.screens.StationsScreen(
+                    onPlay = { tracks, index -> audioPlayerService.loadPlaylist(tracks, index) },
+                    onBack = { host.back() },
+                )
+                is Screen.Podcasts -> com.varuna.rustify.ui.screens.PodcastsScreen(
+                    onShow = { navigationStack.add(Screen.PodcastDetail(it)) },
+                    onPlay = { tracks, index -> audioPlayerService.loadPlaylist(tracks, index) },
+                    onBack = { host.back() },
+                )
+                is Screen.PodcastDetail -> com.varuna.rustify.ui.screens.PodcastScreen(
+                    item = currentScreen.item,
+                    onPlay = { tracks, index -> audioPlayerService.loadPlaylist(tracks, index) },
                     onBack = { host.back() },
                 )
                 is Screen.Guess -> com.varuna.rustify.ui.screens.GuessScreen(onBack = { host.back() })

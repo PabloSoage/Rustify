@@ -43,6 +43,7 @@ pub mod listened;
 pub mod matcher;
 pub mod feeds;
 pub mod games;
+pub mod recognize;
 pub mod metrics;
 pub mod player;
 pub mod scrobble;

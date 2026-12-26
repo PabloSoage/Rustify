@@ -268,4 +268,27 @@ Ctrl + ↑ ↓：音量</string>
     <string name="tundle_whole">完整播放</string>
     <string name="tundle_streak">连胜：%1$d · 最长：%2$d</string>
     <string name="tundle_tomorrow">明天还有新的一首</string>
+    <string name="radio_stations">广播电台</string>
+    <string name="radio_search">查找电台</string>
+    <string name="podcasts">播客</string>
+    <string name="podcast_search">查找播客</string>
+    <string name="podcast_latest">最新单集</string>
+    <string name="podcast_top">最受欢迎</string>
+    <string name="podcast_import">导入订阅 (OPML)</string>
+    <string name="podcast_export">导出订阅 (OPML)</string>
+    <string name="podcast_imported">已导入播客：%1$d</string>
+    <string name="podcast_heard">已听</string>
+    <string name="podcast_download">下载以离线收听</string>
+    <string name="podcast_delete">删除下载</string>
+    <string name="feed_following">已关注</string>
+    <string name="feed_follow">关注</string>
+    <string name="feed_unfollow">取消关注</string>
+    <string name="feed_nothing">未找到内容</string>
+    <string name="feed_on_air">查找这首歌</string>
+    <string name="radio_fm">本机 FM 收音机，无需联网</string>
+    <string name="radio_fm_desc">打开本机自带的 FM 应用。需要有线耳机：耳机线就是天线。</string>
+    <string name="what_song">这是什么歌？</string>
+    <string name="what_song_listening">正在聆听… 只会发送声音指纹，绝不发送录音。</string>
+    <string name="what_song_unknown">未能识别。请靠近扬声器再试。</string>
+    <string name="what_song_no_mic">Rustify 无法使用麦克风。</string>
 </resources>

@@ -140,12 +140,15 @@ object SmartDownloads {
     /** The copy of [track] kept here, or null to resolve it as always. */
     fun streamFor(platform: AppPlatform, track: FullTrack): StreamResolver.Stream? {
         val file = fileFor(platform, track) ?: return null
+        if (TrackRef.isEpisode(track.id)) return StreamResolver.Stream(url = file.fileUri())
         val loudness = withKept(platform) { it[track.id]?.loudnessDb }
         return StreamResolver.Stream(url = file.fileUri(), loudnessDb = loudness)
     }
 
     fun fileFor(platform: AppPlatform, track: FullTrack): AppFile? {
         val id = track.id ?: return null
+        // An episode is kept because it was downloaded by hand, whatever these are set to.
+        if (TrackRef.isEpisode(id)) return EpisodeFiles.of(platform, id)
         val entry = withKept(platform) { map -> if (enabled) map[id] else null } ?: return null
         if (UserAlternatives.isUserSet(platform.filesDir, id)) return null
         return folder(platform).child(entry.file).takeIf { it.fileExists() && it.byteSize() == entry.bytes }

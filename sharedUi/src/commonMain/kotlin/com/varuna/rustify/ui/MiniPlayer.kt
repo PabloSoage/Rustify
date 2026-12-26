@@ -124,6 +124,7 @@ fun MiniPlayer(
                 val dragMs = seek.dragMs
                 Text(
                     text = if (dragMs != null) "${clock(dragMs)} / ${clock(durationMs)}"
+                    else if (com.varuna.rustify.bridge.TrackRef.isRadio(track.id) && com.varuna.rustify.bridge.Feeds.onAir.isNotEmpty()) com.varuna.rustify.bridge.Feeds.onAir
                     else track.artists.joinToString(", ") { it.name },
                     color = if (dragMs != null) Color.White else Color.LightGray,
                     fontSize = 12.sp,

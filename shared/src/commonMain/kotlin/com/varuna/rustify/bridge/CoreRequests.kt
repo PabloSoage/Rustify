@@ -51,6 +51,29 @@ data class SmartPlaylist(val name: String, val rules: SmartRules)
 @Serializable
 data class ListeningDays(val today: Long = 0, val minutes: List<Long> = emptyList())
 
+/** A song heard by the microphone (`recognize` in the core). */
+@Serializable
+data class KnownSong(val title: String, val artist: String = "", val isrc: String = "", val image: String = "")
+
+/** A station (`radio:<address>`, a track's id) or a show (`podcast:<feed>`). */
+@Serializable
+data class FeedItem(val id: String, val title: String = "", val subtitle: String = "", val image: String = "")
+
+@Serializable
+data class Episode(
+    val id: String,
+    val title: String = "",
+    val about: String = "",
+    val publishedAt: Long = 0,
+    val durationMs: Long = 0,
+    val image: String = "",
+    val heard: Boolean = false,
+    val show: FeedItem,
+)
+
+@Serializable
+data class PodcastShow(val item: FeedItem, val about: String = "", val episodes: List<Episode> = emptyList())
+
 /** A song to guess: the names to choose from, which of them sounds, and from where. */
 @Serializable
 data class GuessRound(val choices: List<PlayEvent>, val right: Int, val startMs: Long)
@@ -175,6 +198,38 @@ object CoreRequests {
         put("zone", RustifyJson.parseToJsonElement(zoneJson))
         put("days", days)
     })
+
+    /** The song in [pcm] (mono, 16-bit little-endian, 16 kHz), or null when nobody knows it. */
+    @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
+    suspend fun recognize(pcm: ByteArray): KnownSong? =
+        decodeCheckedWire(ask("recognize") { put("samples", kotlin.io.encoding.Base64.encode(pcm)) })
+
+    /** Stations of the directory; blank asks for all, the most listened to first. */
+    suspend fun radioStations(name: String, tag: String = "", country: String = ""): List<FeedItem> =
+        decodeCheckedWire(ask("radioStations") { put("name", name); put("tag", tag); put("country", country) })
+
+    /** What the station at [url] is playing; empty when it does not say. */
+    suspend fun radioTitle(url: String): String = decodeCheckedWire(ask("radioTitle") { put("url", url) })
+    suspend fun podcastSearch(text: String, country: String): List<FeedItem> =
+        decodeCheckedWire(ask("podcastSearch") { put("text", text); put("country", country) })
+    suspend fun podcastTop(country: String): List<FeedItem> = decodeCheckedWire(ask("podcastTop") { put("country", country) })
+    suspend fun podcastShow(feed: String): PodcastShow = decodeCheckedWire(ask("podcastShow") { put("feed", feed) })
+
+    /** The newest episodes of the shows followed. */
+    suspend fun podcastLatest(): List<Episode> = decodeCheckedWire(ask("podcastLatest"))
+
+    /** What is followed: [kind] is `radio:` or `podcast:`. */
+    suspend fun follows(kind: String): List<FeedItem> = decodeCheckedWire(ask("follows") { put("kind", kind) })
+    suspend fun follow(item: FeedItem, on: Boolean) =
+        done("follow") { put("item", RustifyJson.encodeToJsonElement(FeedItem.serializer(), item)); put("on", on) }
+    suspend fun episodeHeard(url: String, on: Boolean) = done("episodeHeard") { put("url", url); put("on", on) }
+    suspend fun opmlExport(): String = decodeCheckedWire(ask("opmlExport"))
+
+    /** Follows the shows of an OPML file; answers how many it had. */
+    suspend fun opmlImport(text: String): Int = decodeCheckedWire(ask("opmlImport") { put("text", text) })
+    suspend fun feedsExport(): JsonObject = decodeCheckedWire(ask("feedsExport"))
+    suspend fun feedsApply(feeds: JsonObject) = done("feedsApply") { put("feeds", feeds) }
+    suspend fun feedsMerge(a: JsonObject, b: JsonObject): JsonObject = decodeCheckedWire(ask("feedsMerge") { put("a", a); put("b", b) })
 
     /** Ten songs to guess among the ones played most; empty when there are too few. */
     suspend fun guessGame(): List<GuessRound> = decodeCheckedWire(ask("guessGame"))

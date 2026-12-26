@@ -268,4 +268,27 @@ Ctrl + ↑ ↓: громкость</string>
     <string name="tundle_whole">Послушать целиком</string>
     <string name="tundle_streak">Серия: %1$d · Лучшая: %2$d</string>
     <string name="tundle_tomorrow">Завтра будет новая</string>
+    <string name="radio_stations">Радиостанции</string>
+    <string name="radio_search">Найти станцию</string>
+    <string name="podcasts">Подкасты</string>
+    <string name="podcast_search">Найти подкаст</string>
+    <string name="podcast_latest">Новые выпуски</string>
+    <string name="podcast_top">Самые популярные</string>
+    <string name="podcast_import">Импорт подписок (OPML)</string>
+    <string name="podcast_export">Экспорт подписок (OPML)</string>
+    <string name="podcast_imported">Импортировано подкастов: %1$d</string>
+    <string name="podcast_heard">Прослушано</string>
+    <string name="podcast_download">Скачать для прослушивания без сети</string>
+    <string name="podcast_delete">Удалить загрузку</string>
+    <string name="feed_following">Подписки</string>
+    <string name="feed_follow">Подписаться</string>
+    <string name="feed_unfollow">Отписаться</string>
+    <string name="feed_nothing">Ничего не найдено</string>
+    <string name="feed_on_air">Найти эту песню</string>
+    <string name="radio_fm">FM-радио этого телефона, без интернета</string>
+    <string name="radio_fm_desc">Открывает FM-приложение телефона. Нужны проводные наушники: их провод служит антенной.</string>
+    <string name="what_song">Что за песня?</string>
+    <string name="what_song_listening">Слушаю… Отправляется только отпечаток звука, а не запись.</string>
+    <string name="what_song_unknown">Не распознано. Попробуйте ближе к динамику.</string>
+    <string name="what_song_no_mic">Rustify не может использовать микрофон.</string>
 </resources>

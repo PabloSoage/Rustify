@@ -268,4 +268,27 @@ Strg + ↑ ↓: Lautstärke</string>
     <string name="tundle_whole">Ganz abspielen</string>
     <string name="tundle_streak">Serie: %1$d · Längste: %2$d</string>
     <string name="tundle_tomorrow">Morgen gibt es einen neuen</string>
+    <string name="radio_stations">Radiosender</string>
+    <string name="radio_search">Sender suchen</string>
+    <string name="podcasts">Podcasts</string>
+    <string name="podcast_search">Podcast suchen</string>
+    <string name="podcast_latest">Neue Folgen</string>
+    <string name="podcast_top">Am beliebtesten</string>
+    <string name="podcast_import">Abos importieren (OPML)</string>
+    <string name="podcast_export">Abos exportieren (OPML)</string>
+    <string name="podcast_imported">Importierte Podcasts: %1$d</string>
+    <string name="podcast_heard">Gehört</string>
+    <string name="podcast_download">Für offline herunterladen</string>
+    <string name="podcast_delete">Download löschen</string>
+    <string name="feed_following">Gefolgt</string>
+    <string name="feed_follow">Folgen</string>
+    <string name="feed_unfollow">Nicht mehr folgen</string>
+    <string name="feed_nothing">Nichts gefunden</string>
+    <string name="feed_on_air">Diesen Song suchen</string>
+    <string name="radio_fm">UKW-Radio dieses Telefons, ohne Internet</string>
+    <string name="radio_fm_desc">Öffnet die FM-App dieses Telefons. Kabelkopfhörer nötig: Ihr Kabel ist die Antenne.</string>
+    <string name="what_song">Welcher Song ist das?</string>
+    <string name="what_song_listening">Höre zu… Gesendet wird nur ein Fingerabdruck, nie die Aufnahme.</string>
+    <string name="what_song_unknown">Nicht erkannt. Versuch es näher am Lautsprecher.</string>
+    <string name="what_song_no_mic">Rustify kann das Mikrofon nicht verwenden.</string>
 </resources>

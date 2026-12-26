@@ -268,4 +268,27 @@ Ctrl + ↑ ↓: volume</string>
     <string name="tundle_whole">Ascoltalo intero</string>
     <string name="tundle_streak">Serie: %1$d · Migliore: %2$d</string>
     <string name="tundle_tomorrow">Domani ce n’è un altro</string>
+    <string name="radio_stations">Stazioni radio</string>
+    <string name="radio_search">Cerca una stazione</string>
+    <string name="podcasts">Podcast</string>
+    <string name="podcast_search">Cerca un podcast</string>
+    <string name="podcast_latest">Nuovi episodi</string>
+    <string name="podcast_top">I più ascoltati</string>
+    <string name="podcast_import">Importa iscrizioni (OPML)</string>
+    <string name="podcast_export">Esporta iscrizioni (OPML)</string>
+    <string name="podcast_imported">Podcast importati: %1$d</string>
+    <string name="podcast_heard">Ascoltato</string>
+    <string name="podcast_download">Scarica per ascoltare offline</string>
+    <string name="podcast_delete">Elimina il download</string>
+    <string name="feed_following">Seguiti</string>
+    <string name="feed_follow">Segui</string>
+    <string name="feed_unfollow">Smetti di seguire</string>
+    <string name="feed_nothing">Nessun risultato</string>
+    <string name="feed_on_air">Cerca questa canzone</string>
+    <string name="radio_fm">Radio FM di questo telefono, senza internet</string>
+    <string name="radio_fm_desc">Apre l’app FM di questo telefono. Servono cuffie con filo: il cavo fa da antenna.</string>
+    <string name="what_song">Che canzone è?</string>
+    <string name="what_song_listening">In ascolto… Si invia solo un’impronta del suono, mai la registrazione.</string>
+    <string name="what_song_unknown">Non riconosciuta. Prova più vicino all’altoparlante.</string>
+    <string name="what_song_no_mic">Rustify non può usare il microfono.</string>
 </resources>

@@ -495,7 +495,7 @@ class EnginePlayerController(
     /** The autoplay radio after [seed], as on the phone: nothing after a local file. */
     private suspend fun radioAfter(seed: FullTrack): List<FullTrack> {
         val id = seed.id ?: return emptyList()
-        if (com.varuna.rustify.bridge.TrackRef.isLocal(id)) return emptyList()
+        if (TrackRef.isLocal(id) || TrackRef.isStream(id)) return emptyList()
         val answer = com.varuna.rustify.bridge.NativeEngine.getSpotifyTrackRadio(id)
         return com.varuna.rustify.bridge.RustifyJson.decodeFromString(ListSerializer(FullTrack.serializer()), answer)
     }

@@ -99,6 +99,10 @@ interface AppServices {
     @Composable
     fun rememberDjListener(): com.varuna.rustify.dj.DjListener
 
+    /** The microphone, for "what song is this?"; null where there is none. */
+    @Composable
+    fun rememberMicrophone(): Microphone? = null
+
     /** What the DJ's settings show under the "local" mode (Android: Gemini Nano's panel). */
     @Composable
     fun LocalDjSettings()
@@ -117,6 +121,12 @@ interface AppServices {
 
     /** Asks for the account's last plays with the app closed too (Android); elsewhere only while it is open. */
     fun keepSpotifyPlaysInBackground(on: Boolean) {}
+
+    /**
+     * Opens the phone's own FM radio, or null where there is none. Android gives no app but the maker's the
+     * tuner, so theirs is what is opened; it is the radio that still works with the network down.
+     */
+    fun fmRadio(): (() -> Unit)? = null
 
     /** The app's own log, for the log viewer. */
     val logs: com.varuna.rustify.util.LogBook

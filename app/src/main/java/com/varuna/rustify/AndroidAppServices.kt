@@ -26,6 +26,8 @@ class AndroidAppServices(context: Context) : AppServices {
 
     override fun can(feature: AppServices.Feature): Boolean = true
 
+    override fun fmRadio(): (() -> Unit)? = FmRadio.launcher(app)?.let { intent -> { app.startActivity(intent) } }
+
     override val audioLab: com.varuna.rustify.ui.AudioLabTap = object : com.varuna.rustify.ui.AudioLabTap {
         override val sampleRate: Int
             get() = com.varuna.rustify.player.AudioTap.sampleRate
@@ -116,6 +118,9 @@ class AndroidAppServices(context: Context) : AppServices {
 
     @Composable
     override fun rememberDjListener(): com.varuna.rustify.dj.DjListener = com.varuna.rustify.dj.rememberAndroidDjListener()
+
+    @Composable
+    override fun rememberMicrophone(): com.varuna.rustify.ui.Microphone = rememberAndroidMicrophone()
 
     @Composable
     override fun LocalDjSettings() = com.varuna.rustify.ui.screens.NanoModelPanel()

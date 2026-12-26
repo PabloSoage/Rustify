@@ -73,6 +73,9 @@ class StreamResolver(
             // core's local server either, which would add a hop to something that has no problem.
             // Only a file:// URI names one; a phone's content:// track has nothing here to open.
             is TrackRef.Local -> return if (ref.uri.startsWith("file:")) Stream(url = ref.uri) else null
+            // `#live` is how the core's engine knows a stream that never ends (engine/live.rs).
+            is TrackRef.Radio -> return Stream(url = ref.url + "#live")
+            is TrackRef.Episode -> return keptCopy?.invoke(track) ?: Stream(url = ref.url)
             is TrackRef.Ytm -> if (chosen == null) keptCopy?.invoke(track)?.let { return it }
             is TrackRef.Spotify, is TrackRef.SpotifyLocal -> {
                 if (chosen == null) {
@@ -89,7 +92,7 @@ class StreamResolver(
             return chain.resolve(track, (ref as? TrackRef.Ytm)?.videoId ?: chosen)
         }
         val videoId = when (ref) {
-            is TrackRef.Local -> null // answered above
+            is TrackRef.Local, is TrackRef.Radio, is TrackRef.Episode -> null // answered above
             is TrackRef.Ytm -> ref.videoId
             // A Spotify track: the video asked for, else the same resolver the phone uses, with the
             // metadata registered above.

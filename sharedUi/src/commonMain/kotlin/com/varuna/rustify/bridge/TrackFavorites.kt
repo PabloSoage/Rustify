@@ -52,6 +52,9 @@ object TrackFavorites {
             // and no store that would hold it. This used to fall into the `else` branch and ask
             // Spotify about an id that does not exist.
             is TrackRef.SpotifyLocal -> false
+            // A station's heart follows it; an episode has none, its show is what is followed.
+            is TrackRef.Radio -> Feeds.follows(ref.raw)
+            is TrackRef.Episode -> false
             null -> false
         }
 
@@ -97,6 +100,8 @@ object TrackFavorites {
             }
             // Nothing to save, and nowhere to save it — see [isSaved].
             is TrackRef.SpotifyLocal -> false
+            is TrackRef.Radio -> Feeds.toggle(FeedItem(ref.raw, track.name, track.album?.name.orEmpty(), track.album?.images?.firstOrNull()?.url.orEmpty()))
+            is TrackRef.Episode -> false
             null -> false
         }
     }

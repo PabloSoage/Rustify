@@ -266,4 +266,27 @@ Ctrl + ↑ ↓: volumen</string>
     <string name="tundle_whole">Ponerla entera</string>
     <string name="tundle_streak">Racha: %1$d · Mejor: %2$d</string>
     <string name="tundle_tomorrow">Mañana hay otra</string>
+    <string name="radio_stations">Emisoras de radio</string>
+    <string name="radio_search">Buscar una emisora</string>
+    <string name="podcasts">Podcasts</string>
+    <string name="podcast_search">Buscar un podcast</string>
+    <string name="podcast_latest">Episodios nuevos</string>
+    <string name="podcast_top">Los más escuchados</string>
+    <string name="podcast_import">Importar suscripciones (OPML)</string>
+    <string name="podcast_export">Exportar suscripciones (OPML)</string>
+    <string name="podcast_imported">Podcasts importados: %1$d</string>
+    <string name="podcast_heard">Escuchado</string>
+    <string name="podcast_download">Descargar para escuchar sin conexión</string>
+    <string name="podcast_delete">Borrar la descarga</string>
+    <string name="feed_following">Siguiendo</string>
+    <string name="feed_follow">Seguir</string>
+    <string name="feed_unfollow">Dejar de seguir</string>
+    <string name="feed_nothing">No se ha encontrado nada</string>
+    <string name="feed_on_air">Buscar esta canción</string>
+    <string name="radio_fm">Radio FM de este móvil, sin internet</string>
+    <string name="radio_fm_desc">Abre la app de FM que trae este móvil. Necesita auriculares con cable: el cable es la antena.</string>
+    <string name="what_song">¿Qué canción es esta?</string>
+    <string name="what_song_listening">Escuchando… Solo se envía una huella del sonido, nunca la grabación.</string>
+    <string name="what_song_unknown">No se ha reconocido. Prueba más cerca del altavoz.</string>
+    <string name="what_song_no_mic">Rustify no puede usar el micrófono.</string>
 </resources>

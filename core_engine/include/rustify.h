@@ -96,6 +96,7 @@ extern "C" {
  *   nonMusic {id}  memories {most}  repeatedSongs {songs}
  *   smartPlaylist {rules, liked}  listeningCalendar {zone, days}
  *   guessGame {}  tundle {zone}  tundlePlay {day, guess?}  tundleSuggest {text}
+ *   recognize {samples}
  *   radioStations {name, tag, country}  radioTitle {url}  podcastSearch {text, country}
  *   podcastTop {country}  podcastShow {feed}  podcastLatest {}  follows {kind}
  *   follow {item, on}  episodeHeard {url, on}  opmlExport {}  opmlImport {text}

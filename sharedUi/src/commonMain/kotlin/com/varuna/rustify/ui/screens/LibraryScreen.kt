@@ -139,6 +139,8 @@ fun LibraryScreen(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
     onSmartPlaylists: () -> Unit = {},
+    onStations: () -> Unit = {},
+    onPodcasts: () -> Unit = {},
     onGoToRadio: ((String, String) -> Unit)? = null,
     onShufflePlay: (List<FullTrack>) -> Unit = {},
     // The liked songs tab plays as a context of its own ("continue listening" offers it back);
@@ -264,7 +266,7 @@ fun LibraryScreen(
                     }
                 }
             } else when (selectedTab) {
-                LibraryTab.PLAYLISTS -> LibraryPlaylists(spotifyRepo, onPlaylistClick, globalSearchQuery, onSmartPlaylists)
+                LibraryTab.PLAYLISTS -> LibraryPlaylists(spotifyRepo, onPlaylistClick, globalSearchQuery, onSmartPlaylists, onStations, onPodcasts)
                 LibraryTab.ALBUMS -> LibraryAlbums(spotifyRepo, onAlbumClick, globalSearchQuery)
                 LibraryTab.ARTISTS -> LibraryArtists(spotifyRepo, onArtistClick, globalSearchQuery)
                 LibraryTab.TRACKS -> LibraryTracks(
@@ -567,6 +569,8 @@ fun LibraryPlaylists(
     onPlaylistClick: (String, String, List<SpotifyImage>) -> Unit,
     searchQuery: String = "",
     onSmartPlaylists: () -> Unit = {},
+    onStations: () -> Unit = {},
+    onPodcasts: () -> Unit = {},
 ) {
     val playlists = spotifyRepo.savedPlaylists
     val isLoading = spotifyRepo.isSyncingPlaylists
@@ -589,8 +593,14 @@ fun LibraryPlaylists(
 
     Column {
     LibraryOrderChips(order) { order = it; com.varuna.rustify.player.LibraryOrder.write(prefs, it) }
-    androidx.compose.material3.TextButton(onClick = onSmartPlaylists, modifier = Modifier.padding(horizontal = 8.dp)) {
-        Text(stringResource(Res.string.smart_playlists), color = Color(0xFF1DB954))
+    androidx.compose.foundation.layout.FlowRow(Modifier.padding(horizontal = 8.dp)) {
+        listOf(
+            stringResource(Res.string.smart_playlists) to onSmartPlaylists,
+            stringResource(Res.string.radio_stations) to onStations,
+            stringResource(Res.string.podcasts) to onPodcasts,
+        ).forEach { (label, open) ->
+            androidx.compose.material3.TextButton(onClick = open) { Text(label, color = Color(0xFF1DB954)) }
+        }
     }
     LibraryContentList(
         isLoading = isLoading,

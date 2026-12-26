@@ -146,6 +146,9 @@ class WebAppServices(
     override suspend fun warmUpLocalDj() = Unit
 
     @Composable
+    override fun rememberMicrophone(): Microphone? = WebMicrophone.takeIf { it.available }
+
+    @Composable
     override fun rememberDjListener(): DjListener = NoMicrophone
 
     @Composable

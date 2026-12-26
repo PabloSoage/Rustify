@@ -268,6 +268,8 @@ compose.desktop {
                 // (sharedUi's DesktopLinks), not as an argument.
                 infoPlist {
                     extraKeysRawXml = """
+                        <key>NSMicrophoneUsageDescription</key>
+                        <string>Rustify listens to tell you what song is playing around you.</string>
                         <key>CFBundleURLTypes</key>
                         <array>
                             <dict>

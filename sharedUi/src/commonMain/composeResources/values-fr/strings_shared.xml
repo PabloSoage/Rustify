@@ -268,4 +268,27 @@ Ctrl + ↑ ↓ : volume</string>
     <string name="tundle_whole">L’écouter en entier</string>
     <string name="tundle_streak">Série : %1$d · Record : %2$d</string>
     <string name="tundle_tomorrow">Une autre demain</string>
+    <string name="radio_stations">Stations de radio</string>
+    <string name="radio_search">Chercher une station</string>
+    <string name="podcasts">Podcasts</string>
+    <string name="podcast_search">Chercher un podcast</string>
+    <string name="podcast_latest">Nouveaux épisodes</string>
+    <string name="podcast_top">Les plus écoutés</string>
+    <string name="podcast_import">Importer des abonnements (OPML)</string>
+    <string name="podcast_export">Exporter les abonnements (OPML)</string>
+    <string name="podcast_imported">Podcasts importés : %1$d</string>
+    <string name="podcast_heard">Écouté</string>
+    <string name="podcast_download">Télécharger pour écouter hors connexion</string>
+    <string name="podcast_delete">Supprimer le téléchargement</string>
+    <string name="feed_following">Abonnements</string>
+    <string name="feed_follow">Suivre</string>
+    <string name="feed_unfollow">Ne plus suivre</string>
+    <string name="feed_nothing">Rien trouvé</string>
+    <string name="feed_on_air">Chercher cette chanson</string>
+    <string name="radio_fm">Radio FM de ce téléphone, sans internet</string>
+    <string name="radio_fm_desc">Ouvre l’app FM fournie avec ce téléphone. Il faut un casque filaire : son câble sert d’antenne.</string>
+    <string name="what_song">Quelle est cette chanson ?</string>
+    <string name="what_song_listening">Écoute… Seule une empreinte du son est envoyée, jamais l’enregistrement.</string>
+    <string name="what_song_unknown">Non reconnue. Essayez plus près du haut-parleur.</string>
+    <string name="what_song_no_mic">Rustify ne peut pas utiliser le micro.</string>
 </resources>
