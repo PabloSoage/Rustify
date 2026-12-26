@@ -50,6 +50,7 @@ pub const METHODS: &[&str] = &[
     "lights",
     "lightsHear",
     "lightsDevices",
+    "discord",
     "openStream",
     "chromecasts",
     "chromecast",
@@ -163,6 +164,12 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
         }
         // {address} → what an OpenRGB server there has, by name
         "lightsDevices" => serialize_result(lights::devices(&arg::<String>(args, "address")?)),
+        // {app, title, artist, album, cover, startedMs, durationMs}: what the Discord profile shows; no title, nothing
+        "discord" => {
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            crate::discord::show(serde_json::from_value(args.clone()).map_err(|e| e.to_string())?);
+            done(Ok::<_, String>(()))
+        }
         // {zone, minutes past midnight, days: bits from Monday or 0} → ms since the epoch
         "alarmNext" => {
             let now = <Real as crate::env::Env>::now_ms();

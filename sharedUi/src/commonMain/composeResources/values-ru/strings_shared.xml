@@ -311,6 +311,8 @@ Ctrl + ↑ ↓: громкость</string>
     <string name="lights_cover_desc">У каждой песни свой.</string>
     <string name="lights_address">Сервер OpenRGB</string>
     <string name="lights_nobody">OpenRGB не отвечает. Откройте его и запустите SDK-сервер.</string>
+    <string name="discord_status">Показывать в профиле, что играет</string>
+    <string name="discord_status_desc">Discord должен быть открыт на этом компьютере. Песню увидит каждый, кто видит ваш профиль.</string>
     <string name="floating_player">Плавающий плеер</string>
     <string name="floating_player_desc">Маленький, поверх всех окон, со строкой текста песни.</string>
     <string name="floating_close">Закрыть</string>

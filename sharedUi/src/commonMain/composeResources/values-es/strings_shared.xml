@@ -309,6 +309,8 @@ Ctrl + ↑ ↓: volumen</string>
     <string name="lights_cover_desc">Cada canción las pone del suyo.</string>
     <string name="lights_address">Servidor de OpenRGB</string>
     <string name="lights_nobody">OpenRGB no responde. Ábrelo e inicia su servidor SDK.</string>
+    <string name="discord_status">Mostrar en mi perfil lo que suena</string>
+    <string name="discord_status_desc">Discord tiene que estar abierto en este ordenador. Quien vea tu perfil verá la canción.</string>
     <string name="floating_player">Reproductor flotante</string>
     <string name="floating_player_desc">Uno pequeño sobre todas las ventanas, con la letra según se canta.</string>
     <string name="floating_close">Cerrar</string>

@@ -101,6 +101,7 @@ extern "C" {
  *   lights {beat, cover, colour, playing, address}
  *   lightsHear {rate, samples}
  *   lightsDevices {address}
+ *   discord {app, title, artist, album, cover, startedMs, durationMs}
  *   chromecasts {waitMs}
  *   chromecast {to, action, song, positionMs}
  *   addressFacing {address}

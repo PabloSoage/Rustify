@@ -43,6 +43,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -66,6 +67,8 @@ import com.varuna.rustify.ui.resources.Res
 import com.varuna.rustify.ui.resources.appearance
 import com.varuna.rustify.ui.resources.lights
 import com.varuna.rustify.ui.resources.alarm
+import com.varuna.rustify.ui.resources.discord_status
+import com.varuna.rustify.ui.resources.discord_status_desc
 import com.varuna.rustify.ui.resources.egg_found_msg
 import com.varuna.rustify.ui.resources.egg_found_title
 import com.varuna.rustify.ui.resources.egg_jojo_msg
@@ -178,6 +181,18 @@ fun SettingsScreen(shell: AppShell, host: ShellHost) {
                     Spacer(modifier = Modifier.height(24.dp))
                     SectionTitle(stringResource(com.varuna.rustify.ui.resources.Res.string.lights))
                     SectionCard { LightsSettings() }
+                }
+                if (com.varuna.rustify.ui.DiscordStatus.offered(LocalAppPlatform.current)) {
+                    val prefs = LocalAppPlatform.current.prefs()
+                    val shown by com.varuna.rustify.ui.DiscordStatus.on.collectAsState()
+                    Spacer(modifier = Modifier.height(24.dp))
+                    SectionTitle("Discord")
+                    SectionCard {
+                        SettingSwitchRow(
+                            stringResource(Res.string.discord_status),
+                            stringResource(Res.string.discord_status_desc), shown,
+                        ) { com.varuna.rustify.ui.DiscordStatus.choose(prefs, it) }
+                    }
                 }
                 if (LocalAppServices.current.hasAlarm()) {
                     Spacer(modifier = Modifier.height(24.dp))

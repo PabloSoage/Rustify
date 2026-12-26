@@ -311,6 +311,8 @@ Ctrl + ↑ ↓ : volume</string>
     <string name="lights_cover_desc">Chaque titre leur donne la sienne.</string>
     <string name="lights_address">Serveur OpenRGB</string>
     <string name="lights_nobody">OpenRGB ne répond pas. Ouvrez-le et démarrez son serveur SDK.</string>
+    <string name="discord_status">Afficher ce que j’écoute sur mon profil</string>
+    <string name="discord_status_desc">Discord doit être ouvert sur cet ordinateur. Qui voit votre profil voit le morceau.</string>
     <string name="floating_player">Lecteur flottant</string>
     <string name="floating_player_desc">Un petit, au-dessus de toutes les fenêtres, avec les paroles en direct.</string>
     <string name="floating_close">Fermer</string>

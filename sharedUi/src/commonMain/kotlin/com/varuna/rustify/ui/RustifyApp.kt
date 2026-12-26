@@ -347,6 +347,7 @@ fun RustifyApp(
     val lightsPlatform = LocalAppPlatform.current
     val lightsContext = coil3.compose.LocalPlatformContext.current
     LaunchedEffect(Unit) { if (lightsPlatform.kind != AppPlatform.Kind.WEB) Lights.follow(audioPlayerService, lightsPlatform.prefs(), lightsServices, lightsContext) }
+    LaunchedEffect(Unit) { DiscordStatus.follow(audioPlayerService, lightsPlatform) }
     CoverAccent(currentTrack?.album?.images?.lastOrNull()?.url)
 
     // What the station playing says is on. Android's player hears it by itself; elsewhere the core is asked.

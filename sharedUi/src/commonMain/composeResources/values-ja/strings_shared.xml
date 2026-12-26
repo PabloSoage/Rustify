@@ -309,6 +309,8 @@ Ctrl + ↑ ↓：音量</string>
     <string name="lights_cover_desc">曲ごとに色が変わります。</string>
     <string name="lights_address">OpenRGB サーバー</string>
     <string name="lights_nobody">OpenRGB が応答しません。起動して SDK サーバーを開始してください。</string>
+    <string name="discord_status">再生中の曲をプロフィールに表示</string>
+    <string name="discord_status_desc">このパソコンでDiscordを開いておく必要があります。プロフィールを見た人に曲が表示されます。</string>
     <string name="floating_player">フローティングプレーヤー</string>
     <string name="floating_player_desc">すべてのウィンドウの上に小さく表示し、歌詞も流れます。</string>
     <string name="floating_close">閉じる</string>

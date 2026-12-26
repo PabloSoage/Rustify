@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Search
@@ -105,6 +106,7 @@ import com.varuna.rustify.bridge.SpotifyImage
 import com.varuna.rustify.bridge.SpotifyRepository
 import com.varuna.rustify.bridge.YtMusicRepository
 import com.varuna.rustify.bridge.YtmTrack
+import com.varuna.rustify.player.LibraryOrder
 import com.varuna.rustify.ui.components.TrackOptionsMenuBottomSheet
 import com.varuna.rustify.ui.components.TrackRowItem
 import kotlinx.coroutines.launch
@@ -227,6 +229,8 @@ fun LibraryScreen(
     }
 
     var globalSearchQuery by rememberSaveable { mutableStateOf("") }
+    val orderPrefs = remember(platform) { platform.prefs() }
+    var order by remember { mutableStateOf(LibraryOrder.read(orderPrefs)) }
 
     // Root Box: content underneath, header (bar+tabs) overlay on top.
     // The header Column translates as a block: when the bar collapses, the tabs
@@ -254,10 +258,8 @@ fun LibraryScreen(
             if (needsSpotify && !isSignedIn) {
                 // The account's own lists, with no account: say so instead of an empty list that
                 // looks like an empty library.
-                Column(Modifier.fillMaxSize()) {
-                if (selectedTab == LibraryTab.PLAYLISTS) MoreInLibrary(onSmartPlaylists, onStations, onPodcasts, onImport, onWhatSong)
                 Column(
-                    modifier = Modifier.weight(1f).fillMaxWidth().padding(32.dp),
+                    modifier = Modifier.fillMaxSize().padding(32.dp),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -271,10 +273,9 @@ fun LibraryScreen(
                         Text(stringResource(Res.string.spotify_sign_in), color = Color.Black)
                     }
                 }
-                }
             } else when (selectedTab) {
-                LibraryTab.PLAYLISTS -> LibraryPlaylists(spotifyRepo, onPlaylistClick, globalSearchQuery, onSmartPlaylists, onStations, onPodcasts, onImport, onWhatSong)
-                LibraryTab.ALBUMS -> LibraryAlbums(spotifyRepo, onAlbumClick, globalSearchQuery)
+                LibraryTab.PLAYLISTS -> LibraryPlaylists(spotifyRepo, onPlaylistClick, order, globalSearchQuery)
+                LibraryTab.ALBUMS -> LibraryAlbums(spotifyRepo, onAlbumClick, order, globalSearchQuery)
                 LibraryTab.ARTISTS -> LibraryArtists(spotifyRepo, onArtistClick, globalSearchQuery)
                 LibraryTab.TRACKS -> LibraryTracks(
                     spotifyRepo = spotifyRepo,
@@ -416,6 +417,15 @@ fun LibraryScreen(
                                     Icon(Icons.Default.Clear, contentDescription = "Clear", tint = Color.White)
                                 }
                             }
+                            LibraryMenu(
+                                order = order.takeIf { selectedTab == LibraryTab.PLAYLISTS || selectedTab == LibraryTab.ALBUMS },
+                                onOrder = { order = it; LibraryOrder.write(orderPrefs, it) },
+                                Res.string.smart_playlists to onSmartPlaylists,
+                                Res.string.radio_stations to onStations,
+                                Res.string.podcasts to onPodcasts,
+                                Res.string.what_song to onWhatSong,
+                                Res.string.import_playlist to onImport,
+                            )
                         }
                     },
                     colors = TextFieldDefaults.colors(
@@ -574,12 +584,8 @@ fun LibraryScreen(
 fun LibraryPlaylists(
     spotifyRepo: SpotifyRepository,
     onPlaylistClick: (String, String, List<SpotifyImage>) -> Unit,
+    order: LibraryOrder,
     searchQuery: String = "",
-    onSmartPlaylists: () -> Unit = {},
-    onStations: () -> Unit = {},
-    onPodcasts: () -> Unit = {},
-    onImport: () -> Unit = {},
-    onWhatSong: () -> Unit = {},
 ) {
     val playlists = spotifyRepo.savedPlaylists
     val isLoading = spotifyRepo.isSyncingPlaylists
@@ -592,17 +598,13 @@ fun LibraryPlaylists(
     }
 
     val prefs = com.varuna.rustify.ui.LocalAppPlatform.current.prefs()
-    var order by remember { mutableStateOf(com.varuna.rustify.player.LibraryOrder.read(prefs)) }
     val recent = remember { com.varuna.rustify.player.RecentContexts.read(prefs) }
     val sorted = remember(playlists.toList(), order) {
-        com.varuna.rustify.player.LibraryOrder.sort(playlists.toList(), order, { it.name }) {
+        LibraryOrder.sort(playlists.toList(), order, { it.name }) {
             recent[com.varuna.rustify.player.ContextRef.Playlist(it.id).wire]
         }
     }
 
-    Column {
-    LibraryOrderChips(order) { order = it; com.varuna.rustify.player.LibraryOrder.write(prefs, it) }
-    MoreInLibrary(onSmartPlaylists, onStations, onPodcasts, onImport, onWhatSong)
     LibraryContentList(
         isLoading = isLoading,
         errorMessage = null,
@@ -628,24 +630,7 @@ fun LibraryPlaylists(
             fields = { listOf(it.name, it.owner?.name.orEmpty()) }
         )
     )
-    }
 }
-
-/** What is in the library besides the account's lists, and so there with no account too. */
-@Composable
-private fun MoreInLibrary(
-    onSmartPlaylists: () -> Unit,
-    onStations: () -> Unit,
-    onPodcasts: () -> Unit,
-    onImport: () -> Unit,
-    onWhatSong: () -> Unit,
-) = Links(
-    Res.string.smart_playlists to onSmartPlaylists,
-    Res.string.radio_stations to onStations,
-    Res.string.podcasts to onPodcasts,
-    Res.string.what_song to onWhatSong,
-    Res.string.import_playlist to onImport,
-)
 
 /** A few places to go, one after another. */
 @Composable
@@ -657,32 +642,38 @@ internal fun Links(vararg places: Pair<org.jetbrains.compose.resources.StringRes
     }
 }
 
-/** Recent / added / A–Z, for the playlists and albums tabs; the choice is shared and remembered. */
+private val ORDERS = listOf(
+    LibraryOrder.RECENT to Res.string.library_order_recent,
+    LibraryOrder.ADDED to Res.string.library_order_added,
+    LibraryOrder.ALPHABETICAL to Res.string.library_order_alpha,
+)
+
+/** The search bar's three dots: how the tab is ordered (null where it has no order), and the [places] with no tab of their own. */
 @Composable
-private fun LibraryOrderChips(
-    order: com.varuna.rustify.player.LibraryOrder,
-    onChange: (com.varuna.rustify.player.LibraryOrder) -> Unit,
+private fun LibraryMenu(
+    order: LibraryOrder?,
+    onOrder: (LibraryOrder) -> Unit,
+    vararg places: Pair<org.jetbrains.compose.resources.StringResource, () -> Unit>,
 ) {
-    val options = listOf(
-        com.varuna.rustify.player.LibraryOrder.RECENT to Res.string.library_order_recent,
-        com.varuna.rustify.player.LibraryOrder.ADDED to Res.string.library_order_added,
-        com.varuna.rustify.player.LibraryOrder.ALPHABETICAL to Res.string.library_order_alpha,
-    )
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        for ((value, label) in options) {
-            androidx.compose.material3.FilterChip(
-                selected = order == value,
-                onClick = { onChange(value) },
-                label = { Text(stringResource(label)) },
-                colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = AccentColor,
-                    selectedLabelColor = Color.Black,
-                    labelColor = Color.White
-                )
-            )
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(Icons.Default.MoreVert, contentDescription = stringResource(Res.string.cd_more_options), tint = Color.White)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (order != null) {
+                for ((value, label) in ORDERS) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(label), color = if (order == value) AccentColor else Color.White) },
+                        onClick = { open = false; onOrder(value) },
+                        trailingIcon = if (order == value) {{ Icon(Icons.Default.Check, null, tint = AccentColor) }} else null,
+                    )
+                }
+                HorizontalDivider(color = Color.DarkGray)
+            }
+            for ((label, go) in places) {
+                DropdownMenuItem(text = { Text(stringResource(label), color = Color.White) }, onClick = { open = false; go() })
+            }
         }
     }
 }
@@ -691,6 +682,7 @@ private fun LibraryOrderChips(
 fun LibraryAlbums(
     spotifyRepo: SpotifyRepository,
     onAlbumClick: (String, String, List<SpotifyImage>) -> Unit,
+    order: LibraryOrder,
     searchQuery: String = ""
 ) {
     val albums = spotifyRepo.savedAlbums
@@ -704,16 +696,13 @@ fun LibraryAlbums(
     }
 
     val prefs = com.varuna.rustify.ui.LocalAppPlatform.current.prefs()
-    var order by remember { mutableStateOf(com.varuna.rustify.player.LibraryOrder.read(prefs)) }
     val recent = remember { com.varuna.rustify.player.RecentContexts.read(prefs) }
     val sorted = remember(albums.toList(), order) {
-        com.varuna.rustify.player.LibraryOrder.sort(albums.toList(), order, { it.name }) {
+        LibraryOrder.sort(albums.toList(), order, { it.name }) {
             recent[com.varuna.rustify.player.ContextRef.Album(it.id).wire]
         }
     }
 
-    Column {
-    LibraryOrderChips(order) { order = it; com.varuna.rustify.player.LibraryOrder.write(prefs, it) }
     LibraryContentList(
         isLoading = isLoading,
         errorMessage = null,
@@ -739,7 +728,6 @@ fun LibraryAlbums(
             fields = { listOf(it.name) + it.artists.map { artist -> artist.name } }
         )
     )
-    }
 }
 
 @Composable

@@ -311,6 +311,8 @@ Strg + ↑ ↓: Lautstärke</string>
     <string name="lights_cover_desc">Jeder Song färbt sie anders.</string>
     <string name="lights_address">OpenRGB-Server</string>
     <string name="lights_nobody">OpenRGB antwortet nicht. Öffne es und starte den SDK-Server.</string>
+    <string name="discord_status">In meinem Profil zeigen, was läuft</string>
+    <string name="discord_status_desc">Discord muss auf diesem Computer geöffnet sein. Wer dein Profil sieht, sieht den Song.</string>
     <string name="floating_player">Schwebender Player</string>
     <string name="floating_player_desc">Ein kleiner über allen Fenstern, mit dem Text im Takt.</string>
     <string name="floating_close">Schließen</string>

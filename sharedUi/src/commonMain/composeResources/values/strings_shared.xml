@@ -311,6 +311,8 @@ Ctrl + ↑ ↓: volume</string>
     <string name="lights_cover_desc">Each song lights them in its own.</string>
     <string name="lights_address">OpenRGB server</string>
     <string name="lights_nobody">No OpenRGB there. Open it and start its SDK server.</string>
+    <string name="discord_status">Show what I play on my profile</string>
+    <string name="discord_status_desc">Discord has to be open on this computer. Whoever sees your profile sees the song.</string>
     <string name="floating_player">Floating player</string>
     <string name="floating_player_desc">A small one over every window, with the lyrics as they are sung.</string>
     <string name="floating_close">Close</string>

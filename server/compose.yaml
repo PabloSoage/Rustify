@@ -1,7 +1,7 @@
-# docker compose up -d   (in this folder), then http://localhost:8484
+# docker compose up -d   (in this folder); `docker compose pull` to update, then http://localhost:8484
 services:
   rustify:
-    build: .
+    image: ghcr.io/pablosoage/rustify-server
     ports:
       - "8484:8484"
     volumes:

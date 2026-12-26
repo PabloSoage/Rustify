@@ -311,6 +311,8 @@ Ctrl + ↑ ↓：音量</string>
     <string name="lights_cover_desc">每首歌各有颜色。</string>
     <string name="lights_address">OpenRGB 服务器</string>
     <string name="lights_nobody">OpenRGB 没有响应。请打开它并启动 SDK 服务器。</string>
+    <string name="discord_status">在个人资料中显示正在播放的歌曲</string>
+    <string name="discord_status_desc">需要在这台电脑上打开 Discord。能看到你个人资料的人都会看到歌曲。</string>
     <string name="floating_player">悬浮播放器</string>
     <string name="floating_player_desc">位于所有窗口之上的小播放器，同步显示歌词。</string>
     <string name="floating_close">关闭</string>

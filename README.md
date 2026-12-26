@@ -36,14 +36,13 @@ browser.
 For a NAS or a home server, in a browser on port 8484:
 
 ```bash
-docker build -t rustify https://github.com/PabloSoage/Rustify.git#main:server
-docker run -d --name rustify -p 8484:8484 -v rustify:/data rustify
+docker run -d --name rustify -p 8484:8484 -v rustify:/data ghcr.io/pablosoage/rustify-server
 ```
 
 Rustify is a personal project, released as betas, and is not affiliated with any of the services it can
 play from.
 
-> **Current:** app `5.10.0b` · core `5.10.0` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV
+> **Current:** app `5.10.1b` · core `5.10.1` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV
 >
 > The Rust core is built from the same commit as every app and carries the same version number.
 
@@ -131,8 +130,8 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 - **Google Drive** sync works in the browser too, with the same sign-in as the desktop.
 - Beyond your own network, put it behind HTTPS (`--secure-cookies`). `server/rustify-server.service`
   is a systemd unit.
-- **In a container:** `server/Dockerfile` makes a small Alpine image (amd64 and arm64) out of the latest
-  release, with nothing to compile; `server/compose.yaml` is the same for Compose. The account, the
+- **In a container:** `ghcr.io/pablosoage/rustify-server` is a small Alpine image (amd64 and arm64), one per
+  release; `server/compose.yaml` is the same for Compose. The account, the
   settings and the downloads live in the `/data` volume.
 
 ---

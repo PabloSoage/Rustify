@@ -267,6 +267,13 @@ object CoreRequests {
     /** The devices of the OpenRGB server at [address] (empty: this machine's). */
     suspend fun lightsDevices(address: String): List<String> = decodeCheckedWire(ask("lightsDevices") { put("address", address) })
 
+    /** What the Discord profile of whoever is at this computer shows (`discord.rs`); with no [title], nothing. */
+    suspend fun discord(app: String, title: String, artist: String, album: String, cover: String, startedMs: Long, durationMs: Long) =
+        done("discord") {
+            put("app", app); put("title", title); put("artist", artist); put("album", album); put("cover", cover)
+            put("startedMs", startedMs); put("durationMs", durationMs)
+        }
+
     /** Where [service] (see `OpenAudioSource`) has the whole song, or null when it does not. */
     suspend fun openStream(service: String, title: String, artists: List<String>, durationMs: Long, isrc: String): String? =
         decodeCheckedWire(ask("openStream") {
