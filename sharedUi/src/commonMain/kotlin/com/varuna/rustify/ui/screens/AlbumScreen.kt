@@ -167,6 +167,13 @@ fun AlbumScreen(
                 hasMore = false
                 offset = localTracks.size
             } else {
+                // What was kept is the whole album: on screen at once, and still there with no network.
+                if (tracks.isEmpty()) spotifyRepo.keptAlbumTracks(albumId).takeIf { it.isNotEmpty() }?.let {
+                    tracks = it
+                    offset = it.size
+                    hasMore = false
+                    isLoading = false
+                }
                 if (albumDetails == null) albumDetails = spotifyRepo.getAlbum(albumId)
                 // If the tracks came from the cache, skip re-downloading to avoid a spinner and scroll reset.
                 if (tracks.isEmpty()) {
@@ -175,6 +182,7 @@ fun AlbumScreen(
                     hasMore = response.hasMore
                     offset = tracks.size
                     SpotifyRepository.albumTracksCache[albumId] = tracks
+                    if (!hasMore) spotifyRepo.keepAlbum(albumId, tracks)
                 }
                 // The rest of a long album is fetched now rather than waiting to be scrolled into
                 // view. Paging by scroll is right for drawing rows and wrong for everything else on

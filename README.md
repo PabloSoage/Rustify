@@ -207,7 +207,8 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 - **Media3 player** — ExoPlayer with a configurable disk cache and a foreground service, auto-retry
   with exponential backoff, and automatic re-resolution when a stream URL expires.
 - **Background downloads** — Tracks, albums and playlists for offline playback, plus a screen for
-  downloading arbitrary sources.
+  downloading arbitrary sources. The playlists and albums you have opened keep their list of songs
+  with no connection.
 - **Audio alternatives** — Pick a different source for any track. Manual choices persist, take
   priority over auto-matching, and have their own editor with search and filtering.
 - **Play on another device** — Send what is playing to a speaker, TV or receiver on your wifi (DLNA or
