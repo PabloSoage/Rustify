@@ -300,6 +300,8 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 - **Blocklist** — Songs and artists you never want: the radio never adds them and the queue skips
   them. Chosen by hand, they still play.
 - **Scrobbling** — To ListenBrainz and to Last.fm (with your own API key), queued while offline.
+- **Discord** — What you are playing on your profile, with its cover, from the desktop app. Off until
+  you turn it on in Settings.
 - **Tempo** — The BPM of a local track, measured on the phone.
 - **Local library** — A folder view, M3U import and export, artist tags split on separators you
   choose, lyrics read from the file itself, and saved queues you can switch between.

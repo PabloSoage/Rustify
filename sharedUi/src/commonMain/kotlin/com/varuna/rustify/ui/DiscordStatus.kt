@@ -17,7 +17,7 @@ object DiscordStatus {
      * The Discord application Rustify is there, from discord.com/developers/applications. Its name is
      * what the profile says; it is not a secret. Empty, the setting is not offered.
      */
-    const val APP = ""
+    const val APP = "1586402538817851546"
 
     private const val KEY = "discord_status"
     /** A jump in the song: less than this is only the clock being read late. */
