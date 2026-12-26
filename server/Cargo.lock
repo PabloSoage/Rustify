@@ -564,7 +564,7 @@ checksum = "773648b94d0e5d620f64f280777445740e61fe701025087ec8b57f45c791888b"
 
 [[package]]
 name = "core_engine"
-version = "5.9.2"
+version = "5.10.0"
 dependencies = [
  "adblock",
  "argon2",
@@ -573,6 +573,7 @@ dependencies = [
  "bytes",
  "cc",
  "chacha20poly1305",
+ "crc32fast",
  "flate2",
  "getrandom 0.2.17",
  "hkdf",
@@ -584,6 +585,7 @@ dependencies = [
  "lofty",
  "md-5",
  "pinyin",
+ "quick-xml",
  "regex",
  "reqwest",
  "rquickjs-sys",
@@ -1762,6 +1764,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "33cb294fe86a74cbcf50d4445b37da762029549ebeea341421c7c70370f86cac"
 
 [[package]]
+name = "quick-xml"
+version = "0.43.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d2163a4eb88ec81db00536d33b0a98bc395555c95c6df9da1e5e12b9733b40d7"
+dependencies = [
+ "memchr",
+]
+
+[[package]]
 name = "quinn"
 version = "0.11.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2080,7 +2091,7 @@ dependencies = [
 
 [[package]]
 name = "rustify_server"
-version = "5.9.2"
+version = "5.10.0"
 dependencies = [
  "argon2",
  "axum",

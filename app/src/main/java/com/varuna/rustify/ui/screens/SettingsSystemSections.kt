@@ -3,6 +3,7 @@
 
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
 import android.annotation.SuppressLint
 import android.content.Context
 import android.widget.Toast
@@ -66,7 +67,7 @@ import kotlinx.coroutines.launch
 // Re-checked on every visit and after the prompt, since reinstalling the app clears it.
 @Composable
 internal fun BatteryOptimizationSection(context: Context) {
-    val green = Color(0xFF1DB954)
+    val green = AccentColor
     var exempt by remember { mutableStateOf(BatteryOptimization.isExempt(context)) }
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -144,7 +145,7 @@ internal fun BatteryOptimizationSection(context: Context) {
 internal fun WebPlayerSection(context: Context) {
     val prefs = context.getSharedPreferences("rustify_settings", Context.MODE_PRIVATE)
     val scope = rememberCoroutineScope()
-    val green = Color(0xFF1DB954)
+    val green = AccentColor
     var enabled by remember { mutableStateOf(prefs.getBoolean("web_player_backend", false)) }
     var adblock by remember {
         mutableStateOf(com.varuna.rustify.webplayer.WebPlayerController.adblockEnabled(context))
@@ -248,7 +249,7 @@ internal fun UpdatesSection(context: Context) {
     Spacer(Modifier.height(16.dp))
     Text(
         text = stringResource(R.string.update_check),
-        color = Color(0xFF1DB954), fontSize = 14.sp, fontWeight = FontWeight.Bold,
+        color = AccentColor, fontSize = 14.sp, fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(bottom = 8.dp)
     )
     SettingSwitchRow(
@@ -277,7 +278,7 @@ internal fun UpdatesSection(context: Context) {
             }
         },
         enabled = !checking,
-        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954)),
+        colors = ButtonDefaults.buttonColors(containerColor = AccentColor),
         shape = RoundedCornerShape(10.dp)
     ) {
         if (checking) {
@@ -307,7 +308,7 @@ internal fun LoggingSection(context: Context, onViewLogs: () -> Unit) {
     val prefs = context.getSharedPreferences("rustify_settings", Context.MODE_PRIVATE)
     var loggingEnabled by remember { mutableStateOf(prefs.getBoolean("logging_capture_enabled", false)) }
     Spacer(Modifier.height(16.dp))
-    Text(stringResource(R.string.settings_diagnostics), color = Color(0xFF1DB954), fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
+    Text(stringResource(R.string.settings_diagnostics), color = AccentColor, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             SettingSwitchRow(stringResource(R.string.settings_capture_logs), stringResource(R.string.settings_capture_logs_desc), loggingEnabled) {
@@ -318,6 +319,7 @@ internal fun LoggingSection(context: Context, onViewLogs: () -> Unit) {
             Button(onClick = onViewLogs, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)), modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.settings_view_logs), color = Color.White)
             }
+            com.varuna.rustify.ui.screens.ReportProblemButton()
         }
     }
 }

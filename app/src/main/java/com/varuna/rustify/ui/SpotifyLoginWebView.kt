@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.ui.theme.AccentColor
 import android.annotation.SuppressLint
 import android.os.Build
 import android.webkit.CookieManager
@@ -87,7 +88,7 @@ fun SpotifyLoginWebView(onLoginSuccess: (String) -> Unit, onCancel: () -> Unit) 
                 TextButton(onClick = {
                     failure = null
                     webView?.loadUrl(SPOTIFY_LOGIN_URL)
-                }) { Text(stringResource(R.string.general_retry), color = Color(0xFF1DB954)) }
+                }) { Text(stringResource(R.string.general_retry), color = AccentColor) }
             }
         }
 

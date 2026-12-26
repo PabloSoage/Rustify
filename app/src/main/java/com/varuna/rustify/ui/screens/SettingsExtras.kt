@@ -3,6 +3,7 @@
 
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
 import android.annotation.SuppressLint
 import android.content.Context
 import androidx.compose.foundation.background
@@ -67,7 +68,7 @@ internal fun AndroidAutoPreviewSection(context: Context) {
     var path by remember { mutableStateOf(listOf("root")) }
 
     Spacer(modifier = Modifier.height(24.dp))
-    Text(stringResource(R.string.settings_debug), color = Color(0xFF1DB954), fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
+    Text(stringResource(R.string.settings_debug), color = AccentColor, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -76,7 +77,7 @@ internal fun AndroidAutoPreviewSection(context: Context) {
                     Text(stringResource(R.string.settings_auto_preview_hint), color = Color.Gray, fontSize = 12.sp)
                 }
                 Switch(checked = enabled, onCheckedChange = { enabled = it; prefs.edit { putBoolean("debug_auto_preview", it) } },
-                    colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = Color(0xFF1DB954)))
+                    colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = AccentColor))
             }
             if (enabled) {
                 Spacer(Modifier.height(12.dp))
@@ -89,11 +90,11 @@ internal fun AndroidAutoPreviewSection(context: Context) {
                     loadingNodes = false
                 }
                 if (path.size > 1) {
-                    Text("← " + stringResource(R.string.settings_back), color = Color(0xFF1DB954), fontSize = 13.sp,
+                    Text("← " + stringResource(R.string.settings_back), color = AccentColor, fontSize = 13.sp,
                         modifier = Modifier.clickable { path = path.dropLast(1) }.padding(vertical = 6.dp))
                 }
                 if (loadingNodes && nodes.isEmpty()) {
-                    CircularProgressIndicator(color = Color(0xFF1DB954), strokeWidth = 2.dp, modifier = Modifier.size(20.dp).padding(vertical = 4.dp))
+                    CircularProgressIndicator(color = AccentColor, strokeWidth = 2.dp, modifier = Modifier.size(20.dp).padding(vertical = 4.dp))
                 } else if (nodes.isEmpty()) {
                     Text(stringResource(R.string.settings_auto_preview_empty), color = Color.Gray, fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp))
                 } else nodes.take(60).forEach { node ->
@@ -139,7 +140,7 @@ internal fun TravelMapSection(context: Context) {
             prefs.getString(com.varuna.rustify.travel.TravelSettings.KEY_MAPTILER_KEY) ?: ""
         )
     }
-    val green = Color(0xFF1DB954)
+    val green = AccentColor
 
     Spacer(modifier = Modifier.height(20.dp))
     Text(

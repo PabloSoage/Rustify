@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.components
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -54,7 +55,7 @@ fun PlaylistItemCard(
                     contentScale = ContentScale.Crop
                 )
             } else {
-                val backgroundColor = if (isCircle) Color.DarkGray else Color(0xFF1DB954).copy(alpha = 0.8f)
+                val backgroundColor = if (isCircle) Color.DarkGray else AccentColor.copy(alpha = 0.8f)
                 Box(
                     modifier = Modifier
                         .fillMaxSize()

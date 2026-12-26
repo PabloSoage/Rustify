@@ -10,6 +10,7 @@ import androidx.compose.ui.window.ApplicationScope
 import androidx.compose.ui.window.Tray
 import com.varuna.rustify.player.PlayerController
 import com.varuna.rustify.ui.resources.Res
+import com.varuna.rustify.ui.resources.floating_player
 import com.varuna.rustify.ui.resources.tile_pause
 import com.varuna.rustify.ui.resources.tile_play
 import com.varuna.rustify.ui.resources.tray_quit
@@ -29,7 +30,7 @@ import org.jetbrains.compose.resources.stringResource
  * was closed with "keep playing" on. The labels are the widget's and the quick tile's.
  */
 @Composable
-fun ApplicationScope.DesktopTray(icon: Painter, player: PlayerController, onShow: () -> Unit, onQuit: () -> Unit) {
+fun ApplicationScope.DesktopTray(icon: Painter, player: PlayerController, onShow: () -> Unit, onFloat: () -> Unit, onQuit: () -> Unit) {
     // Without the clock: the menu is rebuilt when the song or the button changes, not twice a second.
     val state by remember(player) { player.state.map { it.copy(positionMs = 0L, bufferPercent = 0) }.distinctUntilChanged() }
         .collectAsState(player.state.value)
@@ -44,6 +45,7 @@ fun ApplicationScope.DesktopTray(icon: Painter, player: PlayerController, onShow
     val previous = stringResource(Res.string.widget_previous)
     val next = stringResource(Res.string.widget_next)
     val show = stringResource(Res.string.tray_show)
+    val floating = stringResource(Res.string.floating_player)
     val quit = stringResource(Res.string.tray_quit)
     Tray(
         icon = icon,
@@ -55,6 +57,7 @@ fun ApplicationScope.DesktopTray(icon: Painter, player: PlayerController, onShow
         Item(next, enabled = track != null, onClick = { player.skipToNext() })
         Separator()
         Item(show, onClick = onShow)
+        CheckboxItem(floating, checked = FloatingPlayer.open, onCheckedChange = { onFloat() })
         Item(quit, onClick = onQuit)
     }
 }

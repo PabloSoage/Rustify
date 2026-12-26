@@ -1,22 +1,58 @@
-# Rustify 🎵🦀
+# Rustify
 
-**Rustify** is a music player that uses your Spotify library as the catalogue and a backend of your
-own choosing for the audio, over a native **Rust core**. It started on Android and now runs, as the
-same app, on **Android, Windows, Linux, macOS, iOS and the web** (served by `rustify-server` from
-your own computer or NAS).
+**Your music is spread over a streaming library, YouTube Music, a folder of files and a few radio and
+podcast apps. Rustify plays all of it from one queue**, on Android, Windows, macOS, Linux, iOS and in a
+browser.
 
-It is a personal project, released as betas. Local music, YouTube Music and search work without any
-account; your own Spotify session brings in your library and Home, plus whatever the audio backend
-you pick asks for. It keeps everything it knows about you on your own devices, and Google Drive (your
-own, private app folder) can keep them in sync.
+[Website and demo](https://pablosoage.github.io/Rustify/) · [Download](https://github.com/PabloSoage/Rustify/releases/latest) · [Everything it does](#everything-it-does) · [Build it](#building)
 
-> **Current:** app `5.9.2b` · core `5.9.2` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV
+<p>
+  <img src="assets/screenshots/now-playing.webp" width="170" alt="Now playing">
+  <img src="assets/screenshots/lyrics-translate.webp" width="170" alt="Lyrics, translated on the phone">
+  <img src="assets/screenshots/audio-lab.webp" width="170" alt="The audio lab: spectrum, spectrogram and key">
+  <img src="assets/screenshots/recap.webp" width="170" alt="Your year in music">
+</p>
+
+- **One queue for everything:** your Spotify library, YouTube Music, local files, your own Subsonic or
+  Navidrome server, internet radio, podcasts, and the phone's FM tuner when the network is down.
+- **Starts fast and keeps going:** the audio sources race, the next one takes over if one fails, and what
+  you have played is kept on the device.
+- **Sounds right:** even volume from song to song, an equaliser, a correction for your headphones,
+  bit-perfect USB, and speakers and TVs over DLNA or Chromecast.
+- **Knows the song:** synced lyrics with translation and romanisation on the device, credits, and "what song
+  is this?" for what sounds around you.
+- **Remembers for you:** statistics, a recap of any year, daily mixes and an AI DJ that can run entirely
+  on your phone.
+- **Yours:** no ads, no tracking, no account needed to start. Your data stays on your devices, and can
+  follow you through your own Google Drive.
+
+## Quick start
+
+1. Download the file for your system from the [latest release](https://github.com/PabloSoage/Rustify/releases/latest): `arm64-v8a.apk` for
+   most phones, `setup.exe` for Windows, `.dmg` for macOS, `.AppImage` for Linux.
+2. Open it and search for a song. That already works, with no account.
+3. For your playlists, sign in to Spotify or YouTube Music in Settings, or import them from a link or a file.
+
+For a NAS or a home server, in a browser on port 8484:
+
+```bash
+docker build -t rustify https://github.com/PabloSoage/Rustify.git#main:server
+docker run -d --name rustify -p 8484:8484 -v rustify:/data rustify
+```
+
+Rustify is a personal project, released as betas, and is not affiliated with any of the services it can
+play from.
+
+> **Current:** app `5.10.0b` · core `5.10.0` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV
 >
 > The Rust core is built from the same commit as every app and carries the same version number.
 
 ---
 
-## 📸 Screenshots
+## Screenshots
+
+<details>
+<summary>Android, iOS, macOS, Windows, Linux and the web</summary>
 
 Taken signed out — everything shown works without a Spotify account. The first fourteen are from the
 Android emulator; the rest from a POCO F8 Ultra (Snapdragon 8 Elite Gen 5), since the audio
@@ -58,9 +94,11 @@ Linux, and in a browser through `rustify-server`.
 |:---:|
 | <img src="assets/screenshots/platforms/web-search.webp" width="560" alt="Web: search"> |
 
+</details>
+
 ---
 
-## 📦 Installing
+## Installing
 
 Every release on [GitHub Releases](../../releases) carries all of these. They are betas, and the
 desktop and iOS builds are **not signed** with a paid certificate, so the system asks once.
@@ -92,13 +130,18 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
   (*Settings → Integrations → Your Rustify server*) or paste the `sp_dc` cookie.
 - **Google Drive** sync works in the browser too, with the same sign-in as the desktop.
 - Beyond your own network, put it behind HTTPS (`--secure-cookies`). `server/rustify-server.service`
-  is a systemd unit, and `server/Dockerfile` builds an image.
+  is a systemd unit.
+- **In a container:** `server/Dockerfile` makes a small Alpine image (amd64 and arm64) out of the latest
+  release, with nothing to compile; `server/compose.yaml` is the same for Compose. The account, the
+  settings and the downloads live in the `/data` volume.
 
 ---
 
-## ✨ Key Features
+## Everything it does
 
-### 🖥️ One App, Six Platforms
+<details>
+<summary><b>One App, Six Platforms</b></summary>
+
 - **The same app everywhere** — One interface, written once in Compose Multiplatform (`:sharedUi`),
   draws the phone, the tablet-style desktop window, the iPhone and the web page; one Rust core
   answers all of them. A feature a platform cannot have says so instead of vanishing.
@@ -117,7 +160,11 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
   *pick up where you left off* the same on every device. A device that was offline for days merges
   in; nothing is overwritten.
 
-### 🎧 Playback & Audio
+</details>
+
+<details>
+<summary><b>Playback and Audio</b></summary>
+
 - **Spotify to audio** — Your liked tracks, playlists and albums come from Spotify; the Rust resolver
   matches each one against a source using ISRC lookups, folded-title comparison and a duration check,
   with a fallback chain behind it. YouTube audio is resolved by the core itself with one request — seconds
@@ -169,28 +216,50 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
   downloading arbitrary sources.
 - **Audio alternatives** — Pick a different source for any track. Manual choices persist, take
   priority over auto-matching, and have their own editor with search and filtering.
-- **Play on another device** — Send what is playing to a speaker, TV or receiver on your wifi (DLNA).
+- **Play on another device** — Send what is playing to a speaker, TV or receiver on your wifi (DLNA or
+  Chromecast).
   The queue stays on the phone; play, pause and seek go to the device, and the progress bar comes
-  back from it. Off until you turn it on — see [§3](#3-casting-and-the-one-open-door) for why that
+  back from it. Off until you turn it on — see [§3](#3-casting-and-the-doors-that-are-opened-on-purpose) for why that
   matters.
 - **Spotify web player** — Spotify's own web player inside the app, with network filtering driven by
   uBlock Origin's public filter lists. Experimentally, it can also act as the playback backend,
   driven by Rustify's own transport controls.
+- **Radio** — Internet stations by country, genre and name, with the song they say is on. Where the phone
+  has an FM app, the radio screen opens it: with wired headphones as the antenna it needs no network.
+- **Podcasts** — Search, charts, new episodes of what you follow, episodes kept offline, heard marks, and
+  OPML to bring your list in or take it out. They share the queue, the effects and the car with the music.
+- **Free archives** — Audius, the Internet Archive's free collections and Wikimedia Commons as audio
+  sources, off by default and after the others.
+- **Only the music (optional)** — Jumps over the spoken intros, scenes and credits of music videos, with
+  SponsorBlock's marks. It is asked by four digits of a hash, and never told what you play.
+- **Alarm** — Wakes you with your music, little by little, and with the phone's own alarm sound if nothing can be played.
 
-### 👥 Listening Together
+</details>
+
+<details>
+<summary><b>Listening Together</b></summary>
+
 - **Jam** — One phone hosts the queue; others join with a code and play it in step, wherever they
   are. Guests can skip and pick songs; pausing stays on your own phone. It goes through a public MQTT
   broker (or your own), **end-to-end encrypted**: the broker sees a hash and ciphertext, never the
   code or the queue.
 
-### 🚗 In the Car
+</details>
+
+<details>
+<summary><b>In the Car</b></summary>
+
 - **Android Auto** — Browse your library, search (no account needed), recently played, shuffle and
   repeat from the head unit, over a media tree that stays in sync with the app; albums and
   playlists show as a grid of covers.
 - **Travel Playlist** — Compute a route and fill a playlist to match its estimated duration, on an
   open-source, keyless map stack.
 
-### 📚 Library, Discovery & Metrics
+</details>
+
+<details>
+<summary><b>Library, Discovery and Metrics</b></summary>
+
 - **Search that ignores accents and word order** — `bjork` finds Björk; `dark side moon` finds *The
   Dark Side of the Moon*. Results are ranked rather than merely filtered, and songs can be found by
   their album. One implementation, in the core, for every tab. Before you type, Search shows your
@@ -203,7 +272,8 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 - **What you have already heard** — Albums and playlists mark fully-listened tracks with a tick where
   the track number goes. It survives a playlist being edited.
 - **Mixes on Home** — "Your mix" and "Discoveries", made on the device each day from what you play and
-  like, on Spotify and YouTube Music together.
+  like, on Spotify and YouTube Music together; and mixes from your past: this week in other years, and
+  forgotten favourites.
 - **AI DJ** — Automixes from your listening history in three modes: heuristic (offline,
   rule-based), an external OpenAI-compatible API, and **on-device** — Gemini Nano through Android's
   AICore, on the phone's NPU where it has one: offline, no key, nothing leaves the phone. One-tap
@@ -245,8 +315,23 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 - **New Releases & full discographies** — Latest releases grouped by when they actually came out
   (Spotify gives dates at three precisions, and treating them alike puts a whole year on 1 January),
   plus a per-artist view of every track in release order.
+- **What song is this?** — The microphone in Search, a Quick Settings tile or a shortcut. The core makes a
+  fingerprint of what sounds and only that is sent, never the recording. With no network it is kept and
+  asked about later. It can keep listening, and has a history.
+- **Smart playlists** — Made of rules over what you play, and up to date each time you open them.
+- **Listening calendar** — Your year, day by day, by the minutes you played.
+- **Repeated songs** — Finds them in a playlist and removes the spare ones.
+- **Bring your playlists** — From a Deezer or Apple Music link, a list of songs, or another app's CSV or
+  M3U file; and take any playlist out as CSV.
+- **Tag editor** — Title, artist, album and the rest of your local files.
+- **Minigames** — Tundle, a song a day to name from its first second, with a streak that travels in your
+  backup; and guessing your own songs.
 
-### 💾 Data & Sync
+</details>
+
+<details>
+<summary><b>Data and Sync</b></summary>
+
 - **Your data, in a file you own** — Export everything Rustify keeps (chosen matches, what you were
   in the middle of, what you have listened to, installed add-ons) as one readable JSON file, and
   restore it here or on another phone. **It never contains a password or a session** — there is a
@@ -261,7 +346,11 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
   serialization. Playback position, queue, repeat, shuffle **and where the queue came from** all
   survive a restart.
 
-### 🔗 Deep Linking & Sharing
+</details>
+
+<details>
+<summary><b>Deep Linking and Sharing</b></summary>
+
 - **One link parser** — Spotify tracks, albums, playlists and artists (including `/intl-XX/` routes),
   YouTube Music links, and clipboard paste, all read by the same code in the core. A song shared from
   inside a playlist opens the song.
@@ -271,20 +360,37 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 - **Dual share** — "Share" sends the plain link; "Share as Rustify Link" appears as a second button
   when the toggle is on, and attaches the cover art.
 
-### 🔄 Updates
+</details>
+
+<details>
+<summary><b>Updates</b></summary>
+
 - **In-app updater** — Checks GitHub Releases on demand or at startup, shows the changelog for every
   version you missed, downloads the build matching your device (the APK for your ABI, or the desktop
   package for your system and architecture), and lets you pick the installer. Only a file whose SHA-256
   is the one GitHub publishes is accepted, and on Android only one signed with Rustify's key.
 
-### 📱 Outside the App
+</details>
+
+<details>
+<summary><b>Outside the App</b></summary>
+
 - **Home-screen widget, Quick Settings tile and launcher shortcuts.**
 - **Headphone button** — Two and three presses do what you choose.
 - **AI agents (MCP, desktop)** — Turn it on in Settings and Claude, Cursor or any MCP client on the
   same computer can see what plays, search, queue, seek, set the volume, read the lyrics and open links in
   the running Rustify (`Rustify --mcp` for stdio, or the loopback HTTP endpoint).
+- **Floating player (desktop)** — A small one over every window, with the lyrics as they are sung.
+- **Keyboard shortcuts (desktop)** — Space to play or pause, the arrows for five seconds, and with Ctrl or ⌘
+  the previous and next song and the volume.
+- **Lights** — Your keyboard's and computer's lights follow the beat, the cover's colours, or both: through
+  OpenRGB on the desktop, and the lights Android lets an app use.
 
-### 🎨 Interface & UX
+</details>
+
+<details>
+<summary><b>Interface and UX</b></summary>
+
 - **Jetpack Compose + Material 3** — Reactive state via `StateFlow`, navigation over a manual stack
   with `SaveableStateHolder`. Synchronized auto-scrolling lyrics you can scroll ahead in by hand (Spotify's own when signed in,
   then LRCLIB and others, reorderable) with **on-device translation** line by line (ML Kit, offline
@@ -293,8 +399,14 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
   and adaptive marquee scrolling.
 - **Spotify Canvas** — Short looping muted videos behind the cover art and controls; tap to hide the
   UI and watch full-screen. The protobuf is decoded by hand in Rust, with no extra dependency.
+- **Your colours** — The accent of your choice, the cover's or the system's, and a black background.
+- **Lyrics cards** — Choose some lines and share them as a picture.
 
-### 🪵 Developer & Diagnostics
+</details>
+
+<details>
+<summary><b>Developer and Diagnostics</b></summary>
+
 - **Audio lab** — Settings → Advanced: waveform, spectrum, spectrogram (log or mel) and the **key**
   of what is playing. The FFT and the matrix product behind them have hand-written kernels for each
   ARM generation — NEON, SVE2, BF16 and **SME**, the matrix unit of armv9.2 — chosen at runtime by
@@ -302,18 +414,22 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
   each: on a Snapdragon 8 Elite Gen 5, SME computes the key's matrix product 9× faster than NEON.
 - **In-app log capture** — Real-time `logcat` with colour-coded levels, tag/level filtering,
   autoscroll and export. Persisted to `filesDir`, so it survives a crash.
-- **Tests** — About 470 in the Rust engine (unit and end-to-end; clippy-clean and enforced in CI), 20
-  in `rustify-server`, and about 475 in Kotlin across the app, the shared code and the shared
+- **Tests** — About 490 in the Rust engine (unit and end-to-end; clippy-clean and enforced in CI), 28
+  in `rustify-server`, and about 600 in Kotlin across the app, the shared code and the shared
   interface — the common ones run on the JVM and on iOS too. `scripts/test.ps1` runs the engine and
   the app; CI runs every platform's.
 - **Baseline profiles** — Faster startup via Jetpack ProfileInstaller.
 - **Nine languages** — English, Spanish, Brazilian Portuguese, French, German, Italian, Russian, Japanese
   and Simplified Chinese, for the interface and the DJ's voice. Corrections from native speakers are
   welcome.
+- **Report a problem** — From the app, after a crash or whenever you like. You see everything before it is
+  sent; passwords and keys are taken out.
+
+</details>
 
 ---
 
-## 🏗️ Architecture & Tech Stack
+## Architecture
 
 Rustify is a Kotlin app over a Rust engine, and the split is deliberate: everything that is a
 *decision* — what a link means, which audio matches which track, what "previous" does, whether a
@@ -333,7 +449,7 @@ the same app to Windows, Linux, macOS, iOS and the web:
 | `iosApp/` | The iOS host (XcodeGen), embedding the shared interface as a framework. |
 | `server/` | `rustify-server`: the core behind an HTTP API (axum), the web build of `sharedUi` (Kotlin/Wasm) as static files, and the sessions in front of both. |
 
-### 1. The Core Engine (Rust 🦀)
+### 1. The core engine (Rust)
 
 `core_engine/`, compiled to `libcore_engine.so`:
 
@@ -351,6 +467,11 @@ the same app to Windows, Linux, macOS, iOS and the web:
 | `links/` | Every link shape Rustify reads or writes. |
 | `listened/` | "Already heard" as a bitfield that survives a playlist being edited. |
 | `calendar/` | Release dates at the three precisions Spotify actually returns. |
+| `feeds/` | Internet radio and podcasts: search, charts, feeds, OPML. |
+| `recognize.rs` | The fingerprint behind "what song is this?". |
+| `metrics/`, `games/` | Statistics, smart playlists, the recap; the rules of the minigames. |
+| `chromecast.rs` | Finding and driving Chromecasts (DLNA is in `shared/`). |
+| `lights.rs`, `alarm.rs`, `playlists.rs` | What each light shows, when the alarm rings, playlists from elsewhere. |
 | `export/` | The user-owned data export, and the deny-list of what must never be in it. |
 | `types/id.rs` | `TrackId` / `PlaylistId` — content identity as a type rather than a string. |
 | `errors.rs` | What kind of failure it was: `auth`, `rateLimited`, `transient`, `permanent`. |
@@ -375,7 +496,7 @@ Five things the core is built on, each of them the answer to a bug that shipped:
 - **Persisted state is versioned.** New shape, new migration step — never a stored shape changed in
   place.
 
-### 2. The Android Client (Kotlin ☕)
+### 2. The Android client (Kotlin)
 
 `app/`, handling the experience and the OS integration:
 
@@ -422,7 +543,7 @@ with no problem.
 
 ---
 
-## ⏱️ Performance
+## Performance
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="tools/perf/performance-dark.svg">
@@ -441,7 +562,7 @@ python tools/perf/chart.py                    # redraws the chart from tools/per
 
 ---
 
-## 🛠️ Building the Project
+## Building
 
 ### Prerequisites
 - **JDK 21** and the **Rust toolchain** (`rustup`), for everything.
@@ -468,9 +589,15 @@ ABI).
 ./gradlew assembleRelease      # release
 ```
 
-Google Drive needs an OAuth client of your own: `drive_appauth_client_id` and
-`drive_appauth_client_secret` in `local.properties` (or `DRIVE_APPAUTH_CLIENT_ID` /
-`DRIVE_APPAUTH_CLIENT_SECRET` in the environment). Without them, the build simply has no Drive.
+#### Google Drive in your own build
+
+- **Through Google Play Services it works only in the official releases.** Google checks the key an app is
+  signed with, and your build carries another one.
+- **Through the browser it works in any build**, on every platform, with an OAuth client of your own: create
+  one in the Google Cloud console with the Drive API on, and put `drive_appauth_client_id` and
+  `drive_appauth_client_secret` in `local.properties` (or `DRIVE_APPAUTH_CLIENT_ID` /
+  `DRIVE_APPAUTH_CLIENT_SECRET` in the environment).
+- Without them the build has no Drive and everything else is the same. Your data can still be exported to a file from Settings.
 
 ### Windows, Linux, macOS
 
@@ -534,7 +661,7 @@ adb install-multiple app/build/outputs/apk/release/app-x86_64-release.apk app/bu
 
 ---
 
-## 🤝 Contributing
+## Contributing
 
 Contributions are welcome — open an Issue or a Pull Request. A few things worth knowing before you
 start:
@@ -551,19 +678,19 @@ start:
 - Several contracts are deliberately stated in two languages — track ids, error kinds, the wire
   models, the Deezer stripe scheme — and each is pinned by tests covering the same cases on both
   sides. If you change one half, change the test on the other.
-- Strings live in `composeResources` for English, Spanish and Japanese; placeholders are positional
-  (`%1$s`).
+- Strings live in `composeResources`, in nine languages; placeholders are positional (`%1$s`).
+- The website is `site/`, plain files with no build step: `node tools/site/build.mjs build/site` puts it together.
 
 ---
 
-## 🌟 Acknowledgements
+## Acknowledgements
 
 - The app icon uses the logo of the
   [Lightkeepers](https://genshin-impact.fandom.com/wiki/Lightkeepers) from Genshin Impact.
 
 ---
 
-## ⚖️ License
+## License
 
 Copyright (C) 2026 Pablo Soage Rodas
 

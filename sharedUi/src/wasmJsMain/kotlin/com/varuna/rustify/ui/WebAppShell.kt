@@ -1,6 +1,8 @@
 // sharedUi/src/wasmJsMain/kotlin/com/varuna/rustify/ui/WebAppShell.kt
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -70,8 +72,8 @@ private fun reloadPage() {
     js("window.location.reload()")
 }
 
-private val Background = Color(0xFF121212)
-private val Accent = Color(0xFF1DB954)
+private val Background get() = AppBackground
+private val Accent get() = AccentColor
 
 /**
  * [AppShell] in a browser. The Spotify cookie cannot be read from a page of another site (docs
@@ -196,6 +198,7 @@ class WebAppShell(private val onLanguage: (String) -> Unit) : AppShell {
                 com.varuna.rustify.ui.screens.PreviousButtonSection()
                 com.varuna.rustify.ui.screens.ShuffleSection()
                 com.varuna.rustify.ui.screens.PauseFadeSection()
+                com.varuna.rustify.ui.screens.MusicOnlySection()
                 com.varuna.rustify.ui.screens.DataExportSection()
                 com.varuna.rustify.ui.screens.ListenBrainzSection()
                 com.varuna.rustify.ui.screens.LastFmSection()

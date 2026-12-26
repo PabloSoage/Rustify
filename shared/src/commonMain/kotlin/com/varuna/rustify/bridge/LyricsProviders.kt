@@ -367,6 +367,7 @@ class LyricsChain(
 
     /** The ids to swipe between for [trackId]: the file's own first for a local track, then the enabled providers in order. */
     fun providersFor(trackId: String): List<String> = buildList {
+        if (TrackRef.isStream(trackId)) return@buildList
         if (TrackRef.isLocal(trackId)) add(LOCAL)
         LyricsSettings.load(store).filter { it.enabled && LyricsProviders.byId(it.id) != null }.forEach { add(it.id) }
     }

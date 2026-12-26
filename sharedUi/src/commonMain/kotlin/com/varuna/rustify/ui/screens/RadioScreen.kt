@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -86,7 +88,7 @@ fun RadioScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF121212))
+            .background(AppBackground)
     ) {
         // Top bar: back + "Radio" / seed track name.
         Row(
@@ -103,7 +105,7 @@ fun RadioScreen(
                 Text(
                     text = "Radio",
                     style = MaterialTheme.typography.labelMedium,
-                    color = Color(0xFF1DB954),
+                    color = AccentColor,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
@@ -118,7 +120,7 @@ fun RadioScreen(
 
         when {
             isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = Color(0xFF1DB954))
+                CircularProgressIndicator(color = AccentColor)
             }
             tracks.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
@@ -136,7 +138,7 @@ fun RadioScreen(
                 ) {
                     Button(
                         onClick = { audioPlayerService.loadPlaylist(tracks, 0, context = radioContext) },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954)),
+                        colors = ButtonDefaults.buttonColors(containerColor = AccentColor),
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.Black)

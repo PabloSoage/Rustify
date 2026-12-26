@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/SettingsScrobbleSections.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -63,7 +64,7 @@ fun ListenBrainzSection() {
     Spacer(modifier = Modifier.height(24.dp))
     Text(
         "ListenBrainz",
-        color = Color(0xFF1DB954),
+        color = AccentColor,
         fontSize = 14.sp,
         fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(bottom = 8.dp)
@@ -105,7 +106,7 @@ fun ListenBrainzSection() {
                             }
                         }
                     }
-                ) { Text(stringResource(Res.string.settings_listenbrainz_connect), color = Color(0xFF1DB954)) }
+                ) { Text(stringResource(Res.string.settings_listenbrainz_connect), color = AccentColor) }
             }
         }
     }
@@ -125,7 +126,7 @@ fun LastFmSection() {
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     Spacer(modifier = Modifier.height(24.dp))
-    Text("Last.fm", color = Color(0xFF1DB954), fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
+    Text("Last.fm", color = AccentColor, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
     Card(
         colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
         shape = RoundedCornerShape(12.dp),
@@ -166,7 +167,7 @@ fun LastFmSection() {
                             if (why == null) user = lf.user(platform) else error = why
                         }
                     }
-                ) { Text(stringResource(Res.string.settings_listenbrainz_connect), color = Color(0xFF1DB954)) }
+                ) { Text(stringResource(Res.string.settings_listenbrainz_connect), color = AccentColor) }
             }
         }
     }

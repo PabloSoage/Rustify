@@ -30,6 +30,11 @@ use super::EngineError;
 pub fn open<E: Env + 'static>(
     uri: &str,
 ) -> Result<(Box<dyn MediaSource>, Option<String>), EngineError> {
+    if uri.ends_with(super::live::MARK) {
+        let source = super::live::LiveSource::open::<E>(uri)?;
+        let hint = source.mime.clone();
+        return Ok((Box::new(source), hint));
+    }
     if uri.starts_with("http://") || uri.starts_with("https://") {
         let source = HttpSource::open::<E>(uri)?;
         let hint = source.mime.clone().or_else(|| extension_of(uri));
@@ -123,7 +128,7 @@ impl HttpSource {
     /// Starts the request and returns once the response head is in. Blocking: called from the
     /// engine's opener thread, never from the player thread or a device callback.
     pub fn open<E: Env + 'static>(url: &str) -> Result<Self, EngineError> {
-        let request = HttpRequest::get(url).header("Range", range(0, CHUNK - 1));
+        let request = asking(url).header("Range", range(0, CHUNK - 1));
         let (head, body) = crate::get_runtime()
             .block_on(E::fetch_stream(request))
             .map_err(|e| EngineError::Open(e.message()))?;
@@ -203,7 +208,7 @@ impl HttpSource {
                     let mut got = false;
                     for _ in 0..RANGE_TRIES {
                         let request =
-                            HttpRequest::get(url.clone()).header("Range", range(have, to));
+                            asking(&url).header("Range", range(have, to));
                         match E::fetch_stream(request).await {
                             Ok((head, body)) if head.status == 206 => {
                                 match drain(body, &pump).await {
@@ -353,6 +358,15 @@ impl Drop for HttpSource {
         }
         self.shared.arrived.notify_all();
     }
+}
+
+/// Some servers turn away whoever does not say who they are (Wikimedia does).
+pub(super) fn asking(url: &str) -> HttpRequest {
+    let request = HttpRequest::get(url);
+    if url.contains("googlevideo.com") {
+        return request;
+    }
+    request.header("User-Agent", "Rustify")
 }
 
 #[cfg(test)]

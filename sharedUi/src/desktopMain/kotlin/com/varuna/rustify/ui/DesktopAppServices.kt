@@ -1,6 +1,7 @@
 // sharedUi/src/desktopMain/kotlin/com/varuna/rustify/ui/DesktopAppServices.kt
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.ui.resources.alarm_note_desktop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import com.varuna.rustify.bridge.DesktopDownloads
@@ -45,6 +46,12 @@ class DesktopAppServices(
     private val inJam: @Composable () -> Boolean = { false },
     override val jamRoom: com.varuna.rustify.jam.JamRoom? = null,
 ) : AppServices {
+    override fun hasAlarm() = true
+    override fun alarmNote() = com.varuna.rustify.ui.resources.Res.string.alarm_note_desktop
+    /** When to ring; the window's `Main.kt` watches it. */
+    val alarmAt = kotlinx.coroutines.flow.MutableStateFlow<Long?>(null)
+    override fun setAlarm(at: Long?) { alarmAt.value = at }
+
     /** The downloads, into the folder Settings names, for the shared Downloads screen. */
     private val downloader = DesktopDownloads(platform)
 
@@ -125,6 +132,9 @@ class DesktopAppServices(
     }
 
     // Not yet: a microphone (docs serie-4.x/27 §2.8).
+    @Composable
+    override fun rememberMicrophone(): Microphone? = DesktopMicrophone
+
     @Composable
     override fun rememberDjListener(): DjListener = NoMicrophone
 

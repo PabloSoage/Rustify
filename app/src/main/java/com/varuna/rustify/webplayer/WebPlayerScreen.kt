@@ -1,5 +1,7 @@
 package com.varuna.rustify.webplayer
 
+import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.AccentColor
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -93,7 +95,7 @@ fun WebPlayerScreen(
 
     BackHandler { onBackClick() }
 
-    Column(modifier = modifier.fillMaxSize().background(Color(0xFF121212))) {
+    Column(modifier = modifier.fillMaxSize().background(AppBackground)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = 40.dp, start = 8.dp, end = 8.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -130,7 +132,7 @@ fun WebPlayerScreen(
                 Icon(
                     if (pointerMode) Icons.Default.Mouse else Icons.Default.TouchApp,
                     contentDescription = stringResource(R.string.web_player_pointer),
-                    tint = if (pointerMode) Color(0xFF1DB954) else Color.White
+                    tint = if (pointerMode) AccentColor else Color.White
                 )
             }
             IconButton(onClick = { WebPlayerController.getOrCreate(context).reload() }) {
@@ -154,7 +156,7 @@ fun WebPlayerScreen(
         if (!filtersReady) {
             LinearProgressIndicator(
                 modifier = Modifier.fillMaxWidth(),
-                color = Color(0xFF1DB954),
+                color = AccentColor,
                 trackColor = Color(0xFF333333)
             )
         }

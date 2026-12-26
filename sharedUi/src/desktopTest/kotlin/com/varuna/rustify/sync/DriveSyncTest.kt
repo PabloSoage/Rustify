@@ -235,7 +235,7 @@ class DriveSyncTest {
                 add(buildJsonObject { put("trackId", "u"); put("startedAt", 2); put("listenedMs", 9) })
             }
         }
-        val merged = RustifyBackup.merge(phone, tablet)
+        val merged = runBlocking { RustifyBackup.merge(phone, tablet) }
         assertEquals("tab", merged["device"]!!.jsonPrimitive.content, "the newer container's device")
         assertEquals(200L, merged["updatedAt"]!!.jsonPrimitive.content.toLong())
         assertEquals(
@@ -374,8 +374,8 @@ class DriveSyncTest {
             putJsonObject("devices") { put("key", key); put("createdAt", at) }
         }
         val merged = listOf(
-            RustifyBackup.merge(with("new", 20, 1), with("old", 10, 2)),
-            RustifyBackup.merge(with("old", 10, 2), with("new", 20, 1)),
+            runBlocking { RustifyBackup.merge(with("new", 20, 1), with("old", 10, 2)) },
+            runBlocking { RustifyBackup.merge(with("old", 10, 2), with("new", 20, 1)) },
         )
         merged.forEach { assertEquals("old", it["devices"]!!.jsonObject["key"]!!.jsonPrimitive.content) }
     }

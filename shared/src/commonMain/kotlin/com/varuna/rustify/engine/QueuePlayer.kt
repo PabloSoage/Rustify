@@ -17,8 +17,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -540,6 +542,22 @@ class QueuePlayer(
         }
     }
 
+    /** Where the sample that sounds is, by the engine's own count. */
+    private val sampleAt = MutableStateFlow(0L to 0L)
+
+    /** [lengthMs] of a sample, counted from when it sounds; false when it could not be heard. */
+    suspend fun clip(track: FullTrack, startMs: Long, lengthMs: Long): Boolean {
+        sample(track, startMs)
+        val token = sampleToken
+        try {
+            return withTimeoutOrNull(lengthMs + CLIP_PATIENCE_MS) {
+                sampleAt.first { (t, at) -> t == token && at >= startMs + lengthMs }
+            } != null
+        } finally {
+            if (token != 0L && token == currentToken) backend.send(EngineCommand.Pause)
+        }
+    }
+
     /** Where each sample's audio is, found ahead: what takes long is finding it, not opening it. */
     private val sampleStreams = mutableMapOf<String, Deferred<StreamResolver.Stream?>>()
 
@@ -789,6 +807,7 @@ class QueuePlayer(
         // it, and its end or failure moves the queue nowhere.
         if (auditioning && auditionEvent(event)) return
         // A sample's events are its own: they move nothing here.
+        if (event is EngineEvent.Position && event.token == sampleToken) sampleAt.value = event.token to event.positionMs
         if (sampleToken != 0L && (event is EngineEvent.State || eventToken(event) == sampleToken)) return
         when (event) {
             is EngineEvent.Ready -> if (event.token == currentToken) {
@@ -916,6 +935,8 @@ class QueuePlayer(
 
     private companion object {
         const val TAG = "QueuePlayer"
+        /** How long finding and opening a clip may take before it is given up. */
+        const val CLIP_PATIENCE_MS = 15_000L
         // v2: the queue became FullTrack (v1 held YtmTrack and was never released).
         const val STORE_KEY = "queue_v2"
     }

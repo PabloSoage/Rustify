@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.components
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,7 +46,7 @@ fun TrackCreditsDialog(
         credits = runCatching { spotifyRepo.getTrackCredits(trackId) }.getOrNull()
         failed = credits == null
     }
-    val green = Color(0xFF1DB954)
+    val green = AccentColor
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Color(0xFF282828),

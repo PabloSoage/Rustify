@@ -1,5 +1,6 @@
 package com.varuna.rustify.travel
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -352,7 +353,7 @@ private fun DrawScope.drawMarks(view: MapView, marks: TravelMarks, tilePx: Float
             if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
         }
         drawPath(
-            path, Color(0xFF1DB954).copy(alpha = 0.85f),
+            path, AccentColor.copy(alpha = 0.85f),
             style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
         )
     }
@@ -362,7 +363,7 @@ private fun DrawScope.drawMarks(view: MapView, marks: TravelMarks, tilePx: Float
         drawCircle(Color.White, radius = (radius + 2).dp.toPx(), center = p)
         drawCircle(color, radius = radius.dp.toPx(), center = p)
     }
-    point(marks.user, Color(0xFF1DB954).copy(alpha = 0.95f), 8f)
+    point(marks.user, AccentColor.copy(alpha = 0.95f), 8f)
     point(marks.destination, Color(0xFFE53935), 10f)
     point(marks.origin, Color(0xFF2196F3), 10f)
 }

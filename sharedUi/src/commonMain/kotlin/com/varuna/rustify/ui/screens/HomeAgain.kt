@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/HomeAgain.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -45,6 +46,8 @@ import com.varuna.rustify.ui.resources.Res
 import com.varuna.rustify.ui.resources.home_listen_again
 import com.varuna.rustify.ui.resources.home_local_music
 import com.varuna.rustify.ui.resources.home_mix_discoveries
+import com.varuna.rustify.ui.resources.home_mix_forgotten
+import com.varuna.rustify.ui.resources.home_mix_this_week
 import com.varuna.rustify.ui.resources.home_mix_yours
 import com.varuna.rustify.ui.resources.home_mixes
 import com.varuna.rustify.ui.resources.library_tab_liked_tracks
@@ -94,7 +97,7 @@ private fun QuickTile(tile: Tile, modifier: Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (tile.icon != null) {
-            Box(Modifier.size(56.dp).background(Color(0xFF1DB954)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(56.dp).background(AccentColor), contentAlignment = Alignment.Center) {
                 Icon(tile.icon, contentDescription = null, tint = Color.White)
             }
         } else {
@@ -150,7 +153,12 @@ fun ListenAgainRow(songs: List<PlayEvent>, actions: HomeAgainActions) {
 /** The day's mixes ([com.varuna.rustify.bridge.HomeMixes]); nothing until there are some. */
 @Composable
 fun MixesRow(mixes: HomeMixes.Mixes, actions: HomeAgainActions) {
-    val shown = listOf(Res.string.home_mix_yours to mixes.yours, Res.string.home_mix_discoveries to mixes.discoveries)
+    val shown = listOf(
+        stringResource(Res.string.home_mix_yours) to mixes.yours,
+        stringResource(Res.string.home_mix_this_week, mixes.thisWeekSince.toInt()) to mixes.thisWeek,
+        stringResource(Res.string.home_mix_forgotten) to mixes.forgotten,
+        stringResource(Res.string.home_mix_discoveries) to mixes.discoveries,
+    )
         .filter { it.second.isNotEmpty() }
     if (shown.isEmpty()) return
     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
@@ -169,7 +177,7 @@ fun MixesRow(mixes: HomeMixes.Mixes, actions: HomeAgainActions) {
                         }
                     }
                     Text(
-                        stringResource(title), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                        title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
                         overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp),
                     )
                     Text(

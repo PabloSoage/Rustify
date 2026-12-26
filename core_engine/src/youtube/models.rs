@@ -21,7 +21,7 @@ pub struct AudioStream {
 // YouTube Music (E40) — YTM domain models for JNI JSON serialization
 // =============================================================================
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct YtmArtistRef {
     pub id: String,
     pub name: String,
@@ -34,7 +34,7 @@ pub struct YtmThumb {
     pub height: u32,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct YtmTrack {
     pub video_id: String,
     pub title: String,

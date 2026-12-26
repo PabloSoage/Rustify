@@ -1,0 +1,53 @@
+package com.varuna.rustify.desktop
+
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import com.varuna.rustify.player.PlayerController
+
+/**
+ * The window's keys: Space, the arrows for five seconds, and with Ctrl (⌘) the previous and next song
+ * and the volume. Asked last, for what nothing on screen wanted: a text field or a slider in focus
+ * keeps its arrows.
+ */
+class Shortcuts(private val player: PlayerController, private val volume: () -> Float, private val setVolume: (Float) -> Unit) {
+    // A text field leaves the press of a space alone and takes the character it types, which comes
+    // after; a button takes the press. So it is ours when nobody took either.
+    private var spaceDown = false
+
+    fun handle(event: KeyEvent): Boolean {
+        val typed = (event.nativeKeyEvent as? java.awt.event.KeyEvent)?.takeIf { it.id == java.awt.event.KeyEvent.KEY_TYPED }
+        if (typed != null) {
+            val ours = typed.keyChar == ' ' && spaceDown
+            spaceDown = false
+            if (ours) player.togglePlayPause()
+            return ours
+        }
+        if (event.type != KeyEventType.KeyDown || event.isAltPressed || event.isShiftPressed) return false
+        val ctrl = event.isCtrlPressed || event.isMetaPressed
+        if (event.key == Key.Spacebar) {
+            spaceDown = !ctrl
+            return false
+        }
+        val s = player.state.value
+        if (s.currentTrack == null) return false
+        when (event.key) {
+            Key.DirectionRight -> if (ctrl) player.skipToNext() else player.seekTo((s.positionMs + STEP_MS).coerceAtMost((s.durationMs - 500).coerceAtLeast(0)))
+            Key.DirectionLeft -> if (ctrl) player.skipToPrevious() else player.seekTo((s.positionMs - STEP_MS).coerceAtLeast(0))
+            Key.DirectionUp -> if (ctrl) setVolume((volume() + 0.05f).coerceAtMost(1f)) else return false
+            Key.DirectionDown -> if (ctrl) setVolume((volume() - 0.05f).coerceAtLeast(0f)) else return false
+            else -> return false
+        }
+        return true
+    }
+
+    private companion object {
+        const val STEP_MS = 5_000L
+    }
+}

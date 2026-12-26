@@ -149,6 +149,15 @@ pub async fn ytm_search(query: &str) -> YtmSearchResults {
     results
 }
 
+/// Only the songs a search finds, for whoever asks one after another.
+pub async fn ytm_songs(query: &str) -> Vec<YtmTrack> {
+    let Ok(rp) = get_client() else { return Vec::new() };
+    match bounded("search_tracks", rp.query().music_search_tracks(query)).await {
+        Some(Ok(r)) => r.items.items.iter().map(map_track).collect(),
+        _ => Vec::new(),
+    }
+}
+
 /// What a link that carries only a video id names. Someone is waiting to hear it, and the song plays
 /// without its title too: past this it does.
 const LINK_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);

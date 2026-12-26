@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rustify · one player for all your music</title>
+<meta name="description" content="A music player for Android, Windows, Linux, macOS, iOS and the web. Your library, YouTube Music, local files, your own server, radio and podcasts in one app.">
+<meta property="og:title" content="Rustify">
+<meta property="og:description" content="One player for all the places your music lives. Android, Windows, Linux, macOS, iOS and the web.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pablosoage.github.io/Rustify/">
+<meta property="og:image" content="https://pablosoage.github.io/Rustify/shots/platforms/macos-local-music.webp">
+<meta name="theme-color" content="#0c0d0c">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<!-- Side A. The hidden tracks are in site.js; it is more fun to look for them on the page. -->
+</head>
+<body>
+<a class="skip" href="#demo">Skip to the demo</a>
+<canvas id="grooves" aria-hidden="true"></canvas>
+
+<header class="bar">
+  <i class="groove" aria-hidden="true"></i>
+  <a class="mark" href="#top"><img src="icon.svg" alt="" width="28" height="28">Rustify</a>
+  <nav aria-label="Page">
+    <a href="#demo">Demo</a>
+    <a href="#does">What it does</a>
+    <a href="#get">Download</a>
+    <a href="#build">Build it</a>
+    <a href="https://github.com/PabloSoage/Rustify">GitHub</a>
+  </nav>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <h1 id="title">One player for all the places your music lives.</h1>
+    <p class="lead">A streaming library here, YouTube Music there, files on a disk, a server at home, the radio in another app. Rustify plays all of it from one queue, on your phone, your computer and your browser.</p>
+    <p class="actions">
+      <a class="button" id="download" href="https://github.com/PabloSoage/Rustify/releases/latest">Download</a>
+      <a class="quiet" href="#demo">Try the demo</a>
+    </p>
+    <p class="small">Open source, GPL-3. No ads, no tracking, no account needed to start.</p>
+  </section>
+
+  <section id="demo" aria-labelledby="demo-title">
+    <h2 id="demo-title">Press play</h2>
+    <p class="intro">Six made-up songs that this page plays by itself: turn the sound on to hear them. Or drop one of yours anywhere on the page; it plays right here and is sent nowhere. The colours follow the cover, as they do in the app.</p>
+    <div class="app" id="app">
+      <div class="side" role="tablist" aria-label="Demo screens">
+        <button role="tab" data-view="library" aria-selected="true">Library</button>
+        <button role="tab" data-view="lyrics" aria-selected="false">Lyrics</button>
+        <button role="tab" data-view="lab" aria-selected="false">Audio lab</button>
+        <button role="tab" data-view="tundle" aria-selected="false">Tundle</button>
+        <button role="tab" data-view="lights" aria-selected="false">Lights</button>
+      </div>
+      <div class="stage">
+        <div class="view" id="view-library" role="tabpanel"></div>
+        <div class="view" id="view-lyrics" role="tabpanel" hidden></div>
+        <div class="view" id="view-lab" role="tabpanel" hidden>
+          <canvas id="spectrum" aria-label="The spectrum of what is playing"></canvas>
+          <div class="lab"><div class="eq" id="eq" role="group" aria-label="Equaliser"></div>
+          <p class="hint"><span id="lab-text"></span><span>Your keyboard is a piano here, from A to K.</span><button class="pill plain" id="open">Open a song of yours</button><input type="file" id="file" accept="audio/*,image/*" hidden></p></div>
+        </div>
+        <div class="view" id="view-tundle" role="tabpanel" hidden></div>
+        <div class="view" id="view-lights" role="tabpanel" hidden><div class="keys" id="keys" aria-hidden="true"></div>
+          <p class="hint"><label><input type="checkbox" id="by-beat" checked> With the beat</label> <label><input type="checkbox" id="by-cover" checked> In the cover’s colours</label><span>In the app these are the lights of your own keyboard and case. Type something.</span></p></div>
+      </div>
+      <div class="player">
+        <div class="art" id="art"></div>
+        <div class="what"><strong id="song"></strong><span id="artist"></span></div>
+        <div class="buttons">
+          <button id="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 5h2.5v14H6zM20 5v14L9.5 12z"/></svg></button>
+          <button id="play" aria-label="Play"><svg viewBox="0 0 24 24"><path id="play-icon" d="M7 4.5v15l12.5-7.5z"/></svg></button>
+          <button id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M15.5 5H18v14h-2.5zM4 5l10.5 7L4 19z"/></svg></button>
+        </div>
+        <div class="time"><span id="now">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position"><span id="total">0:00</span></div>
+        <div class="loud"><button id="mute" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4.5v-15L8 9z"/><path id="waves" d="M16 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/></svg></button><input id="volume" type="range" min="0" max="11" step="1" value="0" aria-label="Volume, 0 to 11"><span id="volume-text">Sound off</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="does" aria-labelledby="does-title">
+    <h2 id="does-title">What it does</h2>
+    <dl class="does">
+      <div><dt>Plays from anywhere</dt><dd>Your Spotify library, YouTube Music, local folders, Subsonic or Navidrome, free archives, internet radio, podcasts, and the phone’s FM tuner when the network is down. Sources race, and the first to answer plays.<div class="race" id="race"><button class="pill plain">Race them</button></div></dd></div>
+      <div><dt>Sounds right</dt><dd>Even volume from song to song, fades, an equaliser, correction for your headphones, bit-perfect USB on Android 14, and playback on the audio chip to save battery.</dd></div>
+      <div><dt>Knows the song</dt><dd>Synced lyrics with translation on the device and romanised Japanese and Chinese. Hears what is playing around you and names it.</dd></div>
+      <div><dt>Remembers with you</dt><dd>Every play counted on your own devices: a recap of any year, records by artist, a listening calendar, and daily mixes made from it.</dd></div>
+      <div><dt>Goes with others</dt><dd>Listen in step with friends over an encrypted session, send the music to a Chromecast or a DLNA speaker, or move it to another of your devices.</dd></div>
+      <div><dt>Plays along</dt><dd>Keyboard and case lights that follow the beat or the cover, an alarm that wakes you with a playlist, a floating player, and a daily game with your own songs.</dd></div>
+    </dl>
+  </section>
+
+  <section id="look" aria-labelledby="look-title">
+    <h2 id="look-title">The same app on six platforms</h2>
+    <div class="strip" id="strip" tabindex="0" aria-label="Screenshots; scroll sideways">
+      <figure class="wide"><img loading="lazy" src="shots/platforms/macos-local-music.webp" alt="Local music on macOS"><figcaption>macOS, local music</figcaption></figure>
+      <figure><img loading="lazy" src="shots/audio-lab.webp" alt="The audio lab, with a spectrum and a spectrogram"><figcaption>Android, the audio lab</figcaption></figure>
+      <figure><img loading="lazy" src="shots/platforms/ios-dj.webp" alt="The DJ on iOS"><figcaption>iOS, the DJ</figcaption></figure>
+      <figure><img loading="lazy" src="shots/travel-route.webp" alt="A playlist as long as a route"><figcaption>Android, a playlist as long as the trip</figcaption></figure>
+      <figure class="wide"><img loading="lazy" src="shots/platforms/web-search.webp" alt="Search in a browser"><figcaption>The web, from your own server</figcaption></figure>
+      <figure><img loading="lazy" src="shots/backends.webp" alt="The audio sources, in the order you choose"><figcaption>Android, the audio sources</figcaption></figure>
+      <figure><img loading="lazy" src="shots/platforms/ios-settings.webp" alt="Settings on iOS"><figcaption>iOS, settings</figcaption></figure>
+      <figure><img loading="lazy" src="shots/dj.webp" alt="The DJ on Android"><figcaption>Android, the DJ</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="get" aria-labelledby="get-title">
+    <h2 id="get-title">Download</h2>
+    <div id="downloads"><p class="intro">Every file is on the <a href="https://github.com/PabloSoage/Rustify/releases/latest">latest release</a>.</p></div>
+    <h3>With Docker</h3>
+    <p class="intro">The server with everything it needs, for a NAS or a home server. Then open port 8484 in a browser.</p>
+    <div class="command"><code>docker build -t rustify https://github.com/PabloSoage/Rustify.git#main:server &amp;&amp; docker run -d --name rustify -p 8484:8484 -v rustify:/data rustify</code><button class="pill plain copy">Copy</button></div>
+  </section>
+
+  <section id="build" aria-labelledby="build-title">
+    <h2 id="build-title">Build your own</h2>
+    <p class="intro">All of it is in one repository. You need <a href="https://adoptium.net/temurin/releases/?version=21">JDK 21</a> and <a href="https://rustup.rs">Rust</a>; Gradle fetches the rest. Start by getting the code:</p>
+    <div class="command"><code>git clone https://github.com/PabloSoage/Rustify.git &amp;&amp; cd Rustify</code><button class="pill plain copy">Copy</button></div>
+    <div class="recipes" id="recipes">
+      <details name="recipe" data-os="android"><summary>Android</summary>
+        <p>Needs the Android SDK and NDK (Android Studio brings both) and <code>cargo-ndk</code>. Gradle builds the Rust core for every processor by itself.</p>
+        <div class="command"><code>rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android &amp;&amp; cargo install cargo-ndk</code><button class="pill plain copy">Copy</button></div>
+        <div class="command"><code>./gradlew assembleBenchmark</code><button class="pill plain copy">Copy</button></div>
+        <p>That one is as fast as a release, signed with your debug key, and installs beside the official app. <code>assembleRelease</code> makes one for a key of yours, which cannot install over the official app: uninstall that first, and export your data before.</p></details>
+      <details name="recipe" data-os="windows mac linux"><summary>Windows, macOS and Linux</summary>
+        <p>Each system makes its own installers. On Linux, first <code>libasound2-dev libdbus-1-dev pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev</code>. In PowerShell, put the <code>-P</code> option in quotes.</p>
+        <div class="command"><code>./gradlew "-Prustify.desktop=true" :desktopApp:run</code><button class="pill plain copy">Copy</button></div>
+        <div class="command"><code>./gradlew "-Prustify.desktop=true" :desktopApp:packageDistributionForCurrentOS</code><button class="pill plain copy">Copy</button></div></details>
+      <details name="recipe" data-os="ios"><summary>iOS</summary>
+        <p>Needs a Mac with Xcode, <code>brew install xcodegen</code>, and the Rust targets <code>aarch64-apple-ios</code> and <code>aarch64-apple-ios-sim</code>. Then run it from Xcode with your Apple ID.</p>
+        <div class="command"><code>tools/ios/build-core.sh &amp;&amp; cd iosApp &amp;&amp; xcodegen generate &amp;&amp; open Rustify.xcodeproj</code><button class="pill plain copy">Copy</button></div></details>
+      <details name="recipe" data-os="server"><summary>The server and the web</summary>
+        <div class="command"><code>./gradlew "-Prustify.web=true" :sharedUi:wasmJsBrowserDistribution &amp;&amp; cd server &amp;&amp; cargo build --release</code><button class="pill plain copy">Copy</button></div>
+        <div class="command"><code>RUSTIFY_WEB_ROOT=../sharedUi/build/dist/wasmJs/productionExecutable target/release/rustify-server</code><button class="pill plain copy">Copy</button></div></details>
+    </div>
+    <div class="note">
+      <h3>Google Drive in your own build</h3>
+      <p>Syncing with Drive through Google Play Services will not work. Google checks the key an app is signed with, and only the official releases carry the one it knows.</p>
+      <p>Signing in through the browser does work, on every platform, with a Google client of your own: make one in the Google Cloud console with the Drive API switched on, and put <code>drive_appauth_client_id</code> and <code>drive_appauth_client_secret</code> in <code>local.properties</code>. Without them the build has no Drive and the rest is the same; you can still export your data to a file.</p>
+    </div>
+  </section>
+
+  <section id="help" aria-labelledby="help-title">
+    <h2 id="help-title">Lend a hand</h2>
+    <p class="intro">Rustify is made by one person in spare time.</p>
+    <ul class="help">
+      <li id="donate" hidden><a href="#">Donate</a> if it saves you something and you want to give some of it back.</li>
+      <li><a href="https://github.com/PabloSoage/Rustify">Star it on GitHub</a>, so others find it.</li>
+      <li><a href="https://github.com/PabloSoage/Rustify/issues">Tell what broke</a> or what you miss.</li>
+      <li><a href="https://github.com/PabloSoage/Rustify/tree/main/sharedUi/src/commonMain/composeResources">Correct a translation</a>: it speaks nine languages, and some need a native reader.</li>
+    </ul>
+  </section>
+</main>
+
+<div class="crossing" id="crossing" aria-hidden="true">
+  <div class="walkers">
+    <svg viewBox="0 0 40 70"><path class="body" d="M6 6v28l26-14z"/><path class="legs" d="M12 32l-6 30h7M18 28l8 34h7"/></svg>
+    <svg viewBox="0 0 40 70"><path class="body" d="M7 6h9v28H7zM23 6h9v28h-9z"/><path class="legs" d="M12 34L6 62h7M27 34l5 28h7"/></svg>
+    <svg viewBox="0 0 40 70" id="barefoot"><path class="body" d="M6 6h28v28H6z"/><path class="legs" d="M26 34l7 28M14 34L5 60"/></svg>
+    <svg viewBox="0 0 40 70"><circle class="body" cx="20" cy="20" r="14"/><path class="legs" d="M16 33l-9 29h7M24 33l7 29h7"/></svg>
+  </div>
+</div>
+<footer>
+  <div>
+    <p>Rustify is an independent project under the <a href="https://github.com/PabloSoage/Rustify/blob/main/LICENSE">GPL-3</a>, not affiliated with any of the services it can play from. This page sets no cookies and loads nothing from anyone else. All it keeps, in your browser, is which hidden tracks you have found.</p>
+    <p class="rider">Backstage, as per the rider: <span id="sweets"></span></p>
+    <details id="tracks"><summary>Hidden tracks: <span id="found">0</span> of <span id="hidden">0</span></summary><ol id="list"></ol></details>
+  </div>
+  <button id="barcode" aria-label="A barcode"></button>
+</footer>
+<div id="drop" aria-hidden="true"><p>Drop it. A song plays, a picture sets the colours.</p></div>
+<p id="toast" role="status"></p>
+<script type="module" src="site.js"></script>
+<noscript><style>#demo { display: none; }</style></noscript>
+</body>
+</html>

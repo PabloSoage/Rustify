@@ -1,6 +1,8 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/SettingsDjSection.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -55,7 +57,7 @@ import org.jetbrains.compose.resources.stringResource
 // Health dot color (same scheme as the DJ model latency indicator).
 private fun voiceDotColor(l: com.varuna.rustify.dj.DjProviders.Latency?): Color =
     when (l ?: com.varuna.rustify.dj.DjProviders.Latency.UNKNOWN) {
-        com.varuna.rustify.dj.DjProviders.Latency.FAST -> Color(0xFF1DB954)
+        com.varuna.rustify.dj.DjProviders.Latency.FAST -> AccentColor
         com.varuna.rustify.dj.DjProviders.Latency.OK -> Color(0xFFFFC107)
         com.varuna.rustify.dj.DjProviders.Latency.SLOW -> Color(0xFFFF7043)
         com.varuna.rustify.dj.DjProviders.Latency.DOWN -> Color(0xFFE53935)
@@ -85,7 +87,7 @@ fun DjSettingsSection() {
                 // DJ AI section.
                 Text(
                     text = stringResource(Res.string.settings_dj),
-                    color = Color(0xFF1DB954),
+                    color = AccentColor,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(bottom = 8.dp)
@@ -122,7 +124,7 @@ fun DjSettingsSection() {
                                 RadioButton(
                                     selected = djMode == code,
                                     onClick = null,
-                                    colors = RadioButtonDefaults.colors(selectedColor = Color(0xFF1DB954))
+                                    colors = RadioButtonDefaults.colors(selectedColor = AccentColor)
                                 )
                                 Spacer(modifier = Modifier.padding(start = 12.dp))
                                 Text(name, color = Color.White, fontSize = 15.sp)
@@ -160,11 +162,11 @@ fun DjSettingsSection() {
                                     RadioButton(
                                         selected = djSelectedId == p.id,
                                         onClick = null,
-                                        colors = RadioButtonDefaults.colors(selectedColor = Color(0xFF1DB954))
+                                        colors = RadioButtonDefaults.colors(selectedColor = AccentColor)
                                     )
                                     Spacer(modifier = Modifier.padding(start = 8.dp))
                                     val dotColor = when (djLatencies[p.id] ?: com.varuna.rustify.dj.DjProviders.Latency.UNKNOWN) {
-                                        com.varuna.rustify.dj.DjProviders.Latency.FAST -> Color(0xFF1DB954)
+                                        com.varuna.rustify.dj.DjProviders.Latency.FAST -> AccentColor
                                         com.varuna.rustify.dj.DjProviders.Latency.OK -> Color(0xFFFFC107)
                                         com.varuna.rustify.dj.DjProviders.Latency.SLOW -> Color(0xFFFF7043)
                                         com.varuna.rustify.dj.DjProviders.Latency.DOWN -> Color(0xFFE53935)
@@ -183,7 +185,7 @@ fun DjSettingsSection() {
                             }
                             var showAddProvider by remember { mutableStateOf(false) }
                             TextButton(onClick = { showAddProvider = true }) {
-                                Text(stringResource(Res.string.settings_dj_add_provider), color = Color(0xFF1DB954))
+                                Text(stringResource(Res.string.settings_dj_add_provider), color = AccentColor)
                             }
                             if (showAddProvider) {
                                 var npLabel by remember { mutableStateOf("") }
@@ -198,7 +200,7 @@ fun DjSettingsSection() {
                                                 com.varuna.rustify.dj.DjProviders.addCustom(platform, npLabel, npUrl, npModel, npKey)
                                                 showAddProvider = false; providersVersion++
                                             }
-                                        }) { Text(stringResource(Res.string.settings_dj_add_provider), color = Color(0xFF1DB954)) }
+                                        }) { Text(stringResource(Res.string.settings_dj_add_provider), color = AccentColor) }
                                     },
                                     dismissButton = { TextButton(onClick = { showAddProvider = false }) { Text(stringResource(Res.string.common_cancel)) } },
                                     title = { Text(stringResource(Res.string.settings_dj_add_provider)) },
@@ -220,8 +222,8 @@ fun DjSettingsSection() {
                             val djFieldColors = TextFieldDefaults.colors(
                                 focusedTextColor = Color.White,
                                 unfocusedTextColor = Color.White,
-                                focusedContainerColor = Color(0xFF121212),
-                                unfocusedContainerColor = Color(0xFF121212)
+                                focusedContainerColor = AppBackground,
+                                unfocusedContainerColor = AppBackground
                             )
                             OutlinedTextField(
                                 value = djApiBaseUrl,
@@ -268,8 +270,8 @@ fun DjSettingsSection() {
                         val djVoiceFieldColors = TextFieldDefaults.colors(
                             focusedTextColor = Color.White,
                             unfocusedTextColor = Color.White,
-                            focusedContainerColor = Color(0xFF121212),
-                            unfocusedContainerColor = Color(0xFF121212)
+                            focusedContainerColor = AppBackground,
+                            unfocusedContainerColor = AppBackground
                         )
                         var djVoiceEnabled by remember { mutableStateOf(prefs.getBoolean(com.varuna.rustify.dj.DjSettings.KEY_VOICE_ENABLED, true)) }
                         var djVoiceLang by remember { mutableStateOf(prefs.getString(com.varuna.rustify.dj.DjSettings.KEY_VOICE_LANG) ?: "") }
@@ -562,7 +564,7 @@ fun DjSettingsSection() {
                                 voice.preview(onDone = { previewLoading = false })
                             },
                             enabled = !previewLoading,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954), contentColor = Color.Black),
+                            colors = ButtonDefaults.buttonColors(containerColor = AccentColor, contentColor = Color.Black),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             if (previewLoading) {
@@ -607,7 +609,7 @@ fun DjSettingsSection() {
                                 RadioButton(
                                     selected = djAutoSource == code,
                                     onClick = null,
-                                    colors = RadioButtonDefaults.colors(selectedColor = Color(0xFF1DB954))
+                                    colors = RadioButtonDefaults.colors(selectedColor = AccentColor)
                                 )
                                 Spacer(modifier = Modifier.padding(start = 12.dp))
                                 Text(name, color = Color.White, fontSize = 14.sp)

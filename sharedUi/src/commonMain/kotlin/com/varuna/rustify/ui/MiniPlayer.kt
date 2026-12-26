@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -22,11 +23,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,11 +60,13 @@ fun MiniPlayer(
     onTogglePlayPause: () -> Unit,
     onSkipPrevious: () -> Unit,
     onSkipNext: () -> Unit,
+    onSeek: (Long) -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val spotifyGreen = Color(0xFF1DB954)
+    val spotifyGreen = AccentColor
     val imgUrl = track.effectiveCoverUrl()
+    val seek = remember(track.id) { MiniSeek() }
 
     Column(
         modifier = modifier
@@ -73,18 +76,13 @@ fun MiniPlayer(
             .background(Color(0xFF2A2A2A))
             .clickable { onClick() }
     ) {
-        // Thin progress indicator at the top
-        LinearProgressIndicator(
-            progress = { if (durationMs > 0) (positionMs().toFloat() / durationMs).coerceIn(0f, 1f) else 0f },
-            modifier = Modifier.fillMaxWidth().height(2.dp),
-            color = spotifyGreen,
-            trackColor = Color.Gray.copy(alpha = 0.3f),
-        )
+        // Taller than what it draws, to be easy to catch; the row below gives up its padding for it.
+        MiniSeekBar(seek, positionMs, durationMs, onSeek, Modifier.fillMaxWidth().height(14.dp))
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
+                .padding(start = 8.dp, end = 8.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Mini Cover Art
@@ -123,12 +121,16 @@ fun MiniPlayer(
                     maxLines = 1,
                     modifier = Modifier.bouncingMarquee()
                 )
+                // While dragging, where it would land: here, since a finger covers the bar itself.
+                val dragMs = seek.dragMs
                 Text(
-                    text = track.artists.joinToString(", ") { it.name },
-                    color = Color.LightGray,
+                    text = if (dragMs != null) "${clock(dragMs)} / ${clock(durationMs)}"
+                    else if (com.varuna.rustify.bridge.TrackRef.isRadio(track.id) && com.varuna.rustify.bridge.Feeds.onAir.isNotEmpty()) com.varuna.rustify.bridge.Feeds.onAir
+                    else track.artists.joinToString(", ") { it.name },
+                    color = if (dragMs != null) Color.White else Color.LightGray,
                     fontSize = 12.sp,
                     maxLines = 1,
-                    modifier = Modifier.bouncingMarquee()
+                    modifier = if (dragMs != null) Modifier else Modifier.bouncingMarquee()
                 )
             }
 
@@ -192,3 +194,5 @@ fun MiniPlayer(
         }
     }
 }
+
+private fun clock(ms: Long): String = formatMinSecUs(ms / 60_000, ms / 1000 % 60)

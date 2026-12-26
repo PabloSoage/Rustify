@@ -134,6 +134,10 @@
     <string name="widget_description">Play and skip songs from the home screen</string>
     <string name="shortcut_resume">Keep listening</string>
     <string name="shortcut_search">Search</string>
+    <string name="tile_what_song">What song is this?</string>
+    <string name="alarm">Alarm</string>
+    <string name="alarm_snooze">Snooze 10 min</string>
+    <string name="alarm_stop">Stop</string>
     <string name="shortcut_dj">DJ</string>
     <string name="settings_dj_local_ready">Gemini Nano is ready on this phone. The DJ runs on its AI hardware: offline, nothing leaves the device.</string>
     <string name="settings_dj_local_downloading">Downloading Gemini Nano… Until it finishes, the DJ uses the heuristic.</string>

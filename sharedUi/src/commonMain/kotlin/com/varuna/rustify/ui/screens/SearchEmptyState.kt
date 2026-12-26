@@ -72,6 +72,9 @@ fun SearchEmptyState(
     onRecentRemove: (String) -> Unit,
     onClearRecent: () -> Unit,
     onCategoryClick: (SearchCategory) -> Unit,
+    onStations: () -> Unit,
+    onPodcasts: () -> Unit,
+    onMinigames: () -> Unit,
     bottomPadding: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier
 ) {
@@ -131,6 +134,7 @@ fun SearchEmptyState(
                 color = Color.White,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
+            Links(Res.string.radio_stations to onStations, Res.string.podcasts to onPodcasts, Res.string.minigames to onMinigames)
         }
         // Rows of tiles, as many as fit at ~180 dp (two on a phone, five or six on a tablet in
         // landscape, where two stretched into bars). A nested grid cannot live inside a LazyColumn.

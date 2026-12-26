@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -39,7 +40,7 @@ import kotlinx.coroutines.launch
 internal fun NanoModelPanel() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val green = Color(0xFF1DB954)
+    val green = AccentColor
     val status by OnDeviceModel.status.collectAsState()
     val progress by OnDeviceModel.progress.collectAsState()
     val modelName by OnDeviceModel.modelName.collectAsState()

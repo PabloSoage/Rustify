@@ -29,6 +29,13 @@ pub const RESERVED: &[&str] = &[
     "bpmAnalyze",
     "registerLocalFile",
     "decodeToWav",
+    // The server's desk, not the browser's; and a connection to whatever address it is told.
+    "lights",
+    "lightsHear",
+    "lightsDevices",
+    "chromecasts",
+    "chromecast",
+    "addressFacing",
 ];
 
 /// The methods that read a file and write nothing, which may reach the music the server offers.

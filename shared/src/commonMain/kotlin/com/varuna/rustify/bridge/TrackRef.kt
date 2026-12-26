@@ -56,6 +56,16 @@ sealed interface TrackRef {
      */
     data class SpotifyLocal(override val raw: String) : TrackRef
 
+    /** An internet radio station, stored as `radio:{address of the stream}`. It has no end. */
+    data class Radio(val url: String) : TrackRef {
+        override val raw: String get() = TrackRef.PREFIX_RADIO + url
+    }
+
+    /** A podcast episode, stored as `episode:{address of the audio}`. */
+    data class Episode(val url: String) : TrackRef {
+        override val raw: String get() = TrackRef.PREFIX_EPISODE + url
+    }
+
     /** The YouTube video id, if this is one. Replaces the loose `youtubeIdOf()` helpers. */
     val youtubeVideoId: String? get() = (this as? Ytm)?.videoId
 
@@ -75,12 +85,16 @@ sealed interface TrackRef {
             is Ytm -> "ytm"
             is Local -> "local"
             is SpotifyLocal -> "spotify-local"
+            is Radio -> "radio"
+            is Episode -> "episode"
         }
 
     companion object {
         const val PREFIX_YTM = "ytm:"
         const val PREFIX_LOCAL = "local:"
         const val PREFIX_SPOTIFY_LOCAL = "spotify:local:"
+        const val PREFIX_RADIO = "radio:"
+        const val PREFIX_EPISODE = "episode:"
 
         /**
          * Reads any id the app stores. Returns null for a blank id or a prefix with nothing after
@@ -94,11 +108,13 @@ sealed interface TrackRef {
             Kind.SPOTIFY_LOCAL -> SpotifyLocal(raw!!)
             Kind.YTM -> Ytm(raw!!.substring(PREFIX_YTM.length))
             Kind.LOCAL -> Local(raw!!.substring(PREFIX_LOCAL.length))
+            Kind.RADIO -> Radio(raw!!.substring(PREFIX_RADIO.length))
+            Kind.EPISODE -> Episode(raw!!.substring(PREFIX_EPISODE.length))
             Kind.SPOTIFY -> Spotify(raw!!)
         }
 
         /** What [kindOf] answers. Internal: the public surface is [parse] and the predicates. */
-        private enum class Kind { SPOTIFY, YTM, LOCAL, SPOTIFY_LOCAL }
+        private enum class Kind { SPOTIFY, YTM, LOCAL, SPOTIFY_LOCAL, RADIO, EPISODE }
 
         /**
          * **The one place that knows the prefixes.** Both [parse] and every predicate go through it.
@@ -123,6 +139,8 @@ sealed interface TrackRef {
             if (raw.startsWith(PREFIX_LOCAL)) {
                 return if (hasPayload(raw, PREFIX_LOCAL.length)) Kind.LOCAL else null
             }
+            if (raw.startsWith(PREFIX_RADIO)) return if (hasPayload(raw, PREFIX_RADIO.length)) Kind.RADIO else null
+            if (raw.startsWith(PREFIX_EPISODE)) return if (hasPayload(raw, PREFIX_EPISODE.length)) Kind.EPISODE else null
             return Kind.SPOTIFY
         }
 
@@ -158,6 +176,19 @@ sealed interface TrackRef {
         fun isYtm(raw: String?): Boolean = kindOf(raw) == Kind.YTM
         fun isLocal(raw: String?): Boolean = kindOf(raw) == Kind.LOCAL
         fun isSpotifyLocal(raw: String?): Boolean = kindOf(raw) == Kind.SPOTIFY_LOCAL
+
+        fun isRadio(raw: String?): Boolean = kindOf(raw) == Kind.RADIO
+        fun isEpisode(raw: String?): Boolean = kindOf(raw) == Kind.EPISODE
+
+        /** A station or an episode: audio with an address of its own, which no service matches or knows. */
+        fun isStream(raw: String?): Boolean = kindOf(raw).let { it == Kind.RADIO || it == Kind.EPISODE }
+
+        /** The address of a station or an episode, or null for a song. */
+        fun streamUrlOf(raw: String?): String? = when (kindOf(raw)) {
+            Kind.RADIO -> raw!!.substring(PREFIX_RADIO.length)
+            Kind.EPISODE -> raw!!.substring(PREFIX_EPISODE.length)
+            else -> null
+        }
 
         /** The YouTube video id of `raw`, or null if it is not a YouTube Music track. */
         fun youtubeVideoIdOf(raw: String?): String? =

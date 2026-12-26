@@ -11,18 +11,11 @@
 
 use lofty::config::ParseOptions;
 use lofty::file::TaggedFileExt;
-use lofty::probe::Probe;
 use lofty::tag::{ItemKey, Tag};
 
 /// The lyrics in the file at `path` (`/proc/self/fd/N` on Android), or `None` when it has none.
 pub fn read(path: &str) -> Result<Option<String>, String> {
-    let file = Probe::open(path)
-        .map_err(|e| e.to_string())?
-        .options(ParseOptions::new().read_properties(false).read_cover_art(false))
-        .guess_file_type()
-        .map_err(|e| e.to_string())?
-        .read()
-        .map_err(|e| e.to_string())?;
+    let file = super::tagged(path, ParseOptions::new().read_properties(false).read_cover_art(false))?;
     Ok(from_tags(file.tags()))
 }
 

@@ -134,6 +134,10 @@
     <string name="widget_description">Riproduci e salta i brani dalla schermata Home</string>
     <string name="shortcut_resume">Continua ad ascoltare</string>
     <string name="shortcut_search">Cerca</string>
+    <string name="tile_what_song">Che canzone è?</string>
+    <string name="alarm">Sveglia</string>
+    <string name="alarm_snooze">Rimanda di 10 min</string>
+    <string name="alarm_stop">Ferma</string>
     <string name="shortcut_dj">DJ</string>
     <string name="settings_dj_local_ready">Gemini Nano è pronto su questo telefono. Il DJ gira sul suo chip IA: offline, nulla esce dal dispositivo.</string>
     <string name="settings_dj_local_downloading">Download di Gemini Nano… Finché non finisce, il DJ usa l\'euristica.</string>

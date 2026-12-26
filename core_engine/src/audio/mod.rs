@@ -13,3 +13,46 @@ pub mod embedded_lyrics;
 pub mod loudness;
 pub mod replaygain;
 pub mod tags;
+
+use lofty::config::ParseOptions;
+use lofty::file::TaggedFile;
+use lofty::probe::Probe;
+use std::fs::File;
+use std::io::BufReader;
+
+/// The file at `path`, or the one already open that `/proc/self/fd/N` names. Opening that name asks
+/// Android for the file behind it all over again, and for a document the person chose it says no: the
+/// permission is in the descriptor.
+fn open(path: &str) -> std::io::Result<File> {
+    #[cfg(unix)]
+    if let Some(fd) = path.strip_prefix("/proc/self/fd/").and_then(|n| n.parse().ok()) {
+        // SAFETY: the caller keeps the descriptor open for as long as this call lasts.
+        let mut file = File::from(unsafe { std::os::fd::BorrowedFd::borrow_raw(fd) }.try_clone_to_owned()?);
+        std::io::Seek::rewind(&mut file)?;
+        return Ok(file);
+    }
+    File::open(path)
+}
+
+/// The tags of the file at `path`, whose format is told by its contents.
+fn tagged(path: &str, options: ParseOptions) -> Result<TaggedFile, String> {
+    let file = open(path).map_err(|e| format!("could not open the file: {e}"))?;
+    Probe::new(BufReader::new(file)).options(options).guess_file_type().map_err(|e| e.to_string())?.read().map_err(|e| e.to_string())
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use std::os::fd::AsRawFd;
+
+    #[test]
+    fn a_descriptor_is_read_without_opening_its_file_again() {
+        let path = std::env::temp_dir().join(format!("rustify-fd-{}", crate::server::random_hex(8)));
+        std::fs::write(&path, b"abc").unwrap();
+        let file = std::fs::File::open(&path).unwrap();
+        std::fs::remove_file(&path).unwrap();
+        for _ in 0..2 {
+            let again = super::open(&format!("/proc/self/fd/{}", file.as_raw_fd())).unwrap();
+            assert_eq!(std::io::read_to_string(again).unwrap(), "abc");
+        }
+    }
+}

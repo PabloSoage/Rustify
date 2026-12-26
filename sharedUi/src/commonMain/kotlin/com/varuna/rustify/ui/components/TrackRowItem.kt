@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.components
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -85,7 +86,7 @@ fun TrackRowItem(
             Text(
                 text = index.toString(),
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                color = if (heard) Color(0xFF1DB954) else Color.Gray,
+                color = if (heard) AccentColor else Color.Gray,
                 maxLines = 1,
                 softWrap = false
             )
@@ -94,7 +95,7 @@ fun TrackRowItem(
                 Icon(
                     imageVector = Icons.Default.Check,
                     contentDescription = stringResource(Res.string.track_already_listened),
-                    tint = Color(0xFF1DB954),
+                    tint = AccentColor,
                     modifier = Modifier.size(12.dp)
                 )
             }
@@ -147,7 +148,7 @@ fun TrackRowItem(
             Text(
                 text = track.name,
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = if (isCurrentTrack) Color(0xFF1DB954) else Color.White,
+                color = if (isCurrentTrack) AccentColor else Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -242,7 +243,7 @@ fun SpotifyLikeButton(
             Box(
                 modifier = Modifier
                     .size(22.dp)
-                    .background(Color(0xFF1DB954), CircleShape),
+                    .background(AccentColor, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(

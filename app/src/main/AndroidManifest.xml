@@ -45,6 +45,9 @@
          A wake lock cannot work around that; only the exemption list can. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Voice control (speech recognition). Requested at runtime. -->
+    <!-- The music alarm has to ring on time. On 12 the person may take it back; from 13 on an alarm clock has it. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Travel playlist: current location to compute the route/ETA. Requested at runtime. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
@@ -56,6 +59,20 @@
          resolving activities for http/geo are invisible, so the "Open in Google Maps" button opens
          nothing. Declares that we query apps handling VIEW http(s)/geo and the Maps package. -->
     <queries>
+        <!-- The FM radio each maker ships (FmRadio.kt), the only app its phones let at the tuner. -->
+        <package android:name="com.miui.fm" />
+        <package android:name="com.caf.fmradio" />
+        <package android:name="com.android.fmradio" />
+        <package android:name="com.sec.android.app.fm" />
+        <package android:name="com.sonyericsson.fmradio" />
+        <package android:name="com.motorola.fmplayer" />
+        <package android:name="com.huawei.android.FMRadio" />
+        <package android:name="com.lge.fmradio" />
+        <package android:name="com.vivo.fmradio" />
+        <package android:name="com.coloros.fmradio" />
+        <package android:name="com.transsion.fmradio" />
+        <package android:name="com.mediatek.FMRadio" />
+        <package android:name="com.realme.fmradio" />
         <package android:name="com.google.android.apps.maps" />
         <intent>
             <action android:name="android.intent.action.VIEW" />
@@ -215,6 +232,18 @@
             </intent-filter>
         </service>
 
+        <!-- The music alarm (AlarmReceiver): its own alarms, and what makes them be set again. -->
+        <receiver
+            android:name=".player.AlarmReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Home-screen widget (4.9). -->
         <receiver
             android:name=".widget.PlayerWidgetReceiver"
@@ -247,6 +276,18 @@
             <meta-data
                 android:name="android.service.quicksettings.ACTIVE_TILE"
                 android:value="false" />
+        </service>
+
+        <!-- Quick Settings tile: "What song is this?" -->
+        <service
+            android:name=".player.WhatSongTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_mic"
+            android:label="@string/tile_what_song"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
         </service>
 
         <!-- AppAuth OAuth redirect. Uses an HTTPS App Link on our already-verified

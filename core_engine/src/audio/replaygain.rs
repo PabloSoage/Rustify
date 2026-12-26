@@ -18,7 +18,6 @@
 
 use lofty::config::ParseOptions;
 use lofty::file::TaggedFileExt;
-use lofty::probe::Probe;
 use lofty::tag::{ItemKey, Tag};
 use serde::Serialize;
 
@@ -38,13 +37,7 @@ const R128_TO_REPLAYGAIN_DB: f64 = 5.0;
 /// Reads the ReplayGain of the file at `path` — on Android `/proc/self/fd/N` of an open SAF
 /// descriptor. Tags only: no cover art and no audio properties are parsed.
 pub fn read(path: &str) -> Result<ReplayGain, String> {
-    let file = Probe::open(path)
-        .map_err(|e| e.to_string())?
-        .options(ParseOptions::new().read_properties(false).read_cover_art(false))
-        .guess_file_type()
-        .map_err(|e| e.to_string())?
-        .read()
-        .map_err(|e| e.to_string())?;
+    let file = super::tagged(path, ParseOptions::new().read_properties(false).read_cover_art(false))?;
     Ok(from_tags(file.tags()))
 }
 

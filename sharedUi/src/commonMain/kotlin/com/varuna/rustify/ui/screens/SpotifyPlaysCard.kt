@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -90,7 +91,7 @@ fun SpotifyPlaysCard(repo: SpotifyRepository, onNewPlays: () -> Unit) {
                         services.keepSpotifyPlaysInBackground(it)
                         if (it) syncNow()
                     },
-                    colors = SwitchDefaults.colors(checkedTrackColor = Color(0xFF1DB954)),
+                    colors = SwitchDefaults.colors(checkedTrackColor = AccentColor),
                 )
             }
             Text(stringResource(Res.string.spotify_plays_desc), color = Color.Gray, fontSize = 12.sp)
@@ -100,7 +101,7 @@ fun SpotifyPlaysCard(repo: SpotifyRepository, onNewPlays: () -> Unit) {
                     color = Color.LightGray, fontSize = 12.sp, modifier = Modifier.weight(1f)
                 )
                 TextButton(onClick = ::syncNow, enabled = !busy) {
-                    Text(stringResource(Res.string.spotify_plays_now), color = Color(0xFF1DB954))
+                    Text(stringResource(Res.string.spotify_plays_now), color = AccentColor)
                 }
             }
         }

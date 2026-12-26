@@ -26,7 +26,9 @@
 
 pub mod again;
 pub mod genres;
+pub mod memories;
 pub mod recent;
+pub mod smart;
 pub mod stats;
 
 use crate::env::{Env, EnvError};
@@ -154,7 +156,18 @@ async fn append<E: Env>(events: &[Event]) -> Result<(), EnvError> {
 }
 
 /// Records one play of the app's own.
+///
+/// The statistics are music's: the radio leaves no trace, and an episode only that it was heard.
 pub async fn record<E: Env>(event: Event) -> Result<(), EnvError> {
+    match event.source.as_str() {
+        "radio" => return Ok(()),
+        "podcast" if event.completed => {
+            let url = event.track_id.strip_prefix("episode:").unwrap_or(&event.track_id);
+            return crate::feeds::set_heard::<E>(url, true).await;
+        }
+        "podcast" => return Ok(()),
+        _ => {}
+    }
     append::<E>(std::slice::from_ref(&event)).await
 }
 

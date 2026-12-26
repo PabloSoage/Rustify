@@ -472,7 +472,8 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
             handle = handle,
             title = track.name,
             artist = track.artists.joinToString(", ") { it.name },
-            durationMs = track.durationMs.toLong()
+            durationMs = track.durationMs.toLong(),
+            cover = track.album?.images?.largest()?.url.orEmpty()
         )
         if (failure != null) return failure
 
@@ -851,6 +852,8 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         })
         applyPlaybackSpeed()
 
+        mainScope.launch { MusicOnly.follow(this@AudioPlayerService, com.varuna.rustify.ui.AndroidAppPlatform(context).prefs()) }
+
         // The home-screen widget redraws when the song or the play state changes, and only then.
         mainScope.launch {
             _state
@@ -861,6 +864,22 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
 
         // ExoPlayer state listeners
         exoPlayer.addListener(object : Player.Listener {
+            override fun onMetadata(metadata: androidx.media3.common.Metadata) {
+                val icy = (0 until metadata.length()).firstNotNullOfOrNull { metadata.get(it) as? androidx.media3.extractor.metadata.icy.IcyInfo } ?: return
+                val title = icy.title?.trim().orEmpty()
+                val feeds = com.varuna.rustify.bridge.Feeds
+                feeds.playerTellsTitle = true
+                if (title == feeds.onAir) return
+                feeds.onAir = title
+                // The notification and the car show it too: same stream, so nothing is opened again.
+                val item = exoPlayer.currentMediaItem ?: return
+                val by = title.ifEmpty { _state.value.currentTrack?.artists?.joinToString(", ") { it.name }.orEmpty() }
+                exoPlayer.replaceMediaItem(
+                    exoPlayer.currentMediaItemIndex,
+                    item.buildUpon().setMediaMetadata(item.mediaMetadata.buildUpon().setArtist(by).build()).build(),
+                )
+            }
+
             override fun onAudioSessionIdChanged(audioSessionId: Int) {
                 // The equaliser lives on the audio session; a new session needs it bound again.
                 EqualizerController.attach(context, audioSessionId)
@@ -1414,7 +1433,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         listenerTracker.onTrackStarted(track)
 
         // Register metadata in Rust so the resolver can match the track (only if not local)
-        if (!TrackRef.isLocal(trackId) && !TrackRef.isYtm(trackId)) {
+        if (!TrackRef.isLocal(trackId) && !TrackRef.isYtm(trackId) && !TrackRef.isStream(trackId)) {
             val artistsJson = "[" + track.artists.joinToString(",") {
                 "\"" + it.name.replace("\"", "\\\"") + "\""
             } + "]"
@@ -1425,6 +1444,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
 
         // Preload lyrics asynchronously so they're cached when user opens TrackScreen.
         // Skip lyrics for ytm: (no Spotify track id).
+        com.varuna.rustify.bridge.Feeds.onAir = ""
         if (!TrackRef.isYtm(trackId)) { preloadLyrics(track) }
 
         // Show buffering spinner immediately (resolver can take a few seconds).
@@ -1473,9 +1493,12 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                 val hasHint = !effectiveYoutubeId.isNullOrBlank()
                 val decision = SourceLadder.decide(
                     SourceLadder.Inputs(
-                        isLocalTrack = TrackRef.isLocal(trackId),
+                        // A station and an episode carry their address, as a file does.
+                        isLocalTrack = TrackRef.isLocal(trackId) || TrackRef.isStream(trackId),
                         hasHint = hasHint,
-                        localFile = { TrackRef.localUriOf(trackId) ?: trackId },
+                        localFile = {
+                            TrackRef.localUriOf(trackId) ?: SmartDownloads.streamFor(platform, track)?.url ?: TrackRef.streamUrlOf(trackId) ?: trackId
+                        },
                         localMatch = {
                             // The kept copy is asked with the hint the caller gave: a ytm: track carries
                             // its own video in effectiveYoutubeId, and that is not a chosen recording.
@@ -1619,7 +1642,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                 // cannot connect to anything. A backend can produce one directly — Deezer returns
                 // the proxy URL — so this checks the URL rather than where it came from.
                 val persistable = streamUrl
-                if (!isPreview && !TrackRef.isLocal(trackId) && !isLocalStream &&
+                if (!isPreview && !TrackRef.isLocal(trackId) && !isLocalStream && !TrackRef.isStream(trackId) &&
                     !persistable.isNullOrBlank() &&
                     !persistable.startsWith(LOOPBACK_PREFIX)
                 ) {
@@ -1632,6 +1655,10 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                         DefaultMediaSourceFactory(androidx.media3.datasource.DefaultDataSource.Factory(context))
                             .createMediaSource(mediaItem)
                     }
+                    // Not through the cache: a station has no end, and an episode is kept when asked for.
+                    TrackRef.isStream(trackId) -> DefaultMediaSourceFactory(
+                        androidx.media3.datasource.DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
+                    ).createMediaSource(mediaItem)
                     playbackUrl.startsWith(LOOPBACK_PREFIX) -> {
                         // Straight off the loopback server — either from the stream cache, or the
                         // Deezer proxy decrypting as it goes. Checked on the URL rather than on
@@ -2035,7 +2062,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         val nextTrackId = nextTrack.id ?: return
         // Matching against the local library can touch disk the first time, and this runs on
         // the main dispatcher.
-        val nextIsLocal = TrackRef.isLocal(nextTrackId) ||
+        val nextIsLocal = TrackRef.isLocal(nextTrackId) || TrackRef.isStream(nextTrackId) ||
             withContext(Dispatchers.IO) {
                 localStreamFor(nextTrack, null) ?: SmartDownloads.streamFor(platform, nextTrack)?.url
             } != null
@@ -2081,7 +2108,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         val trackId = track.id ?: return
         preloadedLyricsTrackId = trackId
         _preloadedLyrics.value = null // Reset for new track
-        if (TrackRef.isLocal(trackId)) return
+        if (TrackRef.isLocal(trackId) || TrackRef.isStream(trackId)) return
         mainScope.launch(Dispatchers.IO) {
             try {
                 val artist = track.artists.firstOrNull()?.name ?: return@launch
@@ -2168,6 +2195,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                 }
         }.getOrNull()
         if (here != null) return@withContext here
+        TrackRef.streamUrlOf(trackId)?.let { return@withContext it }
         if (!TrackRef.isYtm(trackId)) {
             val artistsJson = "[" + track.artists.joinToString(",") { "\"" + it.name.replace("\"", "\\\"") + "\"" } + "]"
             NativeEngine.registerTrackMetadataNative(trackId, track.name, artistsJson, track.durationMs, track.isrc)
@@ -2210,6 +2238,27 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                 delay(SAMPLE_FADE_STEP)
             }
             others.forEach { it.pause() }
+        }
+    }
+
+    override suspend fun playClip(track: FullTrack, startMs: Long, lengthMs: Long): Boolean = withContext(Dispatchers.Main) {
+        val trackId = track.id ?: return@withContext false
+        if (sampleId == null) {
+            resumeAfterSample = _state.value.isPlaying
+            if (resumeAfterSample) pause(immediate = true)
+        }
+        sampleId = trackId
+        sampleJob?.cancel()
+        val player = samplePlayer(track, startMs).await() ?: return@withContext false
+        player.volume = 1f
+        player.seekTo(startMs)
+        player.play()
+        try {
+            withTimeoutOrNull(lengthMs + 15_000) {
+                while (player.currentPosition < startMs + lengthMs) delay(20.milliseconds)
+            } != null
+        } finally {
+            if (sampleId == trackId) player.pause()
         }
     }
 
@@ -2264,7 +2313,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
      */
     private fun playInWebPlayer(track: FullTrack, fallback: () -> Unit): Boolean {
         val id = track.id ?: return false
-        if (TrackRef.isLocal(id) || TrackRef.isYtm(id)) return false
+        if (TrackRef.isLocal(id) || TrackRef.isYtm(id) || TrackRef.isStream(id)) return false
         if (webConsecutiveFailures >= webFailuresBeforeDisarm) return false
         val controller = com.varuna.rustify.webplayer.WebPlayerController
         // Creating a WebView is a main-thread operation; from anywhere else, decline rather than
@@ -3343,7 +3392,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
      */
     private suspend fun appendRadioTracks(seedTrackId: String?): Boolean {
         val seed = seedTrackId ?: return false
-        if (TrackRef.isLocal(seed)) return false
+        if (TrackRef.isLocal(seed) || TrackRef.isStream(seed)) return false
         val fetched = runCatching {
             withContext(Dispatchers.IO) {
                 val array = org.json.JSONArray(NativeEngine.getSpotifyTrackRadio(seed))
@@ -3397,7 +3446,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         if (!autoplayRadioEnabled()) return
         if (st.isRepeat) return
         val seed = st.currentTrack?.id ?: return
-        if (TrackRef.isLocal(seed)) return
+        if (TrackRef.isLocal(seed) || TrackRef.isStream(seed)) return
         if (radioSeedInFlight == seed) return
         radioSeedInFlight = seed
         radioJob?.cancel()

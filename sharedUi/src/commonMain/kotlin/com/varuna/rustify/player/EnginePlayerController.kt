@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/player/EnginePlayerController.kt
 package com.varuna.rustify.player
 
+import com.varuna.rustify.bridge.largest
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.LyricsResult
 import com.varuna.rustify.engine.EffectsConfig
@@ -138,6 +139,7 @@ class EnginePlayerController(
     // of the queue, and nothing written down — no listen, no position, nothing kept for the track.
     override fun playPreview(track: FullTrack, youtubeVideoId: String) = player.audition(track, youtubeVideoId)
 
+    override suspend fun playClip(track: FullTrack, startMs: Long, lengthMs: Long): Boolean = player.clip(track, startMs, lengthMs)
     override fun playSample(track: FullTrack, startMs: Long) = player.sample(track, startMs)
 
     override suspend fun prepareSamples(samples: List<Pair<FullTrack, Long>>) = player.prepareSamples(samples.map { it.first })
@@ -465,6 +467,7 @@ class EnginePlayerController(
         player.keptCopy = { track -> SmartDownloads.streamFor(platform, track) }
         // The phone's audio sources, in the order and with the settings chosen in Settings.
         player.sources = sources
+        scope.launch { MusicOnly.follow(this@EnginePlayerController, platform.prefs()) }
         // ListenBrainz and Last.fm, by the phone's rule; the history itself the player keeps.
         player.listenObserver = object : QueuePlayer.ListenObserver {
             override fun started(track: FullTrack, startedAt: Long) = scrobbler.started(track, startedAt)
@@ -493,7 +496,7 @@ class EnginePlayerController(
     /** The autoplay radio after [seed], as on the phone: nothing after a local file. */
     private suspend fun radioAfter(seed: FullTrack): List<FullTrack> {
         val id = seed.id ?: return emptyList()
-        if (com.varuna.rustify.bridge.TrackRef.isLocal(id)) return emptyList()
+        if (TrackRef.isLocal(id) || TrackRef.isStream(id)) return emptyList()
         val answer = com.varuna.rustify.bridge.NativeEngine.getSpotifyTrackRadio(id)
         return com.varuna.rustify.bridge.RustifyJson.decodeFromString(ListSerializer(FullTrack.serializer()), answer)
     }
@@ -672,7 +675,8 @@ class EnginePlayerController(
             handle = handle,
             title = currentTrack.name,
             artist = currentTrack.artists.joinToString(", ") { it.name },
-            durationMs = currentTrack.durationMs.toLong()
+            durationMs = currentTrack.durationMs.toLong(),
+            cover = currentTrack.album?.images?.largest()?.url.orEmpty()
         )
         if (failure != null) {
             return failure
@@ -748,7 +752,8 @@ class EnginePlayerController(
                 handle = handle,
                 title = track.name,
                 artist = track.artists.joinToString(", ") { it.name },
-                durationMs = track.durationMs.toLong()
+                durationMs = track.durationMs.toLong(),
+                cover = track.album?.images?.largest()?.url.orEmpty()
             )
             if (failure != null) {
                 endCastSession(failure)

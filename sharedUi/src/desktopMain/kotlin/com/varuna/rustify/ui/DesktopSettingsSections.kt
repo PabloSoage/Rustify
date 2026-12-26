@@ -1,6 +1,7 @@
 // sharedUi/src/desktopMain/kotlin/com/varuna/rustify/ui/DesktopSettingsSections.kt
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.varuna.rustify.platform.Log
 import com.varuna.rustify.ui.resources.Res
+import com.varuna.rustify.ui.resources.floating_player
+import com.varuna.rustify.ui.resources.floating_player_desc
 import com.varuna.rustify.ui.resources.desktop_close_to_tray
 import com.varuna.rustify.ui.resources.desktop_close_to_tray_desc
 import com.varuna.rustify.ui.resources.desktop_close_to_tray_unavailable
@@ -66,6 +69,8 @@ import com.varuna.rustify.ui.resources.update_checking
 import com.varuna.rustify.ui.resources.update_download
 import com.varuna.rustify.ui.resources.update_downloading
 import com.varuna.rustify.ui.resources.update_install
+import com.varuna.rustify.ui.resources.settings_shortcuts
+import com.varuna.rustify.ui.resources.settings_shortcuts_desc
 import com.varuna.rustify.ui.resources.update_open_github
 import com.varuna.rustify.ui.resources.update_retry
 import com.varuna.rustify.ui.resources.update_up_to_date
@@ -74,7 +79,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-private val Green = Color(0xFF1DB954)
+private val Green get() = AccentColor
 private val CardColor = Color(0xFF1E1E1E)
 
 /** The desktop's own settings, where the window (desktopApp's Main.kt) reads them. */
@@ -124,7 +129,17 @@ internal fun DesktopWindowSection() {
         } else {
             Text(stringResource(Res.string.desktop_close_to_tray_unavailable), color = Color.Gray, fontSize = 13.sp)
         }
+        Spacer(Modifier.height(12.dp))
+        SettingSwitchRow(
+            title = stringResource(Res.string.floating_player),
+            desc = stringResource(Res.string.floating_player_desc),
+            checked = FloatingPlayer.open,
+            onChange = { FloatingPlayer.show(prefs, it) },
+        )
     }
+    Spacer(Modifier.height(16.dp))
+    SectionTitle(stringResource(Res.string.settings_shortcuts))
+    SectionCard { Text(stringResource(Res.string.settings_shortcuts_desc), color = Color.LightGray, fontSize = 13.sp, lineHeight = 21.sp) }
 }
 
 /**

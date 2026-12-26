@@ -12,7 +12,7 @@
 // `RESERVED` — none of these does.
 
 use crate::env::android::AndroidEnv as Real;
-use crate::{backup, devices, get_runtime, metrics, romanize, serialize_result, youtube};
+use crate::{alarm, backup, color, lights, devices, feeds, games, get_runtime, matcher, metrics, open_sources, playlists, chromecast, recognize, romanize, serialize_result, youtube};
 use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 
@@ -40,6 +40,47 @@ pub const METHODS: &[&str] = &[
     "ytmLike",
     "ytmCreatePlaylist",
     "ytmAddToPlaylist",
+    "nonMusic",
+    "memories",
+    "repeatedSongs",
+    "smartPlaylist",
+    "listeningCalendar",
+    "accentOf",
+    "alarmNext",
+    "lights",
+    "lightsHear",
+    "lightsDevices",
+    "openStream",
+    "chromecasts",
+    "chromecast",
+    "addressFacing",
+    "playlistRead",
+    "playlistFind",
+    "playlistCsv",
+    "recognize",
+    "recognized",
+    "forgetSong",
+    "radioStations",
+    "radioTitle",
+    "podcastSearch",
+    "podcastTop",
+    "podcastShow",
+    "podcastLatest",
+    "follows",
+    "follow",
+    "episodeHeard",
+    "opmlExport",
+    "opmlImport",
+    "feedsExport",
+    "feedsApply",
+    "feedsMerge",
+    "guessGame",
+    "tundle",
+    "tundlePlay",
+    "tundleSuggest",
+    "tundleExport",
+    "tundleApply",
+    "tundleMerge",
 ];
 
 fn arg<T: DeserializeOwned>(args: &Value, key: &str) -> Result<T, String> {
@@ -85,6 +126,138 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
         "topGenres" => {
             let artists: Vec<metrics::genres::Artist> = arg(args, "artists")?;
             serialize_result(rt.block_on(metrics::genres::top::<Real>(&artists, arg(args, "ask")?)))
+        }
+
+        // {id} → {cuts: [[startMs, endMs]], videoMs}: what of a video is not its song
+        "nonMusic" => serialize_result(rt.block_on(youtube::segments::non_music::<Real>(&arg::<String>(args, "id")?))),
+        // {most} → {thisWeek: [event], since, forgotten: [event]}
+        "memories" => {
+            let (most, now) = (arg(args, "most")?, <Real as crate::env::Env>::now_ms());
+            let events = rt.block_on(metrics::load_since::<Real>(i64::MIN));
+            serialize_result(events.map(|e| metrics::memories::compute(&e, now, most)))
+        }
+        // {rules, liked: [id]} → [event], the last play of each song
+        "smartPlaylist" => {
+            let (rules, liked) = (arg::<metrics::smart::Rules>(args, "rules")?, arg(args, "liked")?);
+            let events = rt.block_on(metrics::load_since::<Real>(i64::MIN));
+            serialize_result(events.map(|e| metrics::smart::songs(&e, &rules, &liked, <Real as crate::env::Env>::now_ms())))
+        }
+        // {zone, days} → {today, minutes: [n]}
+        "listeningCalendar" => {
+            let (zone, days, now) = (arg(args, "zone")?, arg::<i64>(args, "days")?, <Real as crate::env::Env>::now_ms());
+            // A day more than asked for: today is a day too, and began before now.
+            let events = rt.block_on(metrics::load_since::<Real>(now - (days.clamp(1, 3_660) + 1) * 86_400_000));
+            serialize_result(events.map(|e| metrics::smart::calendar(&e, &zone, now, days)))
+        }
+        // {pixels: [0xAARRGGBB]} → the accent in them, or null
+        "accentOf" => serialize_result(Ok::<_, String>(color::accent(&arg::<Vec<i32>>(args, "pixels")?))),
+        // {beat, cover, colour: 0xRRGGBB, playing, address}: the desk's lights from now on
+        "lights" => {
+            lights::set(serde_json::from_value(args.clone()).map_err(|e| e.to_string())?);
+            done(Ok::<_, String>(()))
+        }
+        // {rate, samples: base64 of mono s16le} → the colour to show, 0xRRGGBB
+        "lightsHear" => {
+            let heard: Vec<f32> = recognize::samples_in(&arg::<String>(args, "samples")?)?.iter().map(|s| *s as f32 / 32_768.0).collect();
+            serialize_result(Ok::<_, String>(lights::hear(arg(args, "rate")?, &heard)))
+        }
+        // {address} → what an OpenRGB server there has, by name
+        "lightsDevices" => serialize_result(lights::devices(&arg::<String>(args, "address")?)),
+        // {zone, minutes past midnight, days: bits from Monday or 0} → ms since the epoch
+        "alarmNext" => {
+            let now = <Real as crate::env::Env>::now_ms();
+            serialize_result(Ok::<_, String>(alarm::next(now, &arg(args, "zone")?, arg(args, "minutes")?, arg(args, "days")?)))
+        }
+        // {waitMs} → [{address, port, name}]
+        "chromecasts" => serialize_result(chromecast::search(std::time::Duration::from_millis(arg::<u64>(args, "waitMs")?.min(10_000))).map_err(|e| e.to_string())),
+        // {to: address:port, action: play|pause|resume|seek|stop|state, song, positionMs} → {state, positionMs} for `state`
+        "chromecast" => {
+            let mut song: chromecast::Song = arg(args, "song")?;
+            if song.mime.is_empty() {
+                let handle = song.url.rsplit('/').next().unwrap_or_default();
+                song.mime = crate::server::handles::resolve::<Real>(handle).and_then(|e| e.mime).unwrap_or_else(|| "audio/mp4".into());
+            }
+            serialize_result(chromecast::act(&arg::<String>(args, "to")?, &arg::<String>(args, "action")?, &song, arg(args, "positionMs")?))
+        }
+        "addressFacing" => serialize_result(Ok::<_, String>(chromecast::address_facing(&arg::<String>(args, "address")?))),
+        // {text: a link, a file or its lines} → {name, songs: [{title, artists, album, durationMs, isrc}]}
+        "playlistRead" => serialize_result(rt.block_on(playlists::read::<Real>(&arg::<String>(args, "text")?))),
+        // {song} → the YtmTrack that is surely it, or null
+        "playlistFind" => serialize_result(Ok::<_, String>(rt.block_on(playlists::find(&arg(args, "song")?)))),
+        "playlistCsv" => serialize_result(Ok::<_, String>(playlists::csv(&arg::<Vec<playlists::Song>>(args, "songs")?))),
+        // {service, title, artists, durationMs, isrc} → the address of the whole song, or null
+        "openStream" => {
+            let wanted = matcher::local::Candidate {
+                id: String::new(),
+                name: arg(args, "title")?,
+                artists: arg(args, "artists")?,
+                isrc: arg(args, "isrc")?,
+                duration_ms: arg(args, "durationMs")?,
+            };
+            serialize_result(rt.block_on(open_sources::find::<Real>(&arg::<String>(args, "service")?, &wanted)))
+        }
+        // {samples: base64 of mono s16le at 16 kHz, keep} → {song: {title, artist, isrc, image} or null, waiting}
+        "recognize" => {
+            let samples = recognize::samples_in(&arg::<String>(args, "samples")?)?;
+            serialize_result(rt.block_on(recognize::recognize::<Real>(&samples, arg(args, "keep")?)))
+        }
+        // {retry} → {songs: [{id, at, title, artist, image}], waiting}
+        "recognized" => serialize_result(rt.block_on(recognize::history::<Real>(arg(args, "retry")?))),
+        "forgetSong" => done(rt.block_on(feeds::forget::<Real>(&arg::<String>(args, "id")?))),
+        // {name, tag, country} → [{id, title, subtitle, image}]
+        "radioStations" => {
+            let ask = feeds::radio::Ask { name: arg(args, "name")?, tag: arg(args, "tag")?, country: arg(args, "country")? };
+            serialize_result(rt.block_on(feeds::radio::stations::<Real>(&ask)))
+        }
+        "radioTitle" => serialize_result(rt.block_on(feeds::radio::title::<Real>(&arg::<String>(args, "url")?))),
+        "podcastSearch" => serialize_result(rt.block_on(feeds::podcasts::search::<Real>(&arg::<String>(args, "text")?, &arg::<String>(args, "country")?))),
+        "podcastTop" => serialize_result(rt.block_on(feeds::podcasts::top::<Real>(&arg::<String>(args, "country")?))),
+        // {feed} → {item, about, episodes: [{id, title, about, publishedAt, durationMs, image, heard, show}]}
+        "podcastShow" => {
+            let feed: String = arg(args, "feed")?;
+            serialize_result(rt.block_on(async { feeds::podcasts::show::<Real>(&feed, &feeds::load::<Real>().await?).await }))
+        }
+        "podcastLatest" => serialize_result(rt.block_on(async { Ok::<_, crate::env::EnvError>(feeds::podcasts::latest::<Real>(&feeds::load::<Real>().await?).await) })),
+        // {kind: "radio:" or "podcast:"} → [item]
+        "follows" => {
+            let kind: String = arg(args, "kind")?;
+            serialize_result(rt.block_on(feeds::load::<Real>()).map(|kept| kept.followed(&kind)))
+        }
+        "follow" => done(rt.block_on(feeds::follow::<Real>(vec![arg(args, "item")?], arg(args, "on")?))),
+        "episodeHeard" => done(rt.block_on(feeds::set_heard::<Real>(&arg::<String>(args, "url")?, arg(args, "on")?))),
+        "opmlExport" => serialize_result(rt.block_on(feeds::load::<Real>()).map(|kept| feeds::podcasts::to_opml(&kept.followed("podcast:")))),
+        // {text} → how many shows it had
+        "opmlImport" => {
+            let shows = feeds::podcasts::from_opml(&arg::<String>(args, "text")?);
+            let count = shows.len();
+            serialize_result(rt.block_on(feeds::follow::<Real>(shows, true)).map(|()| count))
+        }
+        // What is followed and heard, as the backup carries it.
+        "feedsExport" => serialize_result(rt.block_on(feeds::load::<Real>())),
+        "feedsApply" => done(rt.block_on(feeds::apply::<Real>(arg(args, "feeds")?))),
+        "feedsMerge" => serialize_result::<_, String>(Ok(feeds::merge(arg(args, "a")?, arg(args, "b")?))),
+        // {} → [{choices: [event], right, startMs}]; empty with too few songs played
+        "guessGame" => {
+            let now = <Real as crate::env::Env>::now_ms();
+            let rules = metrics::smart::Rules { most: 150, ..Default::default() };
+            let events = rt.block_on(metrics::load_since::<Real>(i64::MIN));
+            serialize_result(events.map(|e| games::guess::game(metrics::smart::songs(&e, &rules, &Default::default(), now), now as u64)))
+        }
+        // The song of the day: {zone} → its state; {day, guess: text or null} → the state after that try
+        "tundle" => serialize_result(rt.block_on(games::tundle::now::<Real>(&arg(args, "zone")?))),
+        "tundlePlay" => {
+            let guess = args.get("guess").and_then(|g| g.as_str()).map(str::to_string);
+            serialize_result(rt.block_on(games::tundle::play::<Real>(arg(args, "day")?, guess)))
+        }
+        // {text} → [song]
+        "tundleSuggest" => serialize_result::<_, String>(Ok(games::tundle::suggest(&arg::<String>(args, "text")?))),
+        // The games as the backup carries them: {day: {tries, won}}
+        "tundleExport" => serialize_result(rt.block_on(games::tundle::load::<Real>())),
+        "tundleApply" => done(rt.block_on(games::tundle::apply::<Real>(arg(args, "games")?))),
+        "tundleMerge" => serialize_result::<_, String>(Ok(games::tundle::merge(arg(args, "a")?, arg(args, "b")?))),
+        // {songs: [[name, artist]]} → [[index]]: the ones that are there more than once
+        "repeatedSongs" => {
+            serialize_result::<_, String>(Ok(metrics::memories::repeated(&arg::<Vec<(String, String)>>(args, "songs")?)))
         }
 
         // {passphrase, copy?} → {key, salt, cost}

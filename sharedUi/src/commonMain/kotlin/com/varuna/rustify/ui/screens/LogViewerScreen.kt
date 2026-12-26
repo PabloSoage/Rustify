@@ -2,6 +2,8 @@
 
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.ui.toast
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -117,7 +119,7 @@ fun LogViewerScreen(
                         Icon(
                             Icons.Default.VerticalAlignBottom,
                             contentDescription = stringResource(Res.string.log_autoscroll),
-                            tint = if (autoScroll) Color(0xFF1DB954) else Color.Gray
+                            tint = if (autoScroll) AccentColor else Color.Gray
                         )
                     }
                     // Dump now: shares a one-off logcat snapshot.
@@ -145,14 +147,14 @@ fun LogViewerScreen(
                         Icon(
                             Icons.Default.Info,
                             contentDescription = stringResource(Res.string.log_level_help),
-                            tint = if (showLevelHelp) Color(0xFF1DB954) else Color.White
+                            tint = if (showLevelHelp) AccentColor else Color.White
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF121212))
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = AppBackground)
             )
         },
-        containerColor = Color(0xFF121212)
+        containerColor = AppBackground
     ) { padding ->
         Column(modifier = modifier.fillMaxSize().padding(padding)) {
 
@@ -194,7 +196,7 @@ fun LogViewerScreen(
                         onClick = { levelFilter = lvl },
                         label = { Text(label, fontSize = 12.sp) },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = Color(0xFF1DB954),
+                            selectedContainerColor = AccentColor,
                             labelColor = Color.LightGray,
                             selectedLabelColor = Color.Black
                         )

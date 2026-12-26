@@ -4,6 +4,7 @@ package com.varuna.rustify.bridge
 import com.varuna.rustify.metrics.PlayEvent
 import com.varuna.rustify.metrics.PlayImportReport
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -14,6 +15,120 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 
 /** What Home offers again (`core_engine/src/metrics/again.rs`). */
+/** The parts of a video that are not its song (start and end, in ms) and how long that video is. */
+@Serializable
+data class NonMusic(val cuts: List<List<Long>> = emptyList(), val videoMs: Long = 0)
+
+@Serializable
+enum class SmartOrder {
+    @kotlinx.serialization.SerialName("mostPlayed") MostPlayed,
+    @kotlinx.serialization.SerialName("recent") Recent,
+    @kotlinx.serialization.SerialName("oldest") Oldest,
+    @kotlinx.serialization.SerialName("newest") Newest,
+    @kotlinx.serialization.SerialName("shuffled") Shuffled,
+}
+
+/** What a playlist that makes itself holds (`metrics::smart::Rules` in the core); 0 and empty are no rule. */
+@Serializable
+data class SmartRules(
+    val minPlays: Int = 0,
+    val maxPlays: Int = 0,
+    val playedWithin: Int = 0,
+    val notPlayedFor: Int = 0,
+    val foundWithin: Int = 0,
+    val artists: String = "",
+    val longestMin: Int = 0,
+    val shortestMin: Int = 0,
+    val likedOnly: Boolean = false,
+    val noSkipped: Boolean = false,
+    val order: SmartOrder = SmartOrder.MostPlayed,
+    val most: Int = 0,
+)
+
+@Serializable
+data class SmartPlaylist(val name: String, val rules: SmartRules)
+
+/** The minutes of each day up to [today], which is in days since 1970. */
+@Serializable
+data class ListeningDays(val today: Long = 0, val minutes: List<Long> = emptyList())
+
+@Serializable
+data class Chromecast(val address: String, val port: Int, val name: String)
+
+@Serializable
+data class ChromecastSong(val url: String = "", val title: String = "", val artist: String = "", val cover: String = "", val durationMs: Long = 0)
+
+/** [state] in UPnP's words, as [com.varuna.rustify.cast.DlnaController.transportState]. */
+@Serializable
+data class ChromecastState(val state: String = "", val positionMs: Long = 0)
+
+/** A song of a playlist from elsewhere, as it is named there (`playlists` in the core). */
+@Serializable
+data class ListedSong(val title: String, val artists: List<String> = emptyList(), val album: String = "", val durationMs: Int = 0, val isrc: String = "")
+
+@Serializable
+data class ListedSongs(val name: String = "", val songs: List<ListedSong> = emptyList())
+
+/** A song heard by the microphone (`recognize` in the core); [at] and [id] are the history's. */
+@Serializable
+data class KnownSong(val title: String, val artist: String = "", val image: String = "", val at: Long = 0, val id: String = "")
+
+@Serializable
+data class RecognizeAnswer(val song: KnownSong? = null, val waiting: Boolean = false)
+
+@Serializable
+data class KnownSongs(val songs: List<KnownSong> = emptyList(), val waiting: Int = 0)
+
+/** A station (`radio:<address>`, a track's id) or a show (`podcast:<feed>`). */
+@Serializable
+data class FeedItem(val id: String, val title: String = "", val subtitle: String = "", val image: String = "")
+
+@Serializable
+data class Episode(
+    val id: String,
+    val title: String = "",
+    val about: String = "",
+    val publishedAt: Long = 0,
+    val durationMs: Long = 0,
+    val image: String = "",
+    val heard: Boolean = false,
+    val show: FeedItem,
+)
+
+@Serializable
+data class PodcastShow(val item: FeedItem, val about: String = "", val episodes: List<Episode> = emptyList())
+
+/** A song to guess: the names to choose from, which of them sounds, and from where. */
+@Serializable
+data class GuessRound(val choices: List<PlayEvent>, val right: Int, val startMs: Long)
+
+@Serializable
+data class Tundle(
+    val day: Long,
+    val number: Long,
+    val title: String,
+    val artist: String,
+    val tries: List<String?>,
+    val marks: List<Mark>,
+    val won: Boolean,
+    val over: Boolean,
+    val clipMs: Long,
+    val streak: Int,
+    val longest: Int,
+    val share: String,
+) {
+    @Serializable
+    enum class Mark {
+        @kotlinx.serialization.SerialName("unused") Unused,
+        @kotlinx.serialization.SerialName("skipped") Skipped,
+        @kotlinx.serialization.SerialName("wrong") Wrong,
+        @kotlinx.serialization.SerialName("right") Right,
+    }
+}
+
+@Serializable
+data class Memories(val thisWeek: List<PlayEvent> = emptyList(), val since: Long = 0, val forgotten: List<PlayEvent> = emptyList())
+
 @Serializable
 data class ListenAgain(val songs: List<PlayEvent> = emptyList(), val shortcuts: List<Shortcut> = emptyList()) {
     @Serializable
@@ -90,6 +205,136 @@ object CoreRequests {
             put("songs", songs)
             put("shortcuts", shortcuts)
         })
+
+    /** What of a YouTube video is not its song, as SponsorBlock's users marked it. */
+    suspend fun nonMusic(videoId: String): NonMusic = decodeCheckedWire(ask("nonMusic") { put("id", videoId) })
+
+    /** This week in other years, and favourites not heard for months: at most [most] songs of each. */
+    suspend fun memories(most: Int): Memories = decodeCheckedWire(ask("memories") { put("most", most) })
+
+    /** The songs [rules] choose from the history; [liked] are the ids of the liked ones, for the rule about them. */
+    suspend fun smartPlaylist(rules: SmartRules, liked: List<String>): List<PlayEvent> = decodeCheckedWire(ask("smartPlaylist") {
+        put("rules", RustifyJson.encodeToJsonElement(SmartRules.serializer(), rules))
+        put("liked", strings(liked))
+    })
+
+    suspend fun listeningCalendar(zoneJson: String, days: Int): ListeningDays = decodeCheckedWire(ask("listeningCalendar") {
+        put("zone", RustifyJson.parseToJsonElement(zoneJson))
+        put("days", days)
+    })
+
+    /** The colour that stands out in [pixels] (ARGB), light enough to read on dark; null for a grey picture. */
+    suspend fun accentOf(pixels: IntArray): Int? =
+        decodeCheckedWire(ask("accentOf") { put("pixels", JsonArray(pixels.map(::JsonPrimitive))) })
+
+    /** The next time it is [minutes] past midnight on one of [days] (bits from Monday, 0 for any), ms since the epoch. */
+    suspend fun alarmNext(zone: String, minutes: Int, days: Int): Long =
+        decodeCheckedWire(ask("alarmNext") { put("zone", Json.parseToJsonElement(zone)); put("minutes", minutes); put("days", days) })
+
+    /** The Chromecasts, and what speaks as one, that answer on this network within [waitMs]. */
+    suspend fun chromecasts(waitMs: Long): List<Chromecast> = decodeCheckedWire(ask("chromecasts") { put("waitMs", waitMs) })
+
+    /** [action] (`play` with a [song], `pause`, `resume`, `seek`, `stop`, or `state`) at the Chromecast [to], `address:port`. */
+    suspend fun chromecast(to: String, action: String, song: ChromecastSong = ChromecastSong(), positionMs: Long = 0): ChromecastState =
+        decodeCheckedWire(ask("chromecast") {
+            put("to", to); put("action", action); put("positionMs", positionMs)
+            put("song", Json.encodeToJsonElement(ChromecastSong.serializer(), song))
+        })
+
+    /** This device's own address on the network [address] is in. */
+    suspend fun addressFacing(address: String): String? = decodeCheckedWire(ask("addressFacing") { put("address", address) })
+
+    /** The songs of a playlist from elsewhere: a Deezer or Apple Music link, a CSV, an M3U, or `artist - title` lines. */
+    suspend fun playlistRead(text: String): ListedSongs = decodeCheckedWire(ask("playlistRead") { put("text", text) })
+
+    /** [song] on YouTube Music; null when nothing there is surely it. */
+    suspend fun playlistFind(song: ListedSong): YtmTrack? =
+        decodeCheckedWire(ask("playlistFind") { put("song", Json.encodeToJsonElement(ListedSong.serializer(), song)) })
+
+    /** [songs] as a CSV that other services' importers read. */
+    suspend fun playlistCsv(songs: List<ListedSong>): String =
+        decodeCheckedWire(ask("playlistCsv") { put("songs", JsonArray(songs.map { Json.encodeToJsonElement(ListedSong.serializer(), it) })) })
+
+    /** What the desk's lights do from now on (`lights.rs`); [colour] is 0xRRGGBB. */
+    suspend fun lights(beat: Boolean, cover: Boolean, colour: Int, playing: Boolean, address: String) =
+        done("lights") { put("beat", beat); put("cover", cover); put("colour", colour); put("playing", playing); put("address", address) }
+
+    /** Gives the core what plays (mono, 16-bit little-endian) where it does not play it; the colour to show now. */
+    @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
+    suspend fun lightsHear(rate: Int, pcm: ByteArray): Int =
+        decodeCheckedWire(ask("lightsHear") { put("rate", rate); put("samples", kotlin.io.encoding.Base64.encode(pcm)) })
+
+    /** The devices of the OpenRGB server at [address] (empty: this machine's). */
+    suspend fun lightsDevices(address: String): List<String> = decodeCheckedWire(ask("lightsDevices") { put("address", address) })
+
+    /** Where [service] (see `OpenAudioSource`) has the whole song, or null when it does not. */
+    suspend fun openStream(service: String, title: String, artists: List<String>, durationMs: Long, isrc: String): String? =
+        decodeCheckedWire(ask("openStream") {
+            put("service", service)
+            put("title", title)
+            put("artists", JsonArray(artists.map(::JsonPrimitive)))
+            put("durationMs", durationMs)
+            put("isrc", isrc)
+        })
+
+    /**
+     * The song in [pcm] (mono, 16-bit little-endian, 16 kHz). With no network and [keep], its
+     * fingerprint waits for [recognized].
+     */
+    @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
+    suspend fun recognize(pcm: ByteArray, keep: Boolean): RecognizeAnswer =
+        decodeCheckedWire(ask("recognize") { put("samples", kotlin.io.encoding.Base64.encode(pcm)); put("keep", keep) })
+
+    /** The songs recognised so far; with [retry], after asking about the ones waiting. */
+    suspend fun recognized(retry: Boolean): KnownSongs = decodeCheckedWire(ask("recognized") { put("retry", retry) })
+
+    suspend fun forgetSong(id: String) = done("forgetSong") { put("id", id) }
+
+    /** Stations of the directory; blank asks for all, the most listened to first. */
+    suspend fun radioStations(name: String, tag: String = "", country: String = ""): List<FeedItem> =
+        decodeCheckedWire(ask("radioStations") { put("name", name); put("tag", tag); put("country", country) })
+
+    /** What the station at [url] is playing; empty when it does not say. */
+    suspend fun radioTitle(url: String): String = decodeCheckedWire(ask("radioTitle") { put("url", url) })
+    suspend fun podcastSearch(text: String, country: String): List<FeedItem> =
+        decodeCheckedWire(ask("podcastSearch") { put("text", text); put("country", country) })
+    suspend fun podcastTop(country: String): List<FeedItem> = decodeCheckedWire(ask("podcastTop") { put("country", country) })
+    suspend fun podcastShow(feed: String): PodcastShow = decodeCheckedWire(ask("podcastShow") { put("feed", feed) })
+
+    /** The newest episodes of the shows followed. */
+    suspend fun podcastLatest(): List<Episode> = decodeCheckedWire(ask("podcastLatest"))
+
+    /** What is followed: [kind] is `radio:` or `podcast:`. */
+    suspend fun follows(kind: String): List<FeedItem> = decodeCheckedWire(ask("follows") { put("kind", kind) })
+    suspend fun follow(item: FeedItem, on: Boolean) =
+        done("follow") { put("item", RustifyJson.encodeToJsonElement(FeedItem.serializer(), item)); put("on", on) }
+    suspend fun episodeHeard(url: String, on: Boolean) = done("episodeHeard") { put("url", url); put("on", on) }
+    suspend fun opmlExport(): String = decodeCheckedWire(ask("opmlExport"))
+
+    /** Follows the shows of an OPML file; answers how many it had. */
+    suspend fun opmlImport(text: String): Int = decodeCheckedWire(ask("opmlImport") { put("text", text) })
+    suspend fun feedsExport(): JsonObject = decodeCheckedWire(ask("feedsExport"))
+    suspend fun feedsApply(feeds: JsonObject) = done("feedsApply") { put("feeds", feeds) }
+    suspend fun feedsMerge(a: JsonObject, b: JsonObject): JsonObject = decodeCheckedWire(ask("feedsMerge") { put("a", a); put("b", b) })
+
+    /** Ten songs to guess among the ones played most; empty when there are too few. */
+    suspend fun guessGame(): List<GuessRound> = decodeCheckedWire(ask("guessGame"))
+
+    /** The song of the day and how it goes (`games::tundle` in the core, which keeps it). */
+    suspend fun tundle(zoneJson: String): Tundle = decodeCheckedWire(ask("tundle") { put("zone", RustifyJson.parseToJsonElement(zoneJson)) })
+
+    /** A try at [day]'s song; null gives it up for a longer clip. */
+    suspend fun tundlePlay(day: Long, guess: String?): Tundle = decodeCheckedWire(ask("tundlePlay") { put("day", day); put("guess", guess) })
+
+    suspend fun tundleSuggest(text: String): List<String> = decodeCheckedWire(ask("tundleSuggest") { put("text", text) })
+    suspend fun tundleExport(): JsonObject = decodeCheckedWire(ask("tundleExport"))
+    suspend fun tundleApply(games: JsonObject) = done("tundleApply") { put("games", games) }
+    suspend fun tundleMerge(a: JsonObject, b: JsonObject): JsonObject = decodeCheckedWire(ask("tundleMerge") { put("a", a); put("b", b) })
+
+    /** The places of the songs that are in [songs] (name and main artist) more than once, a group per song. */
+    suspend fun repeatedSongs(songs: List<Pair<String, String>>): List<List<Int>> = decodeCheckedWire(ask("repeatedSongs") {
+        put("songs", JsonArray(songs.map { (name, artist) -> strings(listOf(name, artist)) }))
+    })
 
     /** The account's last 50 plays on any device, into the history. Needs a session. */
     suspend fun spotifyRecentPlays(): PlayImportReport = decodeCheckedWire(ask("spotifyRecentPlays"))

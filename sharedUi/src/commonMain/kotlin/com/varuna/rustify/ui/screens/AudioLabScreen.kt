@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -89,7 +91,7 @@ private const val TONAL_FFT = 8192
 @Composable
 fun AudioLabScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
-    val green = Color(0xFF1DB954)
+    val green = AccentColor
 
     val info = remember {
         runCatching {
@@ -211,7 +213,7 @@ fun AudioLabScreen(onBack: () -> Unit) {
     }
 
     Scaffold(
-        containerColor = Color(0xFF121212),
+        containerColor = AppBackground,
         contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
@@ -222,7 +224,7 @@ fun AudioLabScreen(onBack: () -> Unit) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.settings_back), tint = Color.White)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF121212))
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = AppBackground)
             )
         }
     ) { padding ->

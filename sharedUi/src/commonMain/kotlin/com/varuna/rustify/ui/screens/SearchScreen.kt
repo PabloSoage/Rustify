@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.ui.toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -25,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
@@ -90,10 +93,14 @@ fun SearchScreen(
     onArtistClick: (String) -> Unit,
     modifier: Modifier = Modifier,
     onGoToRadio: ((String, String) -> Unit)? = null,
+    onWhatSong: () -> Unit = {},
+    onStations: () -> Unit = {},
+    onPodcasts: () -> Unit = {},
+    onMinigames: () -> Unit = {},
     currentTrackId: String?
 ) {
-    val darkBackground = Color(0xFF121212)
-    val spotifyGreen = Color(0xFF1DB954)
+    val darkBackground = AppBackground
+    val spotifyGreen = AccentColor
     val platform = com.varuna.rustify.ui.LocalAppPlatform.current
     val focusManager = LocalFocusManager.current
     val coroutineScope = rememberCoroutineScope()
@@ -145,6 +152,12 @@ fun SearchScreen(
         }
     }
 
+    // What another screen sent here to be looked for: a song on the radio.
+    LaunchedEffect(com.varuna.rustify.bridge.SearchFor.text) {
+        val text = com.varuna.rustify.bridge.SearchFor.text
+        if (text.isNotEmpty()) { searchQuery = text; com.varuna.rustify.bridge.SearchFor.text = ""; performSearch(text) }
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -183,6 +196,10 @@ fun SearchScreen(
                             Icon(Icons.Default.Clear, contentDescription = "Clear", tint = Color.White)
                         }
                     } else {
+                        Row {
+                        IconButton(onClick = onWhatSong) {
+                            Icon(Icons.Default.Mic, contentDescription = stringResource(Res.string.what_song), tint = Color.White)
+                        }
                         // Paste a Spotify link from the clipboard and navigate to it rather than playing a stub.
                         IconButton(onClick = {
                             val pasted = platform.readClipboard()
@@ -203,6 +220,7 @@ fun SearchScreen(
                             }
                         }) {
                             Icon(Icons.Default.Add, contentDescription = "Paste Spotify link", tint = Color.White)
+                        }
                         }
                     }
                 },
@@ -281,6 +299,9 @@ fun SearchScreen(
                     },
                     onRecentRemove = { q -> recentSearches = RecentSearches.remove(platform.prefs(), q) },
                     onClearRecent = { recentSearches = RecentSearches.clear(platform.prefs()) },
+                    onStations = onStations,
+                    onPodcasts = onPodcasts,
+                    onMinigames = onMinigames,
                     onCategoryClick = { cat ->
                         // A category is a way in, not something the user typed: not kept as recent.
                         searchQuery = cat.query
@@ -320,7 +341,7 @@ fun SearchScreen(
                                     enableDismissFromEndToStart = false,
                                     backgroundContent = {
                                         val color by androidx.compose.animation.animateColorAsState(
-                                            if (dismissState.targetValue == SwipeToDismissBoxValue.StartToEnd) Color(0xFF1DB954) else Color.Transparent,
+                                            if (dismissState.targetValue == SwipeToDismissBoxValue.StartToEnd) AccentColor else Color.Transparent,
                                             animationSpec = androidx.compose.animation.core.tween(300),
                                             label = "SwipeBackgroundColor"
                                         )
@@ -356,7 +377,7 @@ fun SearchScreen(
                                             onMoreClick = {
                                                 selectedTrackForMenu = track
                                             },
-                                            modifier = Modifier.background(Color(0xFF121212))
+                                            modifier = Modifier.background(AppBackground)
                                         )
                                     }
                                 )
@@ -510,7 +531,7 @@ fun SearchResultRow(
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = if (isCurrentTrack) Color(0xFF1DB954) else Color.White,
+                color = if (isCurrentTrack) AccentColor else Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

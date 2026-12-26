@@ -1,6 +1,8 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/SettingsRoot.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -56,10 +58,14 @@ import androidx.compose.ui.unit.sp
 import com.varuna.rustify.Screen
 import com.varuna.rustify.ui.AppShell
 import com.varuna.rustify.ui.LocalAppPlatform
+import com.varuna.rustify.ui.LocalAppServices
 import com.varuna.rustify.ui.PlatformBackHandler
 import com.varuna.rustify.ui.SettingsSlot
 import com.varuna.rustify.ui.ShellHost
 import com.varuna.rustify.ui.resources.Res
+import com.varuna.rustify.ui.resources.appearance
+import com.varuna.rustify.ui.resources.lights
+import com.varuna.rustify.ui.resources.alarm
 import com.varuna.rustify.ui.resources.egg_found_msg
 import com.varuna.rustify.ui.resources.egg_found_title
 import com.varuna.rustify.ui.resources.egg_jojo_msg
@@ -111,10 +117,10 @@ fun SettingsScreen(shell: AppShell, host: ShellHost) {
                     // Check for updates (only in the root settings menu).
                     if (settingsCategory == null) shell.SettingsActions(host)
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF121212))
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = AppBackground)
             )
         },
-        containerColor = Color(0xFF121212)
+        containerColor = AppBackground
     ) { padding ->
         Column(
             modifier = Modifier
@@ -157,6 +163,7 @@ fun SettingsScreen(shell: AppShell, host: ShellHost) {
                 shell.SettingsSections(SettingsSlot.ADVANCED, host)
                 AdvancedLinks(
                     onMetrics = { host.navigate(Screen.Metrics) },
+                    onMinigames = { host.navigate(Screen.Minigames) },
                     onMatchEditor = { host.navigate(Screen.MatchEditor) },
                     onNanoChat = { host.navigate(Screen.NanoChat) },
                     onAudioLab = { host.navigate(Screen.AudioLab) },
@@ -164,6 +171,19 @@ fun SettingsScreen(shell: AppShell, host: ShellHost) {
             }
             else -> {
                 shell.SettingsSections(SettingsSlot.GENERAL, host)
+                Spacer(modifier = Modifier.height(24.dp))
+                SectionTitle(stringResource(Res.string.appearance))
+                SectionCard { AppearanceSettings() }
+                if (LocalAppPlatform.current.kind != com.varuna.rustify.ui.AppPlatform.Kind.WEB) {
+                    Spacer(modifier = Modifier.height(24.dp))
+                    SectionTitle(stringResource(com.varuna.rustify.ui.resources.Res.string.lights))
+                    SectionCard { LightsSettings() }
+                }
+                if (LocalAppServices.current.hasAlarm()) {
+                    Spacer(modifier = Modifier.height(24.dp))
+                    SectionTitle(stringResource(com.varuna.rustify.ui.resources.Res.string.alarm))
+                    SectionCard { AlarmSettings() }
+                }
                 LanguageSection(shell, host)
                 RustifyLinkSection()
                 shell.SettingsSections(SettingsSlot.GENERAL_DJ, host)
@@ -180,7 +200,7 @@ fun SettingsScreen(shell: AppShell, host: ShellHost) {
 private fun SectionTitle(text: String) {
     Text(
         text = text,
-        color = Color(0xFF1DB954),
+        color = AccentColor,
         fontSize = 14.sp,
         fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(bottom = 8.dp)
@@ -237,7 +257,7 @@ private fun LanguageSection(shell: AppShell, host: ShellHost) {
                 RadioButton(
                     selected = selectedLang == code,
                     onClick = null,
-                    colors = RadioButtonDefaults.colors(selectedColor = Color(0xFF1DB954))
+                    colors = RadioButtonDefaults.colors(selectedColor = AccentColor)
                 )
                 Spacer(modifier = Modifier.padding(start = 12.dp))
                 Text(name, color = Color.White, fontSize = 16.sp)
@@ -279,8 +299,8 @@ private fun RustifyLinkSection() {
         val fieldColors = TextFieldDefaults.colors(
             focusedTextColor = Color.White,
             unfocusedTextColor = Color.White,
-            focusedContainerColor = Color(0xFF121212),
-            unfocusedContainerColor = Color(0xFF121212)
+            focusedContainerColor = AppBackground,
+            unfocusedContainerColor = AppBackground
         )
         val selectionLabel = when {
             wrapperHostCustom -> customOption
@@ -369,7 +389,7 @@ private fun RustifyLinkSection() {
                 },
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = Color.White,
-                    checkedTrackColor = Color(0xFF1DB954)
+                    checkedTrackColor = AccentColor
                 )
             )
         }
@@ -401,7 +421,7 @@ private fun SessionSection(host: ShellHost) {
     } else {
         Button(
             onClick = host.signIn,
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954)),
+            colors = ButtonDefaults.buttonColors(containerColor = AccentColor),
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp)
         ) {

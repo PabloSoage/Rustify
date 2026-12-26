@@ -148,6 +148,9 @@ class IosAppServices(
     override suspend fun warmUpLocalDj() = Unit
 
     @Composable
+    override fun rememberMicrophone(): Microphone? = remember { IosMicrophone() }
+
+    @Composable
     override fun rememberDjListener(): DjListener = remember { IosDjListener() }
 
     @Composable

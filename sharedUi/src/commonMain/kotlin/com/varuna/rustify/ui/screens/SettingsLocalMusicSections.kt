@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/SettingsLocalMusicSections.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -69,7 +70,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun LocalMusicSection() {
     val prefs = LocalAppPlatform.current.prefs()
-    val green = Color(0xFF1DB954)
+    val green = AccentColor
     var enableLocalMusic by remember { mutableStateOf(prefs.getBoolean("enable_local_music", true)) }
     var matchLocalFirst by remember { mutableStateOf(prefs.getBoolean("settings_match_local_first", false)) }
     var coversFullRes by remember { mutableStateOf(prefs.getBoolean("settings_local_covers_full_res", true)) }
@@ -79,7 +80,8 @@ fun LocalMusicSection() {
     var excludedFolders by remember { mutableStateOf(prefs.getStringSet(SpotifyRepository.LOCAL_EXCLUDED_FOLDERS, emptySet())) }
     var minDurationS by remember { mutableIntStateOf(prefs.getInt(SpotifyRepository.LOCAL_MIN_DURATION_S, 0)) }
     var separators by remember { mutableStateOf(prefs.getString(ArtistSeparators.PREF) ?: ArtistSeparators.DEFAULT) }
-    val addDir = rememberPickFolder(write = false) { dir ->
+    // Written to only by the tag editor.
+    val addDir = rememberPickFolder(write = true) { dir ->
         if (dir != null) {
             val newSet = localMusicDirs.toMutableSet().apply { add(dir) }
             localMusicDirs = newSet
@@ -199,7 +201,7 @@ fun LocalMusicSection() {
 @Composable
 fun DownloadFolderSection(extra: @Composable () -> Unit = {}) {
     val prefs = LocalAppPlatform.current.prefs()
-    val green = Color(0xFF1DB954)
+    val green = AccentColor
     var downloadDir by remember { mutableStateOf(prefs.getString("download_directory")) }
     val picker = rememberPickFolder(write = true) { dir ->
         if (dir != null) {

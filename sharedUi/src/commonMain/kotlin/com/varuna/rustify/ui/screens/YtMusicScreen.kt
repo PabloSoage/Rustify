@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -78,7 +79,7 @@ import kotlinx.coroutines.launch
 
 private enum class YtmLibSection { EXPLORE, FAVORITES, PLAYLISTS, ALBUMS, ARTISTS }
 
-private val Green = Color(0xFF1DB954)
+private val Green get() = AccentColor
 
 @Composable
 fun YtMusicLibraryContent(

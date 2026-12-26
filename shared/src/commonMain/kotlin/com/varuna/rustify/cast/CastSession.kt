@@ -1,6 +1,7 @@
 // shared/src/commonMain/kotlin/com/varuna/rustify/cast/CastSession.kt
 package com.varuna.rustify.cast
 
+import com.varuna.rustify.bridge.CoreRequests
 import com.varuna.rustify.bridge.NativeEngine
 import kotlin.concurrent.Volatile
 import com.varuna.rustify.platform.IO
@@ -85,6 +86,7 @@ object CastSession {
         title: String,
         artist: String,
         durationMs: Long,
+        cover: String = "",
         urlFor: ((handle: String) -> String?)? = testUrlFor
     ): String? = withContext(Dispatchers.IO) {
         if (!isEnabled(store)) return@withContext "casting is switched off"
@@ -95,7 +97,8 @@ object CastSession {
             val deviceAddress = CastDiscovery.literalAddress(target.address)
                 ?: return@withContext "could not work out ${target.friendlyName}'s address"
 
-            val ours = CastDiscovery.localAddressOn()
+            // With a VPN or a virtual machine there are several, and the first is often not the one it can reach.
+            val ours = runCatching { CoreRequests.addressFacing(deviceAddress) }.getOrNull() ?: CastDiscovery.localAddressOn()
                 ?: return@withContext "this device has no address on a local network"
 
             // A guard, not the guard: the core checks every connection's peer regardless. This is here
@@ -130,7 +133,7 @@ object CastSession {
             u
         }
 
-        val played = DlnaController.play(target.controlUrl, url, title, artist, durationMs)
+        val played = DlnaController.play(target.controlUrl, url, title, artist, durationMs, cover)
         if (!played) {
             stop()
             return@withContext "${target.friendlyName} did not accept the track"

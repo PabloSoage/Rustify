@@ -236,15 +236,27 @@ async fn visitor<E: Env>(c: &ClientProfile) -> Option<String> {
             return Some(v.value);
         }
     }
-    let body = json!({ "context": { "client": context_client(c, None) } });
-    let req = request("visitor_id", c, &body, None).ok()?;
-    let res = E::fetch(req).await.ok()?;
-    if !res.is_success() {
-        return None;
-    }
-    let value = res.json::<Value>().ok()?["responseContext"]["visitorData"].as_str()?.to_string();
+    let value = match new_visitor::<E>(c).await {
+        Ok(value) => value,
+        // Said, because what follows is a LOGIN_REQUIRED for every song that reads as YouTube's doing.
+        Err(why) => {
+            E::log(LogLevel::Warn, "Innertube", &format!("no visitor id: {why}"));
+            return None;
+        }
+    };
     let _ = storage::set_json::<E, Visitor>(VISITOR_KEY, Some(&Visitor { value: value.clone(), fetched_at: E::now_ms() })).await;
     Some(value)
+}
+
+async fn new_visitor<E: Env>(c: &ClientProfile) -> Result<String, String> {
+    let body = json!({ "context": { "client": context_client(c, None) } });
+    let req = request("visitor_id", c, &body, None).map_err(|e| e.message())?;
+    let res = E::fetch(req).await.map_err(|e| e.message())?;
+    if !res.is_success() {
+        return Err(format!("HTTP {}", res.status));
+    }
+    let answer = res.json::<Value>().map_err(|e| e.message())?;
+    answer["responseContext"]["visitorData"].as_str().map(str::to_string).ok_or_else(|| "none in the answer".into())
 }
 
 /// Picks the stream to play from a `/player` answer, or says why there is none.

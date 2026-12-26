@@ -3,6 +3,7 @@
 
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
 import android.annotation.SuppressLint
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
@@ -73,7 +74,7 @@ internal fun StreamCacheSection(context: Context) {
     Spacer(modifier = Modifier.height(24.dp))
     Text(
         stringResource(R.string.settings_stream_cache),
-        color = Color(0xFF1DB954),
+        color = AccentColor,
         fontSize = 14.sp,
         fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(bottom = 8.dp)
@@ -120,7 +121,7 @@ internal fun StreamCacheSection(context: Context) {
                         refreshSize()
                     }
                 }) {
-                    Text(stringResource(R.string.settings_stream_cache_clear), color = Color(0xFF1DB954))
+                    Text(stringResource(R.string.settings_stream_cache_clear), color = AccentColor)
                 }
             }
         }
@@ -357,7 +358,7 @@ internal fun BitPerfectSection(context: Context) {
             }
             Text(stringResource(R.string.settings_bitperfect_desc), color = Color.Gray, fontSize = 12.sp)
             val warn = Color(0xFFFFB74D)
-            val good = Color(0xFF1DB954)
+            val good = AccentColor
             when {
                 !bp.supported -> Text(stringResource(R.string.settings_bitperfect_old_android), color = warn, fontSize = 12.sp)
                 !enabled -> {}
@@ -405,7 +406,7 @@ internal fun JamSection(context: Context) {
             Row {
                 androidx.compose.material3.TextButton(onClick = {
                     jam.setBroker(context, broker, port.toIntOrNull() ?: jam.DEFAULT_PORT)
-                }) { Text(stringResource(R.string.settings_jam_save), color = Color(0xFF1DB954)) }
+                }) { Text(stringResource(R.string.settings_jam_save), color = AccentColor) }
                 androidx.compose.material3.TextButton(onClick = {
                     broker = jam.DEFAULT_BROKER; port = jam.DEFAULT_PORT.toString()
                     jam.setBroker(context, broker, jam.DEFAULT_PORT)

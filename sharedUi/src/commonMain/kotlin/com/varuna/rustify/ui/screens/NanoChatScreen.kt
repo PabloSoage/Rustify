@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -109,7 +111,7 @@ fun NanoChatScreen(
     val platform = com.varuna.rustify.ui.LocalAppPlatform.current
     val services = com.varuna.rustify.ui.LocalAppServices.current
     val scope = rememberCoroutineScope()
-    val green = Color(0xFF1DB954)
+    val green = AccentColor
     val ready = chat.isReady()
     val messages = remember { mutableStateListOf<ChatMessage>() }
     var input by remember { mutableStateOf("") }
@@ -217,7 +219,7 @@ fun NanoChatScreen(
     }
 
     Scaffold(
-        containerColor = Color(0xFF121212),
+        containerColor = AppBackground,
         contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
@@ -240,7 +242,7 @@ fun NanoChatScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF121212))
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = AppBackground)
             )
         }
     ) { padding ->

@@ -60,6 +60,9 @@ interface PlayerController {
      * this they were a silence behind each card. What is playing goes on until [playSample].
      */
     suspend fun prepareSamples(samples: List<Pair<FullTrack, Long>>) {}
+
+    /** The [lengthMs] of [track] from [startMs], as a sample; returns when they have sounded, false if they could not. */
+    suspend fun playClip(track: FullTrack, startMs: Long, lengthMs: Long): Boolean = false
     fun endSample()
     fun playSpecificTrackInQueue(trackId: String, youtubeId: String? = null, queueIndex: Int? = null)
     fun retryCurrentTrack(youtubeId: String? = null, fallbackTrackId: String? = null, isAutoRetry: Boolean = false)

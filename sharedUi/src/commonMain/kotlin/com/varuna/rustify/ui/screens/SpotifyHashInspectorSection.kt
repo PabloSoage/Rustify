@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/SpotifyHashInspectorSection.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -86,7 +87,7 @@ fun SpotifyHashInspectorSection() {
     Spacer(modifier = Modifier.height(24.dp))
     Text(
         "Spotify GQL Hashes",
-        color = Color(0xFF1DB954),
+        color = AccentColor,
         fontSize = 14.sp,
         fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(bottom = 8.dp)
@@ -145,14 +146,14 @@ fun SpotifyHashInspectorSection() {
                         if (isRefreshing) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(20.dp),
-                                color = Color(0xFF1DB954),
+                                color = AccentColor,
                                 strokeWidth = 2.dp
                             )
                         } else {
                             Icon(
                                 Icons.Default.Refresh,
                                 contentDescription = "Refresh hashes",
-                                tint = Color(0xFF1DB954)
+                                tint = AccentColor
                             )
                         }
                     }
@@ -160,7 +161,7 @@ fun SpotifyHashInspectorSection() {
                     TextButton(onClick = { expanded = !expanded }) {
                         Text(
                             if (expanded) "Hide" else "Show",
-                            color = Color(0xFF1DB954),
+                            color = AccentColor,
                             fontSize = 12.sp
                         )
                     }
@@ -226,12 +227,12 @@ private fun HashEntryRow(operationName: String, hash: String) {
                 modifier = Modifier
                     .clip(RoundedCornerShape(4.dp))
                     .background(Color(0xFF2A2A2A))
-                    .border(1.dp, Color(0xFF1DB954).copy(alpha = 0.5f), RoundedCornerShape(4.dp))
+                    .border(1.dp, AccentColor.copy(alpha = 0.5f), RoundedCornerShape(4.dp))
                     .padding(horizontal = 6.dp, vertical = 2.dp)
             ) {
                 Text(
                     displayHash,
-                    color = Color(0xFF1DB954),
+                    color = AccentColor,
                     fontSize = 11.sp,
                     fontFamily = FontFamily.Monospace,
                     maxLines = 1

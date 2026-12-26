@@ -1,6 +1,7 @@
 // desktopApp/src/jvmMain/kotlin/com/varuna/rustify/desktop/Main.kt
 package com.varuna.rustify.desktop
 
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -95,6 +96,7 @@ fun main(args: Array<String>) {
     CoreLoader.install()
     // The log viewer's buffer, from the first line on.
     com.varuna.rustify.util.DesktopLogBook.install()
+    com.varuna.rustify.platform.CrashNote.install(AppDirs.data)
     // The macOS title bar in dark, as Windows' (WindowStyle): AWT reads it before the first window.
     System.setProperty("apple.awt.application.appearance", "NSAppearanceNameDarkAqua")
 
@@ -206,6 +208,7 @@ fun main(args: Array<String>) {
             appServices.close()
             runBlocking {
                 withTimeoutOrNull(3_000) {
+                    com.varuna.rustify.ui.Lights.stop()
                     jam.leaveNow()
                     player.close()
                     controller.awaitScrobbles()
@@ -224,6 +227,21 @@ fun main(args: Array<String>) {
             NativeEngine.setLanguageNative(defaultLanguage())
             player.start()
             ready = true
+            // The alarm, for as long as Rustify is open. By the clock and not one long wait: a computer
+            // that slept wakes up late, and an alarm more than a few minutes old is not one any more.
+            launch {
+                val prefs = appPlatform.prefs()
+                val alarms = com.varuna.rustify.player.AlarmClock
+                alarms.set(prefs, appServices, alarms.load(prefs))
+                while (true) {
+                    delay(5_000)
+                    val late = System.currentTimeMillis() - (appServices.alarmAt.value ?: continue)
+                    if (late < 0) continue
+                    val alarm = alarms.alarm
+                    alarms.again(prefs, appServices)
+                    if (late < 5 * 60_000) alarms.ring(controller, alarm)
+                }
+            }
             com.varuna.rustify.mcp.DesktopMcp.apply(appPlatform.prefs().getBoolean(com.varuna.rustify.mcp.DesktopMcp.ENABLED, false))
         }
 
@@ -244,16 +262,26 @@ fun main(args: Array<String>) {
         // The phone's widget, as a tray icon (docs serie-4.x/27 §2.11), in the interface's language.
         if (traySupported) {
             key(language) {
-                DesktopTray(icon = icon, player = controller, onShow = DesktopLinks::raise, onQuit = ::quit)
+                DesktopTray(icon = icon, player = controller, onShow = DesktopLinks::raise, onFloat = { com.varuna.rustify.ui.FloatingPlayer.run { show(appPlatform.prefs(), !open) } }, onQuit = ::quit)
             }
         }
 
+        remember { com.varuna.rustify.ui.FloatingPlayer.load(appPlatform.prefs()) }
+        androidx.compose.runtime.CompositionLocalProvider(
+            com.varuna.rustify.ui.LocalAppPlatform provides appPlatform,
+            com.varuna.rustify.ui.LocalAppServices provides appServices,
+        ) {
+            key(language) { RustifyTheme { com.varuna.rustify.ui.FloatingPlayer.Show(controller, icon, DesktopLinks::raise) } }
+        }
+
+        val shortcuts = remember { Shortcuts(controller, { player.ui.value.volume }, player::setVolume) }
         Window(
             onCloseRequest = ::closeRequested,
             title = "Rustify",
             icon = icon,
             state = windowState,
             visible = windowVisible,
+            onKeyEvent = shortcuts::handle,
         ) {
             // Narrower or shorter than this and the tablet layout gives way to the phone's.
             LaunchedEffect(Unit) {

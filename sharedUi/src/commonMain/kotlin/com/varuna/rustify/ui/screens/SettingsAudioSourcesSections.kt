@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/SettingsAudioSourcesSections.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -67,6 +68,7 @@ import com.varuna.rustify.audio.InnertubeAudioSource
 import com.varuna.rustify.audio.InvidiousAudioSource
 import com.varuna.rustify.audio.InvidiousInstances
 import com.varuna.rustify.audio.InvidiousSettings
+import com.varuna.rustify.audio.OpenAudioSource
 import com.varuna.rustify.audio.SubsonicAudioSource
 import com.varuna.rustify.audio.SubsonicSettings
 import com.varuna.rustify.bridge.AddonRepository
@@ -83,6 +85,9 @@ import com.varuna.rustify.ui.resources.backend_download
 import com.varuna.rustify.ui.resources.backend_innertube
 import com.varuna.rustify.ui.resources.backend_invidious
 import com.varuna.rustify.ui.resources.backend_stream
+import com.varuna.rustify.ui.resources.backend_archive
+import com.varuna.rustify.ui.resources.backend_audius
+import com.varuna.rustify.ui.resources.backend_commons
 import com.varuna.rustify.ui.resources.backend_subsonic
 import com.varuna.rustify.ui.resources.backend_ytdlp
 import com.varuna.rustify.ui.resources.deezer_arl_legend
@@ -176,6 +181,9 @@ private fun sourceName(id: String): StringResource = when {
     id == InvidiousAudioSource.ID -> Res.string.backend_invidious
     id == DeezerAudioSource.ID -> Res.string.backend_deezer
     id == SubsonicAudioSource.ID -> Res.string.backend_subsonic
+    id == OpenAudioSource.AUDIUS -> Res.string.backend_audius
+    id == OpenAudioSource.ARCHIVE -> Res.string.backend_archive
+    id == OpenAudioSource.COMMONS -> Res.string.backend_commons
     AddonAudioSource.addonIdOf(id) != null -> Res.string.backend_addon
     else -> Res.string.backend_ytdlp
 }
@@ -201,7 +209,7 @@ fun AudioSourcesOrderSection() {
     var downloadOrder by remember(backendsRevision) { mutableStateOf(AudioBackendSettings.loadOrder(store, AudioBackendSettings.KEY_DOWNLOAD, knownIds)) }
 
     Spacer(modifier = Modifier.height(24.dp))
-    Text(stringResource(Res.string.settings_audio_backends), color = Color(0xFF1DB954), fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
+    Text(stringResource(Res.string.settings_audio_backends), color = AccentColor, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(stringResource(Res.string.settings_backends_stream_order), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
@@ -252,7 +260,7 @@ private fun AddonsSection(onAddonsChanged: () -> Unit) {
     Spacer(modifier = Modifier.height(24.dp))
     Text(
         stringResource(Res.string.settings_addons),
-        color = Color(0xFF1DB954),
+        color = AccentColor,
         fontSize = 14.sp,
         fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(bottom = 8.dp)
@@ -425,7 +433,7 @@ private fun ReorderableBackendList(
                         } else {
                             val mutable = order.toMutableList(); mutable[currentIndex] = entry.copy(enabled = checked); order = mutable; onOrderChanged(order)
                         }
-                    }, colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = Color(0xFF1DB954)))
+                    }, colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = AccentColor))
                 }
             }
         }
@@ -435,7 +443,7 @@ private fun ReorderableBackendList(
 // Invidious instance configuration (the on/off and ordering live in Audio Backends).
 @Composable
 fun InvidiousBackendSection() {
-    val green = Color(0xFF1DB954)
+    val green = AccentColor
     val scope = rememberCoroutineScope()
     val env = rememberSourceEnvironment()
     val store = env.settings
@@ -552,7 +560,7 @@ fun InvidiousBackendSection() {
 // Deezer backend configuration (own ARL or ARL source) plus ARL and playback testers.
 @Composable
 fun DeezerBackendSection() {
-    val green = Color(0xFF1DB954)
+    val green = AccentColor
     val scope = rememberCoroutineScope()
     val store = rememberSourceEnvironment().settings
     val player = LocalPlayer.current
@@ -740,7 +748,7 @@ fun SubsonicBackendSection() {
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     Spacer(Modifier.height(24.dp))
-    Text(stringResource(Res.string.settings_subsonic), color = Color(0xFF1DB954), fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
+    Text(stringResource(Res.string.settings_subsonic), color = AccentColor, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Text(stringResource(Res.string.settings_subsonic_desc), color = Color.Gray, fontSize = 12.sp)
@@ -780,14 +788,14 @@ fun SubsonicBackendSection() {
                         )
                     }
                 }
-            ) { Text(stringResource(Res.string.settings_subsonic_test), color = Color(0xFF1DB954)) }
+            ) { Text(stringResource(Res.string.settings_subsonic_test), color = AccentColor) }
             if (status.isNotEmpty()) {
                 val deniedMsg = stringResource(Res.string.settings_local_network_permission_denied)
                 val isDenied = status == deniedMsg
                 Text(status, color = if (isDenied) Color(0xFFE57373) else Color.LightGray, fontSize = 12.sp)
                 if (isDenied) {
                     TextButton(onClick = { platform.openAppSettings() }) {
-                        Text(stringResource(Res.string.settings_open_app_settings), color = Color(0xFF1DB954), fontSize = 12.sp)
+                        Text(stringResource(Res.string.settings_open_app_settings), color = AccentColor, fontSize = 12.sp)
                     }
                 }
             }

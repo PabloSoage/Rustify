@@ -41,6 +41,10 @@ pub enum TrackId {
     /// v2.11.3 bug is not expressible. The engine already builds these with `id: None`
     /// (`spotify/client.rs::parse_local_track`); this variant lets the rest of the code say so.
     SpotifyLocal(String),
+    /// An internet radio station, stored as `radio:{address of the stream}`.
+    Radio(String),
+    /// A podcast episode, stored as `episode:{address of the audio}`.
+    Episode(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -100,6 +104,8 @@ impl TrackId {
             TrackId::Ytm(_) => "ytm",
             TrackId::Local(_) => "local",
             TrackId::SpotifyLocal(_) => "spotify-local",
+            TrackId::Radio(_) => "radio",
+            TrackId::Episode(_) => "episode",
         }
     }
 }
@@ -112,6 +118,8 @@ impl fmt::Display for TrackId {
             TrackId::Local(uri) => write!(f, "local:{uri}"),
             // Already a full URI; re-prefixing it would corrupt it.
             TrackId::SpotifyLocal(uri) => write!(f, "{uri}"),
+            TrackId::Radio(url) => write!(f, "{RADIO_PREFIX}{url}"),
+            TrackId::Episode(url) => write!(f, "{EPISODE_PREFIX}{url}"),
         }
     }
 }
@@ -135,6 +143,12 @@ impl FromStr for TrackId {
         // precisely what broke v2.11.3.
         if let Some(uri) = raw.strip_prefix(LOCAL_PREFIX) {
             return non_empty(uri, LOCAL_PREFIX).map(|u| TrackId::Local(u.to_owned()));
+        }
+        if let Some(url) = raw.strip_prefix(RADIO_PREFIX) {
+            return non_empty(url, RADIO_PREFIX).map(|u| TrackId::Radio(u.to_owned()));
+        }
+        if let Some(url) = raw.strip_prefix(EPISODE_PREFIX) {
+            return non_empty(url, EPISODE_PREFIX).map(|u| TrackId::Episode(u.to_owned()));
         }
         Ok(TrackId::Spotify(raw.to_owned()))
     }
@@ -202,6 +216,8 @@ impl FromStr for PlaylistId {
 
 const YTM_PREFIX: &str = "ytm:";
 const LOCAL_PREFIX: &str = "local:";
+const RADIO_PREFIX: &str = "radio:";
+const EPISODE_PREFIX: &str = "episode:";
 const SPOTIFY_LOCAL_PREFIX: &str = "spotify:local:";
 const LOCAL_PLAYLIST_PREFIX: &str = "localpl:";
 const YTM_PLAYLIST_PREFIX: &str = "ytmpl:";

@@ -26,6 +26,21 @@ class AndroidAppServices(context: Context) : AppServices {
 
     override fun can(feature: AppServices.Feature): Boolean = true
 
+    override fun systemAccent(): androidx.compose.ui.graphics.Color? =
+        if (android.os.Build.VERSION.SDK_INT >= 31) androidx.compose.ui.graphics.Color(app.getColor(android.R.color.system_accent1_200)) else null
+
+    private val deviceLights by lazy { com.varuna.rustify.player.DeviceLights(app) }
+    override fun lights(choice: com.varuna.rustify.ui.Lights.Choice, playing: Boolean) = deviceLights.show(choice, playing)
+
+    override suspend fun withLocalFile(trackId: String, writes: Boolean, block: suspend (path: String) -> Unit) =
+        com.varuna.rustify.bridge.LocalFiles.with(app, trackId, writes, block)
+
+    override fun hasAlarm() = true
+    override fun alarmSetsVolume() = true
+    override fun setAlarm(at: Long?) = com.varuna.rustify.player.AlarmReceiver.schedule(app, at)
+
+    override fun fmRadio(): (() -> Unit)? = FmRadio.launcher(app)?.let { intent -> { app.startActivity(intent) } }
+
     override val audioLab: com.varuna.rustify.ui.AudioLabTap = object : com.varuna.rustify.ui.AudioLabTap {
         override val sampleRate: Int
             get() = com.varuna.rustify.player.AudioTap.sampleRate
@@ -116,6 +131,9 @@ class AndroidAppServices(context: Context) : AppServices {
 
     @Composable
     override fun rememberDjListener(): com.varuna.rustify.dj.DjListener = com.varuna.rustify.dj.rememberAndroidDjListener()
+
+    @Composable
+    override fun rememberMicrophone(): com.varuna.rustify.ui.Microphone = rememberAndroidMicrophone()
 
     @Composable
     override fun LocalDjSettings() = com.varuna.rustify.ui.screens.NanoModelPanel()

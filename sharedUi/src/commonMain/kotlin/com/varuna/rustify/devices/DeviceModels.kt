@@ -78,7 +78,7 @@ data class HandedSession(
         }
 
         private fun travels(track: FullTrack): Boolean = when (TrackRef.parse(track.id)) {
-            is TrackRef.Spotify, is TrackRef.Ytm -> true
+            is TrackRef.Spotify, is TrackRef.Ytm, is TrackRef.Radio, is TrackRef.Episode -> true
             is TrackRef.Local, is TrackRef.SpotifyLocal, null -> false
         }
     }

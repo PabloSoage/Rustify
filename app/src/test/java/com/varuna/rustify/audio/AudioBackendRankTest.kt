@@ -22,6 +22,12 @@ class AudioBackendRankTest {
     }
 
     @Test
+    fun `the open services come off, behind yt-dlp`() {
+        val stored = listOf(BackendEntry("audius", false), BackendEntry("invidious", false), BackendEntry("ytdlp", true), BackendEntry("innertube", true))
+        assertEquals(listOf("innertube", "ytdlp", "audius", "invidious"), AudioBackendSettings.ranked(stored).map { it.id })
+    }
+
+    @Test
     fun `reordering keeps each one on or off`() {
         val stored = listOf(BackendEntry("deezer", true), BackendEntry("innertube", false))
         assertEquals(

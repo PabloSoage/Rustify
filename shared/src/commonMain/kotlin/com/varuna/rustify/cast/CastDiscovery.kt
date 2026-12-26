@@ -1,6 +1,7 @@
 // shared/src/commonMain/kotlin/com/varuna/rustify/cast/CastDiscovery.kt
 package com.varuna.rustify.cast
 
+import com.varuna.rustify.bridge.CoreRequests
 import com.varuna.rustify.platform.IO
 import com.varuna.rustify.platform.Log
 import com.varuna.rustify.platform.httpClient
@@ -9,6 +10,8 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -64,10 +67,19 @@ object CastDiscovery {
     suspend fun search(acquireLock: (() -> AutoCloseable?)? = null): List<Device> = withContext(Dispatchers.IO) {
         val lock = runCatching { acquireLock?.invoke() }.getOrNull()
         try {
-            val locations = withTimeoutOrNull(LISTEN_MS + 2_000L) {
-                SsdpSocket.probe(LISTEN_MS)
-            } ?: emptySet()
-            locations.mapNotNull { describe(it) }.distinctBy { it.address }
+            coroutineScope {
+                val chromecasts = async {
+                    runCatching { CoreRequests.chromecasts(LISTEN_MS) }.getOrDefault(emptyList())
+                        .map { Device(it.address, it.name, "${DlnaController.CHROMECAST}${it.address}:${it.port}") }
+                }
+                val locations = withTimeoutOrNull(LISTEN_MS + 2_000L) {
+                    SsdpSocket.probe(LISTEN_MS)
+                } ?: emptySet()
+                // A device that speaks both is shown once, as a Chromecast; a group of speakers shares an
+                // address with one of them, and is another device.
+                val cast = chromecasts.await()
+                cast + locations.mapNotNull { describe(it) }.distinctBy { it.address }.filter { d -> cast.none { it.address == d.address } }
+            }
         } catch (e: Exception) {
             Log.w(TAG, "discovery failed", e)
             emptyList()

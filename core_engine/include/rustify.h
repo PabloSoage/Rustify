@@ -93,6 +93,29 @@ extern "C" {
  *   ytmRadio {id}
  *   ytmSignIn {cookie}  ytmSignOut {}  ytmLibrary {}  ytmPlaylist {id}  ytmLike {videoId, liked}
  *   ytmCreatePlaylist {title, videoIds}  ytmAddToPlaylist {id, videoIds}
+ *   nonMusic {id}  memories {most}  repeatedSongs {songs}
+ *   smartPlaylist {rules, liked}  listeningCalendar {zone, days}
+ *   guessGame {}  tundle {zone}  tundlePlay {day, guess?}  tundleSuggest {text}
+ *   accentOf {pixels}
+ *   alarmNext {zone, minutes, days}
+ *   lights {beat, cover, colour, playing, address}
+ *   lightsHear {rate, samples}
+ *   lightsDevices {address}
+ *   chromecasts {waitMs}
+ *   chromecast {to, action, song, positionMs}
+ *   addressFacing {address}
+ *   playlistRead {text}
+ *   playlistFind {song: {title, artists, album, durationMs, isrc}}
+ *   playlistCsv {songs}
+ *   openStream {service, title, artists, durationMs, isrc}
+ *   recognize {samples, keep}
+ *   recognized {retry}
+ *   forgetSong {id}
+ *   radioStations {name, tag, country}  radioTitle {url}  podcastSearch {text, country}
+ *   podcastTop {country}  podcastShow {feed}  podcastLatest {}  follows {kind}
+ *   follow {item, on}  episodeHeard {url, on}  opmlExport {}  opmlImport {text}
+ *   feedsExport {}  feedsApply {feeds}  feedsMerge {a, b}
+ *   tundleExport {}  tundleApply {games}  tundleMerge {a, b}
  *   dspInfo {}  dspBench {n, iterations}  dspMatBench {n, iterations}
  *   dspAnalyze {samples, sampleRate, bands, kernel}  dspTonal {samples, sampleRate, reset}
  *

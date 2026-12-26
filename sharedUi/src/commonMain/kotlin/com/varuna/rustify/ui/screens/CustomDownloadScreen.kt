@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.audio.CustomDownloads
 import com.varuna.rustify.audio.CustomFormat
 import com.varuna.rustify.audio.CustomProbe
@@ -61,8 +63,8 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.launch
 
-private val GREENC = Color(0xFF1DB954)
-private val BGC = Color(0xFF121212)
+private val GREENC get() = AccentColor
+private val BGC get() = AppBackground
 private val CARDC = Color(0xFF1E1E1E)
 
 @OptIn(ExperimentalMaterial3Api::class)

@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,7 +52,7 @@ fun ArtistAllSongsScreen(
     onShufflePlay: (List<FullTrack>) -> Unit = {},
     currentTrackId: String?,
 ) {
-    val green = Color(0xFF1DB954)
+    val green = AccentColor
     val tracks = spotifyRepo.artistAllTracksLive(artistId)
     val loading = spotifyRepo.isArtistAllLoading(artistId)
     val listState = rememberLazyListState()
@@ -59,7 +61,7 @@ fun ArtistAllSongsScreen(
 
     Scaffold(
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
-        containerColor = Color(0xFF121212),
+        containerColor = AppBackground,
         topBar = {
             TopAppBar(
                 windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
@@ -77,7 +79,7 @@ fun ArtistAllSongsScreen(
                         Icon(Icons.Default.PlayArrow, contentDescription = "Play", tint = green)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF121212))
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = AppBackground)
             )
         }
     ) { padding ->

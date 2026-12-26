@@ -19,7 +19,9 @@ class TrackRefTest {
         "ytm:dQw4w9WgXcQ",
         "local:content://media/external/audio/media/1234",
         "local:file:///storage/emulated/0/Music/a.mp3",
-        "spotify:local:Nick+Cave:The+Boatman%27s+Call:Into+My+Arms:249"
+        "spotify:local:Nick+Cave:The+Boatman%27s+Call:Into+My+Arms:249",
+        "radio:https://radio.test:8000/live",
+        "episode:https://a.test/1.mp3?a=1&b=2"
     )
 
     @Test

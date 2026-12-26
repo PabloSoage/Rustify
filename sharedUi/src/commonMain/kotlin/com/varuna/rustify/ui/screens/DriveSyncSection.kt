@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -148,7 +149,7 @@ fun DriveSyncSection(spotifyRepository: SpotifyRepository?, ytmRepository: YtMus
 
     Text(
         text = stringResource(Res.string.settings_drive_title),
-        color = Color(0xFF1DB954),
+        color = AccentColor,
         fontSize = 14.sp,
         fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(bottom = 8.dp)
@@ -163,7 +164,7 @@ fun DriveSyncSection(spotifyRepository: SpotifyRepository?, ytmRepository: YtMus
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 stringResource(if (driveLinked) Res.string.settings_drive_linked else Res.string.settings_drive_not_linked),
-                color = if (driveLinked) Color(0xFF1DB954) else Color.Gray, fontSize = 12.sp
+                color = if (driveLinked) AccentColor else Color.Gray, fontSize = 12.sp
             )
             val lastSyncText = if (driveLastSync <= 0L) driveNeverSynced else formatDateTime(driveLastSync)
             Text(stringResource(Res.string.settings_drive_last_sync, lastSyncText), color = Color.Gray, fontSize = 12.sp)
@@ -188,7 +189,7 @@ fun DriveSyncSection(spotifyRepository: SpotifyRepository?, ytmRepository: YtMus
                         ) {
                             RadioButton(
                                 selected = driveAuthMethod == method, onClick = null,
-                                colors = RadioButtonDefaults.colors(selectedColor = Color(0xFF1DB954))
+                                colors = RadioButtonDefaults.colors(selectedColor = AccentColor)
                             )
                             Text(
                                 stringResource(if (method == DriveAuth.PLAY) Res.string.settings_drive_method_play else Res.string.settings_drive_method_browser),
@@ -230,7 +231,7 @@ fun DriveSyncSection(spotifyRepository: SpotifyRepository?, ytmRepository: YtMus
                     modifier = Modifier.weight(1f)
                 ) {
                     if (driveSyncing) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Color(0xFF1DB954), strokeWidth = 2.dp)
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), color = AccentColor, strokeWidth = 2.dp)
                     } else {
                         Text(stringResource(Res.string.settings_drive_sync_now), color = Color.White, fontSize = 12.sp)
                     }
@@ -250,7 +251,7 @@ fun DriveSyncSection(spotifyRepository: SpotifyRepository?, ytmRepository: YtMus
                 Switch(
                     checked = driveAutoSync,
                     onCheckedChange = { checked -> driveAutoSync = checked; prefs.isAutoSync = checked },
-                    colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = Color(0xFF1DB954))
+                    colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = AccentColor)
                 )
             }
 
@@ -273,7 +274,7 @@ fun DriveSyncSection(spotifyRepository: SpotifyRepository?, ytmRepository: YtMus
                             if (on) askPassphrase = PassphraseFor.ENCRYPTING
                             else driveAuthorizeThen { token -> runDriveSync(token) { stopEncrypting(it) } }
                         },
-                        colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = Color(0xFF1DB954))
+                        colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = AccentColor)
                     )
                 }
             }
@@ -316,7 +317,7 @@ fun DriveSyncSection(spotifyRepository: SpotifyRepository?, ytmRepository: YtMus
                             cats.forEach { c ->
                                 Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text(stringResource(labelOf(c.kind)), color = Color.White, fontSize = 13.sp)
-                                    Text(c.count.toString(), color = Color(0xFF1DB954), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(c.count.toString(), color = AccentColor, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }
@@ -325,7 +326,7 @@ fun DriveSyncSection(spotifyRepository: SpotifyRepository?, ytmRepository: YtMus
                         TextButton(
                             onClick = { showSyncDetails = false; if (!driveSyncing) driveAuthorizeThen { token -> runDriveSync(token) } },
                             enabled = !driveSyncing
-                        ) { Text(stringResource(Res.string.settings_drive_sync_now), color = Color(0xFF1DB954)) }
+                        ) { Text(stringResource(Res.string.settings_drive_sync_now), color = AccentColor) }
                     },
                     dismissButton = { TextButton(onClick = { showSyncDetails = false }) { Text(stringResource(Res.string.settings_close), color = Color.Gray) } }
                 )
@@ -387,7 +388,7 @@ private fun PassphraseDialog(
                 TextButton(onClick = onStartOver) { Text(stringResource(Res.string.drive_start_over), color = Color(0xFFE57373)) }
             } else {
                 TextButton(onClick = { onPassphrase(phrase) }, enabled = problem == null) {
-                    Text(stringResource(Res.string.settings_drive_sync_now), color = if (problem == null) Color(0xFF1DB954) else Color.Gray)
+                    Text(stringResource(Res.string.settings_drive_sync_now), color = if (problem == null) AccentColor else Color.Gray)
                 }
             }
         },
@@ -406,7 +407,7 @@ private fun PassphraseField(value: String, label: String, onChange: (String) -> 
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         colors = OutlinedTextFieldDefaults.colors(
             focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-            focusedBorderColor = Color(0xFF1DB954), focusedLabelColor = Color(0xFF1DB954)
+            focusedBorderColor = AccentColor, focusedLabelColor = AccentColor
         ),
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
     )

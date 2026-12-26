@@ -1,6 +1,6 @@
 [package]
 name = "core_engine"
-version = "5.9.2"
+version = "5.10.0"
 edition = "2021"
 license = "GPL-3.0-only"
 publish = false
@@ -36,7 +36,8 @@ media-controls = ["dep:souvlaki"]
 secure-store = ["dep:keyring"]
 # The desktop window's frame in the app's colours (src/window_style.rs): a dark title bar on Windows
 # through DWM. Nothing on Linux and macOS, whose frames follow the system's theme.
-window-style = ["dep:windows-sys"]
+# And its Dynamic Lighting (src/lights.rs).
+window-style = ["dep:windows-sys", "dep:windows"]
 
 [dependencies]
 # JNI bridge with Android
@@ -119,6 +120,10 @@ unicode-normalization = "0.1"
 sha1 = "0.10"
 # Romanised lyrics (romanize.rs): a 1.4 MB dictionary for Japanese, a table for Chinese.
 kakasi = "0.1"
+# The checksum of a song's fingerprint (recognize.rs); in the tree through flate2.
+crc32fast = "1"
+# Podcast feeds and OPML (feeds/podcasts.rs).
+quick-xml = "0.43"
 pinyin = { version = "0.11", default-features = false, features = ["with_tone"] }
 hkdf = "0.12"
 # Already in the tree through reqwest; Jam deflates its payloads with it.
@@ -164,6 +169,8 @@ rquickjs-sys = { version = "0.15.0", features = ["bindgen"] }
 # DwmSetWindowAttribute for the dark title bar (feature window-style). 0.59 is already in the lock
 # through keyring and cpal.
 windows-sys = { version = "0.59", optional = true, features = ["Win32_Foundation", "Win32_Graphics_Dwm"] }
+# Dynamic Lighting is WinRT, which windows-sys does not have. The version cpal already brings.
+windows = { version = "0.54", optional = true, features = ["Devices_Enumeration", "Devices_Lights", "Foundation_Collections", "UI"] }
 
 [target.'cfg(target_os = "ios")'.dependencies]
 rquickjs-sys = { version = "0.15.0", features = ["bindgen"] }

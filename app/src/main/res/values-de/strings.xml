@@ -134,6 +134,10 @@
     <string name="widget_description">Songs auf dem Startbildschirm abspielen und überspringen</string>
     <string name="shortcut_resume">Weiterhören</string>
     <string name="shortcut_search">Suchen</string>
+    <string name="tile_what_song">Welcher Song ist das?</string>
+    <string name="alarm">Wecker</string>
+    <string name="alarm_snooze">10 Min. schlummern</string>
+    <string name="alarm_stop">Stoppen</string>
     <string name="shortcut_dj">DJ</string>
     <string name="settings_dj_local_ready">Gemini Nano ist auf diesem Handy bereit. Der DJ läuft auf dem KI-Chip: offline, nichts verlässt das Gerät.</string>
     <string name="settings_dj_local_downloading">Gemini Nano wird heruntergeladen… Bis dahin nutzt der DJ die Heuristik.</string>
