@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import androidx.compose.ui.focus.onFocusChanged
 import com.varuna.rustify.ui.components.rowClickable
 import com.varuna.rustify.util.Recent
 import com.varuna.rustify.ui.theme.AppBackground
@@ -128,8 +129,11 @@ fun SearchScreen(
         if (browsing != null) activeFilter = SearchFilter.ALL
         browsing = null
     }
-    // Back leaves the results before it leaves the app.
-    com.varuna.rustify.ui.PlatformBackHandler(enabled = searchQuery.isNotEmpty(), onBack = ::emptySearch)
+    // Back puts the keyboard away, then the results, and only then leaves the app.
+    var typing by remember { mutableStateOf(false) }
+    com.varuna.rustify.ui.PlatformBackHandler(enabled = searchQuery.isNotEmpty()) {
+        if (typing) focusManager.clearFocus() else emptySearch()
+    }
     // Kept only when the search was meant: what was opened from the results, or the words submitted.
     fun keep(item: Recent) {
         recentSearches = RecentSearches.add(platform.prefs(), item)
@@ -191,6 +195,7 @@ fun SearchScreen(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
+                    .onFocusChanged { typing = it.isFocused }
                     .clip(RoundedCornerShape(24.dp)),
                 placeholder = {
                     Text(stringResource(Res.string.search_placeholder), color = Color.Gray, maxLines = 1, overflow = TextOverflow.Ellipsis)

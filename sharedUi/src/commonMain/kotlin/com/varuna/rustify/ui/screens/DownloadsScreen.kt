@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import androidx.compose.material.icons.filled.Refresh
 import com.varuna.rustify.util.RecentDownloads
 import com.varuna.rustify.bridge.effectiveCoverUrl
 import com.varuna.rustify.bridge.FullTrack
@@ -113,7 +114,11 @@ fun DownloadsScreen(
                 modifier = Modifier.fillMaxSize()
             ) {
                 items(tasks, key = { "task:${it.id}" }) { task ->
-                    DownloadRow(task, Modifier.animateItem()) { task.track?.let { onPlay(listOf(it), 0) } }
+                    val folder = prefs.getString("download_directory")
+                    val again = task.track?.let { track ->
+                        folder?.let { { services.enqueueDownload(task.id, task.title, task.artist, it, track = track) } }
+                    }
+                    DownloadRow(task, Modifier.animateItem(), again) { task.track?.let { onPlay(listOf(it), 0) } }
                 }
                 if (kept.isNotEmpty()) item(key = "recent") {
                     Text(
@@ -133,7 +138,7 @@ fun DownloadsScreen(
 }
 
 @Composable
-private fun DownloadRow(task: DownloadTask, modifier: Modifier, onClick: () -> Unit) {
+private fun DownloadRow(task: DownloadTask, modifier: Modifier, onRetry: (() -> Unit)?, onClick: () -> Unit) {
     Row(
         modifier.fillMaxWidth().clickable(enabled = task.track != null, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -182,17 +187,15 @@ private fun DownloadRow(task: DownloadTask, modifier: Modifier, onClick: () -> U
                         color = AccentColor,
                         style = MaterialTheme.typography.labelSmall
                     )
-                } else if (task.status == DownloadStatus.ERROR && task.errorMessage != null) {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = task.errorMessage.orEmpty(),
-                        color = Color.Red,
-                        style = MaterialTheme.typography.labelSmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
                 }
             }
+            if (task.status == DownloadStatus.ERROR && task.errorMessage != null) Text(
+                text = task.errorMessage.orEmpty(),
+                color = Color(0xFFFF6B6B),
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
 
             if (task.status == DownloadStatus.DOWNLOADING || task.status == DownloadStatus.QUEUED || task.status == DownloadStatus.RESOLVING) {
                 Spacer(modifier = Modifier.height(8.dp))
@@ -203,6 +206,9 @@ private fun DownloadRow(task: DownloadTask, modifier: Modifier, onClick: () -> U
                     trackColor = Color(0xFF333333),
                 )
             }
+        }
+        if (task.status == DownloadStatus.ERROR && onRetry != null) IconButton(onClick = onRetry) {
+            Icon(Icons.Default.Refresh, contentDescription = stringResource(Res.string.general_retry), tint = Color.White)
         }
     }
 }

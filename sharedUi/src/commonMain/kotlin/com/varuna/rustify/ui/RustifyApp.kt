@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui
 
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.tween
@@ -394,7 +395,9 @@ fun RustifyApp(
     Scaffold(
         bottomBar = {
             if (isTravelScreen) return@Scaffold // Travel draws its own miniplayer over the map.
-            Column(modifier = Modifier.fillMaxWidth()) {
+            // With no tab bar under it, the miniplayer keeps clear of the system's own bar.
+            val tabs = isBottomNavScreen && !isLandscape
+            Column(modifier = Modifier.fillMaxWidth().then(if (tabs) Modifier else Modifier.navigationBarsPadding())) {
                 OfflineBanner(platform)
                 com.varuna.rustify.ui.screens.PlayingElsewhereNotice()
                 ResumedNotice(audioPlayerService)
@@ -426,7 +429,7 @@ fun RustifyApp(
                         }
                     )
                 }
-                if (isBottomNavScreen && !isLandscape) {
+                if (tabs) {
                     NavigationBar(
                         containerColor = AppBackground,
                         contentColor = AccentColor
