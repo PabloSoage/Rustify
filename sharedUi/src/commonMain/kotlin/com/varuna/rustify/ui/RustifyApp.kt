@@ -1086,7 +1086,7 @@ fun RustifyApp(
                 )
                 is Screen.ImportPlaylist -> com.varuna.rustify.ui.screens.ImportPlaylistScreen(
                     repo = ytmRepo,
-                    onOpen = { id, name -> navigationStack.add(Screen.YtmPlaylistDetail(id, name)) },
+                    onOpen = { id -> navigationStack.add(Screen.YtmLocalPlaylistDetail(id)) },
                     onBack = { host.back() },
                 )
                 is Screen.WhatSong -> com.varuna.rustify.ui.screens.WhatSongScreen(
