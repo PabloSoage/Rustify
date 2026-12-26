@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.widthIn
@@ -234,7 +233,10 @@ private fun ColumnScope.SettingsMenu(shell: AppShell, query: String, onQuery: (S
             SettingLinks { group.forEach { SettingLink(stringResource(it.name), it.icon, stringResource(it.about)) { onOpen(it, null) } } }
         }
         val platform = LocalAppPlatform.current
-        SettingLinks { SettingLink(stringResource(Res.string.support_rustify), Icons.Default.Favorite, "ko-fi.com/pablosoage") { platform.openUrl("https://ko-fi.com/pablosoage") } }
+        SettingLinks {
+            SettingLink("Ko-fi", KofiMark, stringResource(Res.string.support_rustify)) { platform.openUrl("https://ko-fi.com/pablosoage") }
+            SettingLink("GitHub Sponsors", SponsorsMark, stringResource(Res.string.support_rustify)) { platform.openUrl("https://github.com/sponsors/PabloSoage") }
+        }
         VersionLine(shell)
         return
     }
