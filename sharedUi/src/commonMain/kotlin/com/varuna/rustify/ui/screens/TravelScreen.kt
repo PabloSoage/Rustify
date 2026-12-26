@@ -125,6 +125,7 @@ fun TravelScreen(
     onTogglePlayPause: () -> Unit,
     onSkipPrev: () -> Unit,
     onSkipNext: () -> Unit,
+    onSeek: (Long) -> Unit,
     onMiniPlayerClick: () -> Unit,
     initialDestination: TravelRouting.Geo? = null
 ) {
@@ -816,6 +817,7 @@ fun TravelScreen(
                     onTogglePlayPause = onTogglePlayPause,
                     onSkipPrevious = onSkipPrev,
                     onSkipNext = onSkipNext,
+                    onSeek = onSeek,
                     onClick = onMiniPlayerClick
                 )
             }
