@@ -198,4 +198,26 @@
     <string name="songs_count">%1$d músicas</string>
     <string name="songs_count_one">1 música</string>
     <string name="my_devices_problem_nothing">Nada está tocando lá.</string>
+    <string name="home_mix_this_week">Esta semana, desde %1$d</string>
+    <string name="home_mix_forgotten">Favoritas esquecidas</string>
+    <string name="settings_music_only">Pular o que não é música</string>
+    <string name="settings_music_only_desc">Pula as introduções faladas, as cenas e os créditos dos clipes no YouTube. As marcações são do SponsorBlock (sponsor.ajay.app), consultado com quatro dígitos de um hash, sem saber o que você ouve.</string>
+    <string name="lyrics_card_share">Compartilhar letra</string>
+    <string name="lyrics_card_choose">Toque nos versos que quer no cartão</string>
+    <string name="settings_shortcuts">Atalhos de teclado</string>
+    <string name="settings_shortcuts_desc">Espaço: tocar ou pausar
+← →: 5 segundos para trás ou para a frente
+Ctrl + ← →: música anterior ou próxima
+Ctrl + ↑ ↓: volume</string>
+    <string name="report_problem">Relatar um problema</string>
+    <string name="report_what">O que aconteceu?</string>
+    <string name="report_contact">E-mail ou usuário, se quiser resposta (opcional)</string>
+    <string name="report_with_log">Incluir o registro</string>
+    <string name="report_with_log_desc">Senhas e chaves são retiradas. Pode mostrar músicas que você ouviu.</string>
+    <string name="report_preview">Isto é tudo o que seria enviado:</string>
+    <string name="report_send">Enviar</string>
+    <string name="report_sent">Enviado. Obrigado!</string>
+    <string name="report_not_sent">Não foi possível enviar</string>
+    <string name="report_crash_title">O Rustify fechou inesperadamente</string>
+    <string name="report_crash_text">Quer relatar? Você verá tudo antes do envio.</string>
 </resources>

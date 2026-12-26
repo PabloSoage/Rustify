@@ -45,6 +45,8 @@ import com.varuna.rustify.ui.resources.Res
 import com.varuna.rustify.ui.resources.home_listen_again
 import com.varuna.rustify.ui.resources.home_local_music
 import com.varuna.rustify.ui.resources.home_mix_discoveries
+import com.varuna.rustify.ui.resources.home_mix_forgotten
+import com.varuna.rustify.ui.resources.home_mix_this_week
 import com.varuna.rustify.ui.resources.home_mix_yours
 import com.varuna.rustify.ui.resources.home_mixes
 import com.varuna.rustify.ui.resources.library_tab_liked_tracks
@@ -150,7 +152,12 @@ fun ListenAgainRow(songs: List<PlayEvent>, actions: HomeAgainActions) {
 /** The day's mixes ([com.varuna.rustify.bridge.HomeMixes]); nothing until there are some. */
 @Composable
 fun MixesRow(mixes: HomeMixes.Mixes, actions: HomeAgainActions) {
-    val shown = listOf(Res.string.home_mix_yours to mixes.yours, Res.string.home_mix_discoveries to mixes.discoveries)
+    val shown = listOf(
+        stringResource(Res.string.home_mix_yours) to mixes.yours,
+        stringResource(Res.string.home_mix_this_week, mixes.thisWeekSince.toInt()) to mixes.thisWeek,
+        stringResource(Res.string.home_mix_forgotten) to mixes.forgotten,
+        stringResource(Res.string.home_mix_discoveries) to mixes.discoveries,
+    )
         .filter { it.second.isNotEmpty() }
     if (shown.isEmpty()) return
     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
@@ -169,7 +176,7 @@ fun MixesRow(mixes: HomeMixes.Mixes, actions: HomeAgainActions) {
                         }
                     }
                     Text(
-                        stringResource(title), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                        title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
                         overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp),
                     )
                     Text(

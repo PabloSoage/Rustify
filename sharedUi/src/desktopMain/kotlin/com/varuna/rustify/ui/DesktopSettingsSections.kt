@@ -66,6 +66,8 @@ import com.varuna.rustify.ui.resources.update_checking
 import com.varuna.rustify.ui.resources.update_download
 import com.varuna.rustify.ui.resources.update_downloading
 import com.varuna.rustify.ui.resources.update_install
+import com.varuna.rustify.ui.resources.settings_shortcuts
+import com.varuna.rustify.ui.resources.settings_shortcuts_desc
 import com.varuna.rustify.ui.resources.update_open_github
 import com.varuna.rustify.ui.resources.update_retry
 import com.varuna.rustify.ui.resources.update_up_to_date
@@ -125,6 +127,9 @@ internal fun DesktopWindowSection() {
             Text(stringResource(Res.string.desktop_close_to_tray_unavailable), color = Color.Gray, fontSize = 13.sp)
         }
     }
+    Spacer(Modifier.height(16.dp))
+    SectionTitle(stringResource(Res.string.settings_shortcuts))
+    SectionCard { Text(stringResource(Res.string.settings_shortcuts_desc), color = Color.LightGray, fontSize = 13.sp, lineHeight = 21.sp) }
 }
 
 /**

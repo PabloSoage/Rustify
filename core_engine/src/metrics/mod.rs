@@ -26,6 +26,7 @@
 
 pub mod again;
 pub mod genres;
+pub mod memories;
 pub mod recent;
 pub mod stats;
 

@@ -337,6 +337,17 @@ fun SkipSilenceSection() {
     }
 }
 
+/** Skipping what of a video is not its song ([com.varuna.rustify.player.MusicOnly]). */
+@Composable
+fun MusicOnlySection() {
+    val prefs = LocalAppServices.current.audioSettings.prefs
+    var on by remember { mutableStateOf(prefs.getBoolean(com.varuna.rustify.player.MusicOnly.ENABLED, false)) }
+    AudioSwitchCard(Res.string.settings_music_only, Res.string.settings_music_only_desc, on) { v ->
+        on = v
+        prefs.putBoolean(com.varuna.rustify.player.MusicOnly.ENABLED, v)
+    }
+}
+
 /** Shuffle song by song, or album by album (4.10, [AlbumShuffle]). */
 @Composable
 fun ShuffleSection() {

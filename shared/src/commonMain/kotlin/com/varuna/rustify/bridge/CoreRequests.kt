@@ -14,6 +14,13 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 
 /** What Home offers again (`core_engine/src/metrics/again.rs`). */
+/** The parts of a video that are not its song (start and end, in ms) and how long that video is. */
+@Serializable
+data class NonMusic(val cuts: List<List<Long>> = emptyList(), val videoMs: Long = 0)
+
+@Serializable
+data class Memories(val thisWeek: List<PlayEvent> = emptyList(), val since: Long = 0, val forgotten: List<PlayEvent> = emptyList())
+
 @Serializable
 data class ListenAgain(val songs: List<PlayEvent> = emptyList(), val shortcuts: List<Shortcut> = emptyList()) {
     @Serializable
@@ -90,6 +97,17 @@ object CoreRequests {
             put("songs", songs)
             put("shortcuts", shortcuts)
         })
+
+    /** What of a YouTube video is not its song, as SponsorBlock's users marked it. */
+    suspend fun nonMusic(videoId: String): NonMusic = decodeCheckedWire(ask("nonMusic") { put("id", videoId) })
+
+    /** This week in other years, and favourites not heard for months: at most [most] songs of each. */
+    suspend fun memories(most: Int): Memories = decodeCheckedWire(ask("memories") { put("most", most) })
+
+    /** The places of the songs that are in [songs] (name and main artist) more than once, a group per song. */
+    suspend fun repeatedSongs(songs: List<Pair<String, String>>): List<List<Int>> = decodeCheckedWire(ask("repeatedSongs") {
+        put("songs", JsonArray(songs.map { (name, artist) -> strings(listOf(name, artist)) }))
+    })
 
     /** The account's last 50 plays on any device, into the history. Needs a session. */
     suspend fun spotifyRecentPlays(): PlayImportReport = decodeCheckedWire(ask("spotifyRecentPlays"))

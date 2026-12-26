@@ -157,6 +157,9 @@ object AudioSourceRegistry {
     fun addonProviders(): List<AddonAudioSource> = providers.filterIsInstance<AddonAudioSource>()
 
     /** Invalidates the "provider that worked" cache for a track (call after 403/410 / forced retry). */
+    /** Who served [trackId] last since the app started; null when nobody had to (it was stored). */
+    fun servedBy(trackId: String): String? = lastGood[trackId]
+
     fun invalidateLastGood(trackId: String) { lastGood.remove(trackId) }
 
     /**

@@ -95,6 +95,7 @@ fun main(args: Array<String>) {
     CoreLoader.install()
     // The log viewer's buffer, from the first line on.
     com.varuna.rustify.util.DesktopLogBook.install()
+    com.varuna.rustify.platform.CrashNote.install(AppDirs.data)
     // The macOS title bar in dark, as Windows' (WindowStyle): AWT reads it before the first window.
     System.setProperty("apple.awt.application.appearance", "NSAppearanceNameDarkAqua")
 
@@ -248,12 +249,14 @@ fun main(args: Array<String>) {
             }
         }
 
+        val shortcuts = remember { Shortcuts(controller, { player.ui.value.volume }, player::setVolume) }
         Window(
             onCloseRequest = ::closeRequested,
             title = "Rustify",
             icon = icon,
             state = windowState,
             visible = windowVisible,
+            onKeyEvent = shortcuts::handle,
         ) {
             // Narrower or shorter than this and the tablet layout gives way to the phone's.
             LaunchedEffect(Unit) {

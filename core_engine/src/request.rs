@@ -40,6 +40,9 @@ pub const METHODS: &[&str] = &[
     "ytmLike",
     "ytmCreatePlaylist",
     "ytmAddToPlaylist",
+    "nonMusic",
+    "memories",
+    "repeatedSongs",
 ];
 
 fn arg<T: DeserializeOwned>(args: &Value, key: &str) -> Result<T, String> {
@@ -85,6 +88,19 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
         "topGenres" => {
             let artists: Vec<metrics::genres::Artist> = arg(args, "artists")?;
             serialize_result(rt.block_on(metrics::genres::top::<Real>(&artists, arg(args, "ask")?)))
+        }
+
+        // {id} → {cuts: [[startMs, endMs]], videoMs}: what of a video is not its song
+        "nonMusic" => serialize_result(rt.block_on(youtube::segments::non_music::<Real>(&arg::<String>(args, "id")?))),
+        // {most} → {thisWeek: [event], since, forgotten: [event]}
+        "memories" => {
+            let (most, now) = (arg(args, "most")?, <Real as crate::env::Env>::now_ms());
+            let events = rt.block_on(metrics::load_since::<Real>(i64::MIN));
+            serialize_result(events.map(|e| metrics::memories::compute(&e, now, most)))
+        }
+        // {songs: [[name, artist]]} → [[index]]: the ones that are there more than once
+        "repeatedSongs" => {
+            serialize_result::<_, String>(Ok(metrics::memories::repeated(&arg::<Vec<(String, String)>>(args, "songs")?)))
         }
 
         // {passphrase, copy?} → {key, salt, cost}

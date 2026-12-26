@@ -851,6 +851,8 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         })
         applyPlaybackSpeed()
 
+        mainScope.launch { MusicOnly.follow(this@AudioPlayerService, com.varuna.rustify.ui.AndroidAppPlatform(context).prefs()) }
+
         // The home-screen widget redraws when the song or the play state changes, and only then.
         mainScope.launch {
             _state

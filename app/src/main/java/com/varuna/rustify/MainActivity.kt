@@ -320,6 +320,7 @@ class MainActivity : ComponentActivity() {
         val langCode = if (appLang == "system") java.util.Locale.getDefault().language else appLang
         com.varuna.rustify.bridge.NativeEngine.setLanguageNative(langCode)
 
+        com.varuna.rustify.platform.CrashNote.install(filesDir)
         // LogCapture: init file path + auto-resume if toggle was on (survives crash).
         com.varuna.rustify.util.LogCapture.init(this)
         if (prefs.getBoolean("logging_capture_enabled", false)) {

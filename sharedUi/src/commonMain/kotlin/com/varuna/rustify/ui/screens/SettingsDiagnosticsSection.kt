@@ -53,6 +53,7 @@ fun DiagnosticsSection(onViewLogs: () -> Unit) {
             ) {
                 Text(stringResource(Res.string.settings_view_logs), color = Color.White)
             }
+            ReportProblemButton()
         }
     }
 }

@@ -22,7 +22,8 @@ import kotlinx.serialization.Serializable
 import kotlin.random.Random
 
 /**
- * Two mixes on Home, made here each day out of what was listened to lately and what is liked, whatever
+ * The mixes on Home. Two are the history's own songs, with no network: this week in other years, and
+ * the favourites left behind (`metrics::memories` in the core). The other two are made here each day out of what was listened to lately and what is liked, whatever
  * service it is from: each of a few songs is asked for its own service's radio, and the answers are dealt
  * into one list. "Your mix" stays near what is known; "Discoveries" is by artists not in the history.
  *
@@ -37,9 +38,19 @@ object HomeMixes {
     private const val LONGEST = 50
     /** Fewer than this is a handful of songs, not a mix. */
     private const val SHORTEST = 12
+    private const val FEWEST_MEMORIES = 6
 
     @Serializable
-    data class Mixes(val day: Long = 0, val yours: List<FullTrack> = emptyList(), val discoveries: List<FullTrack> = emptyList())
+    data class Mixes(
+        val day: Long = 0,
+        val yours: List<FullTrack> = emptyList(),
+        val discoveries: List<FullTrack> = emptyList(),
+        /** Played in this week of other years, the first of them [thisWeekSince]. */
+        val thisWeek: List<FullTrack> = emptyList(),
+        val thisWeekSince: Long = 0,
+        /** Favourites nobody has played for months. */
+        val forgotten: List<FullTrack> = emptyList(),
+    )
 
     var current by mutableStateOf(Mixes())
         private set
@@ -62,6 +73,7 @@ object HomeMixes {
     suspend fun refresh(platform: AppPlatform, spotify: SpotifyRepository, ytm: YtMusicRepository) {
         val now = currentTimeMillis()
         val made = withContext(Dispatchers.IO) {
+            val memories = runCatching { CoreRequests.memories(LONGEST) }.onFailure { Log.w(TAG, "no memories", it) }.getOrDefault(Memories())
             val stats = ListeningTracker.stats(platform, now - 90 * DAY_MS, now + 1)
             val liked = spotify.likedTracks.toList() + ytm.allFavorites.map { it.toFullTrack() }
             // "n:" is a song known by its name only (an imported history).
@@ -71,9 +83,14 @@ object HomeMixes {
                 radios,
                 heard = stats.topTracks.mapTo(HashSet()) { it.key },
                 familiar = (stats.topArtists.map { it.name } + liked.flatMap { t -> t.artists.map { it.name } }).mapTo(HashSet(), ::fold),
-            ).copy(day = today())
+            ).copy(
+                day = today(),
+                thisWeek = memories.thisWeek.takeIf { it.size >= FEWEST_MEMORIES }.orEmpty().map { it.toFullTrack() },
+                thisWeekSince = memories.since,
+                forgotten = memories.forgotten.takeIf { it.size >= FEWEST_MEMORIES }.orEmpty().map { it.toFullTrack() },
+            )
         }
-        if (made.yours.isEmpty() && made.discoveries.isEmpty()) return
+        if (made.copy(day = 0, thisWeekSince = 0) == Mixes()) return
         current = made
         withContext(Dispatchers.IO) {
             runCatching { platform.cacheDir.child(FILE).writeTextAtomically(RustifyJson.encodeToString(Mixes.serializer(), made)) }

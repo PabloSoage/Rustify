@@ -22,6 +22,8 @@ object LogRedaction {
         Regex("""\b(https?://)[^\s/@"']+@""", RegexOption.IGNORE_CASE) to "$1$GONE@",
         Regex("""\b(https?://[^\s?"'<>]+)\?[^\s"'<>]+""", RegexOption.IGNORE_CASE) to "$1?$GONE",
         Regex("""(?<![\w-])($NAMES)("?\s*[=:]\s*"?)[^\s&;,"'}]{4,}""", RegexOption.IGNORE_CASE) to "$1$2$GONE",
+        // The account's name on the computer, in the path of a file.
+        Regex("""((?:[A-Z]:)?[\\/](?:Users|home)[\\/])[^\\/\s:"']+""", RegexOption.IGNORE_CASE) to "$1$GONE",
         // A place on the map, to the ten metres and closer.
         Regex("""-?\d{1,3}\.\d{4,}\s*,\s*-?\d{1,3}\.\d{4,}""") to GONE,
     )

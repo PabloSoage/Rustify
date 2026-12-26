@@ -198,4 +198,26 @@
     <string name="songs_count">Треков: %1$d</string>
     <string name="songs_count_one">1 трек</string>
     <string name="my_devices_problem_nothing">Там ничего не играет.</string>
+    <string name="home_mix_this_week">Эта неделя, с %1$d года</string>
+    <string name="home_mix_forgotten">Забытые любимые</string>
+    <string name="settings_music_only">Пропускать всё, что не музыка</string>
+    <string name="settings_music_only_desc">Пропускает разговорные вступления, сцены и титры в клипах на YouTube. Отметки берутся из SponsorBlock (sponsor.ajay.app): ему передаются четыре знака хеша, а не то, что вы слушаете.</string>
+    <string name="lyrics_card_share">Поделиться текстом</string>
+    <string name="lyrics_card_choose">Нажмите на строки для карточки</string>
+    <string name="settings_shortcuts">Сочетания клавиш</string>
+    <string name="settings_shortcuts_desc">Пробел: воспроизведение или пауза
+← →: на 5 секунд назад или вперёд
+Ctrl + ← →: предыдущий или следующий трек
+Ctrl + ↑ ↓: громкость</string>
+    <string name="report_problem">Сообщить о проблеме</string>
+    <string name="report_what">Что случилось?</string>
+    <string name="report_contact">Почта или имя, если нужен ответ (необязательно)</string>
+    <string name="report_with_log">Приложить журнал</string>
+    <string name="report_with_log_desc">Пароли и ключи удаляются. В нём могут быть прослушанные треки.</string>
+    <string name="report_preview">Вот всё, что будет отправлено:</string>
+    <string name="report_send">Отправить</string>
+    <string name="report_sent">Отправлено. Спасибо!</string>
+    <string name="report_not_sent">Не удалось отправить</string>
+    <string name="report_crash_title">Rustify неожиданно закрылся</string>
+    <string name="report_crash_text">Сообщить об этом? Вы увидите всё до отправки.</string>
 </resources>

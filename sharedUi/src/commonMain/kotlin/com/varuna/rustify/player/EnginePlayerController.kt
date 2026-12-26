@@ -465,6 +465,7 @@ class EnginePlayerController(
         player.keptCopy = { track -> SmartDownloads.streamFor(platform, track) }
         // The phone's audio sources, in the order and with the settings chosen in Settings.
         player.sources = sources
+        scope.launch { MusicOnly.follow(this@EnginePlayerController, platform.prefs()) }
         // ListenBrainz and Last.fm, by the phone's rule; the history itself the player keeps.
         player.listenObserver = object : QueuePlayer.ListenObserver {
             override fun started(track: FullTrack, startedAt: Long) = scrobbler.started(track, startedAt)

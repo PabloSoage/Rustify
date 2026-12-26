@@ -42,6 +42,7 @@ internal fun AudioBackendsSection(context: Context) {
     ShuffleSection()
     PauseFadeSection()
     SkipSilenceSection()
+    com.varuna.rustify.ui.screens.MusicOnlySection()
     StreamCacheSection(context)
     DataExportSection()
     ListenBrainzSection()

@@ -56,6 +56,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
@@ -1695,7 +1696,8 @@ fun TrackScreenControls(
                     offsetMs = lyricOffsetMs,
                     listState = lyricsListState,
                     // The provider is part of the key: another provider's lines are other lines to translate.
-                    trackKey = track.id?.let { "$it|${lyricsResult?.providerId}" }
+                    trackKey = track.id?.let { "$it|${lyricsResult?.providerId}" },
+                    track = track,
                 )
             }
         }
@@ -1800,7 +1802,9 @@ fun LyricsView(
     offsetMs: Long = 0L,
     listState: LazyListState,
     /** Identifies the track for the translation cache. */
-    trackKey: String? = null
+    trackKey: String? = null,
+    /** The song, for sharing some of its lines; without it they are not offered. */
+    track: FullTrack? = null,
 ) {
     val spotifyGreen = Color(0xFF1DB954)
     // Translation (4.7): off until asked for, then one line under each line. See AppServices.translateLyrics.
@@ -1948,6 +1952,19 @@ fun LyricsView(
                     )
                 }
             }
+        }
+        var sharing by remember(trackKey) { mutableStateOf<Int?>(null) }
+        if (track != null && sourceLines.any { it.isNotBlank() } && !isLoading) {
+            IconButton(
+                onClick = { sharing = lyricsResult?.synced?.indexOfLast { it.timeMs <= currentPositionMs + offsetMs }?.coerceAtLeast(0) ?: 0 },
+                modifier = Modifier.align(Alignment.BottomEnd).size(32.dp)
+            ) {
+                Icon(
+                    Icons.Default.Share, contentDescription = stringResource(Res.string.lyrics_card_share),
+                    tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(20.dp)
+                )
+            }
+            sharing?.let { LyricsCardDialog(track, sourceLines, it) { sharing = null } }
         }
         if (romanized != null && !isLoading) {
             val label = stringResource(Res.string.lyrics_romanize)

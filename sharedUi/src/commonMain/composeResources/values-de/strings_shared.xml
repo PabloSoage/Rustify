@@ -198,4 +198,26 @@
     <string name="songs_count">%1$d Songs</string>
     <string name="songs_count_one">1 Song</string>
     <string name="my_devices_problem_nothing">Dort läuft nichts.</string>
+    <string name="home_mix_this_week">Diese Woche, seit %1$d</string>
+    <string name="home_mix_forgotten">Vergessene Lieblinge</string>
+    <string name="settings_music_only">Überspringen, was keine Musik ist</string>
+    <string name="settings_music_only_desc">Überspringt gesprochene Intros, Szenen und Abspänne von Musikvideos auf YouTube. Die Markierungen stammen von SponsorBlock (sponsor.ajay.app), das nur vier Stellen eines Hashs bekommt und nicht erfährt, was du hörst.</string>
+    <string name="lyrics_card_share">Songtext teilen</string>
+    <string name="lyrics_card_choose">Tippe auf die Zeilen für die Karte</string>
+    <string name="settings_shortcuts">Tastenkürzel</string>
+    <string name="settings_shortcuts_desc">Leertaste: Wiedergabe oder Pause
+← →: 5 Sekunden zurück oder vor
+Strg + ← →: voriger oder nächster Titel
+Strg + ↑ ↓: Lautstärke</string>
+    <string name="report_problem">Problem melden</string>
+    <string name="report_what">Was ist passiert?</string>
+    <string name="report_contact">E-Mail oder Name für eine Antwort (optional)</string>
+    <string name="report_with_log">Protokoll beifügen</string>
+    <string name="report_with_log_desc">Passwörter und Schlüssel werden entfernt. Gehörte Titel können darin stehen.</string>
+    <string name="report_preview">Das ist alles, was gesendet würde:</string>
+    <string name="report_send">Senden</string>
+    <string name="report_sent">Gesendet. Danke!</string>
+    <string name="report_not_sent">Konnte nicht gesendet werden</string>
+    <string name="report_crash_title">Rustify wurde unerwartet beendet</string>
+    <string name="report_crash_text">Möchtest du es melden? Du siehst alles, bevor es gesendet wird.</string>
 </resources>

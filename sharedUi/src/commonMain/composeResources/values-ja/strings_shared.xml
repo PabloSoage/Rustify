@@ -196,4 +196,26 @@
     <string name="songs_count">%1$d 曲</string>
     <string name="songs_count_one">1 曲</string>
     <string name="my_devices_problem_nothing">そちらでは何も再生されていません。</string>
+    <string name="home_mix_this_week">%1$d年からの今週</string>
+    <string name="home_mix_forgotten">忘れていたお気に入り</string>
+    <string name="settings_music_only">音楽でない部分を飛ばす</string>
+    <string name="settings_music_only_desc">YouTubeのミュージックビデオの語りの導入部、寸劇、クレジットを飛ばします。目印はSponsorBlock（sponsor.ajay.app）のもので、ハッシュの4桁だけで問い合わせ、何を聴いているかは伝えません。</string>
+    <string name="lyrics_card_share">歌詞を共有</string>
+    <string name="lyrics_card_choose">カードに載せる行をタップ</string>
+    <string name="settings_shortcuts">キーボードショートカット</string>
+    <string name="settings_shortcuts_desc">スペース：再生・一時停止
+← →：5秒戻る・進む
+Ctrl + ← →：前・次の曲
+Ctrl + ↑ ↓：音量</string>
+    <string name="report_problem">問題を報告</string>
+    <string name="report_what">何が起きましたか？</string>
+    <string name="report_contact">返信が必要ならメールかユーザー名（任意）</string>
+    <string name="report_with_log">ログを含める</string>
+    <string name="report_with_log_desc">パスワードやキーは除かれます。再生した曲が含まれることがあります。</string>
+    <string name="report_preview">送信される内容はこれがすべてです：</string>
+    <string name="report_send">送信</string>
+    <string name="report_sent">送信しました。ありがとうございます！</string>
+    <string name="report_not_sent">送信できませんでした</string>
+    <string name="report_crash_title">Rustifyが予期せず終了しました</string>
+    <string name="report_crash_text">報告しますか？送信前にすべて確認できます。</string>
 </resources>

@@ -267,6 +267,7 @@ class DesktopAppShell(private val onLanguage: (String) -> Unit = {}) : AppShell 
             com.varuna.rustify.ui.screens.ShuffleSection()
             com.varuna.rustify.ui.screens.PauseFadeSection()
             com.varuna.rustify.ui.screens.SkipSilenceSection()
+            com.varuna.rustify.ui.screens.MusicOnlySection()
             com.varuna.rustify.ui.screens.DataExportSection()
             com.varuna.rustify.ui.screens.ListenBrainzSection()
             com.varuna.rustify.ui.screens.LastFmSection()

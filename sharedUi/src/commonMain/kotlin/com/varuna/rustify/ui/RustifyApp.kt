@@ -359,6 +359,7 @@ fun RustifyApp(
 
     val isLandscape = isLandscape()
     shell.SystemBars(isLandscape)
+    com.varuna.rustify.ui.screens.CrashPrompt()
 
 
     Scaffold(
@@ -388,6 +389,7 @@ fun RustifyApp(
                         onTogglePlayPause = { audioPlayerService.togglePlayPause() },
                         onSkipPrevious = { audioPlayerService.skipToPrevious() },
                         onSkipNext = { audioPlayerService.skipToNext() },
+                        onSeek = { audioPlayerService.seekTo(it) },
                         onClick = {
                             currentTrack!!.id?.let { id ->
                                 navigationStack.add(Screen.TrackDetail(id))
@@ -947,6 +949,7 @@ fun RustifyApp(
                         onTogglePlayPause = { audioPlayerService.togglePlayPause() },
                         onSkipPrev = { audioPlayerService.skipToPrevious() },
                         onSkipNext = { audioPlayerService.skipToNext() },
+                        onSeek = { audioPlayerService.seekTo(it) },
                         onMiniPlayerClick = {
                             currentTrack?.id?.let { id -> navigationStack.add(Screen.TrackDetail(id)) }
                         },

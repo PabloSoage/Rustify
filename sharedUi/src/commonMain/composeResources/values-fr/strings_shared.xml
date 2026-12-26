@@ -198,4 +198,26 @@
     <string name="songs_count">%1$d titres</string>
     <string name="songs_count_one">1 titre</string>
     <string name="my_devices_problem_nothing">Rien n'est en lecture là-bas.</string>
+    <string name="home_mix_this_week">Cette semaine, depuis %1$d</string>
+    <string name="home_mix_forgotten">Favoris oubliés</string>
+    <string name="settings_music_only">Passer ce qui n’est pas de la musique</string>
+    <string name="settings_music_only_desc">Saute les intros parlées, les scènes et les génériques des clips sur YouTube. Les repères viennent de SponsorBlock (sponsor.ajay.app), interrogé avec quatre chiffres d’une empreinte, sans savoir ce que vous écoutez.</string>
+    <string name="lyrics_card_share">Partager les paroles</string>
+    <string name="lyrics_card_choose">Touchez les lignes à mettre sur la carte</string>
+    <string name="settings_shortcuts">Raccourcis clavier</string>
+    <string name="settings_shortcuts_desc">Espace : lecture ou pause
+← → : 5 secondes en arrière ou en avant
+Ctrl + ← → : titre précédent ou suivant
+Ctrl + ↑ ↓ : volume</string>
+    <string name="report_problem">Signaler un problème</string>
+    <string name="report_what">Que s’est-il passé ?</string>
+    <string name="report_contact">E-mail ou pseudo, pour une réponse (facultatif)</string>
+    <string name="report_with_log">Inclure le journal</string>
+    <string name="report_with_log_desc">Mots de passe et clés sont retirés. Il peut montrer des titres écoutés.</string>
+    <string name="report_preview">Voici tout ce qui serait envoyé :</string>
+    <string name="report_send">Envoyer</string>
+    <string name="report_sent">Envoyé. Merci !</string>
+    <string name="report_not_sent">Envoi impossible</string>
+    <string name="report_crash_title">Rustify s’est fermé de façon inattendue</string>
+    <string name="report_crash_text">Voulez-vous le signaler ? Vous verrez tout avant l’envoi.</string>
 </resources>

@@ -318,6 +318,7 @@ internal fun LoggingSection(context: Context, onViewLogs: () -> Unit) {
             Button(onClick = onViewLogs, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)), modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.settings_view_logs), color = Color.White)
             }
+            com.varuna.rustify.ui.screens.ReportProblemButton()
         }
     }
 }
