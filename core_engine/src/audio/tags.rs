@@ -14,9 +14,8 @@
 
 use base64::Engine as _;
 use lofty::config::{ParseOptions, WriteOptions};
-use lofty::file::{AudioFile, TaggedFile, TaggedFileExt};
+use lofty::file::{AudioFile, TaggedFileExt};
 use lofty::picture::{MimeType, Picture, PictureType};
-use lofty::probe::Probe;
 use lofty::tag::items::Timestamp;
 use lofty::tag::{Accessor, ItemKey, Tag, TagExt, TagType};
 use serde::{Deserialize, Serialize};
@@ -71,33 +70,23 @@ pub struct TagsToWrite {
 /// (`ArtistSeparators.DEFAULT`), so a download reads back as the artists it was saved with.
 const ARTIST_SEPARATOR: &str = "; ";
 
-fn probe(path: &str, options: ParseOptions) -> Result<TaggedFile, String> {
-    Probe::open(path)
-        .map_err(|e| e.to_string())?
-        .options(options)
-        .guess_file_type()
-        .map_err(|e| e.to_string())?
-        .read()
-        .map_err(|e| e.to_string())
-}
-
 /// Reads the tags and the duration of the file at `path`.
 pub fn read(path: &str) -> Result<LocalTags, String> {
-    let file = probe(path, ParseOptions::new().read_properties(true).read_cover_art(true))?;
+    let file = super::tagged(path, ParseOptions::new().read_properties(true).read_cover_art(true))?;
     let duration_ms = u64::try_from(file.properties().duration().as_millis()).unwrap_or(u64::MAX);
     Ok(from_tags(file.tags(), file.primary_tag_type(), duration_ms))
 }
 
 /// The front cover of the file at `path` (else its first picture), or `None` when it has none.
 pub fn read_cover(path: &str) -> Result<Option<Cover>, String> {
-    let file = probe(path, ParseOptions::new().read_properties(false).read_cover_art(true))?;
+    let file = super::tagged(path, ParseOptions::new().read_properties(false).read_cover_art(true))?;
     Ok(cover_of(file.tags()))
 }
 
 /// Writes `tags` into the file at `path`, in the tag its format calls primary (ID3v2 for MP3, the
 /// `ilst` for M4A, Vorbis comments for FLAC and Ogg), keeping whatever else that tag held.
 pub fn write(path: &str, tags: &TagsToWrite) -> Result<(), String> {
-    let file = probe(path, ParseOptions::new().read_properties(false).read_cover_art(true))?;
+    let file = super::tagged(path, ParseOptions::new().read_properties(false).read_cover_art(true))?;
     let primary = file.primary_tag_type();
     let mut tag = file.tag(primary).cloned().unwrap_or_else(|| Tag::new(primary));
     apply(&mut tag, tags)?;
