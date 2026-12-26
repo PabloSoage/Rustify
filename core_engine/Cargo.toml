@@ -119,6 +119,8 @@ unicode-normalization = "0.1"
 sha1 = "0.10"
 # Romanised lyrics (romanize.rs): a 1.4 MB dictionary for Japanese, a table for Chinese.
 kakasi = "0.1"
+# Podcast feeds and OPML (feeds/podcasts.rs).
+quick-xml = "0.37"
 pinyin = { version = "0.11", default-features = false, features = ["with_tone"] }
 hkdf = "0.12"
 # Already in the tree through reqwest; Jam deflates its payloads with it.

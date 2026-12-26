@@ -41,6 +41,8 @@ pub mod export;
 pub mod links;
 pub mod listened;
 pub mod matcher;
+pub mod feeds;
+pub mod games;
 pub mod metrics;
 pub mod player;
 pub mod scrobble;

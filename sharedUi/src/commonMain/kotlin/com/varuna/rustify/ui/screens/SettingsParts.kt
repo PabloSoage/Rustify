@@ -52,6 +52,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.varuna.rustify.ui.resources.Res
 import com.varuna.rustify.ui.resources.audio_lab_title
 import com.varuna.rustify.ui.resources.home_metrics
+import com.varuna.rustify.ui.resources.minigames
 import com.varuna.rustify.ui.resources.nano_chat_title
 import com.varuna.rustify.ui.resources.settings_cat_advanced
 import com.varuna.rustify.ui.resources.settings_cat_audio
@@ -277,6 +278,7 @@ fun SettingsCategoryMenu(onPick: (String) -> Unit) {
 @Composable
 fun AdvancedLinks(
     onMetrics: () -> Unit,
+    onMinigames: () -> Unit,
     onMatchEditor: () -> Unit,
     onNanoChat: () -> Unit = {},
     onAudioLab: () -> Unit = {},
@@ -286,6 +288,7 @@ fun AdvancedLinks(
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         buildList {
             add(stringResource(Res.string.home_metrics) to onMetrics)
+            add(stringResource(Res.string.minigames) to onMinigames)
             add(stringResource(Res.string.settings_edit_matches) to onMatchEditor)
             if (services.audioLab != null && services.can(com.varuna.rustify.ui.AppServices.Feature.AUDIO_LAB)) {
                 add(stringResource(Res.string.audio_lab_title) to onAudioLab)

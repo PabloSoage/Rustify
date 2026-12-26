@@ -138,6 +138,7 @@ fun LibraryScreen(
     onArtistClick: (String) -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    onSmartPlaylists: () -> Unit = {},
     onGoToRadio: ((String, String) -> Unit)? = null,
     onShufflePlay: (List<FullTrack>) -> Unit = {},
     // The liked songs tab plays as a context of its own ("continue listening" offers it back);
@@ -263,7 +264,7 @@ fun LibraryScreen(
                     }
                 }
             } else when (selectedTab) {
-                LibraryTab.PLAYLISTS -> LibraryPlaylists(spotifyRepo, onPlaylistClick, globalSearchQuery)
+                LibraryTab.PLAYLISTS -> LibraryPlaylists(spotifyRepo, onPlaylistClick, globalSearchQuery, onSmartPlaylists)
                 LibraryTab.ALBUMS -> LibraryAlbums(spotifyRepo, onAlbumClick, globalSearchQuery)
                 LibraryTab.ARTISTS -> LibraryArtists(spotifyRepo, onArtistClick, globalSearchQuery)
                 LibraryTab.TRACKS -> LibraryTracks(
@@ -564,7 +565,8 @@ fun LibraryScreen(
 fun LibraryPlaylists(
     spotifyRepo: SpotifyRepository,
     onPlaylistClick: (String, String, List<SpotifyImage>) -> Unit,
-    searchQuery: String = ""
+    searchQuery: String = "",
+    onSmartPlaylists: () -> Unit = {},
 ) {
     val playlists = spotifyRepo.savedPlaylists
     val isLoading = spotifyRepo.isSyncingPlaylists
@@ -587,6 +589,9 @@ fun LibraryPlaylists(
 
     Column {
     LibraryOrderChips(order) { order = it; com.varuna.rustify.player.LibraryOrder.write(prefs, it) }
+    androidx.compose.material3.TextButton(onClick = onSmartPlaylists, modifier = Modifier.padding(horizontal = 8.dp)) {
+        Text(stringResource(Res.string.smart_playlists), color = Color(0xFF1DB954))
+    }
     LibraryContentList(
         isLoading = isLoading,
         errorMessage = null,

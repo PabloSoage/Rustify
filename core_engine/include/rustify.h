@@ -94,6 +94,13 @@ extern "C" {
  *   ytmSignIn {cookie}  ytmSignOut {}  ytmLibrary {}  ytmPlaylist {id}  ytmLike {videoId, liked}
  *   ytmCreatePlaylist {title, videoIds}  ytmAddToPlaylist {id, videoIds}
  *   nonMusic {id}  memories {most}  repeatedSongs {songs}
+ *   smartPlaylist {rules, liked}  listeningCalendar {zone, days}
+ *   guessGame {}  tundle {zone}  tundlePlay {day, guess?}  tundleSuggest {text}
+ *   radioStations {name, tag, country}  radioTitle {url}  podcastSearch {text, country}
+ *   podcastTop {country}  podcastShow {feed}  podcastLatest {}  follows {kind}
+ *   follow {item, on}  episodeHeard {url, on}  opmlExport {}  opmlImport {text}
+ *   feedsExport {}  feedsApply {feeds}  feedsMerge {a, b}
+ *   tundleExport {}  tundleApply {games}  tundleMerge {a, b}
  *   dspInfo {}  dspBench {n, iterations}  dspMatBench {n, iterations}
  *   dspAnalyze {samples, sampleRate, bands, kernel}  dspTonal {samples, sampleRate, reset}
  *

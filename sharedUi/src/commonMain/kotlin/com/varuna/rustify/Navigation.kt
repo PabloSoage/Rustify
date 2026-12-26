@@ -45,6 +45,10 @@ sealed class Screen {
     object NanoChat : Screen()
     object AudioLab : Screen()
     object Metrics : Screen()
+    object SmartPlaylists : Screen()
+    object Guess : Screen()
+    object Minigames : Screen()
+    object Tundle : Screen()
     // YouTube match editor (list with names; edit/preview/delete, add manually).
     object MatchEditor : Screen()
     // AI DJ (automix / natural-language requests).

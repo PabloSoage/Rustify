@@ -87,7 +87,7 @@ pub fn compute(events: &[Event], now: i64, most: usize) -> Memories {
 }
 
 /// FNV-1a: only has to look arbitrary, and be the same on every platform.
-fn shuffled(id: &str, day: u64) -> u64 {
+pub(super) fn shuffled(id: &str, day: u64) -> u64 {
     id.bytes().chain(day.to_le_bytes()).fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3))
 }
 

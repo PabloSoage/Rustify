@@ -1,5 +1,6 @@
 package com.varuna.rustify.sync
 
+import com.varuna.rustify.bridge.CoreRequests
 import com.varuna.rustify.bridge.NativeEngine
 import com.varuna.rustify.bridge.SpotifyRepository
 import com.varuna.rustify.bridge.UserAlternatives
@@ -98,6 +99,7 @@ object RustifyBackup {
         SpotifyRepository.registerLocalLibrary(dir)
         val places = runCatching { parseObject(NativeEngine.placesExport()) }.getOrDefault(JsonObject(emptyMap()))
         val metrics = runCatching { parseArray(ListeningTracker.loadEventsJson(platform)) }.getOrDefault(JsonArray(emptyList()))
+        val tundle = runCatching { CoreRequests.tundleExport() }.getOrDefault(JsonObject(emptyMap()))
         return buildJsonObject {
             put("schema", SCHEMA)
             put("version", VERSION)
@@ -124,6 +126,8 @@ object RustifyBackup {
             put("metrics", metrics)
 
             put("places", places)
+
+            put("tundle", tundle)
 
             // devices: the key "My devices" meets by, once some device turned it on.
             DevicesKey.stored(platform.prefs())?.let { put("devices", it) }
@@ -214,6 +218,11 @@ object RustifyBackup {
                 .onFailure { Log.w(TAG, "places not applied", it) }
         }
 
+        // tundle — the days played here and there
+        (container["tundle"] as? JsonObject)?.let { games ->
+            runCatching { CoreRequests.tundleApply(games) }.onFailure { Log.w(TAG, "tundle not applied", it) }
+        }
+
         // devices — the group's key, for this device to meet the others by.
         (container["devices"] as? JsonObject)?.let {
             DevicesKey.store(platform.prefs(), it)
@@ -239,12 +248,13 @@ object RustifyBackup {
      *  - **local.favorites / ytm.favorites / savedAlbums / savedArtists**: set union by id (a
      *    favorite is never lost to a sync).
      *  - **metrics**: union with dedupe by (trackId, startedAt, listenedMs).
+     *  - **tundle**: every day played on either; one played on both, by the core's rule (`games::tundle::merge`).
      *  - **places**: newest per place, removals respected (the core's rule, `player::places`).
      *
      * Deletions are NOT propagated (no tombstones in v1, open decision), except in **places**,
      * whose removals are dated and travel (`player::places`).
      */
-    fun merge(a: JsonObject, b: JsonObject): JsonObject {
+    suspend fun merge(a: JsonObject, b: JsonObject): JsonObject {
         val aNewer = a.long("updatedAt") >= b.long("updatedAt")
         val newer = if (aNewer) a else b
         val older = if (aNewer) b else a
@@ -288,6 +298,8 @@ object RustifyBackup {
                 runCatching { parseObject(NativeEngine.placesMerge(a.obj("places").toString(), b.obj("places").toString())) }
                     .getOrDefault(JsonObject(emptyMap()))
             )
+
+            put("tundle", runCatching { CoreRequests.tundleMerge(a.obj("tundle"), b.obj("tundle")) }.getOrDefault(newer.obj("tundle")))
 
             // devices — two made before they met: the older one, so both sides choose the same.
             listOfNotNull(a["devices"] as? JsonObject, b["devices"] as? JsonObject)

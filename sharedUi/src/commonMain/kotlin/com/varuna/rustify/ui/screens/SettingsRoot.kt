@@ -157,6 +157,7 @@ fun SettingsScreen(shell: AppShell, host: ShellHost) {
                 shell.SettingsSections(SettingsSlot.ADVANCED, host)
                 AdvancedLinks(
                     onMetrics = { host.navigate(Screen.Metrics) },
+                    onMinigames = { host.navigate(Screen.Minigames) },
                     onMatchEditor = { host.navigate(Screen.MatchEditor) },
                     onNanoChat = { host.navigate(Screen.NanoChat) },
                     onAudioLab = { host.navigate(Screen.AudioLab) },

@@ -679,6 +679,8 @@ val localAlbumTracks = mutableMapOf<String, List<FullTrack>>()
         )
     }
 
+    fun likedIds(): List<String> = likedTrackIds.filterValues { it }.keys.toList()
+
     fun isTrackLiked(id: String): Boolean = likedTrackIds[id] == true
 
     // -------------------------------------------------------------------

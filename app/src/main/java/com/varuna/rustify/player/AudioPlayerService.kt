@@ -2215,6 +2215,27 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         }
     }
 
+    override suspend fun playClip(track: FullTrack, startMs: Long, lengthMs: Long): Boolean = withContext(Dispatchers.Main) {
+        val trackId = track.id ?: return@withContext false
+        if (sampleId == null) {
+            resumeAfterSample = _state.value.isPlaying
+            if (resumeAfterSample) pause(immediate = true)
+        }
+        sampleId = trackId
+        sampleJob?.cancel()
+        val player = samplePlayer(track, startMs).await() ?: return@withContext false
+        player.volume = 1f
+        player.seekTo(startMs)
+        player.play()
+        try {
+            withTimeoutOrNull(lengthMs + 15_000) {
+                while (player.currentPosition < startMs + lengthMs) delay(20.milliseconds)
+            } != null
+        } finally {
+            if (sampleId == trackId) player.pause()
+        }
+    }
+
     override fun endSample() {
         sampleJob?.cancel()
         samplesAhead?.cancel()

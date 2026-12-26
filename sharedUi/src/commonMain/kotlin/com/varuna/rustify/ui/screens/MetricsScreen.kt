@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.bridge.SpotifyRepository
+import com.varuna.rustify.ui.startOfYearMillis
 import com.varuna.rustify.metrics.ListeningTracker
 import com.varuna.rustify.metrics.PlayEvent
 import com.varuna.rustify.metrics.PlayImportReport
@@ -61,7 +62,7 @@ private val BG = Color(0xFF121212)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MetricsScreen(spotifyRepo: SpotifyRepository, onBack: () -> Unit) {
+fun MetricsScreen(spotifyRepo: SpotifyRepository, onBack: () -> Unit, onMinigames: () -> Unit, onSmartPlaylists: () -> Unit) {
     val platform = com.varuna.rustify.ui.LocalAppPlatform.current
     val scope = rememberCoroutineScope()
     var selectedRange by remember { mutableStateOf(MetricsRange.WEEK) }
@@ -78,6 +79,10 @@ fun MetricsScreen(spotifyRepo: SpotifyRepository, onBack: () -> Unit) {
         }
     }
     LaunchedEffect(selectedRange) { load() }
+    var year by remember { mutableStateOf(com.varuna.rustify.bridge.ListeningDays()) }
+    LaunchedEffect(stats) {
+        runCatching { com.varuna.rustify.bridge.CoreRequests.listeningCalendar(com.varuna.rustify.util.deviceZoneOffsetsJson(), 365) }.onSuccess { year = it }
+    }
     // What was just played in Spotify's own app is what one comes here to see.
     LaunchedEffect(Unit) {
         if (com.varuna.rustify.metrics.SpotifyPlays.syncIfDue(platform.prefs(), spotifyRepo, every = 60_000L)) load()
@@ -120,8 +125,14 @@ fun MetricsScreen(spotifyRepo: SpotifyRepository, onBack: () -> Unit) {
         }
     }
 
-    var showRecap by remember { mutableStateOf(false) }
-    if (showRecap) RecapDialog(year = currentYear(), spotifyRepo = spotifyRepo, onDismiss = { showRecap = false })
+    // Any year with something in it, this one as far as it has got.
+    var recapOf by remember { mutableStateOf<Int?>(null) }
+    recapOf?.let { RecapDialog(year = it, spotifyRepo = spotifyRepo, onDismiss = { recapOf = null }) }
+    var pastYears by remember { mutableStateOf(emptyList<Int>()) }
+    LaunchedEffect(stats) {
+        runCatching { ListeningTracker.stats(platform, 0, startOfYearMillis(currentYear())) }
+            .onSuccess { all -> pastYears = all.playsByYear.map { it.year.toInt() }.filter { it < currentYear() }.sortedDescending() }
+    }
 
     Scaffold(
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
@@ -175,10 +186,21 @@ fun MetricsScreen(spotifyRepo: SpotifyRepository, onBack: () -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 // "Your year" (4.7): the history as swipeable, shareable cards. See RecapDialog.
                 androidx.compose.material3.OutlinedButton(
-                    onClick = { showRecap = true },
+                    onClick = { recapOf = currentYear() },
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(stringResource(Res.string.recap_open, currentYear()), color = Color.White)
+                }
+                if (pastYears.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    pastYears.forEach { year -> androidx.compose.material3.TextButton(onClick = { recapOf = year }) { Text("$year", color = GREEN) } }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.material3.OutlinedButton(onClick = onSmartPlaylists, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(Res.string.smart_playlists), color = Color.White, maxLines = 1)
+                    }
+                    androidx.compose.material3.OutlinedButton(onClick = onMinigames, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(Res.string.minigames), color = Color.White, maxLines = 1)
+                    }
                 }
                 Spacer(Modifier.height(12.dp))
                 if (spotifyRepo.hasSavedSession()) {
@@ -259,6 +281,14 @@ fun MetricsScreen(spotifyRepo: SpotifyRepository, onBack: () -> Unit) {
                             Text("$label · ${m.plays}", color = color, fontSize = 12.sp)
                         }
                     }
+                    Spacer(Modifier.height(20.dp))
+                }
+            }
+
+            if (year.minutes.any { it > 0 }) {
+                item {
+                    SectionTitle(stringResource(Res.string.metrics_calendar))
+                    ListeningCalendar(year)
                     Spacer(Modifier.height(20.dp))
                 }
             }
@@ -589,7 +619,7 @@ private suspend fun computeStats(platform: com.varuna.rustify.ui.AppPlatform, ra
 }
 
 /** "24 min", "3 h 12 min": how long, in the units a person would say it. */
-private fun formatListened(ms: Long): String {
+internal fun formatListened(ms: Long): String {
     val totalMin = ms / 60_000L
     val h = totalMin / 60
     val m = totalMin % 60

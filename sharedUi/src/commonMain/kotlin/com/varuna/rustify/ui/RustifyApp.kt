@@ -507,6 +507,10 @@ fun RustifyApp(
             is Screen.NanoChat -> "NanoChat"
             is Screen.AudioLab -> "AudioLab"
             is Screen.Metrics -> "Metrics"
+            is Screen.SmartPlaylists -> "SmartPlaylists"
+            is Screen.Guess -> "Guess"
+            is Screen.Minigames -> "Minigames"
+            is Screen.Tundle -> "Tundle"
             is Screen.NewReleases -> "NewReleases"
             is Screen.Dj -> "Dj"
             is Screen.Travel -> "Travel"
@@ -722,6 +726,7 @@ fun RustifyApp(
                                 }
                             },
                             onArtistClick = { id -> navigationStack.add(Screen.ArtistDetail(id)) },
+                            onSmartPlaylists = { navigationStack.add(Screen.SmartPlaylists) },
                             onGoToRadio = { id, name -> navigationStack.add(Screen.RadioDetail(id, name)) },
                             onOpenSettings = { navigationStack.add(Screen.Settings) },
                             ytmRepo = ytmRepo,
@@ -1013,9 +1018,28 @@ fun RustifyApp(
                 is Screen.Metrics -> {
                     MetricsScreen(
                         spotifyRepo = spotifyRepo,
-                        onBack = { navigationStack.removeAt(navigationStack.lastIndex) }
+                        onBack = { navigationStack.removeAt(navigationStack.lastIndex) },
+                        onMinigames = { navigationStack.add(Screen.Minigames) },
+                        onSmartPlaylists = { navigationStack.add(Screen.SmartPlaylists) },
                     )
                 }
+                is Screen.Minigames -> com.varuna.rustify.ui.screens.MinigamesScreen(
+                    onTundle = { navigationStack.add(Screen.Tundle) },
+                    onGuess = { navigationStack.add(Screen.Guess) },
+                    onBack = { host.back() },
+                )
+                is Screen.Tundle -> com.varuna.rustify.ui.screens.TundleScreen(
+                    ytmRepo = ytmRepo,
+                    onPlay = { audioPlayerService.loadAndPlay(it) },
+                    onBack = { host.back() },
+                )
+                is Screen.Guess -> com.varuna.rustify.ui.screens.GuessScreen(onBack = { host.back() })
+                is Screen.SmartPlaylists -> com.varuna.rustify.ui.screens.SmartPlaylistsScreen(
+                    spotifyRepo = spotifyRepo,
+                    onPlay = { tracks, index -> audioPlayerService.loadPlaylist(tracks, index) },
+                    onShuffle = { audioPlayerService.shufflePlay(it) },
+                    onBack = { host.back() },
+                )
             }
                 }
             }

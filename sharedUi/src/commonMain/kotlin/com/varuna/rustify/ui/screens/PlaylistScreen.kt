@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.IosShare
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Shuffle
@@ -151,6 +152,7 @@ fun PlaylistScreen(
     var selectedTrackForMenu by remember { mutableStateOf<FullTrack?>(null) }
     var showEntityMenu by remember { mutableStateOf(false) }
     var showEditDialog by remember { mutableStateOf(false) }
+    var showRepeated by remember { mutableStateOf(false) }
     var showDeleteLocalDialog by remember { mutableStateOf(false) }
     val exportM3u = com.varuna.rustify.ui.rememberSaveTextFile("audio/x-mpegurl") { result ->
         if (result != null) platform.toast(if (result.isSuccess) Res.string.m3u_exported else Res.string.m3u_export_failed)
@@ -729,6 +731,10 @@ fun PlaylistScreen(
                             )
                         }
                     }
+                    // Where removing can work: a local playlist or one you own.
+                    if (isLocal || (meId != null && playlistDetails?.owner?.id == meId)) IconButton(onClick = { showRepeated = true }) {
+                        Icon(Icons.Default.ContentCopy, contentDescription = stringResource(Res.string.repeated_title), tint = Color.White)
+                    }
                     IconButton(onClick = { showEntityMenu = true }) {
                         Icon(Icons.Default.MoreVert, contentDescription = stringResource(Res.string.cd_more_options), tint = Color.White)
                     }
@@ -736,6 +742,22 @@ fun PlaylistScreen(
             }
         }
     }
+
+    if (showRepeated) RepeatedSongsDialog(
+        load = { if (isLocal) tracks else spotifyRepo.getAllPlaylistTracks(playlistId) },
+        onRemove = { ids ->
+            showRepeated = false
+            coroutineScope.launch {
+                if (isLocal) {
+                    ids.forEach { spotifyRepo.removeFromLocalPlaylist(playlistId, it) }
+                    localTracksState = spotifyRepo.localPlaylistTracks(playlistId)
+                } else if (spotifyRepo.removeTracksFromPlaylist(playlistId, ids).success) {
+                    spotifyRepo.loadFullPlaylist(playlistId, force = true)
+                }
+            }
+        },
+        onDismiss = { showRepeated = false },
+    )
 
     if (showEditDialog) {
         val pl = playlistDetails

@@ -12,7 +12,7 @@
 // `RESERVED` — none of these does.
 
 use crate::env::android::AndroidEnv as Real;
-use crate::{backup, devices, get_runtime, metrics, romanize, serialize_result, youtube};
+use crate::{backup, devices, feeds, games, get_runtime, metrics, romanize, serialize_result, youtube};
 use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 
@@ -43,6 +43,29 @@ pub const METHODS: &[&str] = &[
     "nonMusic",
     "memories",
     "repeatedSongs",
+    "smartPlaylist",
+    "listeningCalendar",
+    "radioStations",
+    "radioTitle",
+    "podcastSearch",
+    "podcastTop",
+    "podcastShow",
+    "podcastLatest",
+    "follows",
+    "follow",
+    "episodeHeard",
+    "opmlExport",
+    "opmlImport",
+    "feedsExport",
+    "feedsApply",
+    "feedsMerge",
+    "guessGame",
+    "tundle",
+    "tundlePlay",
+    "tundleSuggest",
+    "tundleExport",
+    "tundleApply",
+    "tundleMerge",
 ];
 
 fn arg<T: DeserializeOwned>(args: &Value, key: &str) -> Result<T, String> {
@@ -98,6 +121,70 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
             let events = rt.block_on(metrics::load_since::<Real>(i64::MIN));
             serialize_result(events.map(|e| metrics::memories::compute(&e, now, most)))
         }
+        // {rules, liked: [id]} → [event], the last play of each song
+        "smartPlaylist" => {
+            let (rules, liked) = (arg::<metrics::smart::Rules>(args, "rules")?, arg(args, "liked")?);
+            let events = rt.block_on(metrics::load_since::<Real>(i64::MIN));
+            serialize_result(events.map(|e| metrics::smart::songs(&e, &rules, &liked, <Real as crate::env::Env>::now_ms())))
+        }
+        // {zone, days} → {today, minutes: [n]}
+        "listeningCalendar" => {
+            let (zone, days, now) = (arg(args, "zone")?, arg::<i64>(args, "days")?, <Real as crate::env::Env>::now_ms());
+            // A day more than asked for: today is a day too, and began before now.
+            let events = rt.block_on(metrics::load_since::<Real>(now - (days.clamp(1, 3_660) + 1) * 86_400_000));
+            serialize_result(events.map(|e| metrics::smart::calendar(&e, &zone, now, days)))
+        }
+        // {name, tag, country} → [{id, title, subtitle, image}]
+        "radioStations" => {
+            let ask = feeds::radio::Ask { name: arg(args, "name")?, tag: arg(args, "tag")?, country: arg(args, "country")? };
+            serialize_result(rt.block_on(feeds::radio::stations::<Real>(&ask)))
+        }
+        "radioTitle" => serialize_result(rt.block_on(feeds::radio::title::<Real>(&arg::<String>(args, "url")?))),
+        "podcastSearch" => serialize_result(rt.block_on(feeds::podcasts::search::<Real>(&arg::<String>(args, "text")?, &arg::<String>(args, "country")?))),
+        "podcastTop" => serialize_result(rt.block_on(feeds::podcasts::top::<Real>(&arg::<String>(args, "country")?))),
+        // {feed} → {item, about, episodes: [{id, title, about, publishedAt, durationMs, image, heard, show}]}
+        "podcastShow" => {
+            let feed: String = arg(args, "feed")?;
+            serialize_result(rt.block_on(async { feeds::podcasts::show::<Real>(&feed, &feeds::load::<Real>().await?).await }))
+        }
+        "podcastLatest" => serialize_result(rt.block_on(async { Ok::<_, crate::env::EnvError>(feeds::podcasts::latest::<Real>(&feeds::load::<Real>().await?).await) })),
+        // {kind: "radio:" or "podcast:"} → [item]
+        "follows" => {
+            let kind: String = arg(args, "kind")?;
+            serialize_result(rt.block_on(feeds::load::<Real>()).map(|kept| kept.followed(&kind)))
+        }
+        "follow" => done(rt.block_on(feeds::follow::<Real>(vec![arg(args, "item")?], arg(args, "on")?))),
+        "episodeHeard" => done(rt.block_on(feeds::set_heard::<Real>(&arg::<String>(args, "url")?, arg(args, "on")?))),
+        "opmlExport" => serialize_result(rt.block_on(feeds::load::<Real>()).map(|kept| feeds::podcasts::to_opml(&kept.followed("podcast:")))),
+        // {text} → how many shows it had
+        "opmlImport" => {
+            let shows = feeds::podcasts::from_opml(&arg::<String>(args, "text")?);
+            let count = shows.len();
+            serialize_result(rt.block_on(feeds::follow::<Real>(shows, true)).map(|()| count))
+        }
+        // What is followed and heard, as the backup carries it.
+        "feedsExport" => serialize_result(rt.block_on(feeds::load::<Real>())),
+        "feedsApply" => done(rt.block_on(feeds::apply::<Real>(arg(args, "feeds")?))),
+        "feedsMerge" => serialize_result::<_, String>(Ok(feeds::merge(arg(args, "a")?, arg(args, "b")?))),
+        // {} → [{choices: [event], right, startMs}]; empty with too few songs played
+        "guessGame" => {
+            let now = <Real as crate::env::Env>::now_ms();
+            let rules = metrics::smart::Rules { most: 150, ..Default::default() };
+            let events = rt.block_on(metrics::load_since::<Real>(i64::MIN));
+            serialize_result(events.map(|e| games::guess::game(metrics::smart::songs(&e, &rules, &Default::default(), now), now as u64)))
+        }
+        // The song of the day: {zone} → its state; {day, guess: text or null} → the state after that try
+        "tundle" => serialize_result(rt.block_on(games::tundle::now::<Real>(&arg(args, "zone")?))),
+        "tundlePlay" => {
+            let guess = args.get("guess").and_then(|g| g.as_str()).map(str::to_string);
+            serialize_result(rt.block_on(games::tundle::play::<Real>(arg(args, "day")?, guess)))
+        }
+        // {text} → [song]
+        "tundleSuggest" => serialize_result::<_, String>(Ok(games::tundle::suggest(&arg::<String>(args, "text")?))),
+        // The games as the backup carries them: {day: {tries, won}}
+        "tundleExport" => serialize_result(rt.block_on(games::tundle::load::<Real>())),
+        "tundleApply" => done(rt.block_on(games::tundle::apply::<Real>(arg(args, "games")?))),
+        "tundleMerge" => serialize_result::<_, String>(Ok(games::tundle::merge(arg(args, "a")?, arg(args, "b")?))),
         // {songs: [[name, artist]]} → [[index]]: the ones that are there more than once
         "repeatedSongs" => {
             serialize_result::<_, String>(Ok(metrics::memories::repeated(&arg::<Vec<(String, String)>>(args, "songs")?)))

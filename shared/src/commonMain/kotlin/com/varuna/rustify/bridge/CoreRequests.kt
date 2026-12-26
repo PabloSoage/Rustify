@@ -19,6 +19,67 @@ import kotlinx.serialization.json.put
 data class NonMusic(val cuts: List<List<Long>> = emptyList(), val videoMs: Long = 0)
 
 @Serializable
+enum class SmartOrder {
+    @kotlinx.serialization.SerialName("mostPlayed") MostPlayed,
+    @kotlinx.serialization.SerialName("recent") Recent,
+    @kotlinx.serialization.SerialName("oldest") Oldest,
+    @kotlinx.serialization.SerialName("newest") Newest,
+    @kotlinx.serialization.SerialName("shuffled") Shuffled,
+}
+
+/** What a playlist that makes itself holds (`metrics::smart::Rules` in the core); 0 and empty are no rule. */
+@Serializable
+data class SmartRules(
+    val minPlays: Int = 0,
+    val maxPlays: Int = 0,
+    val playedWithin: Int = 0,
+    val notPlayedFor: Int = 0,
+    val foundWithin: Int = 0,
+    val artists: String = "",
+    val longestMin: Int = 0,
+    val shortestMin: Int = 0,
+    val likedOnly: Boolean = false,
+    val noSkipped: Boolean = false,
+    val order: SmartOrder = SmartOrder.MostPlayed,
+    val most: Int = 0,
+)
+
+@Serializable
+data class SmartPlaylist(val name: String, val rules: SmartRules)
+
+/** The minutes of each day up to [today], which is in days since 1970. */
+@Serializable
+data class ListeningDays(val today: Long = 0, val minutes: List<Long> = emptyList())
+
+/** A song to guess: the names to choose from, which of them sounds, and from where. */
+@Serializable
+data class GuessRound(val choices: List<PlayEvent>, val right: Int, val startMs: Long)
+
+@Serializable
+data class Tundle(
+    val day: Long,
+    val number: Long,
+    val title: String,
+    val artist: String,
+    val tries: List<String?>,
+    val marks: List<Mark>,
+    val won: Boolean,
+    val over: Boolean,
+    val clipMs: Long,
+    val streak: Int,
+    val longest: Int,
+    val share: String,
+) {
+    @Serializable
+    enum class Mark {
+        @kotlinx.serialization.SerialName("unused") Unused,
+        @kotlinx.serialization.SerialName("skipped") Skipped,
+        @kotlinx.serialization.SerialName("wrong") Wrong,
+        @kotlinx.serialization.SerialName("right") Right,
+    }
+}
+
+@Serializable
 data class Memories(val thisWeek: List<PlayEvent> = emptyList(), val since: Long = 0, val forgotten: List<PlayEvent> = emptyList())
 
 @Serializable
@@ -103,6 +164,31 @@ object CoreRequests {
 
     /** This week in other years, and favourites not heard for months: at most [most] songs of each. */
     suspend fun memories(most: Int): Memories = decodeCheckedWire(ask("memories") { put("most", most) })
+
+    /** The songs [rules] choose from the history; [liked] are the ids of the liked ones, for the rule about them. */
+    suspend fun smartPlaylist(rules: SmartRules, liked: List<String>): List<PlayEvent> = decodeCheckedWire(ask("smartPlaylist") {
+        put("rules", RustifyJson.encodeToJsonElement(SmartRules.serializer(), rules))
+        put("liked", strings(liked))
+    })
+
+    suspend fun listeningCalendar(zoneJson: String, days: Int): ListeningDays = decodeCheckedWire(ask("listeningCalendar") {
+        put("zone", RustifyJson.parseToJsonElement(zoneJson))
+        put("days", days)
+    })
+
+    /** Ten songs to guess among the ones played most; empty when there are too few. */
+    suspend fun guessGame(): List<GuessRound> = decodeCheckedWire(ask("guessGame"))
+
+    /** The song of the day and how it goes (`games::tundle` in the core, which keeps it). */
+    suspend fun tundle(zoneJson: String): Tundle = decodeCheckedWire(ask("tundle") { put("zone", RustifyJson.parseToJsonElement(zoneJson)) })
+
+    /** A try at [day]'s song; null gives it up for a longer clip. */
+    suspend fun tundlePlay(day: Long, guess: String?): Tundle = decodeCheckedWire(ask("tundlePlay") { put("day", day); put("guess", guess) })
+
+    suspend fun tundleSuggest(text: String): List<String> = decodeCheckedWire(ask("tundleSuggest") { put("text", text) })
+    suspend fun tundleExport(): JsonObject = decodeCheckedWire(ask("tundleExport"))
+    suspend fun tundleApply(games: JsonObject) = done("tundleApply") { put("games", games) }
+    suspend fun tundleMerge(a: JsonObject, b: JsonObject): JsonObject = decodeCheckedWire(ask("tundleMerge") { put("a", a); put("b", b) })
 
     /** The places of the songs that are in [songs] (name and main artist) more than once, a group per song. */
     suspend fun repeatedSongs(songs: List<Pair<String, String>>): List<List<Int>> = decodeCheckedWire(ask("repeatedSongs") {

@@ -138,6 +138,7 @@ class EnginePlayerController(
     // of the queue, and nothing written down — no listen, no position, nothing kept for the track.
     override fun playPreview(track: FullTrack, youtubeVideoId: String) = player.audition(track, youtubeVideoId)
 
+    override suspend fun playClip(track: FullTrack, startMs: Long, lengthMs: Long): Boolean = player.clip(track, startMs, lengthMs)
     override fun playSample(track: FullTrack, startMs: Long) = player.sample(track, startMs)
 
     override suspend fun prepareSamples(samples: List<Pair<FullTrack, Long>>) = player.prepareSamples(samples.map { it.first })
