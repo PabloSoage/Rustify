@@ -1,0 +1,11 @@
+# docker compose up -d   (in this folder), then http://localhost:8484
+services:
+  rustify:
+    build: .
+    ports:
+      - "8484:8484"
+    volumes:
+      - data:/data
+    restart: unless-stopped
+volumes:
+  data:

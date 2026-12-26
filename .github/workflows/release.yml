@@ -187,9 +187,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, arch: x86_64, docker: amd64, target: '' }
-          - { os: ubuntu-24.04-arm, arch: aarch64, docker: arm64, target: '' }
-          - { os: ubuntu-latest, arch: armv7, docker: arm, target: armv7-unknown-linux-gnueabihf }
+          - { os: ubuntu-latest, arch: x86_64, docker: amd64, target: x86_64-unknown-linux-musl }
+          - { os: ubuntu-24.04-arm, arch: aarch64, docker: arm64, target: aarch64-unknown-linux-musl }
+          - { os: ubuntu-latest, arch: armv7, docker: '', target: armv7-unknown-linux-gnueabihf }
     runs-on: ${{ matrix.os }}
     # armv7 is cross-compiled with the core's C code (QuickJS) in it: new, so it may not hold yet.
     continue-on-error: ${{ matrix.arch == 'armv7' }}
@@ -205,19 +205,23 @@ jobs:
         run: |
           set -euo pipefail
           cd server
-          if [ -n "${{ matrix.target }}" ]; then
+          target="${{ matrix.target }}"
+          if [ "${{ matrix.arch }}" = armv7 ]; then
             # Ubuntu's own cross toolchain, plus libclang for QuickJS's bindings (core_engine's
             # Cargo.toml says why): the same build reproduces in WSL, which cross's image did not.
             sudo apt-get update -qq
             sudo apt-get install -y -qq gcc-arm-linux-gnueabihf libc6-dev-armhf-cross libclang-dev
             export CARGO_TARGET_ARMV7_UNKNOWN_LINUX_GNUEABIHF_LINKER=arm-linux-gnueabihf-gcc
             export CC_armv7_unknown_linux_gnueabihf=arm-linux-gnueabihf-gcc
-            cargo build --release --target "${{ matrix.target }}"
-            echo "BIN=server/target/${{ matrix.target }}/release/rustify-server" >> "$GITHUB_ENV"
           else
-            cargo build --release
-            echo "BIN=server/target/release/rustify-server" >> "$GITHUB_ENV"
+            # musl, linked in: it runs on any Linux of that architecture, whatever its glibc, and in Alpine.
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq musl-tools
+            export "CC_${target//-/_}=musl-gcc"
+            export "CARGO_TARGET_$(echo "${target//-/_}" | tr a-z A-Z)_LINKER=musl-gcc"
           fi
+          cargo build --release --target "$target"
+          echo "BIN=server/target/$target/release/rustify-server" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: web-root
@@ -227,18 +231,19 @@ jobs:
         run: |
           set -euo pipefail
           name="rustify-server-${TAG#v}-linux-${{ matrix.arch }}"
-          mkdir -p "$name/web" release-out "docker-bin/${{ matrix.docker }}"
+          mkdir -p "$name/web" release-out
           cp "$BIN" "$name/"
           cp -r web-root/. "$name/web/"
           cp server/rustify-server.service "$name/"
           tar -czf "release-out/$name.tar.gz" "$name"
-          cp "$BIN" "docker-bin/${{ matrix.docker }}/rustify-server"
+          if [ -n "${{ matrix.docker }}" ]; then install -D "$BIN" "docker-bin/${{ matrix.docker }}/rustify-server"; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-server-${{ matrix.arch }}
           path: release-out/*
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ matrix.docker != '' }}
         with:
           name: docker-bin-${{ matrix.docker }}
           path: docker-bin/
@@ -271,7 +276,6 @@ jobs:
           platforms=""
           [ -f server/dist/amd64/rustify-server ] && platforms="$platforms,linux/amd64"
           [ -f server/dist/arm64/rustify-server ] && platforms="$platforms,linux/arm64"
-          [ -f server/dist/arm/rustify-server ] && platforms="$platforms,linux/arm/v7"
           echo "PLATFORMS=${platforms#,}" >> "$GITHUB_ENV"
           owner="${{ github.repository_owner }}"
           echo "IMAGE=ghcr.io/${owner,,}/rustify-server" >> "$GITHUB_ENV"
@@ -285,6 +289,7 @@ jobs:
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: server
+          build-args: SOURCE=dist
           platforms: ${{ env.PLATFORMS }}
           push: true
           tags: |
