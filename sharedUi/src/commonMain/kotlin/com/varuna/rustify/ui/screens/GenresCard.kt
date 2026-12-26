@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,7 +42,7 @@ import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.stringResource
 
 private const val K_GENRES = "metrics_genres"
-private val GREEN = Color(0xFF1DB954)
+private val GREEN get() = AccentColor
 
 /**
  * The genres of the period's most played [artists]. Off until switched on: MusicBrainz answers them, so

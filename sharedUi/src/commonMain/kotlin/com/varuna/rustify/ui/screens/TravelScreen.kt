@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.bridge.TrackRef
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -133,7 +134,7 @@ fun TravelScreen(
     val prefs = platform.prefs()
     val travel = LocalAppServices.current.travel
     val scope = rememberCoroutineScope()
-    val green = Color(0xFF1DB954)
+    val green = AccentColor
 
     val location = travel.rememberLocation()
     val current = location.current
@@ -905,7 +906,7 @@ private fun ManualPickerContent(
     onToggleAdd: (FullTrack) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val green = Color(0xFF1DB954)
+    val green = AccentColor
     val covered = TravelPlaylist.totalMs(manualTracks)
     val ratio = if (targetMs > 0) (covered.toFloat() / targetMs.toFloat()).coerceIn(0f, 1f) else 0f
     Column(modifier) {
@@ -962,7 +963,7 @@ private fun PreviewSheetContent(
     onSaveToSpotify: (String, (Boolean) -> Unit) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val green = Color(0xFF1DB954)
+    val green = AccentColor
     val density = LocalDensity.current
     val rowHeightPx = with(density) { 56.dp.toPx() }
     var draggingIndex by remember { mutableStateOf<Int?>(null) }

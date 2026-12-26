@@ -1,6 +1,7 @@
 // commonMain/kotlin/com/varuna/rustify/ui/screens/VerticalScrollbarWithTooltip.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
@@ -134,7 +135,7 @@ fun VerticalScrollbarWithTooltip(
                 .offset(y = handleOffsetDp)
                 .size(width = 6.dp, height = handleSize)
                 .background(
-                    color = if (isDragging) Color(0xFF1DB954) else Color.Gray.copy(alpha = 0.7f),
+                    color = if (isDragging) AccentColor else Color.Gray.copy(alpha = 0.7f),
                     shape = RoundedCornerShape(3.dp)
                 )
         )

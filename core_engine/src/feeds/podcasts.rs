@@ -55,7 +55,7 @@ struct Answer {
 }
 
 async fn directory<E: Env>(url: String) -> Result<Vec<Found>, EnvError> {
-    let answer = E::fetch(HttpRequest::get(url).timeout_ms(15_000)).await?;
+    let answer = E::fetch(HttpRequest::get(url).header("User-Agent", "Rustify").timeout_ms(15_000)).await?;
     if !answer.is_success() {
         return Err(EnvError::Other(format!("the podcast directory answered {}", answer.status)));
     }
@@ -99,8 +99,8 @@ pub async fn top<E: Env>(country: &str) -> Result<Vec<Item>, EnvError> {
         id: String,
     }
     let country = country_of(country).to_ascii_lowercase();
-    let url = format!("https://rss.applemarketingtools.com/api/v2/{country}/podcasts/top/50/podcasts.json");
-    let answer = E::fetch(HttpRequest::get(url).timeout_ms(15_000)).await?;
+    let url = format!("https://rss.marketingtools.apple.com/api/v2/{country}/podcasts/top/50/podcasts.json");
+    let answer = E::fetch(HttpRequest::get(url).header("User-Agent", "Rustify").timeout_ms(15_000)).await?;
     if !answer.is_success() {
         return Err(EnvError::Other(format!("the podcast chart answered {}", answer.status)));
     }
@@ -247,7 +247,7 @@ fn parse(xml: &str, feed: &str) -> Show {
 }
 
 /// Text without the HTML a feed writes its notes in.
-fn plain(html: &str) -> String {
+pub(crate) fn plain(html: &str) -> String {
     let (mut out, mut tag) = (String::with_capacity(html.len()), false);
     for c in html.chars() {
         match c {
@@ -280,6 +280,10 @@ fn duration(text: &str) -> i64 {
 
 /// `Tue, 01 Sep 2026 10:00:00 +0200`, with the weekday and the seconds optional.
 fn date(text: &str) -> Option<i64> {
+    // Some write it as the web does: `2026-12-26T01:40:00+01:00`.
+    if text.trim().as_bytes().get(4) == Some(&b'-') {
+        return iso_date(text.trim());
+    }
     let mut words = text.rsplit(',').next()?.split_whitespace();
     let day: u32 = words.next()?.parse().ok()?;
     let name = words.next()?.get(..3)?.to_ascii_lowercase();
@@ -296,6 +300,14 @@ fn date(text: &str) -> Option<i64> {
         zone => zone.parse::<i64>().map_or(0, |n| (n / 100 * 60 + n % 100) * 60),
     };
     Some((days_from_civil(year, month, day) * 86_400 + seconds - zone) * 1_000)
+}
+
+fn iso_date(text: &str) -> Option<i64> {
+    let number = |from: usize, to: usize| text.get(from..to)?.parse::<i64>().ok();
+    let days = days_from_civil(number(0, 4)?, number(5, 7)? as u32, number(8, 10)? as u32);
+    let clock = number(11, 13).unwrap_or(0) * 3_600 + number(14, 16).unwrap_or(0) * 60 + number(17, 19).unwrap_or(0);
+    let zone = text.get(19..).and_then(|rest| rest.find(['+', '-']).map(|at| rest[at..].replace(':', ""))).and_then(|z| z.parse::<i64>().ok()).unwrap_or(0);
+    Some((days * 86_400 + clock - (zone / 100 * 60 + zone % 100) * 60) * 1_000)
 }
 
 pub fn to_opml(shows: &[Item]) -> String {
@@ -362,6 +374,9 @@ mod tests {
     fn dates_as_feeds_write_them() {
         assert_eq!(date("Thu, 01 Jan 1970 00:01:00 GMT"), Some(60_000));
         assert_eq!(date("1 January 1970 01:00 +0100"), Some(0));
+        assert_eq!(date("1970-01-01T01:01:00+01:00"), Some(60_000));
+        assert_eq!(date("1970-01-02T00:00:00.000Z"), Some(86_400_000));
+        assert_eq!(date("1970-01-02"), Some(86_400_000));
         assert_eq!(date("Wed, 31 Dec 1969 19:00:00 EST"), Some(0));
         assert_eq!(date("yesterday"), None);
     }
@@ -389,7 +404,7 @@ mod tests {
     #[tokio::test]
     async fn the_chart_keeps_its_order() {
         let _guard = mock::lock_and_reset();
-        mock::on_prefix("https://rss.applemarketingtools.com/api/v2/es/", HttpResponse::ok(r#"{"feed":{"results":[{"id":"2"},{"id":"1"}]}}"#));
+        mock::on_prefix("https://rss.marketingtools.apple.com/api/v2/es/", HttpResponse::ok(r#"{"feed":{"results":[{"id":"2"},{"id":"1"}]}}"#));
         mock::on_prefix("https://itunes.apple.com/lookup", HttpResponse::ok(
             r#"{"results":[{"collectionId":1,"collectionName":"One","feedUrl":"https://1.test"},{"collectionId":2,"collectionName":"Two","feedUrl":"https://2.test"},{"collectionId":3,"collectionName":"No feed"}]}"#));
         let found = top::<MockEnv>("ES").await.unwrap();

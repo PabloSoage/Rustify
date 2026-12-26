@@ -1,6 +1,7 @@
 // sharedUi/src/desktopMain/kotlin/com/varuna/rustify/ui/DesktopChatModel.kt
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -142,7 +143,7 @@ class DesktopChatModel(
             } else {
                 Text(stringResource(Res.string.chat_no_model), color = Color.Gray, fontSize = 13.sp)
                 TextButton(onClick = { scope.launch { prepare() } }) {
-                    Text(stringResource(Res.string.settings_dj_local_rescan), color = Color(0xFF1DB954))
+                    Text(stringResource(Res.string.settings_dj_local_rescan), color = AccentColor)
                 }
             }
             Spacer(Modifier.height(8.dp))

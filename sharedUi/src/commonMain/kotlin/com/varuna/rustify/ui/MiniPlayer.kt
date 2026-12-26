@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -63,7 +64,7 @@ fun MiniPlayer(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val spotifyGreen = Color(0xFF1DB954)
+    val spotifyGreen = AccentColor
     val imgUrl = track.effectiveCoverUrl()
     val seek = remember(track.id) { MiniSeek() }
 

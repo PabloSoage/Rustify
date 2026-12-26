@@ -3,6 +3,8 @@
 
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -48,8 +50,8 @@ import platform.WebKit.WKWebView
 import platform.WebKit.WKWebViewConfiguration
 import platform.WebKit.WKWebsiteDataStore
 
-private val Background = Color(0xFF121212)
-private val Accent = Color(0xFF1DB954)
+private val Background get() = AppBackground
+private val Accent get() = AccentColor
 
 /**
  * [AppShell] on iOS. Signing in is the phone's: Spotify's login page, here in a WKWebView over a

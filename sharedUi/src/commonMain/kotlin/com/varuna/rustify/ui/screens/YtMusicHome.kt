@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -76,7 +77,7 @@ import org.jetbrains.compose.resources.stringResource
 // four rows that page sideways, albums and playlists as squares, artists as circles, videos 16:9.
 // While nothing has arrived, grey placeholders of the same shapes stand in for a spinner.
 
-private val Green = Color(0xFF1DB954)
+private val Green get() = AccentColor
 private val Placeholder = Color(0xFF2A2A2A)
 private const val ROWS_PER_PAGE = 4
 private val ListRowHeight = 60.dp

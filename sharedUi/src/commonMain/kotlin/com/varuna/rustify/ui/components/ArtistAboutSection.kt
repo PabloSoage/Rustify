@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.components
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -39,7 +40,7 @@ import com.varuna.rustify.ui.formatIsoDateMedium
  */
 @Composable
 fun ArtistAboutSection(about: ArtistAbout) {
-    val green = Color(0xFF1DB954)
+    val green = AccentColor
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Text(
             stringResource(Res.string.artist_about),

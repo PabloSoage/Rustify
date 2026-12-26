@@ -3,6 +3,8 @@
 
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -82,8 +84,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-private val Green = Color(0xFF1DB954)
-private val Dark = Color(0xFF121212)
+private val Green get() = AccentColor
+private val Dark get() = AppBackground
 
 /** The country the device is set to, two letters, or empty when its language names none. */
 private fun homeCountry(): String =
@@ -109,7 +111,7 @@ private fun <T> asked(vararg keys: Any?, ask: suspend () -> T): Asked<T> {
 }
 
 @Composable
-private fun FeedScaffold(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}, content: @Composable (Modifier) -> Unit) {
+internal fun FeedScaffold(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}, content: @Composable (Modifier) -> Unit) {
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = Dark,
@@ -151,12 +153,12 @@ private fun Chip(label: String, selected: Boolean, onClick: () -> Unit) = Filter
 )
 
 @Composable
-private fun Heading(text: String) = Text(
+internal fun FeedHeading(text: String) = Text(
     text, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp),
 )
 
 @Composable
-private fun ItemRow(item: FeedItem, onClick: () -> Unit) {
+internal fun ItemRow(item: FeedItem, onClick: () -> Unit) {
     val scope = rememberCoroutineScope()
     val followed = Feeds.follows(item.id)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -205,7 +207,7 @@ fun StationsScreen(onPlay: (List<FullTrack>, Int) -> Unit, onBack: () -> Unit) {
                 }
             }
             if (text.isBlank() && genre.isEmpty() && Feeds.stations.isNotEmpty()) {
-                item { Heading(stringResource(Res.string.feed_following)) }
+                item { FeedHeading(stringResource(Res.string.feed_following)) }
                 itemsIndexed(Feeds.stations, key = { _, s -> "f" + s.id }) { i, station ->
                     ItemRow(station) { onPlay(Feeds.stations.map { it.toFullTrack() }, i) }
                 }
@@ -250,17 +252,17 @@ fun PodcastsScreen(onShow: (FeedItem) -> Unit, onPlay: (List<FullTrack>, Int) ->
         LazyColumn(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
             item { SearchBox(stringResource(Res.string.podcast_search)) { text = it } }
             if (text.isBlank() && Feeds.shows.isNotEmpty()) {
-                item { Heading(stringResource(Res.string.feed_following)) }
+                item { FeedHeading(stringResource(Res.string.feed_following)) }
                 items(Feeds.shows, key = { "f" + it.id }) { show -> ItemRow(show) { onShow(show) } }
                 val episodes = latest.value.orEmpty().filter { !it.heard }.take(10)
                 if (episodes.isNotEmpty()) {
-                    item { Heading(stringResource(Res.string.podcast_latest)) }
+                    item { FeedHeading(stringResource(Res.string.podcast_latest)) }
                     itemsIndexed(episodes, key = { _, e -> "e" + e.id }) { i, episode ->
                         EpisodeRow(episode, episode.show.title) { onPlay(episodes.map { it.toFullTrack() }, i) }
                     }
                 }
             }
-            if (text.isBlank()) item { Heading(stringResource(Res.string.podcast_top)) }
+            if (text.isBlank()) item { FeedHeading(stringResource(Res.string.podcast_top)) }
             item { Standing(directory) }
             items(directory.value.orEmpty(), key = { it.id }) { show -> ItemRow(show) { onShow(show) } }
         }

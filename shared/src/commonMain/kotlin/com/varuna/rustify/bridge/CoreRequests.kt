@@ -51,9 +51,15 @@ data class SmartPlaylist(val name: String, val rules: SmartRules)
 @Serializable
 data class ListeningDays(val today: Long = 0, val minutes: List<Long> = emptyList())
 
-/** A song heard by the microphone (`recognize` in the core). */
+/** A song heard by the microphone (`recognize` in the core); [at] and [id] are the history's. */
 @Serializable
-data class KnownSong(val title: String, val artist: String = "", val isrc: String = "", val image: String = "")
+data class KnownSong(val title: String, val artist: String = "", val image: String = "", val at: Long = 0, val id: String = "")
+
+@Serializable
+data class RecognizeAnswer(val song: KnownSong? = null, val waiting: Boolean = false)
+
+@Serializable
+data class KnownSongs(val songs: List<KnownSong> = emptyList(), val waiting: Int = 0)
 
 /** A station (`radio:<address>`, a track's id) or a show (`podcast:<feed>`). */
 @Serializable
@@ -199,10 +205,32 @@ object CoreRequests {
         put("days", days)
     })
 
-    /** The song in [pcm] (mono, 16-bit little-endian, 16 kHz), or null when nobody knows it. */
+    /** The colour that stands out in [pixels] (ARGB), light enough to read on dark; null for a grey picture. */
+    suspend fun accentOf(pixels: IntArray): Int? =
+        decodeCheckedWire(ask("accentOf") { put("pixels", JsonArray(pixels.map(::JsonPrimitive))) })
+
+    /** Where [service] (see `OpenAudioSource`) has the whole song, or null when it does not. */
+    suspend fun openStream(service: String, title: String, artists: List<String>, durationMs: Long, isrc: String): String? =
+        decodeCheckedWire(ask("openStream") {
+            put("service", service)
+            put("title", title)
+            put("artists", JsonArray(artists.map(::JsonPrimitive)))
+            put("durationMs", durationMs)
+            put("isrc", isrc)
+        })
+
+    /**
+     * The song in [pcm] (mono, 16-bit little-endian, 16 kHz). With no network and [keep], its
+     * fingerprint waits for [recognized].
+     */
     @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
-    suspend fun recognize(pcm: ByteArray): KnownSong? =
-        decodeCheckedWire(ask("recognize") { put("samples", kotlin.io.encoding.Base64.encode(pcm)) })
+    suspend fun recognize(pcm: ByteArray, keep: Boolean): RecognizeAnswer =
+        decodeCheckedWire(ask("recognize") { put("samples", kotlin.io.encoding.Base64.encode(pcm)); put("keep", keep) })
+
+    /** The songs recognised so far; with [retry], after asking about the ones waiting. */
+    suspend fun recognized(retry: Boolean): KnownSongs = decodeCheckedWire(ask("recognized") { put("retry", retry) })
+
+    suspend fun forgetSong(id: String) = done("forgetSong") { put("id", id) }
 
     /** Stations of the directory; blank asks for all, the most listened to first. */
     suspend fun radioStations(name: String, tag: String = "", country: String = ""): List<FeedItem> =

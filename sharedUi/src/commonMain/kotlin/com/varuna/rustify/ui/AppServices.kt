@@ -99,6 +99,9 @@ interface AppServices {
     @Composable
     fun rememberDjListener(): com.varuna.rustify.dj.DjListener
 
+    /** The system's accent colour, where it has one the person chose (Android 12 on). */
+    fun systemAccent(): androidx.compose.ui.graphics.Color? = null
+
     /** The microphone, for "what song is this?"; null where there is none. */
     @Composable
     fun rememberMicrophone(): Microphone? = null

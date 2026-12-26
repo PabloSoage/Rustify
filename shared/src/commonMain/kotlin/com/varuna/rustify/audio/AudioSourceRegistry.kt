@@ -68,7 +68,7 @@ object AudioSourceRegistry {
                 InvidiousAudioSource(env),
                 DeezerAudioSource(env),
                 SubsonicAudioSource(env)
-            )
+            ) + OpenAudioSource.ALL.map(::OpenAudioSource)
             providers = built
             knownIds = built.map { it.capabilities.id }
             built.forEach { p ->

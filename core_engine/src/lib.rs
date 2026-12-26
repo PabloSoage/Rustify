@@ -43,6 +43,8 @@ pub mod listened;
 pub mod matcher;
 pub mod feeds;
 pub mod games;
+pub mod color;
+pub mod open_sources;
 pub mod recognize;
 pub mod metrics;
 pub mod player;

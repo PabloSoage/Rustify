@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.ui.toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -91,10 +93,11 @@ fun SearchScreen(
     onArtistClick: (String) -> Unit,
     modifier: Modifier = Modifier,
     onGoToRadio: ((String, String) -> Unit)? = null,
+    onWhatSong: () -> Unit = {},
     currentTrackId: String?
 ) {
-    val darkBackground = Color(0xFF121212)
-    val spotifyGreen = Color(0xFF1DB954)
+    val darkBackground = AppBackground
+    val spotifyGreen = AccentColor
     val platform = com.varuna.rustify.ui.LocalAppPlatform.current
     val focusManager = LocalFocusManager.current
     val coroutineScope = rememberCoroutineScope()
@@ -151,11 +154,6 @@ fun SearchScreen(
         val text = com.varuna.rustify.bridge.SearchFor.text
         if (text.isNotEmpty()) { searchQuery = text; com.varuna.rustify.bridge.SearchFor.text = ""; performSearch(text) }
     }
-    val microphone = com.varuna.rustify.ui.LocalAppServices.current.rememberMicrophone()
-    var listening by remember { mutableStateOf(false) }
-    if (listening && microphone != null) com.varuna.rustify.ui.components.WhatSongDialog(
-        microphone, onFound = { listening = false; searchQuery = it; performSearch(it) }, onDismiss = { listening = false },
-    )
 
     Column(
         modifier = modifier
@@ -196,7 +194,7 @@ fun SearchScreen(
                         }
                     } else {
                         Row {
-                        if (microphone != null) IconButton(onClick = { listening = true }) {
+                        IconButton(onClick = onWhatSong) {
                             Icon(Icons.Default.Mic, contentDescription = stringResource(Res.string.what_song), tint = Color.White)
                         }
                         // Paste a Spotify link from the clipboard and navigate to it rather than playing a stub.
@@ -337,7 +335,7 @@ fun SearchScreen(
                                     enableDismissFromEndToStart = false,
                                     backgroundContent = {
                                         val color by androidx.compose.animation.animateColorAsState(
-                                            if (dismissState.targetValue == SwipeToDismissBoxValue.StartToEnd) Color(0xFF1DB954) else Color.Transparent,
+                                            if (dismissState.targetValue == SwipeToDismissBoxValue.StartToEnd) AccentColor else Color.Transparent,
                                             animationSpec = androidx.compose.animation.core.tween(300),
                                             label = "SwipeBackgroundColor"
                                         )
@@ -373,7 +371,7 @@ fun SearchScreen(
                                             onMoreClick = {
                                                 selectedTrackForMenu = track
                                             },
-                                            modifier = Modifier.background(Color(0xFF121212))
+                                            modifier = Modifier.background(AppBackground)
                                         )
                                     }
                                 )
@@ -527,7 +525,7 @@ fun SearchResultRow(
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = if (isCurrentTrack) Color(0xFF1DB954) else Color.White,
+                color = if (isCurrentTrack) AccentColor else Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

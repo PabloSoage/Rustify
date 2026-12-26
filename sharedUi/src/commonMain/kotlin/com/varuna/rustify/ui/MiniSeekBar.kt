@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -112,7 +113,7 @@ internal fun MiniSeekBar(
         val thick = (if (dragging) 4.dp else 3.dp).toPx()
         val round = CornerRadius(thick / 2)
         drawRoundRect(Color.Gray.copy(alpha = 0.3f), size = Size(size.width, thick), cornerRadius = round)
-        drawRoundRect(Color(0xFF1DB954), size = Size(x, thick), cornerRadius = round)
+        drawRoundRect(AccentColor, size = Size(x, thick), cornerRadius = round)
         if (dragging) {
             val r = 6.dp.toPx()
             drawCircle(Color.White, r, Offset(x.coerceIn(r, (size.width - r).coerceAtLeast(r)), r))

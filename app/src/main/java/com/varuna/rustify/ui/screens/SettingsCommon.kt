@@ -3,6 +3,7 @@
 
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
 import android.annotation.SuppressLint
 import android.content.Context
 import androidx.compose.runtime.Composable
@@ -24,7 +25,7 @@ import androidx.compose.ui.graphics.Color
 // "Downloads" category: custom downloads folder plus access to the download screen.
 @Composable
 internal fun DownloadsCategory(context: Context, onOpenCustom: () -> Unit) {
-    val green = Color(0xFF1DB954)
+    val green = AccentColor
     // Standard downloads folder (in addition to the custom one).
     DownloadFolderSection { DownloadMp3Switch(context) }
     CustomDownloadSection(com.varuna.rustify.ui.LocalAppServices.current.customDownloads!!, onOpenCustom)

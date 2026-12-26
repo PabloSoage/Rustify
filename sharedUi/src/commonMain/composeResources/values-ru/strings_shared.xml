@@ -291,4 +291,17 @@ Ctrl + ↑ ↓: громкость</string>
     <string name="what_song_listening">Слушаю… Отправляется только отпечаток звука, а не запись.</string>
     <string name="what_song_unknown">Не распознано. Попробуйте ближе к динамику.</string>
     <string name="what_song_no_mic">Rustify не может использовать микрофон.</string>
+    <string name="backend_audius">Audius (загрузки артистов)</string>
+    <string name="backend_archive">Internet Archive (свободные коллекции)</string>
+    <string name="backend_commons">Wikimedia Commons</string>
+    <string name="what_song_waiting">Нет сети. Отпечаток сохранён, Rustify спросит позже.</string>
+    <string name="what_song_pending">Ожидают сети: %1$d</string>
+    <string name="what_song_non_stop">Слушать дальше (вечеринки, фильмы, радио)</string>
+    <string name="what_song_history">Распознанные</string>
+    <string name="what_song_forget">Убрать из истории</string>
+    <string name="appearance">Внешний вид</string>
+    <string name="look_colour">Цвет</string>
+    <string name="look_cover">С обложки</string>
+    <string name="look_system">Системный</string>
+    <string name="look_black">Чёрный фон (экономит заряд на OLED)</string>
 </resources>

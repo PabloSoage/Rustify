@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/SettingsDiagnosticsSection.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,7 +34,7 @@ fun DiagnosticsSection(onViewLogs: () -> Unit) {
     Spacer(Modifier.height(16.dp))
     Text(
         stringResource(Res.string.settings_diagnostics),
-        color = Color(0xFF1DB954),
+        color = AccentColor,
         fontSize = 14.sp,
         fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(bottom = 8.dp)

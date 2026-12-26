@@ -291,4 +291,17 @@ Ctrl + ↑ ↓: volume</string>
     <string name="what_song_listening">Listening… Only a fingerprint of the sound is sent, never the recording.</string>
     <string name="what_song_unknown">Not recognised. Try closer to the speaker.</string>
     <string name="what_song_no_mic">Rustify cannot use the microphone.</string>
+    <string name="backend_audius">Audius (artists’ uploads)</string>
+    <string name="backend_archive">Internet Archive (free collections)</string>
+    <string name="backend_commons">Wikimedia Commons</string>
+    <string name="what_song_waiting">No connection. Its fingerprint is kept and Rustify will ask when there is one.</string>
+    <string name="what_song_pending">Waiting for a connection: %1$d</string>
+    <string name="what_song_non_stop">Keep listening (parties, films, the radio)</string>
+    <string name="what_song_history">Recognised</string>
+    <string name="what_song_forget">Remove from the history</string>
+    <string name="appearance">Appearance</string>
+    <string name="look_colour">Colour</string>
+    <string name="look_cover">From the cover</string>
+    <string name="look_system">The system’s</string>
+    <string name="look_black">Black background (saves battery on OLED)</string>
 </resources>

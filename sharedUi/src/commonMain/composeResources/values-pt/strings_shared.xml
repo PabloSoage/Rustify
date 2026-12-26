@@ -291,4 +291,17 @@ Ctrl + ↑ ↓: volume</string>
     <string name="what_song_listening">Ouvindo… Só uma impressão do som é enviada, nunca a gravação.</string>
     <string name="what_song_unknown">Não reconhecida. Tente mais perto do alto-falante.</string>
     <string name="what_song_no_mic">O Rustify não pode usar o microfone.</string>
+    <string name="backend_audius">Audius (faixas dos artistas)</string>
+    <string name="backend_archive">Internet Archive (coleções livres)</string>
+    <string name="backend_commons">Wikimedia Commons</string>
+    <string name="what_song_waiting">Sem ligação. A impressão fica guardada e o Rustify perguntará quando houver.</string>
+    <string name="what_song_pending">À espera de ligação: %1$d</string>
+    <string name="what_song_non_stop">Continuar a ouvir (festas, filmes, rádio)</string>
+    <string name="what_song_history">Reconhecidas</string>
+    <string name="what_song_forget">Remover do histórico</string>
+    <string name="appearance">Aparência</string>
+    <string name="look_colour">Cor</string>
+    <string name="look_cover">A da capa</string>
+    <string name="look_system">A do sistema</string>
+    <string name="look_black">Fundo preto (poupa bateria em OLED)</string>
 </resources>

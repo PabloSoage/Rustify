@@ -40,6 +40,18 @@ pub struct Kept {
     pub follows: BTreeMap<String, Mark<Item>>,
     /// Episodes heard to the end, by address.
     pub heard: BTreeMap<String, Mark<()>>,
+    /// Songs the microphone recognised (`recognize`), by name; `at` is when it last was.
+    pub songs: BTreeMap<String, Mark<Item>>,
+}
+
+/// A recognised song, as the history lists it.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct Known {
+    pub id: String,
+    pub at: i64,
+    pub title: String,
+    pub artist: String,
+    pub image: String,
 }
 
 impl Kept {
@@ -47,6 +59,19 @@ impl Kept {
         let mut found: Vec<&Mark<Item>> = self.follows.values().filter(|m| m.on && m.item.id.starts_with(kind)).collect();
         found.sort_by_cached_key(|m| crate::search::fold(&m.item.title));
         found.into_iter().map(|m| m.item.clone()).collect()
+    }
+
+    pub fn known(&self) -> Vec<Known> {
+        let of = |(id, m): (&String, &Mark<Item>)| Known {
+            id: id.clone(),
+            at: m.at,
+            title: m.item.title.clone(),
+            artist: m.item.subtitle.clone(),
+            image: m.item.image.clone(),
+        };
+        let mut all: Vec<Known> = self.songs.iter().filter(|(_, m)| m.on).map(of).collect();
+        all.sort_by_key(|k| std::cmp::Reverse(k.at));
+        all
     }
 
     pub fn is_heard(&self, url: &str) -> bool {
@@ -64,7 +89,7 @@ fn newer<T>(mut a: BTreeMap<String, Mark<T>>, b: BTreeMap<String, Mark<T>>) -> B
 }
 
 pub fn merge(a: Kept, b: Kept) -> Kept {
-    Kept { follows: newer(a.follows, b.follows), heard: newer(a.heard, b.heard) }
+    Kept { follows: newer(a.follows, b.follows), heard: newer(a.heard, b.heard), songs: newer(a.songs, b.songs) }
 }
 
 pub async fn load<E: Env>() -> Result<Kept, EnvError> {
@@ -90,6 +115,23 @@ pub async fn follow<E: Env>(items: Vec<Item>, on: bool) -> Result<(), EnvError> 
     for item in items {
         kept.follows.insert(item.id.clone(), Mark { at, on, item });
     }
+    save::<E>(kept).await
+}
+
+/// A song recognised at `at`: one row for each, however many times it is heard.
+pub async fn know<E: Env>(song: &crate::recognize::Found, at: i64) -> Result<(), EnvError> {
+    let mut kept = load::<E>().await?;
+    let id = crate::search::fold(&format!("{} {}", song.artist, song.title));
+    if kept.songs.get(&id).is_none_or(|m| m.at < at) {
+        let item = Item { id: String::new(), title: song.title.clone(), subtitle: song.artist.clone(), image: song.image.clone() };
+        kept.songs.insert(id, Mark { at, on: true, item });
+    }
+    save::<E>(kept).await
+}
+
+pub async fn forget<E: Env>(id: &str) -> Result<(), EnvError> {
+    let mut kept = load::<E>().await?;
+    kept.songs.insert(id.to_string(), Mark { at: E::now_ms(), ..Default::default() });
     save::<E>(kept).await
 }
 

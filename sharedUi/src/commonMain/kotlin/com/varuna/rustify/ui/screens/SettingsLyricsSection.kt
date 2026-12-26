@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/SettingsLyricsSection.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Column
@@ -52,7 +53,7 @@ fun LyricsProvidersSection() {
     val chain = LocalAppServices.current.lyrics
     var entries by remember { mutableStateOf(chain.settings()) }
     Spacer(modifier = Modifier.height(24.dp))
-    Text(stringResource(Res.string.settings_lyrics_providers), color = Color(0xFF1DB954), fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
+    Text(stringResource(Res.string.settings_lyrics_providers), color = AccentColor, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
             ReorderableLyricsList(entries) { newOrder ->
@@ -116,7 +117,7 @@ private fun ReorderableLyricsList(
                     )
                     Switch(checked = entry.enabled, onCheckedChange = { checked ->
                         val mutable = order.toMutableList(); mutable[currentIndex] = entry.copy(enabled = checked); order = mutable; onOrderChanged(order)
-                    }, colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = Color(0xFF1DB954)))
+                    }, colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = AccentColor))
                 }
             }
         }

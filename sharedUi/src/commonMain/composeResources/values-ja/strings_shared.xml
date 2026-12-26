@@ -289,4 +289,17 @@ Ctrl + ↑ ↓：音量</string>
     <string name="what_song_listening">聞き取り中… 送信されるのは音の指紋だけで、録音は送信されません。</string>
     <string name="what_song_unknown">認識できませんでした。スピーカーに近づけてください。</string>
     <string name="what_song_no_mic">Rustify はマイクを使えません。</string>
+    <string name="backend_audius">Audius（アーティスト投稿）</string>
+    <string name="backend_archive">Internet Archive（フリーコレクション）</string>
+    <string name="backend_commons">Wikimedia Commons</string>
+    <string name="what_song_waiting">接続がありません。指紋を保存し、接続できたら調べます。</string>
+    <string name="what_song_pending">接続待ち：%1$d</string>
+    <string name="what_song_non_stop">聞き続ける（パーティー、映画、ラジオ）</string>
+    <string name="what_song_history">認識した曲</string>
+    <string name="what_song_forget">履歴から削除</string>
+    <string name="appearance">外観</string>
+    <string name="look_colour">色</string>
+    <string name="look_cover">ジャケットの色</string>
+    <string name="look_system">システムの色</string>
+    <string name="look_black">黒い背景（有機ELで省電力）</string>
 </resources>

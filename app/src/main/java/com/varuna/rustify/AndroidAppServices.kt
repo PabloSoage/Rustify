@@ -26,6 +26,9 @@ class AndroidAppServices(context: Context) : AppServices {
 
     override fun can(feature: AppServices.Feature): Boolean = true
 
+    override fun systemAccent(): androidx.compose.ui.graphics.Color? =
+        if (android.os.Build.VERSION.SDK_INT >= 31) androidx.compose.ui.graphics.Color(app.getColor(android.R.color.system_accent1_200)) else null
+
     override fun fmRadio(): (() -> Unit)? = FmRadio.launcher(app)?.let { intent -> { app.startActivity(intent) } }
 
     override val audioLab: com.varuna.rustify.ui.AudioLabTap = object : com.varuna.rustify.ui.AudioLabTap {

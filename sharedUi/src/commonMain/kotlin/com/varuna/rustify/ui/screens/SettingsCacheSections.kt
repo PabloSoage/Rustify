@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/SettingsCacheSections.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -221,7 +222,7 @@ fun CacheStorageSection(onReloadLocalData: () -> Unit = { SpotifyRepository.inst
     Spacer(modifier = Modifier.height(24.dp))
     Text(
         text = stringResource(Res.string.settings_cache_storage),
-        color = Color(0xFF1DB954),
+        color = AccentColor,
         fontSize = 14.sp,
         fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(bottom = 8.dp)
@@ -287,7 +288,7 @@ fun CacheStorageSection(onReloadLocalData: () -> Unit = { SpotifyRepository.inst
                 onValueChange = { cacheMaxMb = ((it / 50).toInt() * 50).coerceIn(100, 4096) },
                 onValueChangeFinished = { platform.prefs().putInt("cache_max_mb", cacheMaxMb) },
                 valueRange = 100f..4096f,
-                colors = SliderDefaults.colors(thumbColor = Color(0xFF1DB954), activeTrackColor = Color(0xFF1DB954))
+                colors = SliderDefaults.colors(thumbColor = AccentColor, activeTrackColor = AccentColor)
             )
             Text(stringResource(Res.string.settings_cache_max_hint), color = Color.Gray, fontSize = 11.sp)
             Spacer(modifier = Modifier.height(8.dp))
@@ -347,7 +348,7 @@ fun AdvancedDataSection(onNavigateMatchEditor: (() -> Unit)? = null) {
     Spacer(modifier = Modifier.height(24.dp))
     Text(
         text = stringResource(Res.string.settings_advanced_data),
-        color = Color(0xFF1DB954),
+        color = AccentColor,
         fontSize = 14.sp,
         fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(bottom = 8.dp)
@@ -399,7 +400,7 @@ fun AdvancedDataSection(onNavigateMatchEditor: (() -> Unit)? = null) {
                 // Structured editor: named list with edit/preview/delete and manual add.
                 Button(
                     onClick = onNavigateMatchEditor,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954), contentColor = Color.Black),
+                    colors = ButtonDefaults.buttonColors(containerColor = AccentColor, contentColor = Color.Black),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(stringResource(Res.string.settings_edit_matches), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)

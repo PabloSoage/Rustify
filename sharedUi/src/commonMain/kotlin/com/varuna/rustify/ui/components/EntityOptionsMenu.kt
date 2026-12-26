@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.components
 
+import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.ui.formatTemplate
 import com.varuna.rustify.ui.toast
 import androidx.compose.foundation.clickable
@@ -205,7 +206,7 @@ fun EntityOptionsMenuBottomSheet(
                         modifier = Modifier.fillMaxWidth().height(150.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator(color = Color(0xFF1DB954))
+                        CircularProgressIndicator(color = AccentColor)
                     }
                 } else if (playlists.isEmpty()) {
                     Box(

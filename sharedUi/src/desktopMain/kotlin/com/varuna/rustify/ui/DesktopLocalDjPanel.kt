@@ -1,6 +1,7 @@
 // sharedUi/src/desktopMain/kotlin/com/varuna/rustify/ui/DesktopLocalDjPanel.kt
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -63,7 +64,7 @@ import com.varuna.rustify.ui.resources.settings_dj_local_rescan
 import com.varuna.rustify.ui.resources.settings_dj_local_source
 import org.jetbrains.compose.resources.stringResource
 
-private val Green = Color(0xFF1DB954)
+private val Green get() = AccentColor
 
 /**
  * The desktop's panel under the DJ's "local" mode: which model servers are running on this

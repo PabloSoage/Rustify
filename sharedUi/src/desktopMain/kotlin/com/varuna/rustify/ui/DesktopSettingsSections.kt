@@ -1,6 +1,7 @@
 // sharedUi/src/desktopMain/kotlin/com/varuna/rustify/ui/DesktopSettingsSections.kt
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -76,7 +77,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-private val Green = Color(0xFF1DB954)
+private val Green get() = AccentColor
 private val CardColor = Color(0xFF1E1E1E)
 
 /** The desktop's own settings, where the window (desktopApp's Main.kt) reads them. */

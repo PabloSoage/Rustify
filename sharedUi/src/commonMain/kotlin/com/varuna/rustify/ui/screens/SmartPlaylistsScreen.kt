@@ -3,6 +3,8 @@
 
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -64,7 +66,7 @@ import com.varuna.rustify.ui.resources.*
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.stringResource
 
-private val Green = Color(0xFF1DB954)
+private val Green get() = AccentColor
 
 /** The playlists made of rules: the list, one open, and the editor. */
 @Composable
@@ -91,7 +93,7 @@ fun SmartPlaylistsScreen(
 
     Scaffold(
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
-        containerColor = Color(0xFF121212),
+        containerColor = AppBackground,
         topBar = {
             TopAppBar(
                 windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
@@ -106,7 +108,7 @@ fun SmartPlaylistsScreen(
                         Icon(Icons.Default.Add, contentDescription = newName, tint = Color.White)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF121212)),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = AppBackground),
             )
         },
     ) { padding ->

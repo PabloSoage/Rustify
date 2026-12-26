@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/SettingsAudioSections.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -62,7 +63,7 @@ fun AutoplayRadioSection() {
     Spacer(modifier = Modifier.height(24.dp))
     Text(
         stringResource(Res.string.settings_autoplay_radio),
-        color = Color(0xFF1DB954),
+        color = AccentColor,
         fontSize = 14.sp,
         fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(bottom = 8.dp)
@@ -111,7 +112,7 @@ fun NormalizeVolumeSection() {
     Spacer(modifier = Modifier.height(24.dp))
     Text(
         stringResource(Res.string.settings_sound),
-        color = Color(0xFF1DB954),
+        color = AccentColor,
         fontSize = 14.sp,
         fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(bottom = 8.dp)
@@ -147,7 +148,7 @@ fun NormalizeVolumeSection() {
             }
             var preamp by remember { mutableStateOf(prefs.getInt(EffectsConfig.KEY_REPLAYGAIN_PREAMP, 4)) }
             val chipColors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-                selectedContainerColor = Color(0xFF1DB954), selectedLabelColor = Color.White
+                selectedContainerColor = AccentColor, selectedLabelColor = Color.White
             )
             Spacer(Modifier.height(16.dp))
             Text(stringResource(Res.string.settings_replaygain), color = Color.White, fontSize = 15.sp)
@@ -273,7 +274,7 @@ fun FadeBetweenSongsSection() {
                 onValueChangeFinished = { audio.setFadeSeconds(seconds) },
                 valueRange = 0f..EffectsConfig.MAX_FADE_BETWEEN_SECONDS.toFloat(),
                 steps = EffectsConfig.MAX_FADE_BETWEEN_SECONDS - 1,
-                colors = SliderDefaults.colors(thumbColor = Color(0xFF1DB954), activeTrackColor = Color(0xFF1DB954))
+                colors = SliderDefaults.colors(thumbColor = AccentColor, activeTrackColor = AccentColor)
             )
             Text(stringResource(Res.string.settings_fade_desc), color = Color.Gray, fontSize = 12.sp)
         }
@@ -396,7 +397,7 @@ fun AutoEqSection() {
                 val current = profiles[key]
                 Text(stringResource(Res.string.settings_autoeq_device, d.name), color = Color.White, fontSize = 14.sp)
                 if (current != null) {
-                    Text(stringResource(Res.string.settings_autoeq_using, current.name, current.source), color = Color(0xFF1DB954), fontSize = 13.sp)
+                    Text(stringResource(Res.string.settings_autoeq_using, current.name, current.source), color = AccentColor, fontSize = 13.sp)
                     androidx.compose.material3.TextButton(onClick = {
                         ae.setAutoEqProfile(key, null); profiles = AutoEqProfiles.all(ae.prefs)
                     }) { Text(stringResource(Res.string.settings_autoeq_remove), color = Color(0xFFCC2200)) }
@@ -411,7 +412,7 @@ fun AutoEqSection() {
                 androidx.compose.material3.TextButton(enabled = query.isNotBlank() && !busy, onClick = {
                     busy = true
                     scope.launch { results = AutoEqProfiles.search(query); busy = false }
-                }) { Text(stringResource(Res.string.settings_autoeq_find), color = Color(0xFF1DB954)) }
+                }) { Text(stringResource(Res.string.settings_autoeq_find), color = AccentColor) }
                 results.forEach { entry ->
                     Row(
                         modifier = Modifier.fillMaxWidth().clickable(enabled = !busy) {
@@ -458,7 +459,7 @@ fun BlocklistSection() {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(Res.string.settings_blocklist_artist, a.name), color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f))
                     androidx.compose.material3.TextButton(onClick = { bl.toggleArtist(prefs, a.id, a.name) }) {
-                        Text(stringResource(Res.string.settings_blocklist_unblock), color = Color(0xFF1DB954))
+                        Text(stringResource(Res.string.settings_blocklist_unblock), color = AccentColor)
                     }
                 }
             }
@@ -471,7 +472,7 @@ fun BlocklistSection() {
                     androidx.compose.material3.TextButton(onClick = {
                         bl.toggleTrack(prefs, FullTrack(id = t.id, name = t.name))
                     }) {
-                        Text(stringResource(Res.string.settings_blocklist_unblock), color = Color(0xFF1DB954))
+                        Text(stringResource(Res.string.settings_blocklist_unblock), color = AccentColor)
                     }
                 }
             }
@@ -517,7 +518,7 @@ fun StereoToolsSection() {
                 value = s.balance.toFloat(),
                 onValueChange = { update(s.copy(balance = (it / 5).toInt() * 5)) },
                 valueRange = -100f..100f,
-                colors = SliderDefaults.colors(thumbColor = Color(0xFF1DB954), activeTrackColor = Color(0xFF1DB954))
+                colors = SliderDefaults.colors(thumbColor = AccentColor, activeTrackColor = AccentColor)
             )
         }
     }

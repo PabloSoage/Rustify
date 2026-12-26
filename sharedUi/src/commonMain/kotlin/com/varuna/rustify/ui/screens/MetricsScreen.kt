@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -56,9 +58,9 @@ private enum class MetricsRange { TODAY, WEEK, MONTH, YEAR, ALL }
 /** Computed by the core (`metrics::stats`) since 4.0; see [ListeningTracker.stats]. */
 private typealias Stats = PlayStats
 
-private val GREEN = Color(0xFF1DB954)
+private val GREEN get() = AccentColor
 private val CARD = Color(0xFF1E1E1E)
-private val BG = Color(0xFF121212)
+private val BG get() = AppBackground
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

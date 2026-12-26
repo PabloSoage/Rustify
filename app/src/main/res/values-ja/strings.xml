@@ -131,6 +131,7 @@
     <string name="widget_description">ホーム画面から再生や曲送りができます</string>
     <string name="shortcut_resume">続きを聴く</string>
     <string name="shortcut_search">検索</string>
+    <string name="tile_what_song">この曲は何？</string>
     <string name="shortcut_dj">DJ</string>
     <string name="settings_dj_local_ready">この端末で Gemini Nano が使えます。DJ は端末の AI ハードウェアで動き、データは外に出ません。</string>
     <string name="settings_dj_local_downloading">Gemini Nano をダウンロード中… 完了まではヒューリスティック DJ を使います。</string>

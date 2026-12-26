@@ -291,4 +291,17 @@ Ctrl + ↑ ↓：音量</string>
     <string name="what_song_listening">正在聆听… 只会发送声音指纹，绝不发送录音。</string>
     <string name="what_song_unknown">未能识别。请靠近扬声器再试。</string>
     <string name="what_song_no_mic">Rustify 无法使用麦克风。</string>
+    <string name="backend_audius">Audius（音乐人上传）</string>
+    <string name="backend_archive">Internet Archive（自由收藏）</string>
+    <string name="backend_commons">Wikimedia Commons</string>
+    <string name="what_song_waiting">没有网络。指纹已保存，联网后再查询。</string>
+    <string name="what_song_pending">等待联网：%1$d</string>
+    <string name="what_song_non_stop">持续聆听（派对、电影、广播）</string>
+    <string name="what_song_history">已识别</string>
+    <string name="what_song_forget">从历史中移除</string>
+    <string name="appearance">外观</string>
+    <string name="look_colour">颜色</string>
+    <string name="look_cover">跟随封面</string>
+    <string name="look_system">跟随系统</string>
+    <string name="look_black">纯黑背景（OLED 更省电）</string>
 </resources>

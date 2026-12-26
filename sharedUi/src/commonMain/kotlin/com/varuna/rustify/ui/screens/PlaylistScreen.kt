@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.ui.toast
 import com.varuna.rustify.bridge.PlaylistRef
 import androidx.compose.foundation.background
@@ -212,8 +214,8 @@ fun PlaylistScreen(
     val primaryImageUrl = playlistImages.maxByOrNull { it.width ?: 0 }?.url
         ?: playlistDetails?.images?.maxByOrNull { it.width ?: 0 }?.url
 
-    val spotifyGreen = Color(0xFF1DB954)
-    val darkBackground = Color(0xFF121212)
+    val spotifyGreen = AccentColor
+    val darkBackground = AppBackground
     val gradientColor = Color(0xFF2E2E2E)
 
     Scaffold(
@@ -568,7 +570,7 @@ fun PlaylistScreen(
                                     Box(
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .background(if (dismissState.targetValue == SwipeToDismissBoxValue.StartToEnd) Color(0xFF1DB954) else Color.Transparent)
+                                            .background(if (dismissState.targetValue == SwipeToDismissBoxValue.StartToEnd) AccentColor else Color.Transparent)
                                             .padding(horizontal = 20.dp),
                                         contentAlignment = Alignment.CenterStart
                                     ) {
@@ -680,7 +682,7 @@ fun PlaylistScreen(
                     .fillMaxWidth()
                     .background(
                         androidx.compose.ui.graphics.Brush.verticalGradient(
-                            listOf(Color(0xFF121212), Color(0xEB121212), Color.Transparent)
+                            listOf(AppBackground, Color(0xEB121212), Color.Transparent)
                         )
                     )
                     .padding(top = 40.dp, start = 8.dp, end = 8.dp, bottom = 16.dp),
@@ -727,7 +729,7 @@ fun PlaylistScreen(
                             Icon(
                                 imageVector = if (followed) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                                 contentDescription = "Follow playlist",
-                                tint = if (followed) Color(0xFF1DB954) else Color.White
+                                tint = if (followed) AccentColor else Color.White
                             )
                         }
                     }
@@ -795,7 +797,7 @@ fun PlaylistScreen(
                             }
                         }
                     }
-                }) { Text(stringResource(Res.string.ytm_save), color = Color(0xFF1DB954)) }
+                }) { Text(stringResource(Res.string.ytm_save), color = AccentColor) }
             },
             dismissButton = {
                 TextButton(onClick = { showEditDialog = false }) {
@@ -848,7 +850,7 @@ fun PlaylistScreen(
                         spotifyRepo.renameLocalPlaylist(playlistId, renameText.trim())
                     },
                     enabled = renameText.isNotBlank()
-                ) { Text(stringResource(Res.string.local_playlist_create_confirm), color = Color(0xFF1DB954)) }
+                ) { Text(stringResource(Res.string.local_playlist_create_confirm), color = AccentColor) }
             },
             dismissButton = {
                 TextButton(onClick = { showRenameLocalDialog = false }) {
@@ -958,7 +960,7 @@ internal fun FindInPlaylistField(
                 focusedTextColor = Color.White, unfocusedTextColor = Color.White,
                 focusedContainerColor = Color(0xFF242424), unfocusedContainerColor = Color(0xFF242424),
                 focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
-                cursorColor = Color(0xFF1DB954)
+                cursorColor = AccentColor
             ),
             modifier = Modifier.fillMaxWidth()
         )

@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/LyricsCard.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -117,7 +118,7 @@ fun LyricsCardDialog(track: FullTrack, lines: List<String>, startAt: Int, onDism
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel), color = Color.LightGray) }
                 Button(
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954), contentColor = Color.Black),
+                    colors = ButtonDefaults.buttonColors(containerColor = AccentColor, contentColor = Color.Black),
                     onClick = {
                         scope.launch {
                             val picture = layer.toImageBitmap()

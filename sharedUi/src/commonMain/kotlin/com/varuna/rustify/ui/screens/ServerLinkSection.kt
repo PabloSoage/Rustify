@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -53,7 +54,7 @@ fun ServerLinkSection(spotifyRepository: SpotifyRepository?) {
 
     Text(
         stringResource(Res.string.server_link_title),
-        color = Color(0xFF1DB954), fontSize = 14.sp, fontWeight = FontWeight.Bold,
+        color = AccentColor, fontSize = 14.sp, fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(bottom = 8.dp)
     )
     Card(
@@ -101,7 +102,7 @@ fun ServerLinkSection(spotifyRepository: SpotifyRepository?) {
                 enabled = !busy && address.isNotBlank() && user.isNotBlank() && password.isNotBlank(),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)),
             ) {
-                if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = Color(0xFF1DB954), strokeWidth = 2.dp)
+                if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = AccentColor, strokeWidth = 2.dp)
                 else Text(stringResource(Res.string.server_link_button), color = Color.White, fontSize = 12.sp)
             }
             outcome?.let { result ->
@@ -114,7 +115,7 @@ fun ServerLinkSection(spotifyRepository: SpotifyRepository?) {
                     is ServerLink.Outcome.Refused -> stringResource(Res.string.server_link_refused, result.reason)
                     is ServerLink.Outcome.Failed -> stringResource(Res.string.server_link_failed, result.reason)
                 }
-                Text(text, color = if (result == ServerLink.Outcome.Linked) Color(0xFF1DB954) else Color(0xFFE57373), fontSize = 12.sp)
+                Text(text, color = if (result == ServerLink.Outcome.Linked) AccentColor else Color(0xFFE57373), fontSize = 12.sp)
             }
         }
     }

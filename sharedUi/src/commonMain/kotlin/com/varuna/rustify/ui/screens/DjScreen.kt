@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -87,7 +89,7 @@ fun DjScreen(
     val services = LocalAppServices.current
     val player = LocalPlayer.current
     val scope = rememberCoroutineScope()
-    val green = Color(0xFF1DB954)
+    val green = AccentColor
 
     var request by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(false) }
@@ -194,10 +196,10 @@ fun DjScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.settings_back), tint = Color.White)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF121212))
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = AppBackground)
             )
         },
-        containerColor = Color(0xFF121212)
+        containerColor = AppBackground
     ) { padding ->
         Column(
             modifier = Modifier
@@ -243,8 +245,8 @@ fun DjScreen(
                         colors = TextFieldDefaults.colors(
                             focusedTextColor = Color.White,
                             unfocusedTextColor = Color.White,
-                            focusedContainerColor = Color(0xFF121212),
-                            unfocusedContainerColor = Color(0xFF121212),
+                            focusedContainerColor = AppBackground,
+                            unfocusedContainerColor = AppBackground,
                             focusedLabelColor = green,
                             focusedIndicatorColor = green
                         )

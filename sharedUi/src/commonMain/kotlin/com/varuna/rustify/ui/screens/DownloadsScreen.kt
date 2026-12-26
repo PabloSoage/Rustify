@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,18 +68,18 @@ fun DownloadsScreen(
                 actions = {
                     if (downloads.any { it.status == DownloadStatus.COMPLETE || it.status == DownloadStatus.ERROR }) {
                         TextButton(onClick = { services.clearCompleted() }) {
-                            Text(stringResource(Res.string.downloads_clear), color = Color(0xFF1DB954))
+                            Text(stringResource(Res.string.downloads_clear), color = AccentColor)
                         }
                     }
                     // Custom download by URL: paste any link to choose video/audio qualities.
                     IconButton(onClick = onOpenCustom) {
-                        Icon(Icons.Default.AddLink, contentDescription = stringResource(Res.string.cd_title), tint = Color(0xFF1DB954))
+                        Icon(Icons.Default.AddLink, contentDescription = stringResource(Res.string.cd_title), tint = AccentColor)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF121212))
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = AppBackground)
             )
         },
-        containerColor = Color(0xFF121212),
+        containerColor = AppBackground,
         modifier = modifier
     ) { innerPadding ->
         if (downloads.isEmpty()) {
@@ -112,7 +114,7 @@ fun DownloadRow(task: DownloadTask) {
             contentAlignment = Alignment.Center
         ) {
             when (task.status) {
-                DownloadStatus.COMPLETE -> Icon(Icons.Default.CheckCircle, contentDescription = stringResource(Res.string.track_menu_download_complete), tint = Color(0xFF1DB954))
+                DownloadStatus.COMPLETE -> Icon(Icons.Default.CheckCircle, contentDescription = stringResource(Res.string.track_menu_download_complete), tint = AccentColor)
                 DownloadStatus.ERROR -> Icon(Icons.Default.Error, contentDescription = stringResource(Res.string.general_error), tint = Color.Red)
                 else -> Icon(Icons.Default.FileDownload, contentDescription = stringResource(Res.string.a11y_downloading), tint = Color.White)
             }
@@ -147,7 +149,7 @@ fun DownloadRow(task: DownloadTask) {
                             DownloadStatus.RESOLVING -> stringResource(Res.string.track_menu_getting_url)
                             DownloadStatus.DOWNLOADING -> stringResource(Res.string.track_menu_download_progress, task.progress)
                         },
-                        color = Color(0xFF1DB954),
+                        color = AccentColor,
                         style = MaterialTheme.typography.labelSmall
                     )
                 } else if (task.status == DownloadStatus.ERROR && task.errorMessage != null) {
@@ -167,7 +169,7 @@ fun DownloadRow(task: DownloadTask) {
                 LinearProgressIndicator(
                     progress = { if (task.status == DownloadStatus.DOWNLOADING) task.progress / 100f else 0f },
                     modifier = Modifier.fillMaxWidth().height(4.dp),
-                    color = Color(0xFF1DB954),
+                    color = AccentColor,
                     trackColor = Color(0xFF333333),
                 )
             }

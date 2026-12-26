@@ -291,4 +291,17 @@ Strg + ↑ ↓: Lautstärke</string>
     <string name="what_song_listening">Höre zu… Gesendet wird nur ein Fingerabdruck, nie die Aufnahme.</string>
     <string name="what_song_unknown">Nicht erkannt. Versuch es näher am Lautsprecher.</string>
     <string name="what_song_no_mic">Rustify kann das Mikrofon nicht verwenden.</string>
+    <string name="backend_audius">Audius (Uploads der Künstler)</string>
+    <string name="backend_archive">Internet Archive (freie Sammlungen)</string>
+    <string name="backend_commons">Wikimedia Commons</string>
+    <string name="what_song_waiting">Keine Verbindung. Der Fingerabdruck wird gespeichert und später abgefragt.</string>
+    <string name="what_song_pending">Warten auf Verbindung: %1$d</string>
+    <string name="what_song_non_stop">Weiter zuhören (Partys, Filme, Radio)</string>
+    <string name="what_song_history">Erkannt</string>
+    <string name="what_song_forget">Aus dem Verlauf entfernen</string>
+    <string name="appearance">Aussehen</string>
+    <string name="look_colour">Farbe</string>
+    <string name="look_cover">Vom Cover</string>
+    <string name="look_system">Vom System</string>
+    <string name="look_black">Schwarzer Hintergrund (spart Akku bei OLED)</string>
 </resources>

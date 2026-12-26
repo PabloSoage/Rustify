@@ -1,6 +1,7 @@
 
 package com.varuna.rustify.ui.components
 
+import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.ui.formatFixedUs
 import com.varuna.rustify.ui.toast
 import com.varuna.rustify.bridge.TrackRef
@@ -144,7 +145,7 @@ fun TrackOptionsMenuBottomSheet(
                         TextButton(onClick = { apply(offsetMs - 100) }) { Text("-0.1s", color = Color.White) }
                         Text(
                             "${formatFixedUs((offsetMs / 1000f).toDouble(), 1, signed = true)} s",
-                            color = Color(0xFF1DB954), fontWeight = FontWeight.Bold, fontSize = 16.sp,
+                            color = AccentColor, fontWeight = FontWeight.Bold, fontSize = 16.sp,
                             modifier = Modifier.padding(horizontal = 8.dp)
                         )
                         TextButton(onClick = { apply(offsetMs + 100) }) { Text("+0.1s", color = Color.White) }
@@ -154,7 +155,7 @@ fun TrackOptionsMenuBottomSheet(
             },
             confirmButton = {
                 TextButton(onClick = { showLyricsOffsetDialog = false }) {
-                    Text(stringResource(Res.string.lyrics_offset_done), color = Color(0xFF1DB954))
+                    Text(stringResource(Res.string.lyrics_offset_done), color = AccentColor)
                 }
             },
             dismissButton = {
@@ -212,7 +213,7 @@ fun TrackOptionsMenuBottomSheet(
                             .padding(vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = null, tint = Color(0xFF1DB954))
+                        Icon(Icons.Default.Add, contentDescription = null, tint = AccentColor)
                         Spacer(Modifier.width(12.dp))
                         Text(stringResource(Res.string.local_playlist_create), color = Color.White)
                     }
@@ -311,7 +312,7 @@ fun TrackOptionsMenuBottomSheet(
                         modifier = Modifier.fillMaxWidth().height(150.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator(color = Color(0xFF1DB954))
+                        CircularProgressIndicator(color = AccentColor)
                     }
                 } else if (playlists.isEmpty()) {
                     Box(
@@ -381,7 +382,7 @@ fun TrackOptionsMenuBottomSheet(
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(18.dp),
                                         strokeWidth = 2.dp,
-                                        color = Color(0xFF1DB954)
+                                        color = AccentColor
                                     )
                                 }
                             }
@@ -474,7 +475,7 @@ fun TrackOptionsMenuBottomSheet(
                     MenuOptionItem(
                         icon = if (isFav) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                         label = stringResource(if (isFav) Res.string.track_menu_unfavorite else Res.string.track_menu_favorite),
-                        iconColor = if (isFav) Color(0xFF1DB954) else Color.White,
+                        iconColor = if (isFav) AccentColor else Color.White,
                         onClick = {
                             spotifyRepo.toggleLocalFavorite(tid)
                             isFav = !isFav

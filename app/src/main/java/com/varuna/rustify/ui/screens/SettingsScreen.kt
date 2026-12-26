@@ -3,6 +3,7 @@
 
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
 import android.annotation.SuppressLint
 import android.content.Context
 import android.widget.Toast
@@ -123,7 +124,7 @@ fun AndroidSettingsActions() {
     }
     if (isCheckingUpdate) {
         CircularProgressIndicator(
-            color = Color(0xFF1DB954), strokeWidth = 2.dp,
+            color = AccentColor, strokeWidth = 2.dp,
             modifier = Modifier.size(20.dp).padding(end = 4.dp)
         )
         Spacer(Modifier.width(8.dp))
@@ -179,7 +180,7 @@ private fun GeneralCategory(
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
                     text = stringResource(R.string.settings_extraction_engine),
-                    color = Color(0xFF1DB954),
+                    color = AccentColor,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(bottom = 8.dp)
@@ -222,7 +223,7 @@ private fun GeneralCategory(
                                 if (isUpdatingYtDlp) {
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(24.dp),
-                                        color = Color(0xFF1DB954),
+                                        color = AccentColor,
                                         strokeWidth = 2.dp
                                     )
                                 } else {
@@ -250,7 +251,7 @@ private fun GeneralCategory(
                                 },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Color.White,
-                                    checkedTrackColor = Color(0xFF1DB954)
+                                    checkedTrackColor = AccentColor
                                 )
                             )
                         }
@@ -275,7 +276,7 @@ private fun GeneralCategory(
                                 },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Color.White,
-                                    checkedTrackColor = Color(0xFF1DB954)
+                                    checkedTrackColor = AccentColor
                                 )
                             )
                         }
@@ -299,7 +300,7 @@ private fun GeneralCategory(
                                 },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = Color.White,
-                                    checkedTrackColor = Color(0xFF1DB954)
+                                    checkedTrackColor = AccentColor
                                 )
                             )
                         }
@@ -329,7 +330,7 @@ private fun GeneralCategory(
                 // Storage breakdown section.
                 Text(
                     text = stringResource(R.string.settings_storage),
-                    color = Color(0xFF1DB954),
+                    color = AccentColor,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(bottom = 8.dp)
@@ -388,7 +389,7 @@ private fun GeneralCategory(
                         if (ffprobeBinaryBytes > 0) StorageRow("FFprobe Binary", ffprobeBinaryBytes, Color(0xFF673AB7))
                         if (localMusicCacheBytes > 0) StorageRow("Local Music Cache", localMusicCacheBytes, Color(0xFF00BCD4))
                         if (spotifyCacheBytes > 0) StorageRow("Spotify Cache", spotifyCacheBytes, Color(0xFF8BC34A))
-                        StorageRow("Other User Data", userDataBytes, Color(0xFF1DB954))
+                        StorageRow("Other User Data", userDataBytes, AccentColor)
                         StorageRow("Audio Cache", audioCacheBytes, Color(0xFFFF9800))
                         StorageRow("Image Cache", imageCacheBytes, Color(0xFF2196F3))
                         Spacer(modifier = Modifier.height(4.dp))

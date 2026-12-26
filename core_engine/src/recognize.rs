@@ -9,6 +9,7 @@
 // frequency, in four bands, delta-encoded.
 
 use crate::env::{Env, EnvError, HttpRequest};
+use crate::feeds;
 use base64::Engine as _;
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -176,9 +177,85 @@ pub struct Found {
     pub image: String,
 }
 
-/// The song in `samples`; `None` when nobody knows it.
-pub async fn recognize<E: Env>(samples: &[i16]) -> Result<Option<Found>, EnvError> {
-    let Some(signature) = signature(samples) else { return Ok(None) };
+/// Fingerprints heard with no network, to ask about when there is one. On this device only.
+const WAITING: &str = "songs_waiting";
+const MOST_WAITING: usize = 50;
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, serde::Deserialize)]
+#[serde(default)]
+struct Waiting {
+    at: i64,
+    ms: u64,
+    signature: String,
+}
+
+/// What [`recognize`] found out.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct Answer {
+    pub song: Option<Found>,
+    /// Nobody could be asked: it is kept for later.
+    pub waiting: bool,
+}
+
+/// The song in `samples`, noted in the history. With `keep`, one that cannot be asked about now waits.
+pub async fn recognize<E: Env>(samples: &[i16], keep: bool) -> Result<Answer, EnvError> {
+    let Some(signature) = signature(samples) else { return Ok(Answer::default()) };
+    let heard = Waiting {
+        at: E::now_ms(),
+        ms: samples.len() as u64 * 1_000 / RATE as u64,
+        signature: base64::engine::general_purpose::STANDARD.encode(signature),
+    };
+    match ask::<E>(&heard).await {
+        Ok(song) => {
+            if let Some(song) = &song {
+                feeds::know::<E>(song, heard.at).await?;
+            }
+            Ok(Answer { song, waiting: false })
+        }
+        Err(EnvError::Fetch(_)) if keep => {
+            let mut all = waiting::<E>().await?;
+            all.push(heard);
+            let extra = all.len().saturating_sub(MOST_WAITING);
+            all.drain(..extra);
+            E::set_storage(WAITING, Some(&serde_json::to_string(&all)?)).await?;
+            Ok(Answer { song: None, waiting: true })
+        }
+        Err(e) => Err(e),
+    }
+}
+
+async fn waiting<E: Env>() -> Result<Vec<Waiting>, EnvError> {
+    Ok(E::get_storage(WAITING).await?.and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default())
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct History {
+    pub songs: Vec<feeds::Known>,
+    pub waiting: usize,
+}
+
+/// What has been recognised, newest first; with `retry`, after asking about what was waiting.
+pub async fn history<E: Env>(retry: bool) -> Result<History, EnvError> {
+    let mut left = waiting::<E>().await?;
+    if retry && !left.is_empty() {
+        let before = left.len();
+        while let Some(heard) = left.first() {
+            match ask::<E>(heard).await {
+                Ok(Some(song)) => feeds::know::<E>(&song, heard.at).await?,
+                Ok(None) => {}
+                // Still nobody to ask.
+                Err(_) => break,
+            }
+            left.remove(0);
+        }
+        if left.len() != before {
+            E::set_storage(WAITING, Some(&serde_json::to_string(&left)?)).await?;
+        }
+    }
+    Ok(History { songs: feeds::load::<E>().await?.known(), waiting: left.len() })
+}
+
+async fn ask<E: Env>(heard: &Waiting) -> Result<Option<Found>, EnvError> {
     let mut random = [0u8; 32];
     getrandom::getrandom(&mut random).map_err(|e| EnvError::Other(e.to_string()))?;
     let id = |b: &[u8]| {
@@ -191,15 +268,14 @@ pub async fn recognize<E: Env>(samples: &[i16]) -> Result<Option<Found>, EnvErro
         id(&random[..16]),
         id(&random[16..])
     );
-    let now = E::now_ms();
     let body = json!({
         "geolocation": { "altitude": 0, "latitude": 0, "longitude": 0 },
         "signature": {
-            "samplems": samples.len() as u64 * 1_000 / RATE as u64,
-            "timestamp": now,
-            "uri": format!("data:audio/vnd.shazam.sig;base64,{}", base64::engine::general_purpose::STANDARD.encode(signature)),
+            "samplems": heard.ms,
+            "timestamp": heard.at,
+            "uri": format!("data:audio/vnd.shazam.sig;base64,{}", heard.signature),
         },
-        "timestamp": now,
+        "timestamp": heard.at,
         "timezone": "Etc/UTC",
     });
     let request = HttpRequest::post(url)
@@ -275,12 +351,33 @@ mod tests {
         assert_eq!((song.title.as_str(), song.artist.as_str(), song.image.as_str()), ("T", "A", "u"));
     }
 
+    #[tokio::test]
+    async fn heard_with_no_network_waits_and_is_named_later() {
+        use crate::env::mock::{lock_and_reset, on_prefix, state, MockEnv};
+        let _guard = lock_and_reset();
+        let answer = recognize::<MockEnv>(&tones(), true).await;
+        assert_eq!(answer.unwrap(), Answer { song: None, waiting: true });
+        let early = state().now_ms;
+        assert_eq!(history::<MockEnv>(true).await.unwrap().waiting, 1);
+        on_prefix("https://amp.shazam.com/", crate::env::HttpResponse { status: 200, headers: vec![], body: br#"{"track":{"title":"T","subtitle":"A"}}"#.to_vec() });
+        state().now_ms += 60_000;
+        let after = history::<MockEnv>(true).await.unwrap();
+        assert_eq!((after.waiting, after.songs.len()), (0, 1));
+        assert_eq!((after.songs[0].title.as_str(), after.songs[0].at), ("T", early));
+        // Heard again: the same row, brought up.
+        assert!(recognize::<MockEnv>(&tones(), true).await.unwrap().song.is_some());
+        let songs = history::<MockEnv>(false).await.unwrap().songs;
+        assert_eq!((songs.len(), songs[0].at), (1, early + 60_000));
+        feeds::forget::<MockEnv>(&songs[0].id).await.unwrap();
+        assert!(history::<MockEnv>(false).await.unwrap().songs.is_empty());
+    }
+
     /// `RUSTIFY_SONG=<raw s16le mono 16 kHz file> cargo test live_song -- --ignored --nocapture`
     #[tokio::test]
     #[ignore = "network: asks Shazam itself"]
     async fn live_song() {
         let bytes = std::fs::read(std::env::var("RUSTIFY_SONG").unwrap()).unwrap();
         let samples: Vec<i16> = bytes.chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]])).collect();
-        println!("{:?}", recognize::<crate::env::android::AndroidEnv>(&samples).await);
+        println!("{:?}", recognize::<crate::env::android::AndroidEnv>(&samples, false).await);
     }
 }

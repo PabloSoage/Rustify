@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -108,7 +109,7 @@ private fun KeepUpSwitch(label: String, checked: Boolean, bold: Boolean = false,
         Spacer(Modifier.width(8.dp))
         Switch(
             checked = checked, onCheckedChange = onChange,
-            colors = SwitchDefaults.colors(checkedTrackColor = Color(0xFF1DB954))
+            colors = SwitchDefaults.colors(checkedTrackColor = AccentColor)
         )
     }
 }

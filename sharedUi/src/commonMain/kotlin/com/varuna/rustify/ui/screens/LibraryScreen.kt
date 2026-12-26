@@ -2,6 +2,8 @@
 
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.ui.toast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -160,8 +162,8 @@ fun LibraryScreen(
     onSignIn: () -> Unit = {},
     currentTrackId: String?
 ) {
-    val darkBackground = Color(0xFF121212)
-    val spotifyGreen = Color(0xFF1DB954)
+    val darkBackground = AppBackground
+    val spotifyGreen = AccentColor
     val platform = com.varuna.rustify.ui.LocalAppPlatform.current
     // Remembered: Android answers a new store each call, and the effect below is keyed on it.
     val prefs = remember(platform) { platform.prefs("rustify_settings") }
@@ -375,9 +377,9 @@ fun LibraryScreen(
                                         filters.forEach { (f, label) ->
                                             DropdownMenuItem(
                                                 text = { Text(stringResource(label), fontSize = 14.sp,
-                                                    color = if (ytmResultFilter == f) Color(0xFF1DB954) else Color.White) },
+                                                    color = if (ytmResultFilter == f) AccentColor else Color.White) },
                                                 onClick = { ytmResultFilter = f; showFilterMenu = false },
-                                                leadingIcon = if (ytmResultFilter == f) {{ Icon(Icons.Default.Check, null, tint = Color(0xFF1DB954)) }}
+                                                leadingIcon = if (ytmResultFilter == f) {{ Icon(Icons.Default.Check, null, tint = AccentColor) }}
                                                     else {{ Spacer(Modifier.size(24.dp)) }}
                                             )
                                         }
@@ -416,7 +418,7 @@ fun LibraryScreen(
                         unfocusedContainerColor = Color(0xFF242424),
                         focusedIndicatorColor = Color.Transparent,
                         unfocusedIndicatorColor = Color.Transparent,
-                        cursorColor = Color(0xFF1DB954)
+                        cursorColor = AccentColor
                     ),
                     singleLine = true
                 )
@@ -483,7 +485,7 @@ fun LibraryScreen(
                             }.padding(vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.Add, null, tint = Color(0xFF1DB954))
+                            Icon(Icons.Default.Add, null, tint = AccentColor)
                             Spacer(Modifier.width(12.dp))
                             Text(stringResource(Res.string.local_playlist_create), color = Color.White)
                         }
@@ -599,7 +601,7 @@ fun LibraryPlaylists(
             stringResource(Res.string.radio_stations) to onStations,
             stringResource(Res.string.podcasts) to onPodcasts,
         ).forEach { (label, open) ->
-            androidx.compose.material3.TextButton(onClick = open) { Text(label, color = Color(0xFF1DB954)) }
+            androidx.compose.material3.TextButton(onClick = open) { Text(label, color = AccentColor) }
         }
     }
     LibraryContentList(
@@ -651,7 +653,7 @@ private fun LibraryOrderChips(
                 onClick = { onChange(value) },
                 label = { Text(stringResource(label)) },
                 colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = Color(0xFF1DB954),
+                    selectedContainerColor = AccentColor,
                     selectedLabelColor = Color.Black,
                     labelColor = Color.White
                 )
@@ -813,7 +815,7 @@ fun LibraryTracks(
             Box(modifier = Modifier.fillMaxSize()) {
                 CircularProgressIndicator(
                     modifier = Modifier.align(Alignment.Center),
-                    color = Color(0xFF1DB954)
+                    color = AccentColor
                 )
             }
         } else if (tracks.isEmpty()) {
@@ -847,7 +849,7 @@ fun LibraryTracks(
                                 }
                             },
                         shape = CircleShape,
-                        color = Color(0xFF1DB954)
+                        color = AccentColor
                     ) {
                         Box(
                             modifier = Modifier.fillMaxSize(),
@@ -870,7 +872,7 @@ fun LibraryTracks(
                                 }
                             },
                         shape = CircleShape,
-                        color = Color(0xFF1DB954)
+                        color = AccentColor
                     ) {
                         Box(
                             modifier = Modifier.fillMaxSize(),
@@ -913,7 +915,7 @@ fun LibraryTracks(
                             backgroundContent = {
                                 val color by animateColorAsState(
                                     if (dismissState.targetValue == SwipeToDismissBoxValue.StartToEnd)
-                                        Color(0xFF1DB954) else Color.Transparent,
+                                        AccentColor else Color.Transparent,
                                     animationSpec = tween(300),
                                     label = "SwipeBackgroundColor"
                                 )
@@ -949,7 +951,7 @@ fun LibraryTracks(
                                     },
                                     isScrollbarDragging = isScrollbarDragging,
                                     onMoreClick = { selectedTrackForMenu = track },
-                                    modifier = Modifier.background(Color(0xFF121212))
+                                    modifier = Modifier.background(AppBackground)
                                 )
                             }
                         )
@@ -1085,7 +1087,7 @@ fun LibraryLocalMusic(
                     onClick = { onGroupSelected(key) },
                     label = { Text(label) },
                     colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = Color(0xFF1DB954),
+                        selectedContainerColor = AccentColor,
                         selectedLabelColor = Color.White
                     )
                 )
@@ -1100,7 +1102,7 @@ fun LibraryLocalMusic(
                     Spacer(modifier = Modifier.height(16.dp))
                     Button(
                         onClick = onOpenSettings,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954))
+                        colors = ButtonDefaults.buttonColors(containerColor = AccentColor)
                     ) {
                         Text(stringResource(Res.string.library_local_configure_btn), color = Color.White)
                     }
@@ -1108,7 +1110,7 @@ fun LibraryLocalMusic(
             }
         } else if (isLoading && tracks.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = Color(0xFF1DB954))
+                CircularProgressIndicator(color = AccentColor)
             }
         } else if (errorMessage != null && tracks.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -1263,7 +1265,7 @@ fun LibraryLocalMusic(
                                     .padding(16.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Default.Add, contentDescription = null, tint = Color(0xFF1DB954))
+                                Icon(Icons.Default.Add, contentDescription = null, tint = AccentColor)
                                 Spacer(Modifier.width(12.dp))
                                 Text(
                                     stringResource(Res.string.local_playlist_create),
@@ -1279,7 +1281,7 @@ fun LibraryLocalMusic(
                                     .padding(16.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Default.FileOpen, contentDescription = null, tint = Color(0xFF1DB954))
+                                Icon(Icons.Default.FileOpen, contentDescription = null, tint = AccentColor)
                                 Spacer(Modifier.width(12.dp))
                                 Text(
                                     stringResource(Res.string.m3u_import),
@@ -1410,7 +1412,7 @@ fun LibraryLocalMusic(
                                 .padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.Folder, contentDescription = null, tint = Color(0xFF1DB954), modifier = Modifier.size(40.dp))
+                            Icon(Icons.Default.Folder, contentDescription = null, tint = AccentColor, modifier = Modifier.size(40.dp))
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(folder.name, color = Color.White, fontSize = 16.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
@@ -1586,7 +1588,7 @@ fun <T> LibraryContentList(
             if (isLoading && items == null) {
                 CircularProgressIndicator(
                     modifier = Modifier.align(Alignment.Center),
-                    color = Color(0xFF1DB954)
+                    color = AccentColor
                 )
             } else if (errorMessage != null && items == null) {
                 Column(
@@ -1597,7 +1599,7 @@ fun <T> LibraryContentList(
                     Spacer(modifier = Modifier.height(16.dp))
                     Button(
                         onClick = onRetry,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954))
+                        colors = ButtonDefaults.buttonColors(containerColor = AccentColor)
                     ) {
                         Text(stringResource(Res.string.general_retry), color = Color.White)
                     }

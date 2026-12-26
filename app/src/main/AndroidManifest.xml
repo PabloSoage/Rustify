@@ -263,6 +263,18 @@
                 android:value="false" />
         </service>
 
+        <!-- Quick Settings tile: "What song is this?" -->
+        <service
+            android:name=".player.WhatSongTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_mic"
+            android:label="@string/tile_what_song"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!-- AppAuth OAuth redirect. Uses an HTTPS App Link on our already-verified
              domain (same host as the /r/ share links) so the OAuth client is NOT tied to the APK
              signing certificate; one client works on any build. Requires an assetlinks.json on the

@@ -12,7 +12,7 @@
 // `RESERVED` — none of these does.
 
 use crate::env::android::AndroidEnv as Real;
-use crate::{backup, devices, feeds, games, get_runtime, metrics, recognize, romanize, serialize_result, youtube};
+use crate::{backup, color, devices, feeds, games, get_runtime, matcher, metrics, open_sources, recognize, romanize, serialize_result, youtube};
 use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 
@@ -45,7 +45,11 @@ pub const METHODS: &[&str] = &[
     "repeatedSongs",
     "smartPlaylist",
     "listeningCalendar",
+    "accentOf",
+    "openStream",
     "recognize",
+    "recognized",
+    "forgetSong",
     "radioStations",
     "radioTitle",
     "podcastSearch",
@@ -135,11 +139,27 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
             let events = rt.block_on(metrics::load_since::<Real>(now - (days.clamp(1, 3_660) + 1) * 86_400_000));
             serialize_result(events.map(|e| metrics::smart::calendar(&e, &zone, now, days)))
         }
-        // {samples: base64 of mono s16le at 16 kHz} → {title, artist, isrc, image} or null
+        // {pixels: [0xAARRGGBB]} → the accent in them, or null
+        "accentOf" => serialize_result(Ok::<_, String>(color::accent(&arg::<Vec<i32>>(args, "pixels")?))),
+        // {service, title, artists, durationMs, isrc} → the address of the whole song, or null
+        "openStream" => {
+            let wanted = matcher::local::Candidate {
+                id: String::new(),
+                name: arg(args, "title")?,
+                artists: arg(args, "artists")?,
+                isrc: arg(args, "isrc")?,
+                duration_ms: arg(args, "durationMs")?,
+            };
+            serialize_result(rt.block_on(open_sources::find::<Real>(&arg::<String>(args, "service")?, &wanted)))
+        }
+        // {samples: base64 of mono s16le at 16 kHz, keep} → {song: {title, artist, isrc, image} or null, waiting}
         "recognize" => {
             let samples = recognize::samples_in(&arg::<String>(args, "samples")?)?;
-            serialize_result(rt.block_on(recognize::recognize::<Real>(&samples)))
+            serialize_result(rt.block_on(recognize::recognize::<Real>(&samples, arg(args, "keep")?)))
         }
+        // {retry} → {songs: [{id, at, title, artist, image}], waiting}
+        "recognized" => serialize_result(rt.block_on(recognize::history::<Real>(arg(args, "retry")?))),
+        "forgetSong" => done(rt.block_on(feeds::forget::<Real>(&arg::<String>(args, "id")?))),
         // {name, tag, country} → [{id, title, subtitle, image}]
         "radioStations" => {
             let ask = feeds::radio::Ask { name: arg(args, "name")?, tag: arg(args, "tag")?, country: arg(args, "country")? };

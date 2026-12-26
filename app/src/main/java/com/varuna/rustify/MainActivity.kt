@@ -2,6 +2,7 @@
 
 package com.varuna.rustify
 
+import com.varuna.rustify.ui.theme.AppBackground
 import android.annotation.SuppressLint
 import android.content.res.Configuration
 import android.os.Build
@@ -436,7 +437,7 @@ class MainActivity : ComponentActivity() {
                 RustifyTheme {
                     Surface(
                         modifier = Modifier.fillMaxSize(),
-                        color = Color(0xFF121212)
+                        color = AppBackground
                     ) {
                         val context = androidx.compose.ui.platform.LocalContext.current
                         val spotifyRepo = androidx.compose.runtime.remember {

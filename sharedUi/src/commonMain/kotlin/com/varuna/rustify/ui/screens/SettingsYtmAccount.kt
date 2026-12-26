@@ -1,6 +1,8 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/SettingsYtmAccount.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,7 +66,7 @@ import com.varuna.rustify.ui.resources.ytm_account_to_device
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-private val Green = Color(0xFF1DB954)
+private val Green get() = AccentColor
 
 /** Settings → Integrations: the person's own YouTube Music account ([YtmAccountSession]). */
 @Composable
@@ -134,7 +136,7 @@ private fun ConnectDialog(shell: AppShell, onDone: () -> Unit) {
     }
     if (signingIn && page != null) {
         Dialog(onDismissRequest = { signingIn = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-            Box(Modifier.fillMaxSize().background(Color(0xFF121212))) { page({ connect(it) }, { signingIn = false }) }
+            Box(Modifier.fillMaxSize().background(AppBackground)) { page({ connect(it) }, { signingIn = false }) }
         }
         return
     }

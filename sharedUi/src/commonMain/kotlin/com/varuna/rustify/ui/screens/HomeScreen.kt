@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
@@ -97,7 +99,7 @@ fun HomeScreen(
     again: com.varuna.rustify.bridge.ListenAgain = com.varuna.rustify.bridge.ListenAgain(),
     againActions: HomeAgainActions? = null
 ) {
-    val darkBackground = Color(0xFF121212)
+    val darkBackground = AppBackground
     val gradientColor = Color(0xFF2E2E2E)
 
     Box(modifier = modifier.fillMaxSize().background(darkBackground)) {
@@ -196,7 +198,7 @@ fun HomeScreen(
                             ) {
                                 androidx.compose.material3.DropdownMenuItem(
                                     text = { Text(djLabel, color = Color.White) },
-                                    leadingIcon = { Icon(Icons.Default.Radio, contentDescription = null, tint = Color(0xFF1DB954)) },
+                                    leadingIcon = { Icon(Icons.Default.Radio, contentDescription = null, tint = AccentColor) },
                                     onClick = { menuOpen = false; onDjClick() }
                                 )
                                 androidx.compose.material3.DropdownMenuItem(
@@ -269,7 +271,7 @@ fun HomeScreen(
                         if (showRecap) RecapDialog(year = year, spotifyRepo = spotifyRepo, onDismiss = { showRecap = false })
                         androidx.compose.material3.Card(
                             onClick = { showRecap = true },
-                            colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = Color(0xFF1DB954)),
+                            colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = AccentColor),
                             shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
                         ) {
@@ -312,7 +314,7 @@ fun HomeScreen(
                     }
                     browseSections == null && isRunning -> item {
                         Box(Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(color = Color(0xFF1DB954))
+                            CircularProgressIndicator(color = AccentColor)
                         }
                     }
                     errorMessage != null -> item {
@@ -364,7 +366,7 @@ private fun SignInCard(sessionExpired: Boolean, onSignIn: () -> Unit) {
         Spacer(Modifier.height(6.dp))
         Text(stringResource(Res.string.spotify_sign_in_body), color = Color.LightGray, fontSize = 13.sp)
         Spacer(Modifier.height(14.dp))
-        Button(onClick = onSignIn, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954))) {
+        Button(onClick = onSignIn, colors = ButtonDefaults.buttonColors(containerColor = AccentColor)) {
             Text(stringResource(Res.string.spotify_sign_in), color = Color.Black, fontWeight = FontWeight.Bold)
         }
     }
@@ -390,7 +392,7 @@ private fun OfflineNotice(showingCached: Boolean, detail: String, onRetry: () ->
             Text(detail, color = Color.Gray, fontSize = 11.sp, maxLines = 2)
         }
         androidx.compose.material3.TextButton(onClick = onRetry) {
-            Text(stringResource(Res.string.general_retry), color = Color(0xFF1DB954))
+            Text(stringResource(Res.string.general_retry), color = AccentColor)
         }
     }
 }
@@ -505,7 +507,7 @@ fun ContinueListeningRow(
                                     .background(Color(0x99000000))
                             )
                             CircularProgressIndicator(
-                                color = Color(0xFF1DB954),
+                                color = AccentColor,
                                 modifier = Modifier.size(32.dp)
                             )
                         }
@@ -514,7 +516,7 @@ fun ContinueListeningRow(
                     // it says how far in you were.
                     LinearProgressIndicator(
                         progress = { session.progress },
-                        color = Color(0xFF1DB954),
+                        color = AccentColor,
                         trackColor = Color(0xFF404040),
                         modifier = Modifier
                             .fillMaxWidth()

@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/HomeAgain.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -96,7 +97,7 @@ private fun QuickTile(tile: Tile, modifier: Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (tile.icon != null) {
-            Box(Modifier.size(56.dp).background(Color(0xFF1DB954)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(56.dp).background(AccentColor), contentAlignment = Alignment.Center) {
                 Icon(tile.icon, contentDescription = null, tint = Color.White)
             }
         } else {

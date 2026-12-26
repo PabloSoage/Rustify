@@ -1,6 +1,8 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/SettingsParts.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -133,7 +135,7 @@ fun JojoOraOra(title: String, msg: String, oraCount: Int, onOra: () -> Unit, onC
                 Spacer(Modifier.height(20.dp))
                 Text(msg, color = Color.White, fontSize = 13.sp, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(22.dp))
-                TextButton(onClick = onClose) { Text("😎", color = Color(0xFF1DB954), fontSize = 22.sp) }
+                TextButton(onClick = onClose) { Text("😎", color = AccentColor, fontSize = 22.sp) }
             }
         }
     }
@@ -244,8 +246,8 @@ fun JojoTimeStop(message: String, onContinue: () -> Unit, onDismiss: () -> Unit)
 @Composable
 fun backendFieldColors() = TextFieldDefaults.colors(
     focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-    focusedContainerColor = Color(0xFF121212), unfocusedContainerColor = Color(0xFF121212),
-    focusedLabelColor = Color(0xFF1DB954), focusedIndicatorColor = Color(0xFF1DB954)
+    focusedContainerColor = AppBackground, unfocusedContainerColor = AppBackground,
+    focusedLabelColor = AccentColor, focusedIndicatorColor = AccentColor
 )
 
 // Settings category menu (sub-screens). Each row opens its category.
@@ -317,7 +319,7 @@ fun SettingSwitchRow(title: String, desc: String, checked: Boolean, onChange: (B
         }
         Switch(
             checked = checked, onCheckedChange = onChange,
-            colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = Color(0xFF1DB954))
+            colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = AccentColor)
         )
     }
 }

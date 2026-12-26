@@ -3,6 +3,7 @@
 
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Button
@@ -187,7 +188,7 @@ internal fun WebMcpSection() {
                 platform.copyToClipboard("Rustify MCP", WebMcp.clientConfig(url, token))
                 platform.toast(copied)
             },
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954)),
+            colors = ButtonDefaults.buttonColors(containerColor = AccentColor),
         ) { Text(stringResource(Res.string.desktop_mcp_copy_config), color = Color.Black) }
     }
 }

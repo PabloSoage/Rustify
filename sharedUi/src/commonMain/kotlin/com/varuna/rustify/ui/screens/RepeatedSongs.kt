@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/RepeatedSongs.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -65,7 +66,7 @@ fun RepeatedSongsDialog(load: suspend () -> List<FullTrack>, onRemove: (List<Str
             val found = groups
             when {
                 failed != null -> Text(failed!!, color = Color.Gray)
-                found == null -> CircularProgressIndicator(color = Color(0xFF1DB954))
+                found == null -> CircularProgressIndicator(color = AccentColor)
                 found.isEmpty() -> Text(stringResource(Res.string.repeated_none), color = Color.LightGray)
                 else -> LazyColumn(Modifier.heightIn(max = 420.dp)) {
                     items(found) { group ->
@@ -78,7 +79,7 @@ fun RepeatedSongsDialog(load: suspend () -> List<FullTrack>, onRemove: (List<Str
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Checkbox(
                                         song.id in ticked, { on -> ticked = if (on) ticked + song.id!! else ticked - song.id!! },
-                                        colors = CheckboxDefaults.colors(checkedColor = Color(0xFF1DB954)),
+                                        colors = CheckboxDefaults.colors(checkedColor = AccentColor),
                                     )
                                     Text(song.name + about(song), color = Color.LightGray, fontSize = 13.sp)
                                 }

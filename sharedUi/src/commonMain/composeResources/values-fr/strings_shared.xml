@@ -291,4 +291,17 @@ Ctrl + ↑ ↓ : volume</string>
     <string name="what_song_listening">Écoute… Seule une empreinte du son est envoyée, jamais l’enregistrement.</string>
     <string name="what_song_unknown">Non reconnue. Essayez plus près du haut-parleur.</string>
     <string name="what_song_no_mic">Rustify ne peut pas utiliser le micro.</string>
+    <string name="backend_audius">Audius (titres des artistes)</string>
+    <string name="backend_archive">Internet Archive (collections libres)</string>
+    <string name="backend_commons">Wikimedia Commons</string>
+    <string name="what_song_waiting">Pas de connexion. Son empreinte est gardée ; Rustify demandera dès que possible.</string>
+    <string name="what_song_pending">En attente de connexion : %1$d</string>
+    <string name="what_song_non_stop">Écoute continue (fêtes, films, radio)</string>
+    <string name="what_song_history">Reconnues</string>
+    <string name="what_song_forget">Retirer de l’historique</string>
+    <string name="appearance">Apparence</string>
+    <string name="look_colour">Couleur</string>
+    <string name="look_cover">Celle de la pochette</string>
+    <string name="look_system">Celle du système</string>
+    <string name="look_black">Fond noir (économise la batterie sur OLED)</string>
 </resources>

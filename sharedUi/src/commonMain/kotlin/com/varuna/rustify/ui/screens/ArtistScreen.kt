@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.ui.formatCount
 import com.varuna.rustify.ui.toast
 import androidx.compose.animation.animateColorAsState
@@ -158,8 +160,8 @@ fun ArtistScreen(
         loadData()
     }
 
-    val spotifyGreen = Color(0xFF1DB954)
-    val darkBackground = Color(0xFF121212)
+    val spotifyGreen = AccentColor
+    val darkBackground = AppBackground
 
     Scaffold(
         containerColor = darkBackground,
@@ -339,7 +341,7 @@ fun ArtistScreen(
                                 enableDismissFromEndToStart = false,
                                 backgroundContent = {
                                     val color by animateColorAsState(
-                                        if (dismissState.targetValue == SwipeToDismissBoxValue.StartToEnd) Color(0xFF1DB954) else Color.Transparent,
+                                        if (dismissState.targetValue == SwipeToDismissBoxValue.StartToEnd) AccentColor else Color.Transparent,
                                         animationSpec = androidx.compose.animation.core.tween(300),
                                         label = "SwipeBackgroundColor"
                                     )
@@ -453,7 +455,7 @@ fun ArtistScreen(
                     .fillMaxWidth()
                     .background(
                         androidx.compose.ui.graphics.Brush.verticalGradient(
-                            listOf(Color(0xFF121212), Color(0xEB121212), Color.Transparent)
+                            listOf(AppBackground, Color(0xEB121212), Color.Transparent)
                         )
                     )
                     .padding(top = 40.dp, start = 8.dp, end = 8.dp, bottom = 16.dp),
@@ -470,7 +472,7 @@ fun ArtistScreen(
                             Icon(
                                 imageVector = if (followed) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                                 contentDescription = "Follow artist",
-                                tint = if (followed) Color(0xFF1DB954) else Color.White
+                                tint = if (followed) AccentColor else Color.White
                             )
                         }
                     }

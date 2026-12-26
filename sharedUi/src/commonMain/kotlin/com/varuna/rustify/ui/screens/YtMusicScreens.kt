@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.ui.toast
 import org.jetbrains.compose.resources.StringResource
 import androidx.compose.foundation.clickable
@@ -99,8 +101,8 @@ import kotlinx.coroutines.launch
 // onTrackClick + YtmTrack.toFullTrack(), without AudioPlayerService changes.
 // =============================================================================
 
-private val YtmGreen = Color(0xFF1DB954)
-private val YtmDark = Color(0xFF121212)
+private val YtmGreen get() = AccentColor
+private val YtmDark get() = AppBackground
 
 /** Convert a list of YTM tracks to FullTracks (id = "ytm:videoId") for the player. */
 private fun List<YtmTrack>.toFullTracks(): List<FullTrack> = map { it.toFullTrack() }

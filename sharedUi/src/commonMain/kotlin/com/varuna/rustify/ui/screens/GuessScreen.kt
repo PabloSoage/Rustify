@@ -1,6 +1,8 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/GuessScreen.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -84,7 +86,7 @@ fun GuessScreen(onBack: () -> Unit) {
     LaunchedEffect(round) { if (round != null) player.playSample(round.song(), round.startMs) }
 
     Column(
-        Modifier.fillMaxSize().background(Color(0xFF121212)).verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.fillMaxSize().background(AppBackground).verticalScroll(rememberScrollState()).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -94,11 +96,11 @@ fun GuessScreen(onBack: () -> Unit) {
         }
         val rounds = game
         when {
-            rounds == null -> CircularProgressIndicator(color = Color(0xFF1DB954), modifier = Modifier.padding(48.dp))
+            rounds == null -> CircularProgressIndicator(color = AccentColor, modifier = Modifier.padding(48.dp))
             rounds.isEmpty() -> Text(stringResource(Res.string.guess_too_few), color = Color.Gray, textAlign = TextAlign.Center, modifier = Modifier.padding(32.dp))
             round == null -> {
-                Text("$right / ${rounds.size}", color = Color(0xFF1DB954), fontSize = 48.sp, fontWeight = FontWeight.Bold)
-                Button(onClick = { played++ }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954), contentColor = Color.Black)) {
+                Text("$right / ${rounds.size}", color = AccentColor, fontSize = 48.sp, fontWeight = FontWeight.Bold)
+                Button(onClick = { played++ }, colors = ButtonDefaults.buttonColors(containerColor = AccentColor, contentColor = Color.Black)) {
                     Text(stringResource(Res.string.guess_again))
                 }
             }
@@ -133,7 +135,7 @@ fun GuessScreen(onBack: () -> Unit) {
                 }
                 if (chosen != null) Button(
                     onClick = { chosen = null; at++; if (at >= rounds.size) player.endSample() },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954), contentColor = Color.Black),
+                    colors = ButtonDefaults.buttonColors(containerColor = AccentColor, contentColor = Color.Black),
                 ) { Text(stringResource(Res.string.guess_next)) }
             }
         }

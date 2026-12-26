@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/SettingsSmartDownloads.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -46,7 +47,7 @@ import org.jetbrains.compose.resources.stringResource
 fun SmartDownloadsSection() {
     val platform = LocalAppPlatform.current
     val prefs = platform.prefs()
-    val green = Color(0xFF1DB954)
+    val green = AccentColor
     var on by remember { mutableStateOf(prefs.getBoolean(SmartDownloads.ENABLED, false)) }
     var cap by remember { mutableIntStateOf(prefs.getInt(SmartDownloads.CAP_MB, SmartDownloads.DEFAULT_CAP_MB)) }
     val status by SmartDownloads.status.collectAsState()

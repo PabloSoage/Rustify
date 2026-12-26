@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/SettingsLocalMusicSections.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -69,7 +70,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun LocalMusicSection() {
     val prefs = LocalAppPlatform.current.prefs()
-    val green = Color(0xFF1DB954)
+    val green = AccentColor
     var enableLocalMusic by remember { mutableStateOf(prefs.getBoolean("enable_local_music", true)) }
     var matchLocalFirst by remember { mutableStateOf(prefs.getBoolean("settings_match_local_first", false)) }
     var coversFullRes by remember { mutableStateOf(prefs.getBoolean("settings_local_covers_full_res", true)) }
@@ -199,7 +200,7 @@ fun LocalMusicSection() {
 @Composable
 fun DownloadFolderSection(extra: @Composable () -> Unit = {}) {
     val prefs = LocalAppPlatform.current.prefs()
-    val green = Color(0xFF1DB954)
+    val green = AccentColor
     var downloadDir by remember { mutableStateOf(prefs.getString("download_directory")) }
     val picker = rememberPickFolder(write = true) { dir ->
         if (dir != null) {

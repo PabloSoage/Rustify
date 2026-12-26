@@ -135,6 +135,7 @@
     <string name="widget_description">Reproduce y salta canciones desde la pantalla de inicio</string>
     <string name="shortcut_resume">Seguir escuchando</string>
     <string name="shortcut_search">Buscar</string>
+    <string name="tile_what_song">¿Qué canción es esta?</string>
     <string name="shortcut_dj">DJ</string>
     <string name="settings_dj_local_ready">Gemini Nano está listo en este móvil. El DJ corre en su hardware de IA: sin conexión, nada sale del dispositivo.</string>
     <string name="settings_dj_local_downloading">Descargando Gemini Nano… Hasta que acabe, el DJ usa la heurística.</string>

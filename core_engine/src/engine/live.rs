@@ -47,7 +47,7 @@ pub struct LiveSource {
 
 async fn dial<E: Env>(url: &str) -> Result<(HttpResponseHead, ByteStream), EngineError> {
     let (head, body) =
-        E::fetch_stream(HttpRequest::get(url).header("Icy-MetaData", "1")).await.map_err(|e| EngineError::Open(e.message()))?;
+        E::fetch_stream(super::source::asking(url).header("Icy-MetaData", "1")).await.map_err(|e| EngineError::Open(e.message()))?;
     if head.is_success() { Ok((head, body)) } else { Err(EngineError::Http(head.status)) }
 }
 
@@ -177,5 +177,38 @@ mod tests {
             assert!(waiting.data.len() <= MOST);
         }
         assert!(waiting.data.len() >= KEPT);
+    }
+}
+
+/// `cargo test --features engine --lib -- live_air --ignored --nocapture`
+#[cfg(test)]
+#[test]
+#[ignore = "network: plays real stations and asks a real podcast"]
+fn live_air() {
+    use crate::env::android::AndroidEnv as Real;
+    let rt = crate::get_runtime();
+    let found = rt.block_on(radio::stations::<Real>(&radio::Ask { country: "ES".into(), ..Default::default() })).unwrap();
+    println!("{} stations", found.len());
+    std::thread::scope(|s| {
+        for item in found.iter().take(12) {
+            s.spawn(move || {
+                let url = item.id.trim_start_matches("radio:");
+                let played = super::source::open::<Real>(&format!("{url}{MARK}")).and_then(|(source, hint)| {
+                    let mut decoder = super::decode::Decoder::open(source, hint.as_deref())?;
+                    let mut frames = 0;
+                    while frames < decoder.sample_rate() as usize * 3 {
+                        let Some(block) = decoder.next_block()? else { break };
+                        frames += block.samples.len() / block.channels;
+                    }
+                    Ok(frames as u32 / decoder.sample_rate())
+                });
+                println!("{:<40} {:<40} {played:?} | {:?}", item.title, item.subtitle, crate::get_runtime().block_on(radio::title::<Real>(url)));
+            });
+        }
+    });
+    let top = rt.block_on(crate::feeds::podcasts::top::<Real>("ES")).unwrap();
+    for item in top.iter().take(6) {
+        let show = rt.block_on(crate::feeds::podcasts::show::<Real>(item.id.trim_start_matches("podcast:"), &Default::default()));
+        println!("{} -> {:?}", item.title, show.map(|s| (s.episodes.len(), s.episodes.first().map(|e| (e.title.clone(), e.duration_ms, e.published_at)))));
     }
 }

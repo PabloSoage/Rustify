@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -86,7 +88,7 @@ fun MatchEditorScreen(
     onBack: () -> Unit,
 ) {
     val platform = com.varuna.rustify.ui.LocalAppPlatform.current
-    val green = Color(0xFF1DB954)
+    val green = AccentColor
 
     // Loaded in a `LaunchedEffect` rather than in the `remember` initialiser: reading it is disk
     // I/O, and a `remember` initialiser runs on the thread that composes, which is the main one.
@@ -150,10 +152,10 @@ fun MatchEditorScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Color.White)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF121212))
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = AppBackground)
             )
         },
-        containerColor = Color(0xFF121212)
+        containerColor = AppBackground
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 12.dp)
@@ -321,7 +323,7 @@ private fun SongPickerDialog(
     onDismiss: () -> Unit,
     onPick: (FullTrack) -> Unit,
 ) {
-    val green = Color(0xFF1DB954)
+    val green = AccentColor
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<FullTrack>>(emptyList()) }

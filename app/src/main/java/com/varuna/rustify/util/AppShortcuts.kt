@@ -31,6 +31,7 @@ object AppShortcuts {
             build(context, RESUME, R.string.shortcut_resume),
             build(context, SEARCH, R.string.shortcut_search),
             build(context, DJ, R.string.shortcut_dj),
+            build(context, ShortcutTarget.WHAT_SONG, R.string.tile_what_song),
         )
         runCatching { ShortcutManagerCompat.setDynamicShortcuts(context, list) }
     }

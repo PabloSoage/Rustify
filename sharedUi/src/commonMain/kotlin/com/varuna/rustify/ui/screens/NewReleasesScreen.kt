@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -120,7 +122,7 @@ fun NewReleasesScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF121212))
+            .background(AppBackground)
     ) {
         Row(
             modifier = Modifier
@@ -141,7 +143,7 @@ fun NewReleasesScreen(
 
         if ((isLoading || ytmLoading) && albums.isEmpty() && ytmAlbums.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = Color(0xFF1DB954))
+                CircularProgressIndicator(color = AccentColor)
             }
         } else if (albums.isEmpty() && ytmAlbums.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
@@ -204,7 +206,7 @@ private fun GroupTitle(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-        color = Color(0xFF1DB954),
+        color = AccentColor,
         modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
     )
 }

@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/CastingSection.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -76,7 +77,7 @@ fun CastingSection() {
     Spacer(modifier = Modifier.height(24.dp))
     Text(
         stringResource(Res.string.settings_casting),
-        color = Color(0xFF1DB954),
+        color = AccentColor,
         fontSize = 14.sp,
         fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(bottom = 8.dp)
@@ -137,7 +138,7 @@ fun CastingSection() {
                 TextButton(onClick = { platform.openAppSettings() }) {
                     Text(
                         stringResource(Res.string.settings_open_app_settings),
-                        color = Color(0xFF1DB954),
+                        color = AccentColor,
                         fontSize = 12.sp
                     )
                 }
@@ -164,7 +165,7 @@ fun CastingSection() {
                         }) {
                             Text(
                                 stringResource(Res.string.settings_casting_stop),
-                                color = Color(0xFF1DB954)
+                                color = AccentColor
                             )
                         }
                     } else {
@@ -189,7 +190,7 @@ fun CastingSection() {
                                     if (searching) Res.string.settings_casting_searching
                                     else Res.string.settings_casting_search
                                 ),
-                                color = Color(0xFF1DB954)
+                                color = AccentColor
                             )
                         }
                     }

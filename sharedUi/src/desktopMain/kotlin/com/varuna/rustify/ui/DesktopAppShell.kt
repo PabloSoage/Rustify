@@ -1,6 +1,8 @@
 // sharedUi/src/desktopMain/kotlin/com/varuna/rustify/ui/DesktopAppShell.kt
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,8 +56,8 @@ import com.varuna.rustify.ui.resources.spotify_sign_in
 import java.io.File
 import org.jetbrains.compose.resources.stringResource
 
-private val Background = Color(0xFF121212)
-private val Accent = Color(0xFF1DB954)
+private val Background get() = AppBackground
+private val Accent get() = AccentColor
 
 /**
  * [AppShell] on the desktop. Signing in is the phone's: Spotify's login page, here in the system's

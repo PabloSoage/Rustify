@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/ReportProblem.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -66,7 +67,7 @@ fun CrashPrompt() {
         title = { Text(stringResource(Res.string.report_crash_title), color = Color.White) },
         text = { Text(stringResource(Res.string.report_crash_text), color = Color.LightGray) },
         confirmButton = {
-            TextButton(onClick = { asking = false; reporting = true }) { Text(stringResource(Res.string.report_problem), color = Color(0xFF1DB954)) }
+            TextButton(onClick = { asking = false; reporting = true }) { Text(stringResource(Res.string.report_problem), color = AccentColor) }
         },
         dismissButton = {
             TextButton(onClick = { asking = false; ProblemReport.forgetCrash(platform) }) { Text(stringResource(Res.string.cancel), color = Color.LightGray) }
@@ -113,11 +114,11 @@ fun ReportProblemDialog(onDismiss: () -> Unit) {
             ) { Text(report, color = Color.LightGray, fontSize = 10.sp, fontFamily = FontFamily.Monospace, softWrap = false) }
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel), color = Color.LightGray) }
-                TextButton(onClick = { platform.openUrl(ProblemReport.issueAddress(report)) }) { Text("GitHub", color = Color(0xFF1DB954)) }
-                TextButton(onClick = { platform.share(report) }) { Text(stringResource(Res.string.log_share), color = Color(0xFF1DB954)) }
+                TextButton(onClick = { platform.openUrl(ProblemReport.issueAddress(report)) }) { Text("GitHub", color = AccentColor) }
+                TextButton(onClick = { platform.share(report) }) { Text(stringResource(Res.string.log_share), color = AccentColor) }
                 if (ProblemReport.RELAY.isNotEmpty()) Button(
                     enabled = !sending && what.isNotBlank(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954), contentColor = Color.Black),
+                    colors = ButtonDefaults.buttonColors(containerColor = AccentColor, contentColor = Color.Black),
                     onClick = {
                         sending = true
                         scope.launch {

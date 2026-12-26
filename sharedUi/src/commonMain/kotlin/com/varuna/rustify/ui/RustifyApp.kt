@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.platform.IO
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -341,6 +343,8 @@ fun RustifyApp(
     // movableContent recomposes when the track changes.
     val currentTrack by remember { derivedStateOf { playerStateHolder.value.currentTrack } }
 
+    CoverAccent(currentTrack?.album?.images?.lastOrNull()?.url)
+
     // What the station playing says is on. Android's player hears it by itself; elsewhere the core is asked.
     val stationOn by remember {
         derivedStateOf { playerStateHolder.value.run { currentTrack?.id?.takeIf { isPlaying && com.varuna.rustify.bridge.TrackRef.isRadio(it) } } }
@@ -413,8 +417,8 @@ fun RustifyApp(
                 }
                 if (isBottomNavScreen && !isLandscape) {
                     NavigationBar(
-                        containerColor = Color(0xFF121212),
-                        contentColor = Color(0xFF1DB954)
+                        containerColor = AppBackground,
+                        contentColor = AccentColor
                     ) {
                         NavigationBarItem(
                             selected = currentScreen == Screen.Home,
@@ -442,8 +446,8 @@ fun RustifyApp(
                             },
                             label = { Text(stringResource(Res.string.nav_home)) },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = Color(0xFF1DB954),
-                                selectedTextColor = Color(0xFF1DB954),
+                                selectedIconColor = AccentColor,
+                                selectedTextColor = AccentColor,
                                 unselectedIconColor = Color.LightGray,
                                 unselectedTextColor = Color.LightGray,
                                 indicatorColor = Color(0xFF2A2A2A)
@@ -460,8 +464,8 @@ fun RustifyApp(
                             icon = { Icon(Icons.Default.Search, contentDescription = stringResource(Res.string.nav_search)) },
                             label = { Text(stringResource(Res.string.nav_search)) },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = Color(0xFF1DB954),
-                                selectedTextColor = Color(0xFF1DB954),
+                                selectedIconColor = AccentColor,
+                                selectedTextColor = AccentColor,
                                 unselectedIconColor = Color.LightGray,
                                 unselectedTextColor = Color.LightGray,
                                 indicatorColor = Color(0xFF2A2A2A)
@@ -478,8 +482,8 @@ fun RustifyApp(
                             icon = { Icon(Icons.Default.LibraryMusic, contentDescription = stringResource(Res.string.nav_library)) },
                             label = { Text(stringResource(Res.string.nav_library)) },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = Color(0xFF1DB954),
-                                selectedTextColor = Color(0xFF1DB954),
+                                selectedIconColor = AccentColor,
+                                selectedTextColor = AccentColor,
                                 unselectedIconColor = Color.LightGray,
                                 unselectedTextColor = Color.LightGray,
                                 indicatorColor = Color(0xFF2A2A2A)
@@ -489,7 +493,7 @@ fun RustifyApp(
                 }
             }
         },
-        containerColor = Color(0xFF121212),
+        containerColor = AppBackground,
         contentWindowInsets = if (isLandscape || isTravelScreen) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets
     ) { paddingValues ->
         val contentModifier = if (isLandscape) {
@@ -524,6 +528,7 @@ fun RustifyApp(
             is Screen.SmartPlaylists -> "SmartPlaylists"
             is Screen.Stations -> "Stations"
             is Screen.Podcasts -> "Podcasts"
+            is Screen.WhatSong -> "WhatSong"
             is Screen.PodcastDetail -> "Podcast_${currentScreen.item.id}"
             is Screen.Guess -> "Guess"
             is Screen.Minigames -> "Minigames"
@@ -698,6 +703,7 @@ fun RustifyApp(
                             // Pasting a track link opens its detail (doesn't fabricate an
                             // empty stub and try to play it).
                             onOpenTrack = { id -> navigationStack.add(Screen.TrackDetail(id)) },
+                            onWhatSong = { navigationStack.add(Screen.WhatSong()) },
                             onAddToQueue = { track -> audioPlayerService.enqueue(track) },
                             onGoToQueue = {
                                 currentTrack?.id?.let { id ->
@@ -1057,6 +1063,14 @@ fun RustifyApp(
                     onPlay = { tracks, index -> audioPlayerService.loadPlaylist(tracks, index) },
                     onBack = { host.back() },
                 )
+                is Screen.WhatSong -> com.varuna.rustify.ui.screens.WhatSongScreen(
+                    listenNow = currentScreen.listen,
+                    onFind = { text ->
+                        com.varuna.rustify.bridge.SearchFor.text = text
+                        navigationStack.add(Screen.Search)
+                    },
+                    onBack = { host.back() },
+                )
                 is Screen.Podcasts -> com.varuna.rustify.ui.screens.PodcastsScreen(
                     onShow = { navigationStack.add(Screen.PodcastDetail(it)) },
                     onPlay = { tracks, index -> audioPlayerService.loadPlaylist(tracks, index) },
@@ -1082,8 +1096,8 @@ fun RustifyApp(
         if (isLandscape && isBottomNavScreen) {
             Row(modifier = contentModifier) {
                 NavigationRail(
-                    containerColor = Color(0xFF121212),
-                    contentColor = Color(0xFF1DB954),
+                    containerColor = AppBackground,
+                    contentColor = AccentColor,
                     modifier = Modifier.fillMaxHeight(),
                     windowInsets = WindowInsets(0, 0, 0, 0)
                 ) {
@@ -1099,8 +1113,8 @@ fun RustifyApp(
                         icon = { Icon(Icons.Default.Home, contentDescription = stringResource(Res.string.nav_home)) },
                         label = { Text(stringResource(Res.string.nav_home)) },
                         colors = NavigationRailItemDefaults.colors(
-                            selectedIconColor = Color(0xFF1DB954),
-                            selectedTextColor = Color(0xFF1DB954),
+                            selectedIconColor = AccentColor,
+                            selectedTextColor = AccentColor,
                             unselectedIconColor = Color.LightGray,
                             unselectedTextColor = Color.LightGray,
                             indicatorColor = Color(0xFF2A2A2A)
@@ -1118,8 +1132,8 @@ fun RustifyApp(
                         icon = { Icon(Icons.Default.Search, contentDescription = stringResource(Res.string.nav_search)) },
                         label = { Text(stringResource(Res.string.nav_search)) },
                         colors = NavigationRailItemDefaults.colors(
-                            selectedIconColor = Color(0xFF1DB954),
-                            selectedTextColor = Color(0xFF1DB954),
+                            selectedIconColor = AccentColor,
+                            selectedTextColor = AccentColor,
                             unselectedIconColor = Color.LightGray,
                             unselectedTextColor = Color.LightGray,
                             indicatorColor = Color(0xFF2A2A2A)
@@ -1137,8 +1151,8 @@ fun RustifyApp(
                         icon = { Icon(Icons.Default.LibraryMusic, contentDescription = stringResource(Res.string.nav_library)) },
                         label = { Text(stringResource(Res.string.nav_library)) },
                         colors = NavigationRailItemDefaults.colors(
-                            selectedIconColor = Color(0xFF1DB954),
-                            selectedTextColor = Color(0xFF1DB954),
+                            selectedIconColor = AccentColor,
+                            selectedTextColor = AccentColor,
                             unselectedIconColor = Color.LightGray,
                             unselectedTextColor = Color.LightGray,
                             indicatorColor = Color(0xFF2A2A2A)
@@ -1214,7 +1228,7 @@ private fun ResumedNotice(audioPlayerService: com.varuna.rustify.player.PlayerCo
             modifier = Modifier.weight(1f)
         )
         androidx.compose.material3.TextButton(onClick = { audioPlayerService.startOver() }) {
-            Text(stringResource(Res.string.start_over), color = Color(0xFF1DB954))
+            Text(stringResource(Res.string.start_over), color = AccentColor)
         }
     }
 }

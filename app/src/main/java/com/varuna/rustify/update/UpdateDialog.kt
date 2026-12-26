@@ -1,5 +1,6 @@
 package com.varuna.rustify.update
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -84,7 +85,7 @@ fun UpdateAvailableDialog(info: AppUpdate.UpdateInfo, onDismiss: () -> Unit) {
             Column(modifier = Modifier.padding(20.dp)) {
                 Text(
                     text = stringResource(R.string.update_available_title),
-                    color = Color(0xFF1DB954),
+                    color = AccentColor,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -117,7 +118,7 @@ fun UpdateAvailableDialog(info: AppUpdate.UpdateInfo, onDismiss: () -> Unit) {
                             LinearProgressIndicator(
                                 progress = { s.progress },
                                 modifier = Modifier.fillMaxWidth(),
-                                color = Color(0xFF1DB954),
+                                color = AccentColor,
                                 trackColor = Color(0xFF333333)
                             )
                             Spacer(Modifier.height(6.dp))
@@ -128,7 +129,7 @@ fun UpdateAvailableDialog(info: AppUpdate.UpdateInfo, onDismiss: () -> Unit) {
                         } else {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 CircularProgressIndicator(
-                                    color = Color(0xFF1DB954), strokeWidth = 2.dp,
+                                    color = AccentColor, strokeWidth = 2.dp,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(Modifier.width(10.dp))
@@ -155,7 +156,7 @@ fun UpdateAvailableDialog(info: AppUpdate.UpdateInfo, onDismiss: () -> Unit) {
                         }
                         // Fallback: hand off to the full system chooser.
                         TextButton(onClick = { AppUpdate.install(context, s.file) }) {
-                            Text(stringResource(R.string.update_other_installer), color = Color(0xFF1DB954))
+                            Text(stringResource(R.string.update_other_installer), color = AccentColor)
                         }
                     }
                     is DlState.Failed -> {
@@ -200,7 +201,7 @@ fun UpdateAvailableDialog(info: AppUpdate.UpdateInfo, onDismiss: () -> Unit) {
                                 }
                             },
                             enabled = !downloading,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954)),
+                            colors = ButtonDefaults.buttonColors(containerColor = AccentColor),
                             shape = RoundedCornerShape(10.dp)
                         ) {
                             val label = when (state) {
@@ -214,7 +215,7 @@ fun UpdateAvailableDialog(info: AppUpdate.UpdateInfo, onDismiss: () -> Unit) {
                         // No ABI-matched APK asset: offer the release page instead.
                         Button(
                             onClick = { AppUpdate.openReleasePage(context, info) },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954)),
+                            colors = ButtonDefaults.buttonColors(containerColor = AccentColor),
                             shape = RoundedCornerShape(10.dp)
                         ) {
                             Text(stringResource(R.string.update_open_github), color = Color.Black, fontWeight = FontWeight.Bold)

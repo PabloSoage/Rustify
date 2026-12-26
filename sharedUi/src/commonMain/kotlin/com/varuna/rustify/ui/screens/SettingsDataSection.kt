@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/SettingsDataSection.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -81,7 +82,7 @@ fun DataExportSection() {
     Spacer(modifier = Modifier.height(24.dp))
     Text(
         stringResource(Res.string.settings_data_export),
-        color = Color(0xFF1DB954),
+        color = AccentColor,
         fontSize = 14.sp,
         fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(bottom = 8.dp)
@@ -104,7 +105,7 @@ fun DataExportSection() {
             ) {
                 Button(
                     onClick = { export("rustify-data.json") { it.write(NativeEngine.exportData("Rustify").encodeToByteArray()) } },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954)),
+                    colors = ButtonDefaults.buttonColors(containerColor = AccentColor),
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(stringResource(Res.string.settings_data_export_button), color = Color.Black)

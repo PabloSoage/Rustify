@@ -48,6 +48,8 @@ sealed class Screen {
     object SmartPlaylists : Screen()
     object Stations : Screen()
     object Podcasts : Screen()
+    /** "What song is this?"; with [listen] it starts at once. */
+    data class WhatSong(val listen: Boolean = true) : Screen()
     data class PodcastDetail(val item: com.varuna.rustify.bridge.FeedItem) : Screen()
     object Guess : Screen()
     object Minigames : Screen()
@@ -69,6 +71,7 @@ object ShortcutTarget {
     const val RESUME = "resume"
     const val SEARCH = "search"
     const val DJ = "dj"
+    const val WHAT_SONG = "whatsong"
 }
 
 /** The song link being looked up. Main thread only, like everything here. */
@@ -113,6 +116,7 @@ fun navigateDeepLink(
                 navigateDeepLink("NOW_PLAYING", navigationStack, audioPlayerService, resolveMapsLink)
             }
             ShortcutTarget.SEARCH -> if (navigationStack.lastOrNull() != Screen.Search) navigationStack.add(Screen.Search)
+            ShortcutTarget.WHAT_SONG -> if (navigationStack.lastOrNull() !is Screen.WhatSong) navigationStack.add(Screen.WhatSong())
             ShortcutTarget.DJ -> if (navigationStack.lastOrNull() != Screen.Dj) navigationStack.add(Screen.Dj)
         }
         "travel" -> {

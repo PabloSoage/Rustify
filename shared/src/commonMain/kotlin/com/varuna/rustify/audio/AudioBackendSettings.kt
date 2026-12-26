@@ -22,7 +22,7 @@ import kotlinx.serialization.json.put
  * ```
  *
  * Forward compatibility: when reading, any *known* provider missing from the JSON
- * is appended at the end **disabled**. Ids in the JSON that are no longer known
+ * is put where [defaultRank] says, **disabled**. Ids in the JSON that are no longer known
  * providers are ignored (removing a provider does not break existing settings).
  */
 object AudioBackendSettings {
@@ -62,6 +62,8 @@ object AudioBackendSettings {
      * 1. **yt-dlp** — slow, but it updates itself, so it is the stable one. The hedged chain starts it
      *    4 s after InnerTube if InnerTube has not answered, so its slowness only costs when needed.
      * 2. **Add-ons** — whatever the user installed on purpose.
+     * 3. **Audius, Internet Archive, Wikimedia Commons** — open and steady, but most songs are not there.
+     *    Off until switched on.
      * 8. **Invidious** — public instances are blocked by YouTube more often than not.
      * 9. **Deezer** — needs an ARL, which expires, and decrypting through the proxy.
      *
@@ -77,6 +79,7 @@ object AudioBackendSettings {
         SubsonicAudioSource.ID -> -1
         InnertubeAudioSource.ID -> 0
         AudioSourceRegistry.YTDLP_ID -> 1
+        in OpenAudioSource.ALL -> 3
         InvidiousAudioSource.ID -> 8
         DeezerAudioSource.ID -> 9
         else -> 2
@@ -119,7 +122,10 @@ object AudioBackendSettings {
         }
         for (id in knownIds) {
             if (id !in present) {
-                parsed.add(BackendEntry(id, isFirstRun && id in DEFAULT_ON))
+                // Where its rank puts it (behind yt-dlp, in front of the unreliable ones), never before
+                // something the user already had there.
+                val at = parsed.indexOfFirst { defaultRank(it.id) > defaultRank(id) }.let { if (it < 0) parsed.size else it }
+                parsed.add(at, BackendEntry(id, isFirstRun && id in DEFAULT_ON))
                 present.add(id)
             }
         }

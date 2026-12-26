@@ -289,4 +289,17 @@ Ctrl + ↑ ↓: volumen</string>
     <string name="what_song_listening">Escuchando… Solo se envía una huella del sonido, nunca la grabación.</string>
     <string name="what_song_unknown">No se ha reconocido. Prueba más cerca del altavoz.</string>
     <string name="what_song_no_mic">Rustify no puede usar el micrófono.</string>
+    <string name="backend_audius">Audius (subidas de artistas)</string>
+    <string name="backend_archive">Internet Archive (colecciones libres)</string>
+    <string name="backend_commons">Wikimedia Commons</string>
+    <string name="what_song_waiting">Sin conexión. Se guarda su huella y Rustify preguntará cuando la haya.</string>
+    <string name="what_song_pending">Esperando conexión: %1$d</string>
+    <string name="what_song_non_stop">Seguir escuchando (fiestas, películas, la radio)</string>
+    <string name="what_song_history">Reconocidas</string>
+    <string name="what_song_forget">Quitar del historial</string>
+    <string name="appearance">Apariencia</string>
+    <string name="look_colour">Color</string>
+    <string name="look_cover">El de la carátula</string>
+    <string name="look_system">El del sistema</string>
+    <string name="look_black">Fondo negro (ahorra batería en OLED)</string>
 </resources>
