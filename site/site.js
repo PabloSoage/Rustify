@@ -80,7 +80,7 @@ const SONGS = [
 ];
 
 function art({ art: kind, a, a2, picture }) {
-  if (picture) return `<img src="${picture}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">`;
+  if (picture) return `<img src="${encodeURI(picture)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">`;
   const each = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
   const inside = {
     waves: () => each(7, (i) => `<path d="M-10 ${38 + i * 10}q15 ${-13 + i} 30 0t30 0 30 0 30 0V110H-10z" fill="${i % 2 ? a : '#0f3b3a'}" opacity="${0.35 + i * 0.09}"/>`) + `<circle cx="70" cy="24" r="11" fill="${a2}"/>`,

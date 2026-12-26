@@ -18,11 +18,24 @@ permissions:
   id-token: write
 
 concurrency:
-  group: site
+  group: site-${{ github.event_name == 'release' }}
   cancel-in-progress: true
 
 jobs:
+  # A release runs on its tag, and only main may publish the page.
+  released:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run site.yml --ref main --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   publish:
+    if: github.event_name != 'release'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
