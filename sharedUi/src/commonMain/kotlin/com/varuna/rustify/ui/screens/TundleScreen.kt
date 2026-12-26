@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/TundleScreen.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.components.Choice
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
@@ -35,6 +36,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -49,14 +51,18 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.varuna.rustify.bridge.CoreRequests
 import com.varuna.rustify.bridge.FullTrack
+import com.varuna.rustify.bridge.OwnTundle
 import com.varuna.rustify.bridge.Tundle
 import com.varuna.rustify.bridge.YtMusicRepository
 import com.varuna.rustify.bridge.effectiveCoverUrl
+import com.varuna.rustify.bridge.toFullTrack
 import com.varuna.rustify.platform.IO
 import com.varuna.rustify.platform.Log
 import com.varuna.rustify.player.LocalPlayer
@@ -104,48 +110,65 @@ private fun GameHeader(title: String, onBack: () -> Unit) {
     }
 }
 
-/** [Tundle]: the song of the day, from its beginning. */
+private const val HELP = "tundle_help"
+
+/** [Tundle]: the song of the day, from its beginning; or one of the player's own, as many as they like. */
 @Composable
 fun TundleScreen(ytmRepo: YtMusicRepository, onPlay: (FullTrack) -> Unit, onBack: () -> Unit) {
     val player = LocalPlayer.current
-    val platform = LocalAppPlatform.current
+    val prefs = LocalAppPlatform.current.prefs()
     val scope = rememberCoroutineScope()
+    var mine by remember { mutableStateOf(false) }
+    var own by remember { mutableStateOf<OwnTundle?>(null) }
+    val heard = remember { mutableStateListOf<String>() }
     var game by remember { mutableStateOf<Tundle?>(null) }
     var song by remember { mutableStateOf<FullTrack?>(null) }
     var failed by remember { mutableStateOf(false) }
+    var tooFew by remember { mutableStateOf(false) }
     var again by remember { mutableIntStateOf(0) }
     var typed by remember { mutableStateOf("") }
     var suggested by remember { mutableStateOf(emptyList<String>()) }
     var clip by remember { mutableStateOf<Job?>(null) }
     var sounding by remember { mutableStateOf(false) }
+    var help by remember { mutableStateOf(prefs.getBoolean(HELP, false)) }
 
-    LaunchedEffect(again) {
-        failed = false
+    LaunchedEffect(again, mine) {
+        failed = false; tooFew = false; game = null; song = null; own = null; typed = ""
+        player.endSample()
         try {
-            val today = CoreRequests.tundle(deviceZoneOffsetsJson())
-            game = today
-            val found = ytmRepo.search("${today.title} ${today.artist}").tracks
-            val track = (found.firstOrNull { it.title.contains(today.title, ignoreCase = true) } ?: found.firstOrNull())?.toFullTrack()
+            val track = if (mine) {
+                val next = CoreRequests.tundleOwn(heard)
+                if (next == null) { tooFew = true; return@LaunchedEffect }
+                heard += next.song.trackId
+                own = next
+                game = CoreRequests.tundleOwnPlay(next, emptyList(), false)
+                next.song.toFullTrack()
+            } else {
+                val today = CoreRequests.tundle(deviceZoneOffsetsJson())
+                game = today
+                val found = ytmRepo.search("${today.title} ${today.artist}").tracks
+                (found.firstOrNull { it.title.contains(today.title, ignoreCase = true) } ?: found.firstOrNull())?.toFullTrack()
+            }
             if (track != null) player.prepareSamples(listOf(track to 0L))
             song = track
             failed = track == null
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w("Tundle", "no song today", e)
+            Log.w("Tundle", "no song", e)
             failed = true
         }
     }
     DisposableEffect(Unit) { onDispose { player.endSample() } }
 
-    LaunchedEffect(typed) { suggested = runCatching { CoreRequests.tundleSuggest(typed) }.getOrDefault(emptyList()) }
+    LaunchedEffect(typed, own) { suggested = runCatching { CoreRequests.tundleSuggest(typed, own?.names) }.getOrDefault(emptyList()) }
 
     fun answer(guess: String?) {
-        val day = game?.day ?: return
+        val now = game ?: return
         clip?.cancel()
         typed = ""
         scope.launch {
-            val next = CoreRequests.tundlePlay(day, guess)
+            val next = own?.let { CoreRequests.tundleOwnPlay(it, now.tries + guess, now.helped || help) } ?: CoreRequests.tundlePlay(now.day, guess, help)
             game = next
             if (next.over) player.endSample()
         }
@@ -155,24 +178,26 @@ fun TundleScreen(ytmRepo: YtMusicRepository, onPlay: (FullTrack) -> Unit, onBack
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         val now = game
-        GameHeader(if (now == null) "Tundle" else "Tundle #${now.number}", onBack)
+        GameHeader(if (now == null || mine) "Tundle" else "Tundle #${now.number}", onBack)
+        Choice(listOf(stringResource(Res.string.tundle_day), stringResource(Res.string.tundle_mine)), if (mine) 1 else 0) { mine = it == 1 }
         val track = song
         when {
+            tooFew -> Text(stringResource(Res.string.guess_too_few), color = Color.Gray, textAlign = TextAlign.Center, modifier = Modifier.padding(24.dp))
             failed && now?.over != true -> {
-                Text(stringResource(Res.string.tundle_failed), color = Color.Gray, modifier = Modifier.padding(24.dp))
-                TextButton(onClick = { again++ }) { Text(stringResource(Res.string.tundle_retry), color = Green) }
+                Text(stringResource(if (mine) Res.string.tundle_silent else Res.string.tundle_failed), color = Color.Gray, textAlign = TextAlign.Center, modifier = Modifier.padding(24.dp))
+                TextButton(onClick = { again++ }) { Text(stringResource(if (mine) Res.string.tundle_another else Res.string.tundle_retry), color = Green) }
             }
             now == null || (track == null && !now.over) -> CircularProgressIndicator(color = Green, modifier = Modifier.padding(48.dp))
-            now.over -> TundleOver(now, track, onPlay)
+            now.over -> TundleOver(now, track, onPlay, another = if (mine) ({ again++ }) else null)
             else -> {
                 Column(Modifier.widthIn(max = 480.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     now.marks.indices.forEach { i ->
                         val tried = i < now.tries.size
                         Text(
                             if (tried) now.tries[i] ?: stringResource(Res.string.tundle_skipped) else "",
-                            color = if (tried && now.tries[i] != null) Color(0xFFE57373) else Color.Gray, maxLines = 1,
+                            color = if (tried && now.tries[i] != null) Color(0xFFE57373) else Color.Gray, maxLines = 1, fontSize = 14.sp,
                             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
-                                .background(if (i == now.tries.size) Color(0xFF3A3A3A) else Color(0xFF1E1E1E)).padding(12.dp),
+                                .background(if (i == now.tries.size) Color(0xFF3A3A3A) else Color(0xFF1E1E1E)).padding(horizontal = 12.dp, vertical = 8.dp),
                         )
                     }
                 }
@@ -181,7 +206,7 @@ fun TundleScreen(ytmRepo: YtMusicRepository, onPlay: (FullTrack) -> Unit, onBack
                     Modifier.size(76.dp).clip(CircleShape).background(Green).clickable(enabled = track != null && !sounding) {
                         clip = scope.launch {
                             sounding = true
-                            try { player.playClip(track!!, 0, length) } finally { sounding = false }
+                            try { if (!player.playClip(track!!, 0, length)) failed = true } finally { sounding = false }
                         }
                     },
                     contentAlignment = Alignment.Center,
@@ -190,19 +215,21 @@ fun TundleScreen(ytmRepo: YtMusicRepository, onPlay: (FullTrack) -> Unit, onBack
                     else Icon(Icons.Default.PlayArrow, contentDescription = stringResource(Res.string.tundle_listen, (length / 1000).toInt()), tint = Color.Black, modifier = Modifier.size(40.dp))
                 }
                 Text(stringResource(Res.string.tundle_listen, (length / 1000).toInt()), color = Color.Gray, fontSize = 13.sp)
-                OutlinedTextField(
-                    typed, { typed = it }, Modifier.widthIn(max = 480.dp).fillMaxWidth(), singleLine = true,
-                    placeholder = { Text(stringResource(Res.string.tundle_type), color = Color.Gray) },
-                    colors = TextFieldDefaults.colors(
-                        focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                        focusedContainerColor = Color(0xFF2A2A2A), unfocusedContainerColor = Color(0xFF2A2A2A),
-                    ),
-                )
-                suggested.forEach { name ->
-                    Text(
-                        name, color = Color.White,
-                        modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth().clickable { answer(name) }.padding(12.dp),
+                if (help) {
+                    now.options.forEach { name -> Name(name, enabled = name !in now.tries) { answer(name) } }
+                } else {
+                    OutlinedTextField(
+                        typed, { typed = it }, Modifier.widthIn(max = 480.dp).fillMaxWidth(), singleLine = true,
+                        placeholder = { Text(stringResource(Res.string.tundle_type), color = Color.Gray) },
+                        colors = TextFieldDefaults.colors(
+                            focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                            focusedContainerColor = Color(0xFF2A2A2A), unfocusedContainerColor = Color(0xFF2A2A2A),
+                        ),
                     )
+                    suggested.forEach { name -> Name(name) { answer(name) } }
+                }
+                Column(Modifier.widthIn(max = 480.dp)) {
+                    SettingSwitchRow(stringResource(Res.string.tundle_help), stringResource(Res.string.tundle_help_desc), help) { help = it; prefs.putBoolean(HELP, it) }
                 }
                 TextButton(onClick = { answer(null) }) { Text(stringResource(Res.string.tundle_skip), color = Color.LightGray) }
             }
@@ -211,7 +238,16 @@ fun TundleScreen(ytmRepo: YtMusicRepository, onPlay: (FullTrack) -> Unit, onBack
 }
 
 @Composable
-private fun TundleOver(game: Tundle, track: FullTrack?, onPlay: (FullTrack) -> Unit) {
+private fun Name(name: String, enabled: Boolean = true, onClick: () -> Unit) {
+    Text(
+        name, color = if (enabled) Color.White else Color.Gray, textDecoration = if (enabled) null else TextDecoration.LineThrough,
+        modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A2A2A))
+            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 14.dp, vertical = 11.dp),
+    )
+}
+
+@Composable
+private fun TundleOver(game: Tundle, track: FullTrack?, onPlay: (FullTrack) -> Unit, another: (() -> Unit)?) {
     val platform = LocalAppPlatform.current
     val share = rememberShareImage()
     val scope = rememberCoroutineScope()
@@ -233,7 +269,7 @@ private fun TundleOver(game: Tundle, track: FullTrack?, onPlay: (FullTrack) -> U
             Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(AccentColor, Color(0xFF0B3D2E)))).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text("Tundle #${game.number}", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Black)
+            Text(if (another == null) "Tundle #${game.number}" else "Tundle", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Black)
             Text("${if (game.won) "${game.tries.size}" else "X"}/${game.marks.size}", color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.Black)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
                 // Drawn, not written: an emoji may have no glyph where this is a picture.
@@ -247,7 +283,7 @@ private fun TundleOver(game: Tundle, track: FullTrack?, onPlay: (FullTrack) -> U
                     Box(Modifier.size(width = 26.dp, height = (18 + i * 7).dp).clip(RoundedCornerShape(5.dp)).background(colour))
                 }
             }
-            Text(stringResource(Res.string.tundle_streak, game.streak, game.longest), color = Color.White, fontSize = 15.sp)
+            if (another == null) Text(stringResource(Res.string.tundle_streak, game.streak, game.longest), color = Color.White, fontSize = 15.sp)
             Text("Rustify", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
     }
@@ -261,6 +297,7 @@ private fun TundleOver(game: Tundle, track: FullTrack?, onPlay: (FullTrack) -> U
             }
         },
     ) { Text(stringResource(Res.string.recap_share)) }
-    Text(stringResource(Res.string.tundle_tomorrow), color = Color.Gray, fontSize = 13.sp)
+    if (another == null) Text(stringResource(Res.string.tundle_tomorrow), color = Color.Gray, fontSize = 13.sp)
+    else TextButton(onClick = another) { Text(stringResource(Res.string.tundle_another), color = Green, fontWeight = FontWeight.Bold) }
 }
 

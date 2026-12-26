@@ -47,6 +47,8 @@ pub mod alarm;
 pub mod chromecast;
 pub mod color;
 pub mod lights;
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+pub mod discord;
 pub mod open_sources;
 pub mod playlists;
 pub mod recognize;

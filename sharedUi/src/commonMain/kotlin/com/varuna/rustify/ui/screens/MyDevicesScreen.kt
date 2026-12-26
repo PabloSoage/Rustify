@@ -124,10 +124,8 @@ fun MyDevicesDialog(onDismiss: () -> Unit) {
 /** Settings → Integrations. */
 @Composable
 fun MyDevicesSection() {
-    Text(stringResource(Res.string.my_devices), color = Green, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
-    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) { DevicesSwitch() }
-    }
+    SettingsTitle(stringResource(Res.string.my_devices))
+    SettingsCard { DevicesSwitch() }
 }
 
 @Composable
@@ -139,7 +137,7 @@ private fun DevicesSwitch() {
     // Without the Drive copy the key has no way to the others; one brought by a backup file will do.
     val possible = (auth != null && DriveSyncPrefs.of(platform).isLinked) || DevicesKey.key(platform.prefs()) != null
     if (!possible) {
-        Text(stringResource(Res.string.my_devices_desc), color = Color.Gray, fontSize = 12.sp)
+        Hint(stringResource(Res.string.my_devices_desc))
         Spacer(Modifier.height(8.dp))
         Text(stringResource(Res.string.my_devices_needs_drive), color = Color.White, fontSize = 13.sp)
         return
@@ -152,7 +150,7 @@ private fun DevicesSwitch() {
     )
     if (ui.on && ui.others.isEmpty()) {
         Spacer(Modifier.height(8.dp))
-        Text(stringResource(Res.string.my_devices_next), color = Color.Gray, fontSize = 12.sp)
+        Hint(stringResource(Res.string.my_devices_next))
     }
 }
 
@@ -180,11 +178,11 @@ private fun DeviceList(ui: MyDevices.Ui) {
         }
     }
     when {
-        !ui.connected -> Text(stringResource(Res.string.my_devices_connecting), color = Color.Gray, fontSize = 13.sp)
+        !ui.connected -> Hint(stringResource(Res.string.my_devices_connecting))
         ui.others.isEmpty() -> {
             Text(stringResource(Res.string.my_devices_none), color = Color.White, fontSize = 14.sp)
             Spacer(Modifier.height(4.dp))
-            Text(stringResource(Res.string.my_devices_next), color = Color.Gray, fontSize = 12.sp)
+            Hint(stringResource(Res.string.my_devices_next))
         }
         else -> ui.others.forEach { DeviceCard(it, ui) }
     }

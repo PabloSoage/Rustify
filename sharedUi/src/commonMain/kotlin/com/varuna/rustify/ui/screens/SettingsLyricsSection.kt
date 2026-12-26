@@ -12,11 +12,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -52,17 +49,14 @@ import org.jetbrains.compose.resources.stringResource
 fun LyricsProvidersSection() {
     val chain = LocalAppServices.current.lyrics
     var entries by remember { mutableStateOf(chain.settings()) }
-    Spacer(modifier = Modifier.height(24.dp))
-    Text(stringResource(Res.string.settings_lyrics_providers), color = AccentColor, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
-    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            ReorderableLyricsList(entries) { newOrder ->
-                entries = newOrder
-                chain.saveSettings(newOrder)
-            }
-            Spacer(Modifier.height(12.dp))
-            Text(stringResource(Res.string.settings_lyrics_providers_hint), color = Color.Gray, fontSize = 12.sp)
+    SettingsTitle(stringResource(Res.string.settings_lyrics_providers))
+    SettingsCard {
+        ReorderableLyricsList(entries) { newOrder ->
+            entries = newOrder
+            chain.saveSettings(newOrder)
         }
+        Spacer(Modifier.height(12.dp))
+        Hint(stringResource(Res.string.settings_lyrics_providers_hint))
     }
 }
 

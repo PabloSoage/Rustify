@@ -1,13 +1,62 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/SettingsRoot.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.resources.settings_between_songs
+import org.jetbrains.compose.resources.StringResource
+import com.varuna.rustify.util.LocalSearch
+import com.varuna.rustify.ui.AppPlatform.Kind
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Radio
+import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.Devices
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedContent
+import com.varuna.rustify.ui.resources.settings_cat_advanced
+import com.varuna.rustify.ui.resources.settings_sound
+import com.varuna.rustify.ui.resources.settings_search_none
+import com.varuna.rustify.ui.resources.settings_search
+import com.varuna.rustify.ui.resources.support_rustify
+import com.varuna.rustify.ui.resources.settings_advanced_sum
+import com.varuna.rustify.ui.resources.settings_backup_sum
+import com.varuna.rustify.ui.resources.settings_backup
+import com.varuna.rustify.ui.resources.settings_devices_sum
+import com.varuna.rustify.ui.resources.settings_devices
+import com.varuna.rustify.ui.resources.settings_accounts_sum
+import com.varuna.rustify.ui.resources.settings_accounts
+import com.varuna.rustify.ui.resources.settings_storage_sum
+import com.varuna.rustify.ui.resources.settings_storage_cat
+import com.varuna.rustify.ui.resources.settings_sources_sum
+import com.varuna.rustify.ui.resources.settings_sources
+import com.varuna.rustify.ui.resources.settings_dj_sum
+import com.varuna.rustify.ui.resources.settings_dj
+import com.varuna.rustify.ui.resources.settings_sound_sum
+import com.varuna.rustify.ui.resources.settings_playback_sum
+import com.varuna.rustify.ui.resources.settings_playback
+import com.varuna.rustify.ui.resources.settings_look_sum
+import com.varuna.rustify.ui.resources.settings_look
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,8 +70,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -32,17 +79,14 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -66,6 +110,8 @@ import com.varuna.rustify.ui.resources.Res
 import com.varuna.rustify.ui.resources.appearance
 import com.varuna.rustify.ui.resources.lights
 import com.varuna.rustify.ui.resources.alarm
+import com.varuna.rustify.ui.resources.discord_status
+import com.varuna.rustify.ui.resources.discord_status_desc
 import com.varuna.rustify.ui.resources.egg_found_msg
 import com.varuna.rustify.ui.resources.egg_found_title
 import com.varuna.rustify.ui.resources.egg_jojo_msg
@@ -87,134 +133,257 @@ import com.varuna.rustify.util.AppLinksHosts
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
+/** A category of Settings: what its row says, and what draws it is [CategorySections]. */
+private class Category(val slot: SettingsSlot, val name: StringResource, val about: StringResource, val icon: ImageVector)
+
+/** The menu, in the groups it is shown in. */
+private val MENU = listOf(
+    listOf(
+        Category(SettingsSlot.LOOK, Res.string.settings_look, Res.string.settings_look_sum, Icons.Default.Palette),
+        Category(SettingsSlot.PLAYBACK, Res.string.settings_playback, Res.string.settings_playback_sum, Icons.Default.PlayCircle),
+        Category(SettingsSlot.SOUND, Res.string.settings_sound, Res.string.settings_sound_sum, Icons.Default.GraphicEq),
+        Category(SettingsSlot.DJ, Res.string.settings_dj, Res.string.settings_dj_sum, Icons.Default.Radio),
+    ),
+    listOf(
+        Category(SettingsSlot.SOURCES, Res.string.settings_sources, Res.string.settings_sources_sum, Icons.Default.LibraryMusic),
+        Category(SettingsSlot.DOWNLOADS, Res.string.settings_storage_cat, Res.string.settings_storage_sum, Icons.Default.FileDownload),
+    ),
+    listOf(
+        Category(SettingsSlot.ACCOUNTS, Res.string.settings_accounts, Res.string.settings_accounts_sum, Icons.Default.Person),
+        Category(SettingsSlot.DEVICES, Res.string.settings_devices, Res.string.settings_devices_sum, Icons.Default.Devices),
+        Category(SettingsSlot.BACKUP, Res.string.settings_backup, Res.string.settings_backup_sum, Icons.Default.Cloud),
+    ),
+    listOf(Category(SettingsSlot.ADVANCED, Res.string.settings_cat_advanced, Res.string.settings_advanced_sum, Icons.Default.Build)),
+)
+
 /**
- * Settings: the category menu and each category's sections (docs serie-4.x/27, phase E). The
- * sections every platform has are here; the ones only one platform has (Android's yt-dlp, Drive,
- * storage, DJ, audio back-ends…) the shell draws at their [SettingsSlot], so a category keeps the
- * order it always had on the phone and the desktop shows what it has.
+ * Settings: the menu of categories, a search over all of them, and each category's sections (docs
+ * serie-4.x/27, phase E). What every platform has is drawn here; the rest, by the shell at its
+ * [SettingsSlot].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(shell: AppShell, host: ShellHost) {
-    // Category-based settings (sub-screens): null = category menu; otherwise the open category.
-    // The state is hoisted in the root so it survives opening and returning from sub-screens.
-    val settingsCategory = host.settingsCategory
-    val onCategoryChange = host.onSettingsCategory
-    PlatformBackHandler(enabled = settingsCategory != null) { onCategoryChange(null) }
+    // The open category is hoisted in the root, so it survives going to a sub-screen and back.
+    val open = MENU.flatten().firstOrNull { it.slot.name == host.settingsCategory }
+    var target by remember { mutableStateOf<String?>(null) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val menuScroll = rememberScrollState()
+    fun show(category: Category?, setting: String? = null) { target = setting; host.onSettingsCategory(category?.slot?.name) }
+    PlatformBackHandler(enabled = open != null) { show(null) }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 windowInsets = WindowInsets(0, 0, 0, 0),
-                title = { Text(stringResource(Res.string.settings_title), color = Color.White, fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(open?.name ?: Res.string.settings_title), color = Color.White, fontWeight = FontWeight.Bold) },
                 navigationIcon = {
-                    IconButton(onClick = { if (settingsCategory != null) onCategoryChange(null) else host.back() }) {
+                    IconButton(onClick = { if (open != null) show(null) else host.back() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.settings_back), tint = Color.White)
                     }
                 },
-                actions = {
-                    // Check for updates (only in the root settings menu).
-                    if (settingsCategory == null) shell.SettingsActions(host)
-                },
+                actions = { if (open == null) shell.SettingsActions(host) },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = AppBackground)
             )
         },
         containerColor = AppBackground
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 16.dp)
-                .verticalScroll(rememberScrollState())
-        ) {
-          when (settingsCategory) {
-            null -> SettingsCategoryMenu { onCategoryChange(it) }
-            "audio" -> {
-                Spacer(modifier = Modifier.height(8.dp))
-                shell.SettingsSections(SettingsSlot.AUDIO, host)
-                LyricsProvidersSection()
-                shell.SettingsSections(SettingsSlot.AUDIO_SOURCES, host)
-            }
-            "downloads" -> {
-                shell.SettingsSections(SettingsSlot.DOWNLOADS, host)
-                // A browser keeps nothing: the server has its own cache.
-                if (com.varuna.rustify.ui.LocalAppPlatform.current.kind != com.varuna.rustify.ui.AppPlatform.Kind.WEB) SmartDownloadsSection()
-            }
-            "integrations" -> {
-                Spacer(modifier = Modifier.height(8.dp))
-                shell.SettingsSections(SettingsSlot.INTEGRATIONS, host)
-                Spacer(modifier = Modifier.height(16.dp))
-                MyDevicesSection()
-                // Not on the web: the server's settings are a file, and this is a whole Google account.
-                if (com.varuna.rustify.ui.LocalAppPlatform.current.kind != com.varuna.rustify.ui.AppPlatform.Kind.WEB) {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    YtmAccountSection(shell, host.ytmRepo)
+        AnimatedContent(
+            open, Modifier.fillMaxSize().padding(padding), contentKey = { it?.slot },
+            transitionSpec = {
+                val way = if (targetState != null) 1 else -1
+                (slideInHorizontally(tween(220)) { way * it / 8 } + fadeIn(tween(220))) togetherWith
+                    (slideOutHorizontally(tween(180)) { -way * it / 8 } + fadeOut(tween(120)))
+            },
+        ) { category ->
+            // A window's width is no reason for a switch to be a metre from its name.
+            Column(
+                Modifier.fillMaxSize().verticalScroll(if (category == null) menuScroll else rememberScrollState())
+                    .wrapContentWidth().widthIn(max = 720.dp).fillMaxWidth().padding(horizontal = 16.dp)
+            ) {
+                if (category == null) {
+                    SettingsMenu(shell, query, { query = it }) { chosen, setting -> show(chosen, setting) }
+                } else {
+                    CompositionLocalProvider(LocalSettingsTarget provides target) { CategorySections(category.slot, shell, host) }
                 }
-                // The web interface is the server; everywhere else can hand it this app's session.
-                if (com.varuna.rustify.ui.LocalAppPlatform.current.kind != com.varuna.rustify.ui.AppPlatform.Kind.WEB) {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    ServerLinkSection(host.spotifyRepo)
-                }
+                Spacer(Modifier.height(if (com.varuna.rustify.ui.isLandscape()) 24.dp else 110.dp))
             }
-            "advanced" -> {
-                Spacer(modifier = Modifier.height(8.dp))
-                shell.SettingsSections(SettingsSlot.ADVANCED, host)
-                AdvancedLinks(
-                    onMetrics = { host.navigate(Screen.Metrics) },
-                    onMinigames = { host.navigate(Screen.Minigames) },
-                    onMatchEditor = { host.navigate(Screen.MatchEditor) },
-                    onNanoChat = { host.navigate(Screen.NanoChat) },
-                    onAudioLab = { host.navigate(Screen.AudioLab) },
-                )
-            }
-            else -> {
-                shell.SettingsSections(SettingsSlot.GENERAL, host)
-                Spacer(modifier = Modifier.height(24.dp))
-                SectionTitle(stringResource(Res.string.appearance))
-                SectionCard { AppearanceSettings() }
-                if (LocalAppPlatform.current.kind != com.varuna.rustify.ui.AppPlatform.Kind.WEB) {
-                    Spacer(modifier = Modifier.height(24.dp))
-                    SectionTitle(stringResource(com.varuna.rustify.ui.resources.Res.string.lights))
-                    SectionCard { LightsSettings() }
-                }
-                if (LocalAppServices.current.hasAlarm()) {
-                    Spacer(modifier = Modifier.height(24.dp))
-                    SectionTitle(stringResource(com.varuna.rustify.ui.resources.Res.string.alarm))
-                    SectionCard { AlarmSettings() }
-                }
-                LanguageSection(shell, host)
-                RustifyLinkSection()
-                shell.SettingsSections(SettingsSlot.GENERAL_DJ, host)
-                SessionSection(host)
-                VersionLine(shell)
-                Spacer(modifier = Modifier.height(32.dp))
-            }
-          }
         }
     }
 }
 
 @Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        color = AccentColor,
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(bottom = 8.dp)
+private fun ColumnScope.SettingsMenu(shell: AppShell, query: String, onQuery: (String) -> Unit, onOpen: (Category, String?) -> Unit) {
+    OutlinedTextField(
+        query, onQuery, Modifier.fillMaxWidth().padding(top = 4.dp), singleLine = true, shape = RoundedCornerShape(50),
+        placeholder = { Text(stringResource(Res.string.settings_search), color = Color.Gray) },
+        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = Color.Gray) },
+        trailingIcon = {
+            if (query.isNotEmpty()) IconButton(onClick = { onQuery("") }) { Icon(Icons.Default.Clear, contentDescription = null, tint = Color.Gray) }
+        },
+        colors = TextFieldDefaults.colors(
+            focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+            focusedContainerColor = Color(0xFF242424), unfocusedContainerColor = Color(0xFF242424),
+            focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, cursorColor = AccentColor,
+        ),
     )
+    if (query.isBlank()) {
+        MENU.forEach { group ->
+            SettingLinks { group.forEach { SettingLink(stringResource(it.name), it.icon, stringResource(it.about)) { onOpen(it, null) } } }
+        }
+        val platform = LocalAppPlatform.current
+        SettingLinks {
+            SettingLink("Ko-fi", KofiMark, stringResource(Res.string.support_rustify)) { platform.openUrl("https://ko-fi.com/pablosoage") }
+            SettingLink("GitHub Sponsors", SponsorsMark, stringResource(Res.string.support_rustify)) { platform.openUrl("https://github.com/sponsors/PabloSoage") }
+        }
+        VersionLine(shell)
+        return
+    }
+    val kind = LocalAppPlatform.current.kind
+    val categories = MENU.flatten().associateBy { it.slot }
+    val all = SETTINGS_INDEX.filter { kind in it.kinds }.map { stringResource(it.name) to it.slot } + shell.settingsIndex() +
+        categories.values.map { stringResource(it.name) to it.slot }
+    val found = remember(query, all) {
+        LocalSearch.index("settings", all.withIndex().toList(), { "${it.index}" }) { listOf(it.value.first) }
+        LocalSearch.filter("settings", all.withIndex().toList(), query) { "${it.index}" }.map { it.value }.distinct()
+    }
+    if (found.isEmpty()) {
+        Text(stringResource(Res.string.settings_search_none), color = Color.Gray, modifier = Modifier.align(Alignment.CenterHorizontally).padding(32.dp))
+    } else {
+        SettingLinks {
+            found.forEach { (name, slot) ->
+                val category = categories.getValue(slot)
+                SettingLink(name, category.icon, stringResource(category.name)) { onOpen(category, name) }
+            }
+        }
+    }
 }
 
 @Composable
-private fun SectionCard(content: @Composable ColumnScope.() -> Unit) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp), content = content)
+private fun CategorySections(slot: SettingsSlot, shell: AppShell, host: ShellHost) {
+    val platform = LocalAppPlatform.current
+    // A page keeps nothing of its own: files, accounts and lights belong to the server's machine.
+    val here = platform.kind != Kind.WEB
+    when (slot) {
+        SettingsSlot.LOOK -> {
+            SettingsCard { LanguageChoice(shell, host) }
+            SettingsTitle(stringResource(Res.string.appearance))
+            SettingsCard { AppearanceSettings() }
+            if (here) {
+                SettingsTitle(stringResource(Res.string.lights))
+                SettingsCard { LightsSettings() }
+            }
+            shell.SettingsSections(slot, host)
+        }
+        SettingsSlot.PLAYBACK -> {
+            shell.SettingsSections(slot, host)
+            if (LocalAppServices.current.hasAlarm()) {
+                SettingsTitle(stringResource(Res.string.alarm))
+                SettingsCard { AlarmSettings() }
+            }
+        }
+        SettingsSlot.SOUND -> shell.SettingsSections(slot, host)
+        SettingsSlot.DJ -> DjSettingsSection()
+        SettingsSlot.SOURCES -> {
+            shell.SettingsSections(slot, host)
+            LyricsProvidersSection()
+        }
+        SettingsSlot.DOWNLOADS -> {
+            shell.SettingsSections(slot, host)
+            // A browser keeps nothing: the server has its own cache.
+            if (here) SmartDownloadsSection()
+            CacheStorageSection()
+            shell.SettingsSections(SettingsSlot.STORAGE, host)
+        }
+        SettingsSlot.ACCOUNTS -> {
+            SessionSection(host)
+            // Not on the web: the server's settings are a file, and this is a whole Google account.
+            if (here) YtmAccountSection(shell, host.ytmRepo)
+            ListenBrainzSection()
+            LastFmSection()
+            if (com.varuna.rustify.ui.DiscordStatus.offered(platform)) {
+                val shown by com.varuna.rustify.ui.DiscordStatus.on.collectAsState()
+                SettingsTitle("Discord")
+                SettingsCard {
+                    SettingSwitchRow(stringResource(Res.string.discord_status), stringResource(Res.string.discord_status_desc), shown) {
+                        com.varuna.rustify.ui.DiscordStatus.choose(platform.prefs(), it)
+                    }
+                }
+            }
+        }
+        SettingsSlot.DEVICES -> {
+            MyDevicesSection()
+            shell.SettingsSections(slot, host)
+            // The web interface is the server; everywhere else can hand it this app's session.
+            if (here) ServerLinkSection(host.spotifyRepo)
+        }
+        SettingsSlot.BACKUP -> {
+            DriveSyncSection(host.spotifyRepo, host.ytmRepo)
+            LocalDataSection()
+            DataExportSection()
+            AdvancedDataSection(onNavigateMatchEditor = { host.navigate(Screen.MatchEditor) })
+        }
+        SettingsSlot.ADVANCED -> {
+            AdvancedLinks(
+                onMetrics = { host.navigate(Screen.Metrics) },
+                onMinigames = { host.navigate(Screen.Minigames) },
+                onMatchEditor = { host.navigate(Screen.MatchEditor) },
+                onNanoChat = { host.navigate(Screen.NanoChat) },
+                onAudioLab = { host.navigate(Screen.AudioLab) },
+            )
+            shell.SettingsSections(slot, host)
+            RustifyLinkSection()
+        }
+        SettingsSlot.STORAGE -> Unit
+    }
+}
+
+/** How one song gives way to the next. */
+@Composable
+fun BetweenSongs(skipSilence: Boolean = true) {
+    SettingsTitle(stringResource(Res.string.settings_between_songs))
+    FadeBetweenSongsSection()
+    PauseFadeSection()
+    if (skipSilence) SkipSilenceSection()
+    MusicOnlySection()
+    PreviousButtonSection()
+    ShuffleSection()
+}
+
+/** What plays once the queue is over, and what never does. */
+@Composable
+fun QueueEnd() {
+    AutoplayRadioSection()
+    BlocklistSection()
+}
+
+/**
+ * What the platforms whose player is the engine draw at [slot]: desktop, iOS and, for what Web Audio
+ * can do in a page, the web. Not normalisation, ReplayGain or skipping silence there: they need the
+ * track measured or read first.
+ */
+@Composable
+fun EngineSettings(slot: SettingsSlot, web: Boolean = false) {
+    when (slot) {
+        SettingsSlot.PLAYBACK -> {
+            BetweenSongs(skipSilence = !web)
+            QueueEnd()
+        }
+        SettingsSlot.SOUND -> {
+            if (!web) NormalizeVolumeSection()
+            EqualizerSection()
+            AutoEqSection()
+            StereoToolsSection()
+        }
+        SettingsSlot.SOURCES -> {
+            AudioSourcesOrderSection()
+            if (!web) LocalMusicSection()
+            InvidiousBackendSection()
+            DeezerBackendSection()
+            SubsonicBackendSection()
+        }
+        else -> Unit
     }
 }
 
@@ -232,37 +401,14 @@ private val LANGUAGES = listOf(
 )
 
 @Composable
-private fun LanguageSection(shell: AppShell, host: ShellHost) {
+private fun LanguageChoice(shell: AppShell, host: ShellHost) {
     val prefs = LocalAppPlatform.current.prefs()
-    Spacer(modifier = Modifier.height(24.dp))
-    SectionTitle(stringResource(Res.string.settings_language))
-    SectionCard {
-        var selectedLang by remember { mutableStateOf(prefs.getString("app_language") ?: "system") }
-        val languages = listOf(
-            "system" to stringResource(Res.string.settings_lang_system),
-        ) + LANGUAGES
-        languages.forEach { (code, name) ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        selectedLang = code
-                        prefs.putString("app_language", code)
-                        shell.applyLanguage(code)
-                        host.onLanguageChanged(code)
-                    }
-                    .padding(vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                RadioButton(
-                    selected = selectedLang == code,
-                    onClick = null,
-                    colors = RadioButtonDefaults.colors(selectedColor = AccentColor)
-                )
-                Spacer(modifier = Modifier.padding(start = 12.dp))
-                Text(name, color = Color.White, fontSize = 16.sp)
-            }
-        }
+    var chosen by remember { mutableStateOf(prefs.getString("app_language") ?: "system") }
+    SettingChoice(stringResource(Res.string.settings_language), listOf("system" to stringResource(Res.string.settings_lang_system)) + LANGUAGES, chosen) { code ->
+        chosen = code
+        prefs.putString("app_language", code)
+        shell.applyLanguage(code)
+        host.onLanguageChanged(code)
     }
 }
 
@@ -286,9 +432,8 @@ private fun RustifyLinkSection() {
     }
     var shareAsRustify by remember { mutableStateOf(prefs.getBoolean("share_as_rustify_link", false)) }
 
-    Spacer(modifier = Modifier.height(24.dp))
-    SectionTitle(stringResource(Res.string.settings_rustify_link))
-    SectionCard {
+    SettingsTitle(stringResource(Res.string.settings_rustify_link))
+    SettingsCard {
         // Persist helper: blank → empty pref (fallback rustify://); else store trimmed host.
         val persistWrapperHost: (String) -> Unit = { value ->
             wrapperHost = value
@@ -369,29 +514,12 @@ private fun RustifyLinkSection() {
             )
         }
         Spacer(modifier = Modifier.height(4.dp))
-        Text(stringResource(Res.string.settings_wrapper_host_desc), color = Color.Gray, fontSize = 12.sp)
+        Hint(stringResource(Res.string.settings_wrapper_host_desc))
 
         Spacer(modifier = Modifier.height(16.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
-                Text(stringResource(Res.string.settings_share_as_rustify), color = Color.White, fontSize = 14.sp)
-                Text(stringResource(Res.string.settings_share_as_rustify_desc), color = Color.Gray, fontSize = 12.sp)
-            }
-            Switch(
-                checked = shareAsRustify,
-                onCheckedChange = { checked ->
-                    shareAsRustify = checked
-                    prefs.putBoolean("share_as_rustify_link", checked)
-                },
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = Color.White,
-                    checkedTrackColor = AccentColor
-                )
-            )
+        SettingSwitchRow(stringResource(Res.string.settings_share_as_rustify), stringResource(Res.string.settings_share_as_rustify_desc), shareAsRustify) {
+            shareAsRustify = it
+            prefs.putBoolean("share_as_rustify_link", it)
         }
     }
 }
@@ -399,33 +527,24 @@ private fun RustifyLinkSection() {
 @Composable
 private fun SessionSection(host: ShellHost) {
     val coroutineScope = rememberCoroutineScope()
-    Spacer(modifier = Modifier.height(24.dp))
-    SectionTitle(stringResource(Res.string.settings_session))
+    SettingsTitle(stringResource(Res.string.settings_session))
     if (host.isSignedIn) {
-        Button(
-            onClick = {
+        SpotifyKeepUpSection(host.spotifyRepo)
+        SettingsCard {
+            TextButton(onClick = {
                 coroutineScope.launch {
                     host.spotifyRepo.logout()
                     // The rest of the app keeps working; only what needs the account goes.
                     host.signedOut()
                     host.back()
                 }
-            },
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE53935)),
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Text(stringResource(Res.string.settings_logout), color = Color.White, fontWeight = FontWeight.Bold)
+            }) { Text(stringResource(Res.string.settings_logout), color = Color(0xFFFF6B6B), fontWeight = FontWeight.SemiBold) }
         }
-        SpotifyKeepUpSection(host.spotifyRepo)
     } else {
-        Button(
-            onClick = host.signIn,
-            colors = ButtonDefaults.buttonColors(containerColor = AccentColor),
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Text(stringResource(Res.string.spotify_sign_in), color = Color.Black, fontWeight = FontWeight.Bold)
+        SettingsCard {
+            Button(onClick = host.signIn, colors = ButtonDefaults.buttonColors(containerColor = AccentColor), modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(Res.string.spotify_sign_in), color = Color.Black, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }

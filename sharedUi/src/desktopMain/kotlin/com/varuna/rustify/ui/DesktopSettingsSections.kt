@@ -1,6 +1,9 @@
 // sharedUi/src/desktopMain/kotlin/com/varuna/rustify/ui/DesktopSettingsSections.kt
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.ui.screens.SettingsCard
+import com.varuna.rustify.ui.screens.SettingsTitle
+import com.varuna.rustify.ui.screens.Hint
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -18,8 +21,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,7 +47,6 @@ import com.varuna.rustify.ui.resources.floating_player_desc
 import com.varuna.rustify.ui.resources.desktop_close_to_tray
 import com.varuna.rustify.ui.resources.desktop_close_to_tray_desc
 import com.varuna.rustify.ui.resources.desktop_close_to_tray_unavailable
-import com.varuna.rustify.ui.resources.desktop_logs_desc
 import com.varuna.rustify.ui.resources.desktop_mcp_copied
 import com.varuna.rustify.ui.resources.desktop_mcp_copy_config
 import com.varuna.rustify.ui.resources.desktop_mcp_enable
@@ -57,8 +57,6 @@ import com.varuna.rustify.ui.resources.desktop_update_open_folder
 import com.varuna.rustify.ui.resources.desktop_update_package
 import com.varuna.rustify.ui.resources.desktop_update_ready
 import com.varuna.rustify.ui.resources.desktop_window_section
-import com.varuna.rustify.ui.resources.settings_diagnostics
-import com.varuna.rustify.ui.resources.settings_view_logs
 import com.varuna.rustify.ui.resources.update_available_title
 import com.varuna.rustify.ui.resources.update_cancel
 import com.varuna.rustify.ui.resources.update_check
@@ -95,27 +93,14 @@ object DesktopSettings {
         get() = runCatching { java.awt.SystemTray.isSupported() }.getOrDefault(false)
 }
 
-@Composable
-private fun SectionTitle(text: String) {
-    Text(text, color = Green, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
-}
-
-@Composable
-private fun SectionCard(content: @Composable () -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = CardColor), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) { content() }
-    }
-}
-
 /** General: what closing the window does. */
 @Composable
 internal fun DesktopWindowSection() {
     val prefs = LocalAppPlatform.current.prefs()
     val supported = remember { DesktopSettings.traySupported }
     var closeToTray by remember { mutableStateOf(prefs.getBoolean(DesktopSettings.CLOSE_TO_TRAY, false)) }
-    Spacer(Modifier.height(16.dp))
-    SectionTitle(stringResource(Res.string.desktop_window_section))
-    SectionCard {
+    SettingsTitle(stringResource(Res.string.desktop_window_section))
+    SettingsCard {
         if (supported) {
             SettingSwitchRow(
                 title = stringResource(Res.string.desktop_close_to_tray),
@@ -127,7 +112,7 @@ internal fun DesktopWindowSection() {
                 },
             )
         } else {
-            Text(stringResource(Res.string.desktop_close_to_tray_unavailable), color = Color.Gray, fontSize = 13.sp)
+            Hint(stringResource(Res.string.desktop_close_to_tray_unavailable))
         }
         Spacer(Modifier.height(12.dp))
         SettingSwitchRow(
@@ -137,9 +122,8 @@ internal fun DesktopWindowSection() {
             onChange = { FloatingPlayer.show(prefs, it) },
         )
     }
-    Spacer(Modifier.height(16.dp))
-    SectionTitle(stringResource(Res.string.settings_shortcuts))
-    SectionCard { Text(stringResource(Res.string.settings_shortcuts_desc), color = Color.LightGray, fontSize = 13.sp, lineHeight = 21.sp) }
+    SettingsTitle(stringResource(Res.string.settings_shortcuts))
+    SettingsCard { Text(stringResource(Res.string.settings_shortcuts_desc), color = Color.LightGray, fontSize = 13.sp, lineHeight = 21.sp) }
 }
 
 /**
@@ -154,9 +138,8 @@ internal fun DesktopMcpSection() {
     var enabled by remember { mutableStateOf(prefs.getBoolean(com.varuna.rustify.mcp.DesktopMcp.ENABLED, false)) }
     val endpoint by com.varuna.rustify.mcp.DesktopMcp.endpoint.collectAsState()
     val copiedMsg = stringResource(Res.string.desktop_mcp_copied)
-    Spacer(Modifier.height(16.dp))
-    SectionTitle(stringResource(Res.string.desktop_mcp_section))
-    SectionCard {
+    SettingsTitle(stringResource(Res.string.desktop_mcp_section))
+    SettingsCard {
         SettingSwitchRow(
             title = stringResource(Res.string.desktop_mcp_enable),
             desc = stringResource(Res.string.desktop_mcp_enable_desc),
@@ -169,7 +152,7 @@ internal fun DesktopMcpSection() {
         )
         endpoint?.let { open ->
             Spacer(Modifier.height(8.dp))
-            Text(stringResource(Res.string.desktop_mcp_listening, open.url), color = Color.Gray, fontSize = 12.sp)
+            Hint(stringResource(Res.string.desktop_mcp_listening, open.url))
             Spacer(Modifier.height(8.dp))
             Button(
                 onClick = {
@@ -204,9 +187,8 @@ internal fun DesktopUpdatesSection() {
     val check = rememberUpdateCheck()
     check.found?.let { info -> DesktopUpdateDialog(info, onDismiss = check::dismiss) }
 
-    Spacer(Modifier.height(16.dp))
-    SectionTitle(stringResource(Res.string.update_check))
-    SectionCard {
+    SettingsTitle(stringResource(Res.string.update_check))
+    SettingsCard {
         SettingSwitchRow(
             title = stringResource(Res.string.update_check_on_start),
             desc = stringResource(Res.string.update_check_on_start_desc),
@@ -337,7 +319,7 @@ internal fun DesktopUpdateDialog(info: DesktopUpdate.UpdateInfo, onDismiss: () -
                 )
                 info.asset?.let { asset ->
                     Spacer(Modifier.height(12.dp))
-                    Text(stringResource(Res.string.desktop_update_package, asset), color = Color.Gray, fontSize = 12.sp)
+                    Hint(stringResource(Res.string.desktop_update_package, asset))
                 }
                 when (val now = step) {
                     UpdateStep.Offered -> {}

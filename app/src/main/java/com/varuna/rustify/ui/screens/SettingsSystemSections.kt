@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,8 +22,6 @@ import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -79,58 +76,44 @@ internal fun BatteryOptimizationSection(context: Context) {
         onPauseOrDispose { }
     }
 
-    Spacer(Modifier.height(24.dp))
-    Text(
-        text = stringResource(R.string.settings_battery_title),
-        color = green, fontSize = 14.sp, fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(bottom = 8.dp)
-    )
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = if (exempt) Icons.Default.CheckCircle else Icons.Default.Cancel,
-                    contentDescription = null,
-                    tint = if (exempt) green else Color(0xFFE57373),
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    text = stringResource(
-                        if (exempt) R.string.settings_battery_exempt
-                        else R.string.settings_battery_restricted
-                    ),
-                    color = Color.White, fontSize = 14.sp
-                )
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = stringResource(R.string.settings_battery_desc),
-                color = Color.Gray, fontSize = 12.sp
+    SettingsTitle(stringResource(R.string.settings_battery_title))
+    SettingsCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = if (exempt) Icons.Default.CheckCircle else Icons.Default.Cancel,
+                contentDescription = null,
+                tint = if (exempt) green else Color(0xFFE57373),
+                modifier = Modifier.size(18.dp)
             )
-            if (!exempt) {
-                // On these makes the status above can stay red even when the user has already set the
-                // manufacturer's own control correctly, because that control is a different switch
-                // from Android's and only Android's is readable. Say so instead of looking broken.
-                if (BatteryOptimization.hasVendorBatteryLayer()) {
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = stringResource(R.string.settings_battery_vendor_hint),
-                        color = Color(0xFFB0A070), fontSize = 12.sp
-                    )
-                }
-                TextButton(onClick = {
-                    // First one that opens wins: resolveActivity lies often enough here that trying
-                    // is the only reliable check.
-                    BatteryOptimization.requestIntents(context).firstOrNull { intent ->
-                        runCatching { launcher.launch(intent) }.isSuccess
-                    }
-                }) { Text(stringResource(R.string.settings_battery_allow), color = green) }
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = stringResource(
+                    if (exempt) R.string.settings_battery_exempt
+                    else R.string.settings_battery_restricted
+                ),
+                color = Color.White, fontSize = 14.sp
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        Hint(stringResource(R.string.settings_battery_desc))
+        if (!exempt) {
+            // On these makes the status above can stay red even when the user has already set the
+            // manufacturer's own control correctly, because that control is a different switch
+            // from Android's and only Android's is readable. Say so instead of looking broken.
+            if (BatteryOptimization.hasVendorBatteryLayer()) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = stringResource(R.string.settings_battery_vendor_hint),
+                    color = Color(0xFFB0A070), fontSize = 12.sp
+                )
             }
+            TextButton(onClick = {
+                // First one that opens wins: resolveActivity lies often enough here that trying
+                // is the only reliable check.
+                BatteryOptimization.requestIntents(context).firstOrNull { intent ->
+                    runCatching { launcher.launch(intent) }.isSuccess
+                }
+            }) { Text(stringResource(R.string.settings_battery_allow), color = green) }
         }
     }
 }
@@ -155,77 +138,66 @@ internal fun WebPlayerSection(context: Context) {
         mutableStateOf<List<com.varuna.rustify.webplayer.WebPlayerDiagnostics.Step>>(emptyList())
     }
 
-    Spacer(Modifier.height(24.dp))
-    Text(
-        text = stringResource(R.string.settings_playback_engine),
-        color = green, fontSize = 14.sp, fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(bottom = 8.dp)
-    )
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            SettingSwitchRow(
-                title = stringResource(R.string.web_player_backend),
-                desc = stringResource(R.string.web_player_backend_desc),
-                checked = enabled,
-                onChange = {
-                    enabled = it
-                    prefs.edit { putBoolean("web_player_backend", it) }
-                    com.varuna.rustify.player.AudioPlayerService.instance?.setWebPlayerMode(it)
-                }
-            )
-
-            Spacer(Modifier.height(8.dp))
-            SettingSwitchRow(
-                title = stringResource(R.string.web_player_adblock),
-                desc = stringResource(R.string.web_player_adblock_desc),
-                checked = adblock,
-                onChange = {
-                    adblock = it
-                    com.varuna.rustify.webplayer.WebPlayerController.setAdblockEnabled(context, it)
-                }
-            )
-
-            Spacer(Modifier.height(8.dp))
-            TextButton(
-                onClick = {
-                    testing = true
-                    steps = emptyList()
-                    scope.launch {
-                        val trackId = com.varuna.rustify.player.AudioPlayerService.instance
-                            ?.state?.value?.currentTrack?.id
-                        steps = runCatching {
-                            com.varuna.rustify.webplayer.WebPlayerDiagnostics.run(context, trackId)
-                        }.getOrDefault(emptyList())
-                        testing = false
-                    }
-                },
-                enabled = !testing
-            ) { Text(stringResource(R.string.wp_test_run), color = green) }
-            Text(stringResource(R.string.wp_test_hint), color = Color.Gray, fontSize = 11.sp)
-
-            if (testing) {
-                Spacer(Modifier.height(8.dp))
-                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = green)
+    SettingsTitle(stringResource(R.string.settings_playback_engine))
+    SettingsCard {
+        SettingSwitchRow(
+            title = stringResource(R.string.web_player_backend),
+            desc = stringResource(R.string.web_player_backend_desc),
+            checked = enabled,
+            onChange = {
+                enabled = it
+                prefs.edit { putBoolean("web_player_backend", it) }
+                com.varuna.rustify.player.AudioPlayerService.instance?.setWebPlayerMode(it)
             }
-            steps.forEach { step ->
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = if (step.ok) Icons.Default.CheckCircle else Icons.Default.Cancel,
-                        contentDescription = null,
-                        tint = if (step.ok) green else Color(0xFFE57373),
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Column {
-                        Text(stringResource(step.labelRes), color = Color.White, fontSize = 13.sp)
-                        if (step.detail.isNotBlank()) {
-                            Text(step.detail, color = Color.Gray, fontSize = 11.sp)
-                        }
+        )
+
+        Spacer(Modifier.height(8.dp))
+        SettingSwitchRow(
+            title = stringResource(R.string.web_player_adblock),
+            desc = stringResource(R.string.web_player_adblock_desc),
+            checked = adblock,
+            onChange = {
+                adblock = it
+                com.varuna.rustify.webplayer.WebPlayerController.setAdblockEnabled(context, it)
+            }
+        )
+
+        Spacer(Modifier.height(8.dp))
+        TextButton(
+            onClick = {
+                testing = true
+                steps = emptyList()
+                scope.launch {
+                    val trackId = com.varuna.rustify.player.AudioPlayerService.instance
+                        ?.state?.value?.currentTrack?.id
+                    steps = runCatching {
+                        com.varuna.rustify.webplayer.WebPlayerDiagnostics.run(context, trackId)
+                    }.getOrDefault(emptyList())
+                    testing = false
+                }
+            },
+            enabled = !testing
+        ) { Text(stringResource(R.string.wp_test_run), color = green) }
+        Hint(stringResource(R.string.wp_test_hint))
+
+        if (testing) {
+            Spacer(Modifier.height(8.dp))
+            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = green)
+        }
+        steps.forEach { step ->
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = if (step.ok) Icons.Default.CheckCircle else Icons.Default.Cancel,
+                    contentDescription = null,
+                    tint = if (step.ok) green else Color(0xFFE57373),
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text(stringResource(step.labelRes), color = Color.White, fontSize = 13.sp)
+                    if (step.detail.isNotBlank()) {
+                        Text(step.detail, color = Color.Gray, fontSize = 11.sp)
                     }
                 }
             }
@@ -246,47 +218,44 @@ internal fun UpdatesSection(context: Context) {
         com.varuna.rustify.update.UpdateAvailableDialog(info = info, onDismiss = { update = null })
     }
 
-    Spacer(Modifier.height(16.dp))
-    Text(
-        text = stringResource(R.string.update_check),
-        color = AccentColor, fontSize = 14.sp, fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(bottom = 8.dp)
-    )
-    SettingSwitchRow(
-        title = stringResource(R.string.update_check_on_start),
-        desc = stringResource(R.string.update_check_on_start_desc),
-        checked = checkOnStart,
-        onChange = {
-            checkOnStart = it
-            prefs.edit { putBoolean("check_updates_on_start", it) }
-        }
-    )
-    Spacer(Modifier.height(8.dp))
-    Button(
-        onClick = {
-            if (checking) return@Button
-            checking = true
-            scope.launch {
-                val res = runCatching { com.varuna.rustify.update.AppUpdate.check(context) }
-                checking = false
-                res.onSuccess { info ->
-                    if (info != null) update = info
-                    else Toast.makeText(context, context.getString(R.string.update_up_to_date), Toast.LENGTH_SHORT).show()
-                }.onFailure {
-                    Toast.makeText(context, context.getString(R.string.update_check_failed), Toast.LENGTH_SHORT).show()
-                }
+    SettingsTitle(stringResource(R.string.update_check))
+    SettingsCard {
+        SettingSwitchRow(
+            title = stringResource(R.string.update_check_on_start),
+            desc = stringResource(R.string.update_check_on_start_desc),
+            checked = checkOnStart,
+            onChange = {
+                checkOnStart = it
+                prefs.edit { putBoolean("check_updates_on_start", it) }
             }
-        },
-        enabled = !checking,
-        colors = ButtonDefaults.buttonColors(containerColor = AccentColor),
-        shape = RoundedCornerShape(10.dp)
-    ) {
-        if (checking) {
-            CircularProgressIndicator(color = Color.Black, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.update_checking), color = Color.Black, fontWeight = FontWeight.Bold)
-        } else {
-            Text(stringResource(R.string.update_check), color = Color.Black, fontWeight = FontWeight.Bold)
+        )
+        Spacer(Modifier.height(8.dp))
+        Button(
+            onClick = {
+                if (checking) return@Button
+                checking = true
+                scope.launch {
+                    val res = runCatching { com.varuna.rustify.update.AppUpdate.check(context) }
+                    checking = false
+                    res.onSuccess { info ->
+                        if (info != null) update = info
+                        else Toast.makeText(context, context.getString(R.string.update_up_to_date), Toast.LENGTH_SHORT).show()
+                    }.onFailure {
+                        Toast.makeText(context, context.getString(R.string.update_check_failed), Toast.LENGTH_SHORT).show()
+                    }
+                }
+            },
+            enabled = !checking,
+            colors = ButtonDefaults.buttonColors(containerColor = AccentColor),
+            shape = RoundedCornerShape(10.dp)
+        ) {
+            if (checking) {
+                CircularProgressIndicator(color = Color.Black, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.update_checking), color = Color.Black, fontWeight = FontWeight.Bold)
+            } else {
+                Text(stringResource(R.string.update_check), color = Color.Black, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }
@@ -307,20 +276,17 @@ internal fun DownloadMp3Switch(context: Context) {
 internal fun LoggingSection(context: Context, onViewLogs: () -> Unit) {
     val prefs = context.getSharedPreferences("rustify_settings", Context.MODE_PRIVATE)
     var loggingEnabled by remember { mutableStateOf(prefs.getBoolean("logging_capture_enabled", false)) }
-    Spacer(Modifier.height(16.dp))
-    Text(stringResource(R.string.settings_diagnostics), color = AccentColor, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
-    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
-            SettingSwitchRow(stringResource(R.string.settings_capture_logs), stringResource(R.string.settings_capture_logs_desc), loggingEnabled) {
-                loggingEnabled = it; prefs.edit { putBoolean("logging_capture_enabled", it) }
-                if (it) LogCapture.start() else LogCapture.stop()
-            }
-            Spacer(Modifier.height(12.dp))
-            Button(onClick = onViewLogs, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)), modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.settings_view_logs), color = Color.White)
-            }
-            com.varuna.rustify.ui.screens.ReportProblemButton()
+    SettingsTitle(stringResource(R.string.settings_diagnostics))
+    SettingsCard {
+        SettingSwitchRow(stringResource(R.string.settings_capture_logs), stringResource(R.string.settings_capture_logs_desc), loggingEnabled) {
+            loggingEnabled = it; prefs.edit { putBoolean("logging_capture_enabled", it) }
+            if (it) LogCapture.start() else LogCapture.stop()
         }
+        Spacer(Modifier.height(12.dp))
+        Button(onClick = onViewLogs, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)), modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.settings_view_logs), color = Color.White)
+        }
+        com.varuna.rustify.ui.screens.ReportProblemButton()
     }
 }
 

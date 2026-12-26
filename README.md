@@ -36,14 +36,13 @@ browser.
 For a NAS or a home server, in a browser on port 8484:
 
 ```bash
-docker build -t rustify https://github.com/PabloSoage/Rustify.git#main:server
-docker run -d --name rustify -p 8484:8484 -v rustify:/data rustify
+docker run -d --name rustify -p 8484:8484 -v rustify:/data ghcr.io/pablosoage/rustify-server
 ```
 
 Rustify is a personal project, released as betas, and is not affiliated with any of the services it can
 play from.
 
-> **Current:** app `5.10.0b` · core `5.10.0` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV
+> **Current:** app `5.10.1b` · core `5.10.1` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV
 >
 > The Rust core is built from the same commit as every app and carries the same version number.
 
@@ -126,8 +125,8 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 - **Google Drive** sync works in the browser too, with the same sign-in as the desktop.
 - Beyond your own network, put it behind HTTPS (`--secure-cookies`). `server/rustify-server.service`
   is a systemd unit.
-- **In a container:** `server/Dockerfile` makes a small Alpine image (amd64 and arm64) out of the latest
-  release, with nothing to compile; `server/compose.yaml` is the same for Compose. The account, the
+- **In a container:** `ghcr.io/pablosoage/rustify-server` is a small Alpine image (amd64 and arm64), one per
+  release; `server/compose.yaml` is the same for Compose. The account, the
   settings and the downloads live in the `/data` volume.
 
 ---
@@ -208,7 +207,8 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 - **Media3 player** — ExoPlayer with a configurable disk cache and a foreground service, auto-retry
   with exponential backoff, and automatic re-resolution when a stream URL expires.
 - **Background downloads** — Tracks, albums and playlists for offline playback, plus a screen for
-  downloading arbitrary sources.
+  downloading arbitrary sources. The playlists and albums you have opened keep their list of songs
+  with no connection.
 - **Audio alternatives** — Pick a different source for any track. Manual choices persist, take
   priority over auto-matching, and have their own editor with search and filtering.
 - **Play on another device** — Send what is playing to a speaker, TV or receiver on your wifi (DLNA or
@@ -300,6 +300,8 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 - **Blocklist** — Songs and artists you never want: the radio never adds them and the queue skips
   them. Chosen by hand, they still play.
 - **Scrobbling** — To ListenBrainz and to Last.fm (with your own API key), queued while offline.
+- **Discord** — What you are playing on your profile, with its cover, from the desktop app. Off until
+  you turn it on in Settings.
 - **Tempo** — The BPM of a local track, measured on the phone.
 - **Local library** — A folder view, M3U import and export, artist tags split on separators you
   choose, lyrics read from the file itself, and saved queues you can switch between.
@@ -675,6 +677,17 @@ start:
   sides. If you change one half, change the test on the other.
 - Strings live in `composeResources`, in nine languages; placeholders are positional (`%1$s`).
 - The website is `site/`, plain files with no build step: `node tools/site/build.mjs build/site` puts it together.
+
+---
+
+## Support
+
+Rustify is made in spare time and given away. If it is useful to you, you can
+[buy me a coffee on Ko-fi](https://ko-fi.com/pablosoage) or
+[sponsor me on GitHub](https://github.com/sponsors/PabloSoage). Nothing is locked behind it.
+
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-FF6433?style=for-the-badge&logo=kofi&logoColor=white)](https://ko-fi.com/pablosoage)
+[![GitHub Sponsors](https://img.shields.io/badge/GitHub_Sponsors-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/PabloSoage)
 
 ---
 

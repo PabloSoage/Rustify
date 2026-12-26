@@ -1,5 +1,11 @@
 package com.varuna.rustify.ui
 
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Animatable
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.platform.IO
@@ -347,6 +353,8 @@ fun RustifyApp(
     val lightsPlatform = LocalAppPlatform.current
     val lightsContext = coil3.compose.LocalPlatformContext.current
     LaunchedEffect(Unit) { if (lightsPlatform.kind != AppPlatform.Kind.WEB) Lights.follow(audioPlayerService, lightsPlatform.prefs(), lightsServices, lightsContext) }
+    LaunchedEffect(Unit) { DiscordStatus.follow(audioPlayerService, lightsPlatform) }
+    LaunchedEffect(Unit) { com.varuna.rustify.util.RecentDownloads.follow(lightsServices.downloads, lightsPlatform.prefs()) }
     CoverAccent(currentTrack?.album?.images?.lastOrNull()?.url)
 
     // What the station playing says is on. Android's player hears it by itself; elsewhere the core is asked.
@@ -387,7 +395,9 @@ fun RustifyApp(
     Scaffold(
         bottomBar = {
             if (isTravelScreen) return@Scaffold // Travel draws its own miniplayer over the map.
-            Column(modifier = Modifier.fillMaxWidth()) {
+            // With no tab bar under it, the miniplayer keeps clear of the system's own bar.
+            val tabs = isBottomNavScreen && !isLandscape
+            Column(modifier = Modifier.fillMaxWidth().then(if (tabs) Modifier else Modifier.navigationBarsPadding())) {
                 OfflineBanner(platform)
                 com.varuna.rustify.ui.screens.PlayingElsewhereNotice()
                 ResumedNotice(audioPlayerService)
@@ -419,7 +429,7 @@ fun RustifyApp(
                         }
                     )
                 }
-                if (isBottomNavScreen && !isLandscape) {
+                if (tabs) {
                     NavigationBar(
                         containerColor = AppBackground,
                         contentColor = AccentColor
@@ -970,6 +980,7 @@ fun RustifyApp(
                 is Screen.Downloads -> {
                     com.varuna.rustify.ui.screens.DownloadsScreen(
                         onBack = { navigationStack.removeAt(navigationStack.lastIndex) },
+                        onPlay = { tracks, index -> audioPlayerService.loadPlaylist(tracks, index) },
                         onOpenCustom = { navigationStack.add(Screen.CustomDownload) }
                     )
                 }
@@ -1108,6 +1119,22 @@ fun RustifyApp(
             }
         }
 
+        // Deeper comes from the right, back from the left, and the player from below; the tabs only fade.
+        val depth = navigationStack.size
+        val lastDepth = remember { mutableIntStateOf(depth) }
+        val coming = remember(currentScreen) {
+            val way = (depth - lastDepth.intValue).coerceIn(-1, 1)
+            lastDepth.intValue = depth
+            way
+        }
+        val arrival = remember(currentScreen) { Animatable(0f) }
+        LaunchedEffect(currentScreen) { arrival.animateTo(1f, tween(240, easing = FastOutSlowInEasing)) }
+        val entering = Modifier.graphicsLayer {
+            val left = 1f - arrival.value
+            alpha = 0.2f + 0.8f * arrival.value
+            if (currentScreen is Screen.TrackDetail && coming > 0) translationY = left * 72.dp.toPx() else translationX = coming * left * 36.dp.toPx()
+        }
+
         if (isLandscape && isBottomNavScreen) {
             Row(modifier = contentModifier) {
                 NavigationRail(
@@ -1175,12 +1202,12 @@ fun RustifyApp(
                     )
                     Spacer(modifier = Modifier.weight(1f))
                 }
-                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                Box(modifier = Modifier.weight(1f).fillMaxHeight().then(entering)) {
                     screenContent()
                 }
             }
         } else {
-            Box(modifier = contentModifier) {
+            Box(modifier = contentModifier.then(entering)) {
                 screenContent()
             }
         }

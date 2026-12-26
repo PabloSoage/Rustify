@@ -215,4 +215,6 @@
     <string name="notif_mode_shuffle">シャッフル</string>
     <string name="notif_mode_repeat">リピート</string>
     <string name="auto_section_recent">最近再生した曲</string>
+    <string name="settings_headphones">ヘッドホンと車</string>
+    <string name="settings_video">動画</string>
 </resources>

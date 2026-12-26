@@ -13,5 +13,7 @@ data class DownloadTask(
     val artist: String,
     val status: DownloadStatus,
     val progress: Int = 0,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    /** The song, for its cover and to be played from the list; null when only its name was known. */
+    val track: FullTrack? = null,
 )

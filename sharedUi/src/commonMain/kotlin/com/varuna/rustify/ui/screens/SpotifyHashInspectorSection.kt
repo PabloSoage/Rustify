@@ -25,8 +25,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -84,116 +82,103 @@ fun SpotifyHashInspectorSection() {
 
     LaunchedEffect(Unit) { loadHashes() }
 
-    Spacer(modifier = Modifier.height(24.dp))
-    Text(
-        "Spotify GQL Hashes",
-        color = AccentColor,
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(bottom = 8.dp)
-    )
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            // Header row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    val cachedCount = hashes.count { it.value.isNotBlank() }
+    SettingsTitle("Spotify GQL Hashes")
+    SettingsCard {
+        // Header row
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                val cachedCount = hashes.count { it.value.isNotBlank() }
+                Text(
+                    "$cachedCount / ${hashes.size} hashes cached",
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                if (lastRefreshed.isNotEmpty()) {
                     Text(
-                        "$cachedCount / ${hashes.size} hashes cached",
-                        color = Color.White,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium
+                        "Last refresh: $lastRefreshed",
+                        color = Color.Gray,
+                        fontSize = 11.sp
                     )
-                    if (lastRefreshed.isNotEmpty()) {
-                        Text(
-                            "Last refresh: $lastRefreshed",
-                            color = Color.Gray,
-                            fontSize = 11.sp
-                        )
-                    }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    // Refresh button
-                    IconButton(
-                        onClick = {
-                            if (!isRefreshing) {
-                                isRefreshing = true
-                                coroutineScope.launch(Dispatchers.IO) {
-                                    NativeEngine.warmupSpotifyHashesNative()
-                                    // Wait for warmup to propagate (it's async in Rust)
-                                    delay(3500)
-                                    loadHashes()
-                                    val totalSec = currentTimeMillis() / 1000
-                                    val s = (totalSec % 60).toString().padStart(2, '0')
-                                    val m = ((totalSec / 60) % 60).toString().padStart(2, '0')
-                                    val h = ((totalSec / 3600) % 24).toString().padStart(2, '0')
-                                    withContext(Dispatchers.Main) {
-                                        lastRefreshed = "$h:$m:$s"
-                                        isRefreshing = false
-                                    }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // Refresh button
+                IconButton(
+                    onClick = {
+                        if (!isRefreshing) {
+                            isRefreshing = true
+                            coroutineScope.launch(Dispatchers.IO) {
+                                NativeEngine.warmupSpotifyHashesNative()
+                                // Wait for warmup to propagate (it's async in Rust)
+                                delay(3500)
+                                loadHashes()
+                                val totalSec = currentTimeMillis() / 1000
+                                val s = (totalSec % 60).toString().padStart(2, '0')
+                                val m = ((totalSec / 60) % 60).toString().padStart(2, '0')
+                                val h = ((totalSec / 3600) % 24).toString().padStart(2, '0')
+                                withContext(Dispatchers.Main) {
+                                    lastRefreshed = "$h:$m:$s"
+                                    isRefreshing = false
                                 }
                             }
                         }
-                    ) {
-                        if (isRefreshing) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                color = AccentColor,
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Icon(
-                                Icons.Default.Refresh,
-                                contentDescription = "Refresh hashes",
-                                tint = AccentColor
-                            )
-                        }
                     }
-                    // Expand/collapse toggle
-                    TextButton(onClick = { expanded = !expanded }) {
-                        Text(
-                            if (expanded) "Hide" else "Show",
+                ) {
+                    if (isRefreshing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
                             color = AccentColor,
-                            fontSize = 12.sp
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Icon(
+                            Icons.Default.Refresh,
+                            contentDescription = "Refresh hashes",
+                            tint = AccentColor
                         )
                     }
                 }
+                // Expand/collapse toggle
+                TextButton(onClick = { expanded = !expanded }) {
+                    Text(
+                        if (expanded) "Hide" else "Show",
+                        color = AccentColor,
+                        fontSize = 12.sp
+                    )
+                }
             }
+        }
 
-            AnimatedVisibility(
-                visible = expanded,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut()
-            ) {
-                Column {
-                    if (hashes.isEmpty()) {
-                        Spacer(Modifier.height(12.dp))
-                        Text(
-                            "No hashes cached. Tap refresh to scrape them from Spotify.",
-                            color = Color.Gray,
-                            fontSize = 13.sp
-                        )
-                    } else {
-                        Spacer(Modifier.height(12.dp))
-                        LazyColumn(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(max = 300.dp)
-                        ) {
-                            items(hashes.entries.toList(), key = { it.key }) { entry ->
-                                HashEntryRow(
-                                    operationName = entry.key,
-                                    hash = entry.value
-                                )
-                            }
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut()
+        ) {
+            Column {
+                if (hashes.isEmpty()) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        "No hashes cached. Tap refresh to scrape them from Spotify.",
+                        color = Color.Gray,
+                        fontSize = 13.sp
+                    )
+                } else {
+                    Spacer(Modifier.height(12.dp))
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 300.dp)
+                    ) {
+                        items(hashes.entries.toList(), key = { it.key }) { entry ->
+                            HashEntryRow(
+                                operationName = entry.key,
+                                hash = entry.value
+                            )
                         }
                     }
                 }

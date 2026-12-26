@@ -1,6 +1,41 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/SettingsParts.kt
 package com.varuna.rustify.ui.screens
 
+import androidx.compose.ui.draw.rotate
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.AnimatedVisibility
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
+import com.varuna.rustify.ui.theme.RustifySwitch
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.material3.Icon
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.animation.animateContentSize
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.animation.core.Animatable
@@ -27,12 +62,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldDefaults
@@ -55,12 +85,6 @@ import com.varuna.rustify.ui.resources.Res
 import com.varuna.rustify.ui.resources.audio_lab_title
 import com.varuna.rustify.ui.resources.home_metrics
 import com.varuna.rustify.ui.resources.minigames
-import com.varuna.rustify.ui.resources.nano_chat_title
-import com.varuna.rustify.ui.resources.settings_cat_advanced
-import com.varuna.rustify.ui.resources.settings_cat_audio
-import com.varuna.rustify.ui.resources.settings_cat_downloads
-import com.varuna.rustify.ui.resources.settings_cat_general
-import com.varuna.rustify.ui.resources.settings_cat_integrations
 import com.varuna.rustify.ui.resources.settings_edit_matches
 import org.jetbrains.compose.resources.stringResource
 
@@ -250,30 +274,134 @@ fun backendFieldColors() = TextFieldDefaults.colors(
     focusedLabelColor = AccentColor, focusedIndicatorColor = AccentColor
 )
 
-// Settings category menu (sub-screens). Each row opens its category.
+/** The name of the setting searched for, which shows itself when its category opens. */
+val LocalSettingsTarget = staticCompositionLocalOf<String?> { null }
+
+/** Scrolls to what carries [name] and lights it for a moment, when that is what was searched for. */
 @Composable
-fun SettingsCategoryMenu(onPick: (String) -> Unit) {
-    val cats = listOf(
-        "general" to stringResource(Res.string.settings_cat_general),
-        "audio" to stringResource(Res.string.settings_cat_audio),
-        "downloads" to stringResource(Res.string.settings_cat_downloads),
-        "integrations" to stringResource(Res.string.settings_cat_integrations),
-        "advanced" to stringResource(Res.string.settings_cat_advanced)
+internal fun Modifier.settingsTarget(name: String): Modifier {
+    val target = LocalSettingsTarget.current
+    if (target != name) return this
+    val view = remember { BringIntoViewRequester() }
+    val light = remember { Animatable(0f) }
+    LaunchedEffect(target) {
+        // Once the category has slid in and its sections have their size.
+        delay(350.milliseconds)
+        view.bringIntoView(Rect(0f, -200f, 1f, 700f))
+        light.animateTo(0.35f, tween(250))
+        light.animateTo(0f, tween(1100))
+    }
+    return bringIntoViewRequester(view).background(AccentColor.copy(alpha = light.value), RoundedCornerShape(8.dp))
+}
+
+/** What the cards under it are about. */
+@Composable
+fun SettingsTitle(text: String) {
+    Text(
+        text, color = AccentColor, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(start = 4.dp, top = 22.dp).settingsTarget(text),
     )
-    Spacer(Modifier.height(12.dp))
-    cats.forEach { (key, label) ->
-        Card(
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp).clickable { onPick(key) }
+}
+
+/** A group of settings. The space over it is its own, so any two of them stand apart the same. */
+@Composable
+fun SettingsCard(
+    verticalArrangement: Arrangement.Vertical = Arrangement.Top,
+    horizontalAlignment: Alignment.Horizontal = Alignment.Start,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF1C1C1C)).padding(16.dp),
+        verticalArrangement, horizontalAlignment, content,
+    )
+}
+
+/** A [SettingsCard] shut under its [title] until it is wanted, or searched for; [open] at once when it is in use. */
+@Composable
+fun SettingsFold(title: String, open: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    val target = LocalSettingsTarget.current
+    var shown by rememberSaveable(title) { mutableStateOf(open || target == title) }
+    val turn by animateFloatAsState(if (shown) 180f else 0f)
+    Column(Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF1C1C1C))) {
+        Row(
+            Modifier.fillMaxWidth().clickable { shown = !shown }.padding(16.dp).settingsTarget(title),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(label, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                Text("›", color = Color.Gray, fontSize = 20.sp)
+            SettingName(title, Modifier.weight(1f))
+            Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = Color.Gray, modifier = Modifier.rotate(turn))
+        }
+        AnimatedVisibility(shown) { Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp), content = content) }
+    }
+}
+
+/** A setting's name, where what sets it is not a [SettingSwitchRow]. */
+@Composable
+fun SettingName(text: String, modifier: Modifier = Modifier) {
+    Text(text, color = Color.White, fontSize = 15.sp, modifier = modifier.settingsTarget(text))
+}
+
+/** What a setting does, in two lines; the rest of a longer one opens with a tap. */
+@Composable
+fun Hint(text: String, modifier: Modifier = Modifier) {
+    var open by remember(text) { mutableStateOf(false) }
+    var longer by remember(text) { mutableStateOf(false) }
+    Text(
+        text, color = Color(0xFF9A9A9A), fontSize = 12.sp, lineHeight = 17.sp,
+        maxLines = if (open) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis,
+        onTextLayout = { if (!open) longer = it.hasVisualOverflow },
+        modifier = modifier.animateContentSize().then(if (longer) Modifier.noRippleClickable { open = !open } else Modifier),
+    )
+}
+
+/** One of a few [options] (value to name), shown as the one chosen and opened with a tap. */
+@Composable
+fun <T> SettingChoice(title: String, options: List<Pair<T, String>>, chosen: T, onChoose: (T) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().clickable { open = true }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        SettingName(title, Modifier.weight(1f))
+        Box {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(options.firstOrNull { it.first == chosen }?.second.orEmpty(), color = AccentColor, fontSize = 14.sp)
+                Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = Color.Gray)
+            }
+            DropdownMenu(open, { open = false }, containerColor = Color(0xFF282828), shape = RoundedCornerShape(16.dp)) {
+                options.forEach { (value, name) ->
+                    DropdownMenuItem(
+                        text = { Text(name, color = if (value == chosen) AccentColor else Color.White) },
+                        trailingIcon = { if (value == chosen) Icon(Icons.Default.Check, contentDescription = null, tint = AccentColor) },
+                        onClick = { open = false; onChoose(value) },
+                    )
+                }
             }
         }
     }
-    Spacer(Modifier.height(16.dp))
+}
+
+/** A row that opens something else. */
+@Composable
+fun SettingLink(title: String, icon: ImageVector? = null, detail: String = "", onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(AccentColor.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = AccentColor, modifier = Modifier.size(21.dp))
+            }
+            Spacer(Modifier.width(14.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            if (detail.isNotEmpty()) Text(detail, color = Color(0xFF9A9A9A), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Color(0xFF6A6A6A))
+    }
+}
+
+/** Rows that open something else, together. */
+@Composable
+fun SettingLinks(content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF1C1C1C)).padding(4.dp), content = content)
 }
 
 // "Advanced" category: access to metrics, the match editor, the audio lab and the on-device chat.
@@ -285,41 +413,30 @@ fun AdvancedLinks(
     onNanoChat: () -> Unit = {},
     onAudioLab: () -> Unit = {},
 ) {
-    Spacer(Modifier.height(16.dp))
     val services = com.varuna.rustify.ui.LocalAppServices.current
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        buildList {
-            add(stringResource(Res.string.home_metrics) to onMetrics)
-            add(stringResource(Res.string.minigames) to onMinigames)
-            add(stringResource(Res.string.settings_edit_matches) to onMatchEditor)
-            if (services.audioLab != null && services.can(com.varuna.rustify.ui.AppServices.Feature.AUDIO_LAB)) {
-                add(stringResource(Res.string.audio_lab_title) to onAudioLab)
-            }
-            val chat = services.chatModel()
-            if (chat != null) {
-                // Named by the model it talks to: Gemini Nano on the phone, the DJ's model on the desktop.
-                add(stringResource(chat.title) to onNanoChat)
-            }
-        }.forEach { (label, action) ->
-            Button(onClick = action, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E1E1E)), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-                Text(label, color = Color.White, modifier = Modifier.weight(1f))
-                Text("›", color = Color.Gray)
-            }
+    SettingLinks {
+        SettingLink(stringResource(Res.string.home_metrics), Icons.Default.BarChart, onClick = onMetrics)
+        SettingLink(stringResource(Res.string.minigames), Icons.Default.SportsEsports, onClick = onMinigames)
+        SettingLink(stringResource(Res.string.settings_edit_matches), Icons.Default.Edit, onClick = onMatchEditor)
+        if (services.audioLab != null && services.can(com.varuna.rustify.ui.AppServices.Feature.AUDIO_LAB)) {
+            SettingLink(stringResource(Res.string.audio_lab_title), Icons.Default.GraphicEq, onClick = onAudioLab)
         }
+        // Named by the model it talks to: Gemini Nano on the phone, the DJ's model on the desktop.
+        services.chatModel()?.let { SettingLink(stringResource(it.title), Icons.Default.AutoAwesome, onClick = onNanoChat) }
     }
 }
 
-// Standard row of title + description + Switch (avoids repeating the same boilerplate for every setting).
+/** A switch with its name and what it does; the whole row turns it. */
 @Composable
 fun SettingSwitchRow(title: String, desc: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(checked, role = Role.Switch, onValueChange = onChange).padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Column(Modifier.weight(1f).padding(end = 16.dp)) {
-            Text(title, color = Color.White, fontSize = 14.sp)
-            if (desc.isNotBlank()) Text(desc, color = Color.Gray, fontSize = 12.sp)
+            SettingName(title)
+            if (desc.isNotBlank()) Hint(desc)
         }
-        Switch(
-            checked = checked, onCheckedChange = onChange,
-            colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = AccentColor)
-        )
+        Switch(checked = checked, onCheckedChange = null, colors = RustifySwitch.colors())
     }
 }

@@ -20,8 +20,6 @@
 
     <!-- E60 — Audio backends -->
     <string name="settings_audio_backends">音频来源</string>
-    <string name="settings_backends_stream_order">播放顺序</string>
-    <string name="settings_backends_download_order">下载顺序</string>
     <string name="settings_backends_drag_hint">长按并拖动可调整顺序。用开关启用来源。</string>
     <string name="backend_ytdlp">yt-dlp (YouTube)</string>
     <string name="backend_invidious">Invidious (YouTube)</string>
@@ -1053,4 +1051,5 @@
     <string name="metrics_genres_failed">MusicBrainz 没有响应。其余的下次再查询。</string>
     <string name="spotify_plays_last">上次检查：%1$s</string>
     <string name="spotify_plays_now">立即检查</string>
+    <string name="support_rustify">支持 Rustify</string>
 </resources>

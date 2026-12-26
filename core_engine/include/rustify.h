@@ -95,12 +95,14 @@ extern "C" {
  *   ytmCreatePlaylist {title, videoIds}  ytmAddToPlaylist {id, videoIds}
  *   nonMusic {id}  memories {most}  repeatedSongs {songs}
  *   smartPlaylist {rules, liked}  listeningCalendar {zone, days}
- *   guessGame {}  tundle {zone}  tundlePlay {day, guess?}  tundleSuggest {text}
+ *   guessGame {}  tundle {zone}  tundlePlay {day, guess?, helped?}  tundleSuggest {text, among?}
+ *   tundleOwn {heard}  tundleOwnPlay {song, tries, helped, options}
  *   accentOf {pixels}
  *   alarmNext {zone, minutes, days}
  *   lights {beat, cover, colour, playing, address}
  *   lightsHear {rate, samples}
  *   lightsDevices {address}
+ *   discord {app, title, artist, album, cover, startedMs, durationMs}
  *   chromecasts {waitMs}
  *   chromecast {to, action, song, positionMs}
  *   addressFacing {address}

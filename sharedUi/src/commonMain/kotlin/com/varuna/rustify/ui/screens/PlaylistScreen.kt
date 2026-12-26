@@ -204,12 +204,13 @@ fun PlaylistScreen(
                 isLoading = false
             }
         } else {
-            // Header metadata is best-effort; the track list loads independently in the background.
-            runCatching { playlistDetails = spotifyRepo.getPlaylist(playlistId) }
-                .onFailure { if (spotifyTracks!!.isEmpty()) errorMessage = it.message }
-            // Load all pages in the background into the repo's live list (idempotent).
+            // Load all pages in the background into the repo's live list (idempotent), before the
+            // header: with no network that one takes its retries, and the kept songs need not wait.
             spotifyRepo.loadFullPlaylist(playlistId)
             isLoading = false   // from here on the repo's observable flag takes over
+            // Header metadata is best-effort.
+            runCatching { playlistDetails = spotifyRepo.getPlaylist(playlistId) }
+                .onFailure { if (spotifyTracks!!.isEmpty()) errorMessage = it.message }
         }
     }
 

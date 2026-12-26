@@ -253,18 +253,15 @@ fun CustomDownloadSection(downloads: CustomDownloads, onOpen: () -> Unit) {
             folder = picked
         }
     }
-    Spacer(Modifier.height(16.dp))
-    Text(stringResource(Res.string.settings_custom_download), color = GREENC, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
-    Card(colors = CardDefaults.cardColors(containerColor = CARDC), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
-            val folderLabel = if (folder.isBlank()) stringResource(Res.string.cd_no_folder) else downloads.folderLabel(folder)
-            Text("📁 $folderLabel", color = Color.Gray, fontSize = 12.sp, maxLines = 1)
-            Spacer(Modifier.height(8.dp))
-            androidx.compose.material3.TextButton(onClick = picker) { Text(stringResource(Res.string.cd_pick_folder), color = GREENC) }
-            Spacer(Modifier.height(4.dp))
-            Button(onClick = onOpen, colors = ButtonDefaults.buttonColors(containerColor = GREENC), modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
-                Text(stringResource(Res.string.cd_title), color = Color.Black, fontWeight = FontWeight.Bold)
-            }
+    SettingsTitle(stringResource(Res.string.settings_custom_download))
+    SettingsCard {
+        val folderLabel = if (folder.isBlank()) stringResource(Res.string.cd_no_folder) else downloads.folderLabel(folder)
+        Text("📁 $folderLabel", color = Color.Gray, fontSize = 12.sp, maxLines = 1)
+        Spacer(Modifier.height(8.dp))
+        androidx.compose.material3.TextButton(onClick = picker) { Text(stringResource(Res.string.cd_pick_folder), color = GREENC) }
+        Spacer(Modifier.height(4.dp))
+        Button(onClick = onOpen, colors = ButtonDefaults.buttonColors(containerColor = GREENC), modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
+            Text(stringResource(Res.string.cd_title), color = Color.Black, fontWeight = FontWeight.Bold)
         }
     }
 }

@@ -55,3 +55,4 @@ iosApp/Rustify.xcodeproj/
 iosApp/build/
 iosApp/Payload/
 iosApp/*.ipa
+.wrangler/

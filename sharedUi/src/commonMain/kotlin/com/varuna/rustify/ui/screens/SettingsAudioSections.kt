@@ -11,9 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
@@ -29,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.varuna.rustify.bridge.FullTrack
@@ -60,43 +56,12 @@ fun AutoplayRadioSection() {
     val audio = LocalAppServices.current.audioSettings
     var enabled by remember { mutableStateOf(audio.autoplayRadio()) }
 
-    Spacer(modifier = Modifier.height(24.dp))
-    Text(
-        stringResource(Res.string.settings_autoplay_radio),
-        color = AccentColor,
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(bottom = 8.dp)
-    )
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    stringResource(Res.string.settings_autoplay_radio_enabled),
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    modifier = Modifier.weight(1f)
-                )
-                Switch(
-                    checked = enabled,
-                    onCheckedChange = { on ->
-                        enabled = on
-                        audio.setAutoplayRadio(on)
-                    },
-                    colors = RustifySwitch.colors()
-                )
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(
-                stringResource(Res.string.settings_autoplay_radio_desc),
-                color = Color.Gray,
-                fontSize = 12.sp
-            )
-        }
+    SettingsTitle(stringResource(Res.string.settings_autoplay_radio))
+    SettingsCard {
+        SettingSwitchRow(stringResource(Res.string.settings_autoplay_radio_enabled), stringResource(Res.string.settings_autoplay_radio_desc), enabled) { on ->
+                    enabled = on
+                    audio.setAutoplayRadio(on)
+                }
     }
 }
 
@@ -108,77 +73,43 @@ fun AutoplayRadioSection() {
 fun NormalizeVolumeSection() {
     val prefs = LocalAppServices.current.audioSettings.prefs
     var enabled by remember { mutableStateOf(prefs.getBoolean(EffectsConfig.KEY_NORMALIZE, true)) }
-    // Its own heading: under "When a queue ends" it read as something that happens at the end.
-    Spacer(modifier = Modifier.height(24.dp))
-    Text(
-        stringResource(Res.string.settings_sound),
-        color = AccentColor,
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(bottom = 8.dp)
-    )
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    stringResource(Res.string.settings_normalize_volume),
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    modifier = Modifier.weight(1f)
-                )
-                Switch(
-                    checked = enabled,
-                    onCheckedChange = { on ->
-                        enabled = on
-                        prefs.putBoolean(EffectsConfig.KEY_NORMALIZE, on)
-                    },
-                    colors = RustifySwitch.colors()
-                )
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(stringResource(Res.string.settings_normalize_volume_desc), color = Color.Gray, fontSize = 12.sp)
-
-            // ReplayGain for local files (4.10): the tags the user's tagger wrote.
-            var rgMode by remember {
-                mutableStateOf(EffectsConfig.fromSettings(prefs).level.replayGain)
-            }
-            var preamp by remember { mutableStateOf(prefs.getInt(EffectsConfig.KEY_REPLAYGAIN_PREAMP, 4)) }
-            val chipColors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-                selectedContainerColor = AccentColor, selectedLabelColor = Color.White
-            )
-            Spacer(Modifier.height(16.dp))
-            Text(stringResource(Res.string.settings_replaygain), color = Color.White, fontSize = 15.sp)
-            Text(stringResource(Res.string.settings_replaygain_desc), color = Color.Gray, fontSize = 12.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-                listOf(
-                    ReplayGainMode.OFF to Res.string.settings_replaygain_off,
-                    ReplayGainMode.AUTO to Res.string.settings_replaygain_auto,
-                    ReplayGainMode.TRACK to Res.string.settings_replaygain_track,
-                    ReplayGainMode.ALBUM to Res.string.settings_replaygain_album
-                ).forEach { (mode, label) ->
-                    androidx.compose.material3.FilterChip(
-                        selected = rgMode == mode,
-                        onClick = { rgMode = mode; prefs.putString(EffectsConfig.KEY_REPLAYGAIN_MODE, mode.name) },
-                        label = { Text(stringResource(label)) },
-                        colors = chipColors
-                    )
+    SettingsCard {
+        SettingSwitchRow(stringResource(Res.string.settings_normalize_volume), stringResource(Res.string.settings_normalize_volume_desc), enabled) { on ->
+                    enabled = on
+                    prefs.putBoolean(EffectsConfig.KEY_NORMALIZE, on)
                 }
+
+        // ReplayGain for local files (4.10): the tags the user's tagger wrote.
+        var rgMode by remember {
+            mutableStateOf(EffectsConfig.fromSettings(prefs).level.replayGain)
+        }
+        var preamp by remember { mutableStateOf(prefs.getInt(EffectsConfig.KEY_REPLAYGAIN_PREAMP, 4)) }
+        Spacer(Modifier.height(16.dp))
+        SettingName(stringResource(Res.string.settings_replaygain))
+        Hint(stringResource(Res.string.settings_replaygain_desc))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+            listOf(
+                ReplayGainMode.OFF to Res.string.settings_replaygain_off,
+                ReplayGainMode.AUTO to Res.string.settings_replaygain_auto,
+                ReplayGainMode.TRACK to Res.string.settings_replaygain_track,
+                ReplayGainMode.ALBUM to Res.string.settings_replaygain_album
+            ).forEach { (mode, label) ->
+                androidx.compose.material3.FilterChip(
+                    selected = rgMode == mode,
+                    onClick = { rgMode = mode; prefs.putString(EffectsConfig.KEY_REPLAYGAIN_MODE, mode.name) },
+                    label = { Text(stringResource(label)) }
+                )
             }
-            if (rgMode != ReplayGainMode.OFF) {
-                Text(stringResource(Res.string.settings_replaygain_preamp), color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(0, 2, 4, 6).forEach { db ->
-                        androidx.compose.material3.FilterChip(
-                            selected = preamp == db,
-                            onClick = { preamp = db; prefs.putInt(EffectsConfig.KEY_REPLAYGAIN_PREAMP, db) },
-                            label = { Text("+$db dB") },
-                            colors = chipColors
-                        )
-                    }
+        }
+        if (rgMode != ReplayGainMode.OFF) {
+            Hint(stringResource(Res.string.settings_replaygain_preamp), Modifier.padding(top = 8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(0, 2, 4, 6).forEach { db ->
+                    androidx.compose.material3.FilterChip(
+                        selected = preamp == db,
+                        onClick = { preamp = db; prefs.putInt(EffectsConfig.KEY_REPLAYGAIN_PREAMP, db) },
+                        label = { Text("+$db dB") }
+                    )
                 }
             }
         }
@@ -197,54 +128,47 @@ fun EqualizerSection() {
     var bands by remember { mutableStateOf(eq.eqBands()) }
     val presets = remember { eq.eqPresets() }
 
-    Spacer(modifier = Modifier.height(16.dp))
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(Res.string.settings_equalizer), color = Color.White, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                Switch(checked = enabled, onCheckedChange = { on ->
-                    enabled = on
-                    eq.setEqEnabled(on)
-                    bands = eq.eqBands()
-                },
-                    colors = RustifySwitch.colors()
-                )
-            }
-            if (bands.isEmpty()) {
-                Text(stringResource(Res.string.settings_equalizer_unavailable), color = Color.Gray, fontSize = 12.sp)
-                return@Column
-            }
-            if (enabled) {
-                Spacer(Modifier.height(8.dp))
-                androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(presets.size) { i ->
-                        androidx.compose.material3.FilterChip(
-                            selected = preset == i,
-                            onClick = { preset = i; eq.setEqPreset(i); bands = eq.eqBands() },
-                            label = { Text(presets[i], fontSize = 12.sp) }
-                        )
-                    }
+    SettingsCard {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            SettingName(stringResource(Res.string.settings_equalizer), Modifier.weight(1f))
+            Switch(checked = enabled, onCheckedChange = { on ->
+                enabled = on
+                eq.setEqEnabled(on)
+                bands = eq.eqBands()
+            },
+                colors = RustifySwitch.colors()
+            )
+        }
+        if (bands.isEmpty()) {
+            Hint(stringResource(Res.string.settings_equalizer_unavailable))
+            return@SettingsCard
+        }
+        if (enabled) {
+            Spacer(Modifier.height(8.dp))
+            androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(presets.size) { i ->
+                    androidx.compose.material3.FilterChip(
+                        selected = preset == i,
+                        onClick = { preset = i; eq.setEqPreset(i); bands = eq.eqBands() },
+                        label = { Text(presets[i], fontSize = 12.sp) }
+                    )
                 }
-                bands.forEach { band ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        val label = if (band.centerHz >= 1000) "${band.centerHz / 1000}k" else "${band.centerHz}"
-                        Text(label, color = Color.Gray, fontSize = 11.sp, modifier = Modifier.width(44.dp))
-                        Slider(
-                            value = band.levelMb.toFloat(),
-                            valueRange = band.minMb.toFloat()..band.maxMb.toFloat(),
-                            onValueChange = { v ->
-                                eq.setEqBand(band.index, v.toInt())
-                                preset = -1
-                                bands = eq.eqBands()
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                        Text("${band.levelMb / 100} dB", color = Color.Gray, fontSize = 11.sp, modifier = Modifier.width(48.dp))
-                    }
+            }
+            bands.forEach { band ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val label = if (band.centerHz >= 1000) "${band.centerHz / 1000}k" else "${band.centerHz}"
+                    Text(label, color = Color.Gray, fontSize = 11.sp, modifier = Modifier.width(44.dp))
+                    Slider(
+                        value = band.levelMb.toFloat(),
+                        valueRange = band.minMb.toFloat()..band.maxMb.toFloat(),
+                        onValueChange = { v ->
+                            eq.setEqBand(band.index, v.toInt())
+                            preset = -1
+                            bands = eq.eqBands()
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text("${band.levelMb / 100} dB", color = Color.Gray, fontSize = 11.sp, modifier = Modifier.width(48.dp))
                 }
             }
         }
@@ -256,52 +180,29 @@ fun EqualizerSection() {
 fun FadeBetweenSongsSection() {
     val audio = LocalAppServices.current.audioSettings
     var seconds by remember { mutableIntStateOf(audio.fadeSeconds()) }
-    Spacer(modifier = Modifier.height(16.dp))
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                if (seconds == 0) stringResource(Res.string.settings_fade_off)
-                else stringResource(Res.string.settings_fade_seconds, seconds),
-                color = Color.White, fontSize = 16.sp
-            )
-            Slider(
-                value = seconds.toFloat(),
-                onValueChange = { seconds = it.toInt() },
-                onValueChangeFinished = { audio.setFadeSeconds(seconds) },
-                valueRange = 0f..EffectsConfig.MAX_FADE_BETWEEN_SECONDS.toFloat(),
-                steps = EffectsConfig.MAX_FADE_BETWEEN_SECONDS - 1,
-                colors = SliderDefaults.colors(thumbColor = AccentColor, activeTrackColor = AccentColor)
-            )
-            Text(stringResource(Res.string.settings_fade_desc), color = Color.Gray, fontSize = 12.sp)
-        }
+    SettingsCard {
+        Text(
+            if (seconds == 0) stringResource(Res.string.settings_fade_off)
+            else stringResource(Res.string.settings_fade_seconds, seconds),
+            color = Color.White, fontSize = 16.sp
+        )
+        Slider(
+            value = seconds.toFloat(),
+            onValueChange = { seconds = it.toInt() },
+            onValueChangeFinished = { audio.setFadeSeconds(seconds) },
+            valueRange = 0f..EffectsConfig.MAX_FADE_BETWEEN_SECONDS.toFloat(),
+            steps = EffectsConfig.MAX_FADE_BETWEEN_SECONDS - 1,
+            colors = SliderDefaults.colors(thumbColor = AccentColor, activeTrackColor = AccentColor)
+        )
+        Hint(stringResource(Res.string.settings_fade_desc))
     }
 }
 
 /** One setting that is a switch with its explanation under it, in its own card. */
 @Composable
 private fun AudioSwitchCard(title: StringResource, description: StringResource, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Spacer(modifier = Modifier.height(16.dp))
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    stringResource(title),
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    modifier = Modifier.weight(1f)
-                )
-                Switch(checked = checked, onCheckedChange = onChange, colors = RustifySwitch.colors())
-            }
-            Text(stringResource(description), color = Color.Gray, fontSize = 12.sp)
-        }
+    SettingsCard {
+        SettingSwitchRow(stringResource(title), stringResource(description), checked, onChange)
     }
 }
 
@@ -379,56 +280,49 @@ fun AutoEqSection() {
         ae.refreshOutput()
         device = ae.currentOutput()
     }
-    Spacer(modifier = Modifier.height(16.dp))
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(stringResource(Res.string.settings_autoeq), color = Color.White, fontSize = 15.sp)
-            Text(stringResource(Res.string.settings_autoeq_desc), color = Color.Gray, fontSize = 12.sp)
-            Spacer(Modifier.height(8.dp))
-            val d = device
-            if (d == null) {
-                Text(stringResource(Res.string.settings_autoeq_no_device), color = Color(0xFFFFB74D), fontSize = 13.sp)
-            } else {
-                val key = d.key
-                val current = profiles[key]
-                Text(stringResource(Res.string.settings_autoeq_device, d.name), color = Color.White, fontSize = 14.sp)
-                if (current != null) {
-                    Text(stringResource(Res.string.settings_autoeq_using, current.name, current.source), color = AccentColor, fontSize = 13.sp)
-                    androidx.compose.material3.TextButton(onClick = {
-                        ae.setAutoEqProfile(key, null); profiles = AutoEqProfiles.all(ae.prefs)
-                    }) { Text(stringResource(Res.string.settings_autoeq_remove), color = Color(0xFFCC2200)) }
-                }
-                androidx.compose.material3.OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    singleLine = true,
-                    placeholder = { Text(stringResource(Res.string.settings_autoeq_search)) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                androidx.compose.material3.TextButton(enabled = query.isNotBlank() && !busy, onClick = {
-                    busy = true
-                    scope.launch { results = AutoEqProfiles.search(query); busy = false }
-                }) { Text(stringResource(Res.string.settings_autoeq_find), color = AccentColor) }
-                results.forEach { entry ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth().clickable(enabled = !busy) {
-                            busy = true
-                            scope.launch {
-                                val p = AutoEqProfiles.download(entry)
-                                busy = false
-                                if (p == null) platform.toast(failed)
-                                else { ae.setAutoEqProfile(key, p); profiles = AutoEqProfiles.all(ae.prefs); results = emptyList(); query = "" }
-                            }
-                        }.padding(vertical = 6.dp)
-                    ) {
-                        Column {
-                            Text(entry.name, color = Color.White, fontSize = 14.sp)
-                            Text(entry.source, color = Color.Gray, fontSize = 12.sp)
+    SettingsCard {
+        SettingName(stringResource(Res.string.settings_autoeq))
+        Hint(stringResource(Res.string.settings_autoeq_desc))
+        Spacer(Modifier.height(8.dp))
+        val d = device
+        if (d == null) {
+            Text(stringResource(Res.string.settings_autoeq_no_device), color = Color(0xFFFFB74D), fontSize = 13.sp)
+        } else {
+            val key = d.key
+            val current = profiles[key]
+            Text(stringResource(Res.string.settings_autoeq_device, d.name), color = Color.White, fontSize = 14.sp)
+            if (current != null) {
+                Text(stringResource(Res.string.settings_autoeq_using, current.name, current.source), color = AccentColor, fontSize = 13.sp)
+                androidx.compose.material3.TextButton(onClick = {
+                    ae.setAutoEqProfile(key, null); profiles = AutoEqProfiles.all(ae.prefs)
+                }) { Text(stringResource(Res.string.settings_autoeq_remove), color = Color(0xFFCC2200)) }
+            }
+            androidx.compose.material3.OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                singleLine = true,
+                placeholder = { Text(stringResource(Res.string.settings_autoeq_search)) },
+                modifier = Modifier.fillMaxWidth()
+            )
+            androidx.compose.material3.TextButton(enabled = query.isNotBlank() && !busy, onClick = {
+                busy = true
+                scope.launch { results = AutoEqProfiles.search(query); busy = false }
+            }) { Text(stringResource(Res.string.settings_autoeq_find), color = AccentColor) }
+            results.forEach { entry ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable(enabled = !busy) {
+                        busy = true
+                        scope.launch {
+                            val p = AutoEqProfiles.download(entry)
+                            busy = false
+                            if (p == null) platform.toast(failed)
+                            else { ae.setAutoEqProfile(key, p); profiles = AutoEqProfiles.all(ae.prefs); results = emptyList(); query = "" }
                         }
+                    }.padding(vertical = 6.dp)
+                ) {
+                    Column {
+                        Text(entry.name, color = Color.White, fontSize = 14.sp)
+                        Text(entry.source, color = Color.Gray, fontSize = 12.sp)
                     }
                 }
             }
@@ -443,37 +337,30 @@ fun BlocklistSection() {
     val bl = Blocklist
     LaunchedEffect(Unit) { bl.current(prefs) }
     val lists by bl.lists.collectAsState()
-    Spacer(modifier = Modifier.height(16.dp))
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(stringResource(Res.string.settings_blocklist), color = Color.White, fontSize = 15.sp)
-            Text(stringResource(Res.string.settings_blocklist_desc), color = Color.Gray, fontSize = 12.sp)
-            if (lists.tracks.isEmpty() && lists.artists.isEmpty()) {
-                Text(stringResource(Res.string.settings_blocklist_empty), color = Color.Gray, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-            }
-            lists.artists.forEach { a ->
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(Res.string.settings_blocklist_artist, a.name), color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                    androidx.compose.material3.TextButton(onClick = { bl.toggleArtist(prefs, a.id, a.name) }) {
-                        Text(stringResource(Res.string.settings_blocklist_unblock), color = AccentColor)
-                    }
+    SettingsCard {
+        SettingName(stringResource(Res.string.settings_blocklist))
+        Hint(stringResource(Res.string.settings_blocklist_desc))
+        if (lists.tracks.isEmpty() && lists.artists.isEmpty()) {
+            Hint(stringResource(Res.string.settings_blocklist_empty), Modifier.padding(top = 8.dp))
+        }
+        lists.artists.forEach { a ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(Res.string.settings_blocklist_artist, a.name), color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                androidx.compose.material3.TextButton(onClick = { bl.toggleArtist(prefs, a.id, a.name) }) {
+                    Text(stringResource(Res.string.settings_blocklist_unblock), color = AccentColor)
                 }
             }
-            lists.tracks.forEach { t ->
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(t.name, color = Color.White, fontSize = 14.sp)
-                        if (t.detail.isNotBlank()) Text(t.detail, color = Color.Gray, fontSize = 12.sp)
-                    }
-                    androidx.compose.material3.TextButton(onClick = {
-                        bl.toggleTrack(prefs, FullTrack(id = t.id, name = t.name))
-                    }) {
-                        Text(stringResource(Res.string.settings_blocklist_unblock), color = AccentColor)
-                    }
+        }
+        lists.tracks.forEach { t ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(t.name, color = Color.White, fontSize = 14.sp)
+                    if (t.detail.isNotBlank()) Text(t.detail, color = Color.Gray, fontSize = 12.sp)
+                }
+                androidx.compose.material3.TextButton(onClick = {
+                    bl.toggleTrack(prefs, FullTrack(id = t.id, name = t.name))
+                }) {
+                    Text(stringResource(Res.string.settings_blocklist_unblock), color = AccentColor)
                 }
             }
         }
@@ -494,32 +381,25 @@ fun StereoToolsSection() {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(stringResource(label), color = Color.White, fontSize = 14.sp)
-                Text(stringResource(desc), color = Color.Gray, fontSize = 12.sp)
+                Hint(stringResource(desc))
             }
             Switch(checked = on, onCheckedChange = set, colors = RustifySwitch.colors())
         }
         Spacer(Modifier.height(6.dp))
     }
-    Spacer(modifier = Modifier.height(16.dp))
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(stringResource(Res.string.settings_stereo), color = Color.White, fontSize = 15.sp)
-            Text(stringResource(Res.string.settings_stereo_desc), color = Color.Gray, fontSize = 12.sp)
-            Spacer(Modifier.height(8.dp))
-            toggle(Res.string.settings_stereo_crossfeed, Res.string.settings_stereo_crossfeed_desc, s.crossfeed) { update(s.copy(crossfeed = it)) }
-            toggle(Res.string.settings_stereo_mono, Res.string.settings_stereo_mono_desc, s.mono) { update(s.copy(mono = it)) }
-            toggle(Res.string.settings_stereo_voice, Res.string.settings_stereo_voice_desc, s.voiceReduction) { update(s.copy(voiceReduction = it)) }
-            Text(stringResource(Res.string.settings_stereo_balance, s.balance), color = Color.White, fontSize = 14.sp)
-            Slider(
-                value = s.balance.toFloat(),
-                onValueChange = { update(s.copy(balance = (it / 5).toInt() * 5)) },
-                valueRange = -100f..100f,
-                colors = SliderDefaults.colors(thumbColor = AccentColor, activeTrackColor = AccentColor)
-            )
-        }
+    SettingsCard {
+        SettingName(stringResource(Res.string.settings_stereo))
+        Hint(stringResource(Res.string.settings_stereo_desc))
+        Spacer(Modifier.height(8.dp))
+        toggle(Res.string.settings_stereo_crossfeed, Res.string.settings_stereo_crossfeed_desc, s.crossfeed) { update(s.copy(crossfeed = it)) }
+        toggle(Res.string.settings_stereo_mono, Res.string.settings_stereo_mono_desc, s.mono) { update(s.copy(mono = it)) }
+        toggle(Res.string.settings_stereo_voice, Res.string.settings_stereo_voice_desc, s.voiceReduction) { update(s.copy(voiceReduction = it)) }
+        Text(stringResource(Res.string.settings_stereo_balance, s.balance), color = Color.White, fontSize = 14.sp)
+        Slider(
+            value = s.balance.toFloat(),
+            onValueChange = { update(s.copy(balance = (it / 5).toInt() * 5)) },
+            valueRange = -100f..100f,
+            colors = SliderDefaults.colors(thumbColor = AccentColor, activeTrackColor = AccentColor)
+        )
     }
 }

@@ -6,7 +6,7 @@ import { downloads, here } from './downloads.js';
 import { app as interfaceOf } from './app.js';
 
 /** Where to donate; empty hides the line. */
-const DONATE = '';
+const DONATE = 'https://ko-fi.com/pablosoage';
 
 const $ = (id) => document.getElementById(id);
 const still = matchMedia('(prefers-reduced-motion: reduce)');

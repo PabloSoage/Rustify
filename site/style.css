@@ -64,6 +64,7 @@ td code { color: var(--ink); }
 .help { padding: 0; list-style: none; font-size: clamp(18px, 1.7vw, 22px); }
 .help li { padding: 8px 0; color: var(--soft); }
 .help a { color: var(--ink); font-weight: 650; }
+.help svg { display: inline-block; width: 1em; height: 1em; margin-right: .35em; vertical-align: -.12em; }
 footer { padding: clamp(60px, 9vw, 110px) clamp(16px, 5vw, 72px) 40px; max-width: 1360px; margin: 0 auto; color: var(--soft); font-size: 14px; }
 footer p { max-width: 80ch; }
 

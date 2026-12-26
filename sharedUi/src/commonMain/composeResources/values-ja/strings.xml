@@ -508,8 +508,6 @@
     <string name="settings_cat_integrations">連携</string>
     <string name="settings_cat_advanced">詳細設定</string>
     <string name="settings_audio_backends">オーディオバックエンド</string>
-    <string name="settings_backends_stream_order">ストリーミングの順序</string>
-    <string name="settings_backends_download_order">ダウンロードの順序</string>
     <string name="settings_backends_drag_hint">長押ししてドラッグで並べ替え。切り替えでバックエンドを有効化します。</string>
     <string name="settings_match_local_first">ローカル曲を優先</string>
     <string name="settings_match_local_first_desc">タイトルとアーティストが一致する場合、YouTubeストリームよりローカルファイルを優先して再生します。</string>
@@ -1054,4 +1052,5 @@
     <string name="metrics_genres_failed">MusicBrainz から応答がありません。残りは次回検索します。</string>
     <string name="spotify_plays_last">最終確認: %1$s</string>
     <string name="spotify_plays_now">今すぐ確認</string>
+    <string name="support_rustify">Rustifyを支援する</string>
 </resources>

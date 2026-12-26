@@ -218,4 +218,6 @@
     <string name="notif_mode_shuffle">Aleatório</string>
     <string name="notif_mode_repeat">Repetir</string>
     <string name="auto_section_recent">Ouvidas recentemente</string>
+    <string name="settings_headphones">Fones e carro</string>
+    <string name="settings_video">Vídeo</string>
 </resources>

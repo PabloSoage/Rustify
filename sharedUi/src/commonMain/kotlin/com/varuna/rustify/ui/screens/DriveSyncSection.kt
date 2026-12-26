@@ -10,13 +10,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -147,97 +144,105 @@ fun DriveSyncSection(spotifyRepository: SpotifyRepository?, ytmRepository: YtMus
         }
     }
 
-    Text(
-        text = stringResource(Res.string.settings_drive_title),
-        color = AccentColor,
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(bottom = 8.dp)
-    )
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(stringResource(Res.string.settings_drive_desc), color = Color.Gray, fontSize = 12.sp)
+    SettingsTitle(stringResource(Res.string.settings_drive_title))
+    SettingsCard {
+        Hint(stringResource(Res.string.settings_drive_desc))
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            stringResource(if (driveLinked) Res.string.settings_drive_linked else Res.string.settings_drive_not_linked),
+            color = if (driveLinked) AccentColor else Color.Gray, fontSize = 12.sp
+        )
+        val lastSyncText = if (driveLastSync <= 0L) driveNeverSynced else formatDateTime(driveLastSync)
+        Hint(stringResource(Res.string.settings_drive_last_sync, lastSyncText))
+        drivePulledFrom?.let { from ->
+            Hint(stringResource(Res.string.settings_drive_pulled_from, from))
+        }
+        if (driveStatus.isNotBlank()) {
             Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                stringResource(if (driveLinked) Res.string.settings_drive_linked else Res.string.settings_drive_not_linked),
-                color = if (driveLinked) AccentColor else Color.Gray, fontSize = 12.sp
-            )
-            val lastSyncText = if (driveLastSync <= 0L) driveNeverSynced else formatDateTime(driveLastSync)
-            Text(stringResource(Res.string.settings_drive_last_sync, lastSyncText), color = Color.Gray, fontSize = 12.sp)
-            drivePulledFrom?.let { from ->
-                Text(stringResource(Res.string.settings_drive_pulled_from, from), color = Color.Gray, fontSize = 12.sp)
-            }
-            if (driveStatus.isNotBlank()) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(driveStatus, color = Color.Gray, fontSize = 12.sp)
-            }
+            Text(driveStatus, color = Color.Gray, fontSize = 12.sp)
+        }
 
-            // Auth method: Play Services (official build) or browser (any build); a choice only where
-            // the platform has both.
-            if (auth.methods.size > 1) {
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(stringResource(Res.string.settings_drive_method), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    auth.methods.forEach { method ->
-                        Row(
-                            modifier = Modifier.weight(1f).clickable { driveAuthMethod = method; prefs.authMethod = method },
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(
-                                selected = driveAuthMethod == method, onClick = null,
-                                colors = RadioButtonDefaults.colors(selectedColor = AccentColor)
-                            )
-                            Text(
-                                stringResource(if (method == DriveAuth.PLAY) Res.string.settings_drive_method_play else Res.string.settings_drive_method_browser),
-                                color = Color.White, fontSize = 12.sp
-                            )
-                        }
+        // Auth method: Play Services (official build) or browser (any build); a choice only where
+        // the platform has both.
+        if (auth.methods.size > 1) {
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(stringResource(Res.string.settings_drive_method), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                auth.methods.forEach { method ->
+                    Row(
+                        modifier = Modifier.weight(1f).clickable { driveAuthMethod = method; prefs.authMethod = method },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
+                            selected = driveAuthMethod == method, onClick = null,
+                            colors = RadioButtonDefaults.colors(selectedColor = AccentColor)
+                        )
+                        Text(
+                            stringResource(if (method == DriveAuth.PLAY) Res.string.settings_drive_method_play else Res.string.settings_drive_method_browser),
+                            color = Color.White, fontSize = 12.sp
+                        )
                     }
                 }
             }
+        }
 
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = {
-                        if (driveLinked) {
-                            auth.unlink()
-                            prefs.isLinked = false
-                            driveLinked = false
-                            driveStatus = ""
-                        } else {
-                            driveAuthorizeThen { token ->
-                                prefs.isLinked = true; driveLinked = true
-                                runDriveSync(token)
-                            }
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(
-                        stringResource(if (driveLinked) Res.string.settings_drive_unlink else Res.string.settings_drive_link),
-                        color = Color.White, fontSize = 12.sp
-                    )
-                }
-                Button(
-                    onClick = { if (!driveSyncing) driveAuthorizeThen { token -> runDriveSync(token) } },
-                    enabled = !driveSyncing,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    if (driveSyncing) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), color = AccentColor, strokeWidth = 2.dp)
+        Spacer(modifier = Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = {
+                    if (driveLinked) {
+                        auth.unlink()
+                        prefs.isLinked = false
+                        driveLinked = false
+                        driveStatus = ""
                     } else {
-                        Text(stringResource(Res.string.settings_drive_sync_now), color = Color.White, fontSize = 12.sp)
+                        driveAuthorizeThen { token ->
+                            prefs.isLinked = true; driveLinked = true
+                            runDriveSync(token)
+                        }
                     }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)),
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    stringResource(if (driveLinked) Res.string.settings_drive_unlink else Res.string.settings_drive_link),
+                    color = Color.White, fontSize = 12.sp
+                )
+            }
+            Button(
+                onClick = { if (!driveSyncing) driveAuthorizeThen { token -> runDriveSync(token) } },
+                enabled = !driveSyncing,
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)),
+                modifier = Modifier.weight(1f)
+            ) {
+                if (driveSyncing) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), color = AccentColor, strokeWidth = 2.dp)
+                } else {
+                    Text(stringResource(Res.string.settings_drive_sync_now), color = Color.White, fontSize = 12.sp)
                 }
             }
+        }
 
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(stringResource(Res.string.settings_drive_auto), color = Color.White, fontSize = 14.sp)
+                Hint(stringResource(Res.string.settings_drive_auto_desc))
+            }
+            Switch(
+                checked = driveAutoSync,
+                onCheckedChange = { checked -> driveAutoSync = checked; prefs.isAutoSync = checked },
+                colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = AccentColor)
+            )
+        }
+
+        // Encryption (5.8.1): optional, and off until the person chooses a passphrase.
+        if (driveLinked) {
             Spacer(modifier = Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -245,92 +250,72 @@ fun DriveSyncSection(spotifyRepository: SpotifyRepository?, ytmRepository: YtMus
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(Res.string.settings_drive_auto), color = Color.White, fontSize = 14.sp)
-                    Text(stringResource(Res.string.settings_drive_auto_desc), color = Color.Gray, fontSize = 12.sp)
+                    Text(stringResource(Res.string.drive_encrypt), color = Color.White, fontSize = 14.sp)
+                    Hint(stringResource(Res.string.drive_encrypt_desc))
                 }
                 Switch(
-                    checked = driveAutoSync,
-                    onCheckedChange = { checked -> driveAutoSync = checked; prefs.isAutoSync = checked },
+                    checked = driveEncrypted,
+                    enabled = !driveSyncing,
+                    onCheckedChange = { on ->
+                        if (on) askPassphrase = PassphraseFor.ENCRYPTING
+                        else driveAuthorizeThen { token -> runDriveSync(token) { stopEncrypting(it) } }
+                    },
                     colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = AccentColor)
                 )
             }
-
-            // Encryption (5.8.1): optional, and off until the person chooses a passphrase.
-            if (driveLinked) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(stringResource(Res.string.drive_encrypt), color = Color.White, fontSize = 14.sp)
-                        Text(stringResource(Res.string.drive_encrypt_desc), color = Color.Gray, fontSize = 12.sp)
-                    }
-                    Switch(
-                        checked = driveEncrypted,
-                        enabled = !driveSyncing,
-                        onCheckedChange = { on ->
-                            if (on) askPassphrase = PassphraseFor.ENCRYPTING
-                            else driveAuthorizeThen { token -> runDriveSync(token) { stopEncrypting(it) } }
-                        },
-                        colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = AccentColor)
-                    )
+        }
+        askPassphrase?.let { purpose ->
+            PassphraseDialog(
+                purpose = purpose,
+                onDismiss = { askPassphrase = null },
+                onPassphrase = { phrase ->
+                    askPassphrase = null
+                    driveAuthorizeThen { token -> runDriveSync(token) { encryptWith(it, phrase) } }
+                },
+                onStartOver = {
+                    askPassphrase = null
+                    driveAuthorizeThen { token -> runDriveSync(token) { startOver(it) } }
                 }
-            }
-            askPassphrase?.let { purpose ->
-                PassphraseDialog(
-                    purpose = purpose,
-                    onDismiss = { askPassphrase = null },
-                    onPassphrase = { phrase ->
-                        askPassphrase = null
-                        driveAuthorizeThen { token -> runDriveSync(token) { encryptWith(it, phrase) } }
-                    },
-                    onStartOver = {
-                        askPassphrase = null
-                        driveAuthorizeThen { token -> runDriveSync(token) { startOver(it) } }
-                    }
-                )
-            }
+            )
+        }
 
-            // "What gets synced": shows the per-category count of what would be uploaded now,
-            // and lets the user force a sync from there.
-            Spacer(modifier = Modifier.height(8.dp))
-            var showSyncDetails by remember { mutableStateOf(false) }
-            Button(
-                onClick = { showSyncDetails = true },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)),
-                modifier = Modifier.fillMaxWidth()
-            ) { Text(stringResource(Res.string.settings_drive_details), color = Color.White, fontSize = 12.sp) }
+        // "What gets synced": shows the per-category count of what would be uploaded now,
+        // and lets the user force a sync from there.
+        Spacer(modifier = Modifier.height(8.dp))
+        var showSyncDetails by remember { mutableStateOf(false) }
+        Button(
+            onClick = { showSyncDetails = true },
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)),
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(stringResource(Res.string.settings_drive_details), color = Color.White, fontSize = 12.sp) }
 
-            if (showSyncDetails) {
-                var cats by remember { mutableStateOf<List<RustifyBackup.Category>>(emptyList()) }
-                LaunchedEffect(Unit) { cats = withContext(Dispatchers.IO) { RustifyBackup.summarize(platform, auth.device) } }
-                AlertDialog(
-                    onDismissRequest = { showSyncDetails = false },
-                    containerColor = Color(0xFF1E1E1E),
-                    title = { Text(stringResource(Res.string.settings_drive_details), color = Color.White) },
-                    text = {
-                        Column {
-                            Text(stringResource(Res.string.settings_drive_details_desc), color = Color.Gray, fontSize = 12.sp)
-                            Spacer(Modifier.height(8.dp))
-                            cats.forEach { c ->
-                                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text(stringResource(labelOf(c.kind)), color = Color.White, fontSize = 13.sp)
-                                    Text(c.count.toString(), color = AccentColor, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                }
+        if (showSyncDetails) {
+            var cats by remember { mutableStateOf<List<RustifyBackup.Category>>(emptyList()) }
+            LaunchedEffect(Unit) { cats = withContext(Dispatchers.IO) { RustifyBackup.summarize(platform, auth.device) } }
+            AlertDialog(
+                onDismissRequest = { showSyncDetails = false },
+                containerColor = Color(0xFF1E1E1E),
+                title = { Text(stringResource(Res.string.settings_drive_details), color = Color.White) },
+                text = {
+                    Column {
+                        Hint(stringResource(Res.string.settings_drive_details_desc))
+                        Spacer(Modifier.height(8.dp))
+                        cats.forEach { c ->
+                            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(stringResource(labelOf(c.kind)), color = Color.White, fontSize = 13.sp)
+                                Text(c.count.toString(), color = AccentColor, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
-                    },
-                    confirmButton = {
-                        TextButton(
-                            onClick = { showSyncDetails = false; if (!driveSyncing) driveAuthorizeThen { token -> runDriveSync(token) } },
-                            enabled = !driveSyncing
-                        ) { Text(stringResource(Res.string.settings_drive_sync_now), color = AccentColor) }
-                    },
-                    dismissButton = { TextButton(onClick = { showSyncDetails = false }) { Text(stringResource(Res.string.settings_close), color = Color.Gray) } }
-                )
-            }
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = { showSyncDetails = false; if (!driveSyncing) driveAuthorizeThen { token -> runDriveSync(token) } },
+                        enabled = !driveSyncing
+                    ) { Text(stringResource(Res.string.settings_drive_sync_now), color = AccentColor) }
+                },
+                dismissButton = { TextButton(onClick = { showSyncDetails = false }) { Text(stringResource(Res.string.settings_close), color = Color.Gray) } }
+            )
         }
     }
 }
@@ -373,11 +358,11 @@ private fun PassphraseDialog(
                     PassphraseField(phrase, stringResource(Res.string.drive_passphrase)) { phrase = it }
                     if (encrypting) PassphraseField(again, stringResource(Res.string.drive_passphrase_repeat)) { again = it }
                     if (problem != null && phrase.isNotEmpty()) {
-                        Text(stringResource(problem), color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                        Hint(stringResource(problem), Modifier.padding(top = 4.dp))
                     }
                     if (!encrypting) {
                         TextButton(onClick = { forgotten = true }) {
-                            Text(stringResource(Res.string.drive_passphrase_forgotten), color = Color.Gray, fontSize = 12.sp)
+                            Hint(stringResource(Res.string.drive_passphrase_forgotten))
                         }
                     }
                 }

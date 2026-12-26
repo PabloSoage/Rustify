@@ -177,11 +177,7 @@ fun MetricsScreen(spotifyRepo: SpotifyRepository, onBack: () -> Unit, onMinigame
                         FilterChip(
                             selected = selectedRange == range,
                             onClick = { selectedRange = range },
-                            label = { Text(label, fontSize = 13.sp, maxLines = 1) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = Color(0xFF2A2A2A), selectedContainerColor = GREEN,
-                                labelColor = Color.White, selectedLabelColor = Color.Black
-                            )
+                            label = { Text(label, fontSize = 13.sp, maxLines = 1) }
                         )
                     }
                 }

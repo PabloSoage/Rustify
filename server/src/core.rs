@@ -33,6 +33,7 @@ pub const RESERVED: &[&str] = &[
     "lights",
     "lightsHear",
     "lightsDevices",
+    "discord",
     "chromecasts",
     "chromecast",
     "addressFacing",

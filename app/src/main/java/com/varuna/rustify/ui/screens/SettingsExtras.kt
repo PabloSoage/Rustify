@@ -20,8 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -67,65 +65,62 @@ internal fun AndroidAutoPreviewSection(context: Context) {
     val ytmRepo = remember { YtMusicRepository(context.filesDir) }
     var path by remember { mutableStateOf(listOf("root")) }
 
-    Spacer(modifier = Modifier.height(24.dp))
-    Text(stringResource(R.string.settings_debug), color = AccentColor, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
-    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).padding(end = 16.dp)) {
-                    Text(stringResource(R.string.settings_auto_preview), color = Color.White, fontSize = 14.sp)
-                    Text(stringResource(R.string.settings_auto_preview_hint), color = Color.Gray, fontSize = 12.sp)
-                }
-                Switch(checked = enabled, onCheckedChange = { enabled = it; prefs.edit { putBoolean("debug_auto_preview", it) } },
-                    colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = AccentColor))
+    SettingsTitle(stringResource(R.string.settings_debug))
+    SettingsCard {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 16.dp)) {
+                Text(stringResource(R.string.settings_auto_preview), color = Color.White, fontSize = 14.sp)
+                Hint(stringResource(R.string.settings_auto_preview_hint))
             }
-            if (enabled) {
-                Spacer(Modifier.height(12.dp))
-                // Async load (as in the car): also resolves Spotify playlists and albums.
-                var nodes by remember { mutableStateOf<List<com.varuna.rustify.player.AndroidAutoBrowse.Node>>(emptyList()) }
-                var loadingNodes by remember { mutableStateOf(false) }
-                LaunchedEffect(path) {
-                    loadingNodes = true
-                    nodes = com.varuna.rustify.player.AndroidAutoBrowse.childrenAsync(context, path.last(), ytmRepo)
-                    loadingNodes = false
-                }
-                if (path.size > 1) {
-                    Text("← " + stringResource(R.string.settings_back), color = AccentColor, fontSize = 13.sp,
-                        modifier = Modifier.clickable { path = path.dropLast(1) }.padding(vertical = 6.dp))
-                }
-                if (loadingNodes && nodes.isEmpty()) {
-                    CircularProgressIndicator(color = AccentColor, strokeWidth = 2.dp, modifier = Modifier.size(20.dp).padding(vertical = 4.dp))
-                } else if (nodes.isEmpty()) {
-                    Text(stringResource(R.string.settings_auto_preview_empty), color = Color.Gray, fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp))
-                } else nodes.take(60).forEach { node ->
-                    val art = node.imageUrl ?: node.track?.album?.images?.firstOrNull()?.url
-                    Row(
-                        modifier = Modifier.fillMaxWidth()
-                            .let { m -> if (node.browsable) m.clickable { path = path + node.id } else m }
-                            .padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
+            Switch(checked = enabled, onCheckedChange = { enabled = it; prefs.edit { putBoolean("debug_auto_preview", it) } },
+                colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = AccentColor))
+        }
+        if (enabled) {
+            Spacer(Modifier.height(12.dp))
+            // Async load (as in the car): also resolves Spotify playlists and albums.
+            var nodes by remember { mutableStateOf<List<com.varuna.rustify.player.AndroidAutoBrowse.Node>>(emptyList()) }
+            var loadingNodes by remember { mutableStateOf(false) }
+            LaunchedEffect(path) {
+                loadingNodes = true
+                nodes = com.varuna.rustify.player.AndroidAutoBrowse.childrenAsync(context, path.last(), ytmRepo)
+                loadingNodes = false
+            }
+            if (path.size > 1) {
+                Text("← " + stringResource(R.string.settings_back), color = AccentColor, fontSize = 13.sp,
+                    modifier = Modifier.clickable { path = path.dropLast(1) }.padding(vertical = 6.dp))
+            }
+            if (loadingNodes && nodes.isEmpty()) {
+                CircularProgressIndicator(color = AccentColor, strokeWidth = 2.dp, modifier = Modifier.size(20.dp).padding(vertical = 4.dp))
+            } else if (nodes.isEmpty()) {
+                Hint(stringResource(R.string.settings_auto_preview_empty), Modifier.padding(vertical = 8.dp))
+            } else nodes.take(60).forEach { node ->
+                val art = node.imageUrl ?: node.track?.album?.images?.firstOrNull()?.url
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                        .let { m -> if (node.browsable) m.clickable { path = path + node.id } else m }
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Cover art (as it would appear in the car); falls back to a ▸/♪ icon.
+                    Box(
+                        modifier = Modifier.size(40.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF2A2A2A)),
+                        contentAlignment = Alignment.Center
                     ) {
-                        // Cover art (as it would appear in the car); falls back to a ▸/♪ icon.
-                        Box(
-                            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF2A2A2A)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (!art.isNullOrBlank()) {
-                                coil3.compose.AsyncImage(
-                                    model = art, contentDescription = null,
-                                    modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop
-                                )
-                            } else {
-                                Text(if (node.browsable) "▸" else "♪", color = Color.Gray, fontSize = 16.sp)
-                            }
+                        if (!art.isNullOrBlank()) {
+                            coil3.compose.AsyncImage(
+                                model = art, contentDescription = null,
+                                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Text(if (node.browsable) "▸" else "♪", color = Color.Gray, fontSize = 16.sp)
                         }
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(node.title, color = Color.White, fontSize = 14.sp, maxLines = 1)
-                            if (node.subtitle.isNotBlank()) Text(node.subtitle, color = Color.Gray, fontSize = 12.sp, maxLines = 1)
-                        }
-                        if (node.browsable) Text("›", color = Color.Gray, fontSize = 18.sp)
                     }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(node.title, color = Color.White, fontSize = 14.sp, maxLines = 1)
+                        if (node.subtitle.isNotBlank()) Text(node.subtitle, color = Color.Gray, fontSize = 12.sp, maxLines = 1)
+                    }
+                    if (node.browsable) Text("›", color = Color.Gray, fontSize = 18.sp)
                 }
             }
         }
@@ -142,97 +137,67 @@ internal fun TravelMapSection(context: Context) {
     }
     val green = AccentColor
 
-    Spacer(modifier = Modifier.height(20.dp))
-    Text(
-        text = stringResource(R.string.travel_title),
-        color = green, fontSize = 14.sp, fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(bottom = 8.dp)
-    )
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Text(
-                stringResource(R.string.travel_maptiler_key),
-                color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold
+    SettingsTitle(stringResource(R.string.travel_title))
+    SettingsCard {
+        Text(
+            stringResource(R.string.travel_maptiler_key),
+            color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold
+        )
+        Spacer(Modifier.height(4.dp))
+        Hint(stringResource(R.string.travel_maptiler_key_desc))
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = mapTilerKey,
+            onValueChange = {
+                mapTilerKey = it.trim()
+                prefs.putString(com.varuna.rustify.travel.TravelSettings.KEY_MAPTILER_KEY, mapTilerKey)
+            },
+            singleLine = true,
+            placeholder = { Text("abcDEF123456", color = Color(0xFF555555), fontSize = 13.sp) },
+            modifier = Modifier.fillMaxWidth(),
+            colors = TextFieldDefaults.colors(
+                focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                focusedContainerColor = Color(0xFF2C2C2E), unfocusedContainerColor = Color(0xFF2C2C2E),
+                focusedIndicatorColor = green, focusedLabelColor = green, cursorColor = green
             )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                stringResource(R.string.travel_maptiler_key_desc),
-                color = Color.Gray, fontSize = 12.sp
-            )
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
-                value = mapTilerKey,
-                onValueChange = {
-                    mapTilerKey = it.trim()
-                    prefs.putString(com.varuna.rustify.travel.TravelSettings.KEY_MAPTILER_KEY, mapTilerKey)
-                },
-                singleLine = true,
-                placeholder = { Text("abcDEF123456", color = Color(0xFF555555), fontSize = 13.sp) },
-                modifier = Modifier.fillMaxWidth(),
-                colors = TextFieldDefaults.colors(
-                    focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                    focusedContainerColor = Color(0xFF2C2C2E), unfocusedContainerColor = Color(0xFF2C2C2E),
-                    focusedIndicatorColor = green, focusedLabelColor = green, cursorColor = green
-                )
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                stringResource(if (mapTilerKey.isBlank()) R.string.travel_maptiler_key_off else R.string.travel_maptiler_key_on),
-                color = Color.Gray, fontSize = 11.sp
-            )
-        }
+        )
+        Spacer(Modifier.height(8.dp))
+        Hint(stringResource(if (mapTilerKey.isBlank()) R.string.travel_maptiler_key_off else R.string.travel_maptiler_key_on))
     }
 
-    Spacer(modifier = Modifier.height(16.dp))
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Text(
-                stringResource(R.string.travel_google_key),
-                color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                stringResource(R.string.travel_google_key_desc),
-                color = Color.Gray, fontSize = 12.sp
-            )
-            Spacer(Modifier.height(8.dp))
-            var googleKey by remember {
-                mutableStateOf(
-                    prefs.getString(com.varuna.rustify.travel.TravelSettings.KEY_GEOCODING_API_KEY) ?: ""
-                )
-            }
-            OutlinedTextField(
-                value = googleKey,
-                onValueChange = {
-                    googleKey = it.trim()
-                    prefs.putString(com.varuna.rustify.travel.TravelSettings.KEY_GEOCODING_API_KEY, googleKey)
-                },
-                singleLine = true,
-                placeholder = { Text("AIzaSy...", color = Color(0xFF555555), fontSize = 13.sp) },
-                modifier = Modifier.fillMaxWidth(),
-                colors = TextFieldDefaults.colors(
-                    focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                    focusedContainerColor = Color(0xFF2C2C2E), unfocusedContainerColor = Color(0xFF2C2C2E),
-                    focusedIndicatorColor = green, focusedLabelColor = green, cursorColor = green
-                )
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                if (googleKey.isBlank())
-                    stringResource(R.string.travel_google_key_off)
-                else
-                    stringResource(R.string.travel_google_key_on),
-                color = Color.Gray, fontSize = 11.sp
+    SettingsCard {
+        Text(
+            stringResource(R.string.travel_google_key),
+            color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold
+        )
+        Spacer(Modifier.height(4.dp))
+        Hint(stringResource(R.string.travel_google_key_desc))
+        Spacer(Modifier.height(8.dp))
+        var googleKey by remember {
+            mutableStateOf(
+                prefs.getString(com.varuna.rustify.travel.TravelSettings.KEY_GEOCODING_API_KEY) ?: ""
             )
         }
+        OutlinedTextField(
+            value = googleKey,
+            onValueChange = {
+                googleKey = it.trim()
+                prefs.putString(com.varuna.rustify.travel.TravelSettings.KEY_GEOCODING_API_KEY, googleKey)
+            },
+            singleLine = true,
+            placeholder = { Text("AIzaSy...", color = Color(0xFF555555), fontSize = 13.sp) },
+            modifier = Modifier.fillMaxWidth(),
+            colors = TextFieldDefaults.colors(
+                focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                focusedContainerColor = Color(0xFF2C2C2E), unfocusedContainerColor = Color(0xFF2C2C2E),
+                focusedIndicatorColor = green, focusedLabelColor = green, cursorColor = green
+            )
+        )
+        Spacer(Modifier.height(8.dp))
+        Hint(if (googleKey.isBlank())
+                stringResource(R.string.travel_google_key_off)
+            else
+                stringResource(R.string.travel_google_key_on))
     }
 }
 

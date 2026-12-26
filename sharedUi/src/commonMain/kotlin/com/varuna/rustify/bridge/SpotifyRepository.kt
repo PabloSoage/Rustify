@@ -3,6 +3,7 @@
 
 package com.varuna.rustify.bridge
 
+import kotlinx.coroutines.cancelAndJoin
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -187,6 +188,9 @@ val localAlbumTracks = mutableMapOf<String, List<FullTrack>>()
     // returning to a playlist neither re-waits on the spinner nor "jumps" to track 50 because the rest
     // had not loaded yet.
     private val spotifyPlaylistTracks = mutableStateMapOf<String, androidx.compose.runtime.snapshots.SnapshotStateList<FullTrack>>()
+    /** The ones read whole from Spotify in this run; the rest are what was kept, and are read again. */
+    private val playlistsRead = mutableSetOf<String>()
+    private val keptLists = KeptLists(platform.filesDir.child("kept_lists"))
     private val spotifyPlaylistJobs = mutableMapOf<String, kotlinx.coroutines.Job>()
     // Observable (Compose) so the spinner turns off by itself once loading finishes.
     private val spotifyPlaylistLoading = mutableStateMapOf<String, Boolean>()
@@ -200,26 +204,38 @@ val localAlbumTracks = mutableMapOf<String, List<FullTrack>>()
 
     /**
      * Loads ALL pages of a Spotify playlist in the background (100 per page) into
-     * [playlistTracksLive]. Idempotent: does not relaunch if tracks already exist or a job is active,
-     * unless [force] is set.
+     * [playlistTracksLive]. What was kept of it is shown meanwhile, and stays when Spotify cannot be
+     * reached. Idempotent once read whole, unless [force] is set.
      */
     fun loadFullPlaylist(id: String, force: Boolean = false) {
         if (PlaylistRef.isLocal(id)) return
-        if (spotifyPlaylistJobs[id]?.isActive == true) return
+        val before = spotifyPlaylistJobs[id]?.takeIf { it.isActive }
+        if (!force && (before != null || id in playlistsRead)) return
         val list = playlistTracksLive(id)
-        if (list.isNotEmpty() && !force) return
         spotifyPlaylistLoading[id] = true
         spotifyPlaylistJobs[id] = repositoryScope.launch {
+            // One under way may have read pages from before the change that asks for this one.
+            before?.cancelAndJoin()
+            spotifyPlaylistLoading[id] = true
             try {
-                if (force) list.clear()
-                var offset = list.size
+                if (list.isEmpty()) list.addAll(withContext(Dispatchers.IO) { keptLists.read(KeptLists.Kind.PLAYLIST, id) })
+                val growing = list.isEmpty()
+                val read = ArrayList<FullTrack>()
                 while (true) {
-                    val resp = getPlaylistTracks(id, limit = 100, offset = offset)
+                    val resp = getPlaylistTracks(id, limit = 100, offset = read.size)
                     if (resp.items.isEmpty()) break
-                    list.addAll(resp.items)
-                    offset += resp.items.size
+                    read.addAll(resp.items)
+                    if (growing) list.addAll(resp.items)
                     if (!resp.hasMore) break
                 }
+                if (list.toList() != read) {
+                    list.clear()
+                    list.addAll(read)
+                }
+                playlistsRead.add(id)
+                withContext(Dispatchers.IO) { keptLists.write(KeptLists.Kind.PLAYLIST, id, read) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (_: Exception) {
                 // Keep whatever was loaded; the spinner turns off anyway in finally.
             } finally {
@@ -998,6 +1014,7 @@ loadLocalTracksFromCache()
         prefs.remove(KEY_EXPIRATION)
         // Home is personal; the next account must not start on the previous one's.
         homeCacheFile.deleteFile()
+        keptLists.clear()
     }
 
     /**
@@ -1295,11 +1312,35 @@ loadLocalTracksFromCache()
 
     /** Every track on an album, however many pages that takes. See [allPages]. */
     suspend fun getAllAlbumTracks(id: String): List<FullTrack> =
-        allPages { limit, offset -> getAlbumTracks(id, limit, offset) }
+        allPages { limit, offset -> getAlbumTracks(id, limit, offset) }.also { keepAlbum(id, it) }
+
+    /** An album's songs as they were kept, all of them, or none. */
+    suspend fun keptAlbumTracks(id: String): List<FullTrack> = withContext(Dispatchers.IO) { keptLists.read(KeptLists.Kind.ALBUM, id) }
+
+    /** Keeps [tracks], which must be the whole album. */
+    suspend fun keepAlbum(id: String, tracks: List<FullTrack>) = withContext(Dispatchers.IO) {
+        if (tracks.isNotEmpty()) keptLists.write(KeptLists.Kind.ALBUM, id, tracks)
+    }
+
+    /** [getAllPlaylistTracks], or what was kept of it when Spotify cannot be reached: to play, never to edit it. */
+    suspend fun playlistToPlay(id: String): List<FullTrack> = orKept(KeptLists.Kind.PLAYLIST, id) { getAllPlaylistTracks(id) }
+
+    /** The same for an album. */
+    suspend fun albumToPlay(id: String): List<FullTrack> = orKept(KeptLists.Kind.ALBUM, id) { getAllAlbumTracks(id) }
+
+    private suspend fun orKept(kind: KeptLists.Kind, id: String, read: suspend () -> List<FullTrack>): List<FullTrack> = try {
+        read()
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        withContext(Dispatchers.IO) { keptLists.read(kind, id) }.ifEmpty { throw e }
+    }
 
     /** Every track in a playlist, however many pages that takes. See [allPages]. */
     suspend fun getAllPlaylistTracks(id: String): List<FullTrack> =
-        allPages { limit, offset -> getPlaylistTracks(id, limit, offset) }
+        allPages { limit, offset -> getPlaylistTracks(id, limit, offset) }.also { all ->
+            withContext(Dispatchers.IO) { keptLists.write(KeptLists.Kind.PLAYLIST, id, all) }
+        }
 
     /**
      * Every page of a paginated track endpoint, not just the first.

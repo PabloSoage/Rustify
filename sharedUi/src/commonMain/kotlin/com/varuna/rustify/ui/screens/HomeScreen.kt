@@ -1,5 +1,8 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.components.AppMenuDivider
+import com.varuna.rustify.ui.components.AppMenuItem
+import com.varuna.rustify.ui.components.AppMenu
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -191,70 +194,18 @@ fun HomeScreen(
                                 }
                             }
 
-                            androidx.compose.material3.DropdownMenu(
-                                expanded = menuOpen,
-                                onDismissRequest = { menuOpen = false },
-                                containerColor = Color(0xFF1E1E1E)
-                            ) {
-                                androidx.compose.material3.DropdownMenuItem(
-                                    text = { Text(djLabel, color = Color.White) },
-                                    leadingIcon = { Icon(Icons.Default.Radio, contentDescription = null, tint = AccentColor) },
-                                    onClick = { menuOpen = false; onDjClick() }
-                                )
-                                androidx.compose.material3.DropdownMenuItem(
-                                    text = { Text(travelLabel, color = Color.White) },
-                                    leadingIcon = { Icon(Icons.Default.Map, contentDescription = null, tint = Color.White) },
-                                    onClick = { menuOpen = false; onTravelClick() }
-                                )
-                                androidx.compose.material3.DropdownMenuItem(
-                                    text = { Text(jamLabel, color = Color.White) },
-                                    leadingIcon = { Icon(Icons.Default.Groups, contentDescription = null, tint = Color.White) },
-                                    onClick = { menuOpen = false; showJam = true }
-                                )
-                                androidx.compose.material3.DropdownMenuItem(
-                                    text = { Text(devicesLabel, color = Color.White) },
-                                    leadingIcon = { Icon(Icons.Default.Devices, contentDescription = null, tint = Color.White) },
-                                    onClick = { menuOpen = false; showDevices = true }
-                                )
-                                androidx.compose.material3.DropdownMenuItem(
-                                    text = { Text(newReleasesLabel, color = Color.White) },
-                                    leadingIcon = { Icon(Icons.Default.NewReleases, contentDescription = null, tint = Color.White) },
-                                    onClick = { menuOpen = false; onNewReleasesClick() }
-                                )
-                                androidx.compose.material3.DropdownMenuItem(
-                                    text = { Text(metricsLabel, color = Color.White) },
-                                    leadingIcon = { Icon(Icons.Default.BarChart, contentDescription = null, tint = Color.White) },
-                                    onClick = { menuOpen = false; onMetricsClick() }
-                                )
-                                androidx.compose.material3.DropdownMenuItem(
-                                    text = { Text(webPlayerLabel, color = Color.White) },
-                                    leadingIcon = { Icon(Icons.Default.Public, contentDescription = null, tint = Color.White) },
-                                    onClick = { menuOpen = false; onWebPlayerClick() }
-                                )
-                                androidx.compose.material3.DropdownMenuItem(
-                                    text = { Text(downloadsLabel, color = Color.White) },
-                                    leadingIcon = {
-                                        if (activeDownloads > 0) {
-                                            androidx.compose.material3.BadgedBox(
-                                                badge = {
-                                                    androidx.compose.material3.Badge(containerColor = Color.Red) {
-                                                        Text(activeDownloads.toString(), color = Color.White)
-                                                    }
-                                                }
-                                            ) {
-                                                Icon(Icons.Default.FileDownload, contentDescription = null, tint = Color.White)
-                                            }
-                                        } else {
-                                            Icon(Icons.Default.FileDownload, contentDescription = null, tint = Color.White)
-                                        }
-                                    },
-                                    onClick = { menuOpen = false; onDownloadsClick() }
-                                )
-                                androidx.compose.material3.DropdownMenuItem(
-                                    text = { Text(settingsLabel, color = Color.White) },
-                                    leadingIcon = { Icon(Icons.Default.Settings, contentDescription = null, tint = Color.White) },
-                                    onClick = { menuOpen = false; onSettingsClick() }
-                                )
+                            AppMenu(menuOpen, { menuOpen = false }) {
+                                AppMenuItem(djLabel, Icons.Default.Radio) { menuOpen = false; onDjClick() }
+                                AppMenuItem(jamLabel, Icons.Default.Groups) { menuOpen = false; showJam = true }
+                                AppMenuItem(travelLabel, Icons.Default.Map) { menuOpen = false; onTravelClick() }
+                                AppMenuItem(newReleasesLabel, Icons.Default.NewReleases) { menuOpen = false; onNewReleasesClick() }
+                                AppMenuDivider()
+                                AppMenuItem(metricsLabel, Icons.Default.BarChart) { menuOpen = false; onMetricsClick() }
+                                AppMenuItem(downloadsLabel, Icons.Default.FileDownload, badge = activeDownloads) { menuOpen = false; onDownloadsClick() }
+                                AppMenuItem(devicesLabel, Icons.Default.Devices) { menuOpen = false; showDevices = true }
+                                AppMenuItem(webPlayerLabel, Icons.Default.Public) { menuOpen = false; onWebPlayerClick() }
+                                AppMenuDivider()
+                                AppMenuItem(settingsLabel, Icons.Default.Settings) { menuOpen = false; onSettingsClick() }
                             }
                         }
                     }

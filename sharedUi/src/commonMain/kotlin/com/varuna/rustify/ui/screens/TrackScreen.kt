@@ -667,7 +667,8 @@ fun TrackScreen(
                                             TrackCoverSimple(
                                                 imgUrl = imgUrl,
                                                 contentDescription = track.name,
-                                                size = coverSize
+                                                size = coverSize,
+                                                playing = isPlaying || isBuffering
                                             )
                                             Spacer(modifier = Modifier.width(24.dp))
                                         } else {
@@ -731,7 +732,8 @@ fun TrackScreen(
                                             TrackCoverSimple(
                                                 imgUrl = imgUrl,
                                                 contentDescription = track.name,
-                                                size = coverSize
+                                                size = coverSize,
+                                                playing = isPlaying || isBuffering
                                             )
                                             Spacer(modifier = Modifier.height(24.dp))
                                         } else {
@@ -885,6 +887,8 @@ fun TrackScreen(
     if (showOptionsMenu && trackToShow != null) {
         TrackOptionsMenuBottomSheet(
             track = trackToShow,
+            canSavePictures = true,
+            canvasUrl = canvasUrl,
             spotifyRepo = spotifyRepo,
             onDismiss = { showOptionsMenu = false },
             onAddToQueue = {
@@ -2009,21 +2013,22 @@ fun LyricsView(
     }
 }
 
-/**
- * Cover art with an optional canvas badge in the top-right corner.
- * When the track has a canvas, a small pill styled like the Spotify
- * canvas badge appears — tap it to toggle the full-screen canvas on/off.
- */
+/** The cover, which steps back a little while the song is paused. */
 @Composable
 fun TrackCoverSimple(
     imgUrl: String?,
     contentDescription: String,
-    size: androidx.compose.ui.unit.Dp
+    size: androidx.compose.ui.unit.Dp,
+    playing: Boolean = true,
 ) {
+    val scale = androidx.compose.animation.core.animateFloatAsState(
+        if (playing) 1f else 0.88f, androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 260f),
+    )
     Surface(
         modifier = Modifier
             .size(size)
-            .clip(RoundedCornerShape(8.dp)),
+            .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
+            .clip(RoundedCornerShape(12.dp)),
         color = Color.DarkGray
     ) {
         if (!imgUrl.isNullOrEmpty()) {

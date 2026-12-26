@@ -2156,36 +2156,41 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
     private fun samplePlayer(track: FullTrack, startMs: Long): kotlinx.coroutines.Deferred<ExoPlayer?> =
         samplePlayers.getOrPut(track.id.orEmpty()) {
             mainScope.async {
-                val uri = sampleUri(track)
-                if (uri == null) {
-                    android.util.Log.w("AudioPlayerService", "no sample for ${track.name}")
-                    return@async null
-                }
-                val player = ExoPlayer.Builder(context)
-                    .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
-                    .build()
-                try {
-                    player.volume = 0f
-                    player.setMediaItem(androidx.media3.common.MediaItem.fromUri(uri), startMs)
-                    player.prepare()
-                    android.util.Log.d("AudioPlayerService", "sample found: ${track.name}")
-                    withTimeoutOrNull(SAMPLE_READY_MS) {
-                        while (player.playbackState == Player.STATE_BUFFERING) delay(50.milliseconds)
-                    }
-                    player
-                } catch (e: kotlinx.coroutines.CancellationException) {
-                    player.release()
-                    throw e
-                }
+                // What was at hand may no longer be good (an address that expired early): found anew, once.
+                val here = sampleHere(track)
+                here?.let { readySample(track, it, startMs) } ?: sampleElsewhere(track)?.let { readySample(track, it, startMs) }
             }
         }
 
-    private suspend fun sampleUri(track: FullTrack): String? = withContext(Dispatchers.IO) {
+    /** A player with [uri] ready and silent at [startMs]; null when it cannot be opened. */
+    private suspend fun readySample(track: FullTrack, uri: String, startMs: Long): ExoPlayer? {
+        val player = ExoPlayer.Builder(context)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
+            .build()
+        try {
+            player.volume = 0f
+            player.setMediaItem(androidx.media3.common.MediaItem.fromUri(uri), startMs)
+            player.prepare()
+            withTimeoutOrNull(SAMPLE_READY_MS) {
+                while (player.playbackState == Player.STATE_BUFFERING) delay(50.milliseconds)
+            }
+            val failed = player.playerError
+            android.util.Log.d("AudioPlayerService", "sample ${if (failed == null) "found" else "failed"}: ${track.name}", failed)
+            if (failed == null) return player
+            player.release()
+            return null
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            player.release()
+            throw e
+        }
+    }
+
+    private suspend fun sampleHere(track: FullTrack): String? = withContext(Dispatchers.IO) {
         val trackId = track.id ?: return@withContext null
         (TrackRef.parse(trackId) as? TrackRef.Local)?.let { return@withContext it.uri }
         // The year's favourites are the songs most likely to be here already, and finding one again
         // is seconds of silence: a file, the stream cache, or an address that is still good.
-        val here = runCatching {
+        runCatching {
             localStreamFor(track, null)
                 ?: SmartDownloads.streamFor(platform, track)?.url
                 ?: com.varuna.rustify.audio.StreamRouting.cachedUrlFor(context, trackId)
@@ -2194,7 +2199,10 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                     until != null && until * 1000 > System.currentTimeMillis() + 10 * 60_000
                 }
         }.getOrNull()
-        if (here != null) return@withContext here
+    }
+
+    private suspend fun sampleElsewhere(track: FullTrack): String? = withContext(Dispatchers.IO) {
+        val trackId = track.id ?: return@withContext null
         TrackRef.streamUrlOf(trackId)?.let { return@withContext it }
         if (!TrackRef.isYtm(trackId)) {
             val artistsJson = "[" + track.artists.joinToString(",") { "\"" + it.name.replace("\"", "\\\"") + "\"" } + "]"
@@ -2239,6 +2247,18 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
             }
             others.forEach { it.pause() }
         }
+    }
+
+    override suspend fun sampleSounds(): Boolean = withContext(Dispatchers.Main) {
+        val trackId = sampleId ?: return@withContext false
+        val player = samplePlayers[trackId]?.await() ?: return@withContext false
+        withTimeoutOrNull(SAMPLE_READY_MS) {
+            while (!player.isPlaying) {
+                if (player.playerError != null || sampleId != trackId) return@withTimeoutOrNull false
+                delay(50.milliseconds)
+            }
+            true
+        } ?: false
     }
 
     override suspend fun playClip(track: FullTrack, startMs: Long, lengthMs: Long): Boolean = withContext(Dispatchers.Main) {

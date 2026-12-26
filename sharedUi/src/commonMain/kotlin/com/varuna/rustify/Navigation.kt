@@ -217,8 +217,8 @@ suspend fun resumeListening(
             // track 1 because the track it wanted was never fetched. That paging now lives in the
             // repository, because "the tracks it has scrolled to" being read as "the whole album"
             // turned out to be a bug three screens had as well.
-            is com.varuna.rustify.player.ContextRef.Album -> spotifyRepo.getAllAlbumTracks(ref.albumId)
-            is com.varuna.rustify.player.ContextRef.Playlist -> spotifyRepo.getAllPlaylistTracks(ref.playlistId)
+            is com.varuna.rustify.player.ContextRef.Album -> spotifyRepo.albumToPlay(ref.albumId)
+            is com.varuna.rustify.player.ContextRef.Playlist -> spotifyRepo.playlistToPlay(ref.playlistId)
             // A radio is a generated list, so there is nothing to re-fetch by id: it is regenerated
             // from the track it was seeded on. Resuming it means the same seed, which gives a list
             // that starts where you were even when its tail differs.

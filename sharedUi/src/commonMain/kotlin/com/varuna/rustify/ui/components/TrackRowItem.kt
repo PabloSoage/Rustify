@@ -1,5 +1,13 @@
 package com.varuna.rustify.ui.components
 
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.combinedClickable
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -67,7 +75,7 @@ fun TrackRowItem(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .rowClickable(onClick, onMoreClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -83,7 +91,7 @@ fun TrackRowItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             val heard = isListened && !isCurrentTrack
-            Text(
+            if (isCurrentTrack) PlayingBars(Modifier.size(16.dp)) else Text(
                 text = index.toString(),
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                 color = if (heard) AccentColor else Color.Gray,
@@ -222,6 +230,11 @@ fun TrackRowItem(
     }
 }
 
+/** A row that opens with a tap and shows its [menu], when it has one, held down. */
+@Composable
+internal fun Modifier.rowClickable(onClick: () -> Unit, menu: (() -> Unit)?): Modifier =
+    if (menu == null) clickable(onClick = onClick) else combinedClickable(onLongClick = menu, onClick = onClick)
+
 fun formatDuration(ms: Int): String {
     val totalSecs = ms / 1000
     val mins = totalSecs / 60
@@ -235,9 +248,20 @@ fun SpotifyLikeButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val touch = LocalHapticFeedback.current
+    // A small jump when it is saved, and none for the rows that were saved already.
+    val size = remember { Animatable(1f) }
+    val before = remember { mutableStateOf(isLiked) }
+    LaunchedEffect(isLiked) {
+        if (isLiked && !before.value) {
+            size.snapTo(0.6f)
+            size.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = 500f))
+        }
+        before.value = isLiked
+    }
     IconButton(
-        onClick = onClick,
-        modifier = modifier.size(36.dp)
+        onClick = { touch.performHapticFeedback(HapticFeedbackType.LongPress); onClick() },
+        modifier = modifier.size(36.dp).graphicsLayer { scaleX = size.value; scaleY = size.value }
     ) {
         if (isLiked) {
             Box(

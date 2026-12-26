@@ -6,6 +6,7 @@ import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,6 +54,8 @@ import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.stringResource
 
 private const val BEST = "guess_best"
+/** How many are asked; the rounds after these stand in for the songs that will not play. */
+private const val ROUNDS = 10
 
 private fun GuessRound.song() = choices[right].toFullTrack()
 
@@ -64,12 +67,16 @@ fun GuessScreen(onBack: () -> Unit) {
     var game by remember { mutableStateOf<List<GuessRound>?>(null) }
     var played by remember { mutableIntStateOf(0) }
     var at by remember { mutableIntStateOf(0) }
+    var asked by remember { mutableIntStateOf(0) }
+    // Nothing can be answered until the song is heard: a silent one is swapped for another, and costs nothing.
+    var sounds by remember { mutableStateOf(false) }
+    var swapped by remember { mutableStateOf(false) }
     var right by remember { mutableIntStateOf(0) }
     var chosen by remember { mutableStateOf<Int?>(null) }
     var best by remember { mutableIntStateOf(prefs.getInt(BEST, 0)) }
 
     LaunchedEffect(played) {
-        game = null; at = 0; right = 0; chosen = null
+        game = null; at = 0; asked = 0; right = 0; chosen = null; swapped = false
         val rounds = try {
             CoreRequests.guessGame()
         } catch (e: CancellationException) {
@@ -78,12 +85,23 @@ fun GuessScreen(onBack: () -> Unit) {
             Log.w("Guess", "no songs to guess", e)
             emptyList()
         }
-        player.prepareSamples(rounds.map { it.song() to it.startMs })
+        player.prepareSamples(rounds.take(ROUNDS).map { it.song() to it.startMs })
         game = rounds
     }
     DisposableEffect(Unit) { onDispose { player.endSample() } }
-    val round = game?.getOrNull(at)
-    LaunchedEffect(round) { if (round != null) player.playSample(round.song(), round.startMs) }
+    val round = game?.getOrNull(at)?.takeIf { asked < ROUNDS }
+    LaunchedEffect(round) {
+        sounds = false
+        if (round == null) return@LaunchedEffect
+        player.playSample(round.song(), round.startMs)
+        if (player.sampleSounds()) {
+            sounds = true
+        } else {
+            Log.w("Guess", "\"${round.choices[round.right].trackName}\" would not play")
+            swapped = true
+            at++
+        }
+    }
 
     Column(
         Modifier.fillMaxSize().background(AppBackground).verticalScroll(rememberScrollState()).padding(16.dp),
@@ -99,18 +117,22 @@ fun GuessScreen(onBack: () -> Unit) {
             rounds == null -> CircularProgressIndicator(color = AccentColor, modifier = Modifier.padding(48.dp))
             rounds.isEmpty() -> Text(stringResource(Res.string.guess_too_few), color = Color.Gray, textAlign = TextAlign.Center, modifier = Modifier.padding(32.dp))
             round == null -> {
-                Text("$right / ${rounds.size}", color = AccentColor, fontSize = 48.sp, fontWeight = FontWeight.Bold)
+                Text("$right / $asked", color = AccentColor, fontSize = 48.sp, fontWeight = FontWeight.Bold)
                 Button(onClick = { played++ }, colors = ButtonDefaults.buttonColors(containerColor = AccentColor, contentColor = Color.Black)) {
                     Text(stringResource(Res.string.guess_again))
                 }
             }
             else -> {
-                Text("${at + 1} / ${rounds.size}", color = Color.Gray)
+                Text("${asked + 1} / $ROUNDS", color = Color.Gray)
+                if (swapped) Text(stringResource(Res.string.guess_swapped), color = Color.Gray, fontSize = 12.sp)
                 // The cover would give it away: it comes with the answer.
+                Box(contentAlignment = Alignment.Center) {
                 AsyncImage(
                     model = if (chosen != null) round.choices[round.right].imageUrl.ifBlank { null } else null, contentDescription = null, contentScale = ContentScale.Crop,
                     modifier = Modifier.size(200.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF2A2A2A)),
                 )
+                if (!sounds) CircularProgressIndicator(color = AccentColor)
+                }
                 round.choices.forEachIndexed { i, choice ->
                     val colour = when {
                         chosen == null -> Color(0xFF2A2A2A)
@@ -120,7 +142,7 @@ fun GuessScreen(onBack: () -> Unit) {
                     }
                     Column(
                         Modifier.widthIn(max = 480.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(colour)
-                            .clickable(enabled = chosen == null) {
+                            .clickable(enabled = sounds && chosen == null) {
                                 chosen = i
                                 if (i == round.right) right++
                                 if (right > best) {
@@ -134,7 +156,7 @@ fun GuessScreen(onBack: () -> Unit) {
                     }
                 }
                 if (chosen != null) Button(
-                    onClick = { chosen = null; at++; if (at >= rounds.size) player.endSample() },
+                    onClick = { chosen = null; swapped = false; asked++; at++; if (asked >= ROUNDS || at >= rounds.size) player.endSample() },
                     colors = ButtonDefaults.buttonColors(containerColor = AccentColor, contentColor = Color.Black),
                 ) { Text(stringResource(Res.string.guess_next)) }
             }

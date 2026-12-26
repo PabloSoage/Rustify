@@ -1,6 +1,10 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/SettingsAudioSourcesSections.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.resources.settings_sources_download
+import com.varuna.rustify.ui.resources.settings_sources_play
+import com.varuna.rustify.ui.components.Choice
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -14,14 +18,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -139,9 +140,7 @@ import com.varuna.rustify.ui.resources.settings_addons_install
 import com.varuna.rustify.ui.resources.settings_addons_privacy
 import com.varuna.rustify.ui.resources.settings_addons_url_label
 import com.varuna.rustify.ui.resources.settings_audio_backends
-import com.varuna.rustify.ui.resources.settings_backends_download_order
 import com.varuna.rustify.ui.resources.settings_backends_drag_hint
-import com.varuna.rustify.ui.resources.settings_backends_stream_order
 import com.varuna.rustify.ui.resources.settings_local_network_permission_denied
 import com.varuna.rustify.ui.resources.settings_open_app_settings
 import com.varuna.rustify.ui.resources.settings_subsonic
@@ -208,27 +207,30 @@ fun AudioSourcesOrderSection() {
     var streamOrder by remember(backendsRevision) { mutableStateOf(AudioBackendSettings.loadOrder(store, AudioBackendSettings.KEY_STREAM, knownIds)) }
     var downloadOrder by remember(backendsRevision) { mutableStateOf(AudioBackendSettings.loadOrder(store, AudioBackendSettings.KEY_DOWNLOAD, knownIds)) }
 
-    Spacer(modifier = Modifier.height(24.dp))
-    Text(stringResource(Res.string.settings_audio_backends), color = AccentColor, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
-    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(stringResource(Res.string.settings_backends_stream_order), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(8.dp))
-            ReorderableBackendList(streamOrder, catalog) { newOrder -> streamOrder = newOrder; AudioBackendSettings.saveOrder(store, AudioBackendSettings.KEY_STREAM, newOrder) }
-            Spacer(Modifier.height(20.dp))
-            Text(stringResource(Res.string.settings_backends_download_order), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(8.dp))
-            // Only what can download. InnerTube streams only, and listing it here switched on read as
-            // "downloads go through it" when the chain skips it; it stays stored, after the rest.
-            val canDownload: (String) -> Boolean = { id -> catalog[id]?.canDownload != false }
-            ReorderableBackendList(downloadOrder.filter { canDownload(it.id) }, catalog) { newOrder ->
+    SettingsTitle(stringResource(Res.string.settings_audio_backends))
+    SettingsCard {
+        var downloads by rememberSaveable { mutableStateOf(false) }
+        Choice(
+            listOf(stringResource(Res.string.settings_sources_play), stringResource(Res.string.settings_sources_download)),
+            if (downloads) 1 else 0, Modifier.align(Alignment.CenterHorizontally),
+        ) { downloads = it == 1 }
+        Spacer(Modifier.height(12.dp))
+        // Only what can download. InnerTube streams only, and listing it here switched on read as
+        // "downloads go through it" when the chain skips it; it stays stored, after the rest.
+        val canDownload: (String) -> Boolean = { id -> catalog[id]?.canDownload != false }
+        // Each list keeps its own dragging.
+        key(downloads) {
+            if (!downloads) ReorderableBackendList(streamOrder, catalog) { newOrder ->
+                streamOrder = newOrder
+                AudioBackendSettings.saveOrder(store, AudioBackendSettings.KEY_STREAM, newOrder)
+            } else ReorderableBackendList(downloadOrder.filter { canDownload(it.id) }, catalog) { newOrder ->
                 val full = newOrder + downloadOrder.filterNot { canDownload(it.id) }
                 downloadOrder = full
                 AudioBackendSettings.saveOrder(store, AudioBackendSettings.KEY_DOWNLOAD, full)
             }
-            Spacer(Modifier.height(12.dp))
-            Text(stringResource(Res.string.settings_backends_drag_hint), color = Color.Gray, fontSize = 12.sp)
         }
+        Spacer(Modifier.height(12.dp))
+        Hint(stringResource(Res.string.settings_backends_drag_hint))
     }
 
     AddonsSection(onAddonsChanged = { backendsRevision++ })
@@ -257,111 +259,93 @@ private fun AddonsSection(onAddonsChanged: () -> Unit) {
 
     LaunchedEffect(Unit) { reload() }
 
-    Spacer(modifier = Modifier.height(24.dp))
-    Text(
-        stringResource(Res.string.settings_addons),
-        color = AccentColor,
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(bottom = 8.dp)
-    )
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                stringResource(Res.string.settings_addons_desc),
-                color = Color.Gray,
-                fontSize = 12.sp
-            )
-            Spacer(Modifier.height(12.dp))
+    SettingsFold(stringResource(Res.string.settings_addons)) {
+        Hint(stringResource(Res.string.settings_addons_desc))
+        Spacer(Modifier.height(12.dp))
 
-            addons.forEach { addon ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(addon.name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                        Text(
-                            "${addon.id} · ${addon.version}",
-                            color = Color(0xFF888888),
-                            fontSize = 11.sp
-                        )
-                    }
-                    Switch(
-                        checked = addon.enabled,
-                        onCheckedChange = { on ->
-                            scope.launch {
-                                AddonRepository.setEnabled(addon.id, on)
-                                reload()
-                            }
-                        },
-                        colors = com.varuna.rustify.ui.theme.RustifySwitch.colors()
+        addons.forEach { addon ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(addon.name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                    Text(
+                        "${addon.id} · ${addon.version}",
+                        color = Color(0xFF888888),
+                        fontSize = 11.sp
                     )
-                    IconButton(onClick = {
+                }
+                Switch(
+                    checked = addon.enabled,
+                    onCheckedChange = { on ->
                         scope.launch {
-                            AddonRepository.uninstall(addon.id)
+                            AddonRepository.setEnabled(addon.id, on)
                             reload()
                         }
-                    }) {
-                        Icon(Icons.Default.Delete, contentDescription = null, tint = Color(0xFFAA4444))
+                    },
+                    colors = com.varuna.rustify.ui.theme.RustifySwitch.colors()
+                )
+                IconButton(onClick = {
+                    scope.launch {
+                        AddonRepository.uninstall(addon.id)
+                        reload()
                     }
+                }) {
+                    Icon(Icons.Default.Delete, contentDescription = null, tint = Color(0xFFAA4444))
                 }
             }
+        }
 
-            if (addons.isEmpty()) {
-                Text(
-                    stringResource(Res.string.settings_addons_empty),
-                    color = Color(0xFF666666),
-                    fontSize = 12.sp,
-                    modifier = Modifier.padding(vertical = 4.dp)
-                )
-            }
-
-            Spacer(Modifier.height(12.dp))
-            OutlinedTextField(
-                value = url,
-                onValueChange = { url = it; error = null },
-                label = { Text(stringResource(Res.string.settings_addons_url_label)) },
-                singleLine = true,
-                enabled = !busy,
-                modifier = Modifier.fillMaxWidth()
-            )
-            error?.let {
-                Spacer(Modifier.height(6.dp))
-                Text(it, color = Color(0xFFCC5555), fontSize = 12.sp)
-            }
-            Spacer(Modifier.height(8.dp))
-            Button(
-                onClick = {
-                    if (url.isBlank() || busy) return@Button
-                    busy = true
-                    error = null
-                    scope.launch {
-                        AddonRepository.install(url)
-                            .onSuccess { url = ""; reload() }
-                            .onFailure { error = it.message }
-                        busy = false
-                    }
-                },
-                enabled = !busy && url.isNotBlank(),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(stringResource(Res.string.settings_addons_install))
-            }
-
-            Spacer(Modifier.height(12.dp))
-            // Not decoration: an addon is code written by someone else, and this is the one place
-            // the user gets told what it will and will not be given.
+        if (addons.isEmpty()) {
             Text(
-                stringResource(Res.string.settings_addons_privacy),
-                color = Color(0xFF888888),
-                fontSize = 11.sp
+                stringResource(Res.string.settings_addons_empty),
+                color = Color(0xFF666666),
+                fontSize = 12.sp,
+                modifier = Modifier.padding(vertical = 4.dp)
             )
         }
+
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(
+            value = url,
+            onValueChange = { url = it; error = null },
+            label = { Text(stringResource(Res.string.settings_addons_url_label)) },
+            singleLine = true,
+            enabled = !busy,
+            modifier = Modifier.fillMaxWidth()
+        )
+        error?.let {
+            Spacer(Modifier.height(6.dp))
+            Text(it, color = Color(0xFFCC5555), fontSize = 12.sp)
+        }
+        Spacer(Modifier.height(8.dp))
+        Button(
+            onClick = {
+                if (url.isBlank() || busy) return@Button
+                busy = true
+                error = null
+                scope.launch {
+                    AddonRepository.install(url)
+                        .onSuccess { url = ""; reload() }
+                        .onFailure { error = it.message }
+                    busy = false
+                }
+            },
+            enabled = !busy && url.isNotBlank(),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(stringResource(Res.string.settings_addons_install))
+        }
+
+        Spacer(Modifier.height(12.dp))
+        // Not decoration: an addon is code written by someone else, and this is the one place
+        // the user gets told what it will and will not be given.
+        Text(
+            stringResource(Res.string.settings_addons_privacy),
+            color = Color(0xFF888888),
+            fontSize = 11.sp
+        )
     }
 }
 
@@ -471,89 +455,85 @@ fun InvidiousBackendSection() {
     }
     LaunchedEffect(Unit) { refresh(false) }
 
-    Spacer(Modifier.height(24.dp))
-    Text(stringResource(Res.string.inv_title), color = green, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
-    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
-            Text(stringResource(Res.string.inv_hint_enable), color = Color.Gray, fontSize = 12.sp)
-            Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth()) {
-                listOf("auto" to stringResource(Res.string.inv_mode_auto), "fixed" to stringResource(Res.string.inv_mode_fixed)).forEach { (code, label) ->
-                    Row(Modifier.weight(1f).clickable { mode = code; inv.setMode(store, code) }, verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected = mode == code, onClick = null, colors = RadioButtonDefaults.colors(selectedColor = green))
-                        Text(label, color = Color.White, fontSize = 12.sp)
-                    }
+    SettingsFold(stringResource(Res.string.inv_title)) {
+        Hint(stringResource(Res.string.inv_hint_enable))
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth()) {
+            listOf("auto" to stringResource(Res.string.inv_mode_auto), "fixed" to stringResource(Res.string.inv_mode_fixed)).forEach { (code, label) ->
+                Row(Modifier.weight(1f).clickable { mode = code; inv.setMode(store, code) }, verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = mode == code, onClick = null, colors = RadioButtonDefaults.colors(selectedColor = green))
+                    Text(label, color = Color.White, fontSize = 12.sp)
                 }
             }
-            if (mode == "fixed") {
-                OutlinedTextField(value = fixed, onValueChange = { fixed = it; inv.setFixedInstance(store, it) },
-                    label = { Text(stringResource(Res.string.inv_fixed_url_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = backendFieldColors())
-            } else {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(Res.string.inv_instances), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                    if (loading) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = green)
-                    TextButton(onClick = { refresh(true) }) { Text(stringResource(Res.string.inv_refresh), color = green, fontSize = 12.sp) }
-                }
-                instances.forEach { inst ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                        val badge = when (inst.type) { "onion" -> "🧅"; "i2p" -> "📨"; "ygg" -> "🕸️"; else -> "🌐" }
-                        Text(badge, fontSize = 13.sp, modifier = Modifier.padding(end = 6.dp))
-                        val h = inst.health
-                        val healthText = if (h != null) stringResource(Res.string.inv_health_fmt, h.toInt()) else stringResource(Res.string.inv_health_unknown)
-                        val anonText = if (inst.isAnon) stringResource(Res.string.inv_anon_suffix) else ""
-                        Column(Modifier.weight(1f)) {
-                            Text(inst.baseUrl.removePrefix("https://"), color = Color.White, fontSize = 12.sp, maxLines = 1)
-                            Text(healthText + anonText, color = Color.Gray, fontSize = 10.sp)
-                        }
-                        Text(when { pings.containsKey(inst.baseUrl) && pings[inst.baseUrl] == null -> "⏳"; pings[inst.baseUrl] == true -> "✅"; pings[inst.baseUrl] == false -> "❌"; else -> "" }, fontSize = 12.sp)
-                        TextButton(onClick = { scope.launch { pings = pings + (inst.baseUrl to null); val ok = InvidiousInstances.probe(env, inst); pings = pings + (inst.baseUrl to ok) } }) {
-                            Text(stringResource(Res.string.inv_test), color = green, fontSize = 11.sp)
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(value = custom, onValueChange = { custom = it }, label = { Text(stringResource(Res.string.inv_add_custom_label)) }, singleLine = true, modifier = Modifier.weight(1f), colors = backendFieldColors())
-                TextButton(onClick = { if (custom.isNotBlank()) { inv.addCustomInstance(store, custom); customList = inv.customInstances(store); custom = "" } }) { Text(stringResource(Res.string.inv_add), color = green) }
-            }
-            customList.forEach { c ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(c, color = Color.White, fontSize = 11.sp, modifier = Modifier.weight(1f), maxLines = 1)
-                    TextButton(onClick = { inv.removeCustomInstance(store, c); customList = inv.customInstances(store) }) { Text(stringResource(Res.string.inv_remove), color = Color(0xFFCC3333), fontSize = 11.sp) }
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(Res.string.inv_allow_anon), color = Color.White, fontSize = 13.sp)
-                    Text(stringResource(Res.string.inv_allow_anon_desc), color = Color.Gray, fontSize = 11.sp)
-                }
-                Switch(checked = anonOn, onCheckedChange = { anonOn = it; inv.setAllowAnonNetworks(store, it) }, colors = com.varuna.rustify.ui.theme.RustifySwitch.colors())
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(Res.string.inv_tor_route), color = Color.White, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                Switch(checked = torOn, onCheckedChange = { torOn = it; inv.setTorEnabled(store, it) }, colors = com.varuna.rustify.ui.theme.RustifySwitch.colors())
-            }
-
-            // Test playback of the current track via Invidious (resolves like the real backend).
-            Spacer(Modifier.height(12.dp))
-            TextButton(onClick = {
-                invTpBusy = true; invTpStatus = ""
-                scope.launch {
-                    val track = player.state.value.currentTrack
-                    if (track == null) { invTpStatus = appString(Res.string.dz_tp_no_track); invTpBusy = false; return@launch }
-                    val r = InvidiousAudioSource(env).resolveStreamUrl(track, null)
-                    invTpStatus = r.fold(
-                        onSuccess = { appString(Res.string.dz_tp_ok_fmt, "stream ✓") },
-                        onFailure = { appString(Res.string.dz_tp_fail_fmt, it.message ?: "error") }
-                    )
-                    invTpBusy = false
-                }
-            }, enabled = !invTpBusy) { Text(stringResource(Res.string.dz_test_playback), color = green) }
-            if (invTpBusy) { Spacer(Modifier.height(6.dp)); CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = green) }
-            if (invTpStatus.isNotBlank()) { Spacer(Modifier.height(6.dp)); Text(invTpStatus, color = Color.White, fontSize = 12.sp) }
         }
+        if (mode == "fixed") {
+            OutlinedTextField(value = fixed, onValueChange = { fixed = it; inv.setFixedInstance(store, it) },
+                label = { Text(stringResource(Res.string.inv_fixed_url_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = backendFieldColors())
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(Res.string.inv_instances), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                if (loading) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = green)
+                TextButton(onClick = { refresh(true) }) { Text(stringResource(Res.string.inv_refresh), color = green, fontSize = 12.sp) }
+            }
+            instances.forEach { inst ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val badge = when (inst.type) { "onion" -> "🧅"; "i2p" -> "📨"; "ygg" -> "🕸️"; else -> "🌐" }
+                    Text(badge, fontSize = 13.sp, modifier = Modifier.padding(end = 6.dp))
+                    val h = inst.health
+                    val healthText = if (h != null) stringResource(Res.string.inv_health_fmt, h.toInt()) else stringResource(Res.string.inv_health_unknown)
+                    val anonText = if (inst.isAnon) stringResource(Res.string.inv_anon_suffix) else ""
+                    Column(Modifier.weight(1f)) {
+                        Text(inst.baseUrl.removePrefix("https://"), color = Color.White, fontSize = 12.sp, maxLines = 1)
+                        Text(healthText + anonText, color = Color.Gray, fontSize = 10.sp)
+                    }
+                    Text(when { pings.containsKey(inst.baseUrl) && pings[inst.baseUrl] == null -> "⏳"; pings[inst.baseUrl] == true -> "✅"; pings[inst.baseUrl] == false -> "❌"; else -> "" }, fontSize = 12.sp)
+                    TextButton(onClick = { scope.launch { pings = pings + (inst.baseUrl to null); val ok = InvidiousInstances.probe(env, inst); pings = pings + (inst.baseUrl to ok) } }) {
+                        Text(stringResource(Res.string.inv_test), color = green, fontSize = 11.sp)
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(value = custom, onValueChange = { custom = it }, label = { Text(stringResource(Res.string.inv_add_custom_label)) }, singleLine = true, modifier = Modifier.weight(1f), colors = backendFieldColors())
+            TextButton(onClick = { if (custom.isNotBlank()) { inv.addCustomInstance(store, custom); customList = inv.customInstances(store); custom = "" } }) { Text(stringResource(Res.string.inv_add), color = green) }
+        }
+        customList.forEach { c ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(c, color = Color.White, fontSize = 11.sp, modifier = Modifier.weight(1f), maxLines = 1)
+                TextButton(onClick = { inv.removeCustomInstance(store, c); customList = inv.customInstances(store) }) { Text(stringResource(Res.string.inv_remove), color = Color(0xFFCC3333), fontSize = 11.sp) }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(Res.string.inv_allow_anon), color = Color.White, fontSize = 13.sp)
+                Hint(stringResource(Res.string.inv_allow_anon_desc))
+            }
+            Switch(checked = anonOn, onCheckedChange = { anonOn = it; inv.setAllowAnonNetworks(store, it) }, colors = com.varuna.rustify.ui.theme.RustifySwitch.colors())
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(Res.string.inv_tor_route), color = Color.White, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            Switch(checked = torOn, onCheckedChange = { torOn = it; inv.setTorEnabled(store, it) }, colors = com.varuna.rustify.ui.theme.RustifySwitch.colors())
+        }
+
+        // Test playback of the current track via Invidious (resolves like the real backend).
+        Spacer(Modifier.height(12.dp))
+        TextButton(onClick = {
+            invTpBusy = true; invTpStatus = ""
+            scope.launch {
+                val track = player.state.value.currentTrack
+                if (track == null) { invTpStatus = appString(Res.string.dz_tp_no_track); invTpBusy = false; return@launch }
+                val r = InvidiousAudioSource(env).resolveStreamUrl(track, null)
+                invTpStatus = r.fold(
+                    onSuccess = { appString(Res.string.dz_tp_ok_fmt, "stream ✓") },
+                    onFailure = { appString(Res.string.dz_tp_fail_fmt, it.message ?: "error") }
+                )
+                invTpBusy = false
+            }
+        }, enabled = !invTpBusy) { Text(stringResource(Res.string.dz_test_playback), color = green) }
+        if (invTpBusy) { Spacer(Modifier.height(6.dp)); CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = green) }
+        if (invTpStatus.isNotBlank()) { Spacer(Modifier.height(6.dp)); Text(invTpStatus, color = Color.White, fontSize = 12.sp) }
     }
 }
 
@@ -598,139 +578,135 @@ fun DeezerBackendSection() {
         }
     }
 
-    Spacer(Modifier.height(24.dp))
-    Text(stringResource(Res.string.backend_deezer), color = green, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
-    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
-            Text(stringResource(Res.string.dz_hint), color = Color.Gray, fontSize = 12.sp)
-            Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth()) {
-                listOf("single" to stringResource(Res.string.dz_mode_single), "source" to stringResource(Res.string.dz_mode_source)).forEach { (code, label) ->
-                    Row(Modifier.weight(1f).clickable { arlMode = code; dz.setArlMode(store, code) }, verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected = arlMode == code, onClick = null, colors = RadioButtonDefaults.colors(selectedColor = green))
-                        Text(label, color = Color.White, fontSize = 12.sp)
-                    }
+    SettingsFold(stringResource(Res.string.backend_deezer)) {
+        Hint(stringResource(Res.string.dz_hint))
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth()) {
+            listOf("single" to stringResource(Res.string.dz_mode_single), "source" to stringResource(Res.string.dz_mode_source)).forEach { (code, label) ->
+                Row(Modifier.weight(1f).clickable { arlMode = code; dz.setArlMode(store, code) }, verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = arlMode == code, onClick = null, colors = RadioButtonDefaults.colors(selectedColor = green))
+                    Text(label, color = Color.White, fontSize = 12.sp)
                 }
             }
-            if (arlMode == "single") {
-                OutlinedTextField(value = arl, onValueChange = { arl = it; dz.setArl(store, it) }, label = { Text(stringResource(Res.string.dz_arl_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = backendFieldColors())
-                TextButton(onClick = {
-                    busy = true; status = ""
-                    scope.launch {
-                        val ok = DeezerClient().testArl(arl.trim())
-                        if (ok) { dz.setWorkingArl(store, arl.trim()) }
-                        status = if (ok) validMsg else invalidMsg; busy = false; workingArl = dz.workingArl(store)
-                    }
-                }, enabled = !busy) { Text(stringResource(Res.string.dz_test_arl), color = green) }
-            } else {
-                OutlinedTextField(value = source, onValueChange = { source = it; dz.setSourceUrl(store, it) }, label = { Text(stringResource(Res.string.dz_source_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = backendFieldColors())
-                Spacer(Modifier.height(8.dp))
-                // A filled button so it clearly reads as a button and users recognize it as tappable.
-                Button(
-                    onClick = {
-                        busy = true; status = ""; entryStatus = emptyMap()
-                        scope.launch {
-                            val res = DeezerArl.fetchDetailed(source.trim())
-                            entries = res.entries; fetchedAt = currentTimeMillis(); busy = false
-                            // Shows the actual failure reason (HTTP 403 / timeout / 0 ARLs, etc.)
-                            // instead of a generic, uninformative "no ARLs" message.
-                            status = if (res.entries.isEmpty()) (res.error?.let { "$noArlsMsg ($it)" } ?: noArlsMsg) else ""
-                        }
-                    },
-                    enabled = !busy,
-                    colors = ButtonDefaults.buttonColors(containerColor = green, contentColor = Color.Black),
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text(stringResource(Res.string.dz_fetch_arls), fontWeight = FontWeight.SemiBold) }
-                Text(stringResource(Res.string.dz_source_hint), color = Color.Gray, fontSize = 11.sp)
-
-                if (entries.isNotEmpty()) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(stringResource(Res.string.dz_found_fmt, entries.size), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    if (fetchedAt > 0L) {
-                        Text(stringResource(Res.string.dz_fetched_fmt, relativeTimeSpan(fetchedAt)), color = Color.Gray, fontSize = 10.sp)
-                    }
-                    // Legend: ✅ plays (premium) · ⚠️ authenticates but does not play (free account) · ❌ invalid.
-                    Text(stringResource(Res.string.deezer_arl_legend), color = Color(0xFF888888), fontSize = 10.sp)
-                    entries.take(30).forEach { e ->
-                        val tested = entryStatus.containsKey(e.arl)
-                        val chk = entryStatus[e.arl]
-                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text((e.country.ifBlank { "—" }) + "  " + mask(e.arl), color = Color.White, fontSize = 11.sp, maxLines = 1)
-                                if (e.updated.isNotBlank()) Text(stringResource(Res.string.dz_updated_fmt, e.updated), color = Color.Gray, fontSize = 9.sp)
-                                if (chk != null) Text(chk.detail, color = if (chk.canStream) green else Color(0xFFFFB74D), fontSize = 9.sp, maxLines = 1)
-                            }
-                            Text(
-                                when { tested && chk == null -> "⏳"; chk == null -> ""; chk.canStream -> "✅"; chk.auth -> "⚠️"; else -> "❌" },
-                                fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp)
-                            )
-                            TextButton(onClick = {
-                                entryStatus = entryStatus + (e.arl to null)
-                                scope.launch {
-                                    // checkArl: auth + get_url on a canary track to distinguish premium/free/invalid.
-                                    val res = DeezerClient().checkArl(e.arl)
-                                    entryStatus = entryStatus + (e.arl to res)
-                                    if (res.canStream) { dz.setWorkingArl(store, e.arl); workingArl = e.arl }
-                                }
-                            }) { Text(stringResource(Res.string.dz_test), color = green, fontSize = 11.sp) }
-                            if (workingArl == e.arl) {
-                                Text(stringResource(Res.string.dz_in_use), color = green, fontSize = 11.sp, modifier = Modifier.padding(start = 4.dp))
-                            } else {
-                                TextButton(onClick = { dz.setWorkingArl(store, e.arl); workingArl = e.arl }) { Text(stringResource(Res.string.dz_use), color = Color.White, fontSize = 11.sp) }
-                            }
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            Text(stringResource(Res.string.dz_quality), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Row(Modifier.fillMaxWidth()) {
-                listOf("flac" to "FLAC", "mp3_320" to "MP3 320", "mp3_128" to "MP3 128").forEach { (code, label) ->
-                    Row(Modifier.weight(1f).clickable { quality = code; dz.setQuality(store, code) }, verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected = quality == code, onClick = null, colors = RadioButtonDefaults.colors(selectedColor = green))
-                        Text(label, color = Color.White, fontSize = 11.sp)
-                    }
-                }
-            }
-            if (busy) { Spacer(Modifier.height(6.dp)); CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = green) }
-            if (status.isNotBlank()) { Spacer(Modifier.height(6.dp)); Text(status, color = Color.White, fontSize = 12.sp) }
-
-            // End-to-end playback tester: resolves the current track via Deezer (auth + ISRC match +
-            // get_url) without requiring Deezer to be the only backend. Reports the served format
-            // (FLAC/MP3_320, etc.) or the failure reason, for diagnosis without changing the order.
-            Spacer(Modifier.height(12.dp))
-            TextButton(onClick = {
-                tpBusy = true; tpStatus = ""
-                scope.launch {
-                    val track = player.state.value.currentTrack
-                    if (track == null) {
-                        tpStatus = appString(Res.string.dz_tp_no_track); tpBusy = false
-                        return@launch
-                    }
-                    val result = runCatching {
-                        val a = DeezerArl.ensureArl(store) ?: error("no working ARL (testea un ARL primero)")
-                        val client = DeezerClient()
-                        // Step by step to report what fails: auth vs not-found vs no stream rights.
-                        val session = client.auth(a) ?: error("ARL auth failed (inválido/caducado)")
-                        val id = client.deezerTrackId(track) ?: error("track not found on Deezer (ISRC/búsqueda)")
-                        val media = client.media(session, id, dz.formatChain(store))
-                            ?: error("get_url vacío (ARL sin premium/HiFi o región) — prueba un ARL con ✅")
-                        media.format
-                    }
-                    tpStatus = result.fold(
-                        onSuccess = { appString(Res.string.dz_tp_ok_fmt, it) },
-                        onFailure = { appString(Res.string.dz_tp_fail_fmt, it.message ?: "error") }
-                    )
-                    tpBusy = false
-                }
-            }, enabled = !tpBusy) { Text(stringResource(Res.string.dz_test_playback), color = green) }
-            Text(stringResource(Res.string.dz_test_playback_hint), color = Color.Gray, fontSize = 11.sp)
-            if (tpBusy) { Spacer(Modifier.height(6.dp)); CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = green) }
-            if (tpStatus.isNotBlank()) { Spacer(Modifier.height(6.dp)); Text(tpStatus, color = Color.White, fontSize = 12.sp) }
-
-            Spacer(Modifier.height(6.dp))
-            Text(stringResource(Res.string.dz_footer), color = Color(0xFF888888), fontSize = 11.sp)
         }
+        if (arlMode == "single") {
+            OutlinedTextField(value = arl, onValueChange = { arl = it; dz.setArl(store, it) }, label = { Text(stringResource(Res.string.dz_arl_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = backendFieldColors())
+            TextButton(onClick = {
+                busy = true; status = ""
+                scope.launch {
+                    val ok = DeezerClient().testArl(arl.trim())
+                    if (ok) { dz.setWorkingArl(store, arl.trim()) }
+                    status = if (ok) validMsg else invalidMsg; busy = false; workingArl = dz.workingArl(store)
+                }
+            }, enabled = !busy) { Text(stringResource(Res.string.dz_test_arl), color = green) }
+        } else {
+            OutlinedTextField(value = source, onValueChange = { source = it; dz.setSourceUrl(store, it) }, label = { Text(stringResource(Res.string.dz_source_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = backendFieldColors())
+            Spacer(Modifier.height(8.dp))
+            // A filled button so it clearly reads as a button and users recognize it as tappable.
+            Button(
+                onClick = {
+                    busy = true; status = ""; entryStatus = emptyMap()
+                    scope.launch {
+                        val res = DeezerArl.fetchDetailed(source.trim())
+                        entries = res.entries; fetchedAt = currentTimeMillis(); busy = false
+                        // Shows the actual failure reason (HTTP 403 / timeout / 0 ARLs, etc.)
+                        // instead of a generic, uninformative "no ARLs" message.
+                        status = if (res.entries.isEmpty()) (res.error?.let { "$noArlsMsg ($it)" } ?: noArlsMsg) else ""
+                    }
+                },
+                enabled = !busy,
+                colors = ButtonDefaults.buttonColors(containerColor = green, contentColor = Color.Black),
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(stringResource(Res.string.dz_fetch_arls), fontWeight = FontWeight.SemiBold) }
+            Hint(stringResource(Res.string.dz_source_hint))
+
+            if (entries.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(Res.string.dz_found_fmt, entries.size), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                if (fetchedAt > 0L) {
+                    Text(stringResource(Res.string.dz_fetched_fmt, relativeTimeSpan(fetchedAt)), color = Color.Gray, fontSize = 10.sp)
+                }
+                // Legend: ✅ plays (premium) · ⚠️ authenticates but does not play (free account) · ❌ invalid.
+                Text(stringResource(Res.string.deezer_arl_legend), color = Color(0xFF888888), fontSize = 10.sp)
+                entries.take(30).forEach { e ->
+                    val tested = entryStatus.containsKey(e.arl)
+                    val chk = entryStatus[e.arl]
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text((e.country.ifBlank { "—" }) + "  " + mask(e.arl), color = Color.White, fontSize = 11.sp, maxLines = 1)
+                            if (e.updated.isNotBlank()) Text(stringResource(Res.string.dz_updated_fmt, e.updated), color = Color.Gray, fontSize = 9.sp)
+                            if (chk != null) Text(chk.detail, color = if (chk.canStream) green else Color(0xFFFFB74D), fontSize = 9.sp, maxLines = 1)
+                        }
+                        Text(
+                            when { tested && chk == null -> "⏳"; chk == null -> ""; chk.canStream -> "✅"; chk.auth -> "⚠️"; else -> "❌" },
+                            fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp)
+                        )
+                        TextButton(onClick = {
+                            entryStatus = entryStatus + (e.arl to null)
+                            scope.launch {
+                                // checkArl: auth + get_url on a canary track to distinguish premium/free/invalid.
+                                val res = DeezerClient().checkArl(e.arl)
+                                entryStatus = entryStatus + (e.arl to res)
+                                if (res.canStream) { dz.setWorkingArl(store, e.arl); workingArl = e.arl }
+                            }
+                        }) { Text(stringResource(Res.string.dz_test), color = green, fontSize = 11.sp) }
+                        if (workingArl == e.arl) {
+                            Text(stringResource(Res.string.dz_in_use), color = green, fontSize = 11.sp, modifier = Modifier.padding(start = 4.dp))
+                        } else {
+                            TextButton(onClick = { dz.setWorkingArl(store, e.arl); workingArl = e.arl }) { Text(stringResource(Res.string.dz_use), color = Color.White, fontSize = 11.sp) }
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(stringResource(Res.string.dz_quality), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Row(Modifier.fillMaxWidth()) {
+            listOf("flac" to "FLAC", "mp3_320" to "MP3 320", "mp3_128" to "MP3 128").forEach { (code, label) ->
+                Row(Modifier.weight(1f).clickable { quality = code; dz.setQuality(store, code) }, verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = quality == code, onClick = null, colors = RadioButtonDefaults.colors(selectedColor = green))
+                    Text(label, color = Color.White, fontSize = 11.sp)
+                }
+            }
+        }
+        if (busy) { Spacer(Modifier.height(6.dp)); CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = green) }
+        if (status.isNotBlank()) { Spacer(Modifier.height(6.dp)); Text(status, color = Color.White, fontSize = 12.sp) }
+
+        // End-to-end playback tester: resolves the current track via Deezer (auth + ISRC match +
+        // get_url) without requiring Deezer to be the only backend. Reports the served format
+        // (FLAC/MP3_320, etc.) or the failure reason, for diagnosis without changing the order.
+        Spacer(Modifier.height(12.dp))
+        TextButton(onClick = {
+            tpBusy = true; tpStatus = ""
+            scope.launch {
+                val track = player.state.value.currentTrack
+                if (track == null) {
+                    tpStatus = appString(Res.string.dz_tp_no_track); tpBusy = false
+                    return@launch
+                }
+                val result = runCatching {
+                    val a = DeezerArl.ensureArl(store) ?: error("no working ARL (testea un ARL primero)")
+                    val client = DeezerClient()
+                    // Step by step to report what fails: auth vs not-found vs no stream rights.
+                    val session = client.auth(a) ?: error("ARL auth failed (inválido/caducado)")
+                    val id = client.deezerTrackId(track) ?: error("track not found on Deezer (ISRC/búsqueda)")
+                    val media = client.media(session, id, dz.formatChain(store))
+                        ?: error("get_url vacío (ARL sin premium/HiFi o región) — prueba un ARL con ✅")
+                    media.format
+                }
+                tpStatus = result.fold(
+                    onSuccess = { appString(Res.string.dz_tp_ok_fmt, it) },
+                    onFailure = { appString(Res.string.dz_tp_fail_fmt, it.message ?: "error") }
+                )
+                tpBusy = false
+            }
+        }, enabled = !tpBusy) { Text(stringResource(Res.string.dz_test_playback), color = green) }
+        Hint(stringResource(Res.string.dz_test_playback_hint))
+        if (tpBusy) { Spacer(Modifier.height(6.dp)); CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = green) }
+        if (tpStatus.isNotBlank()) { Spacer(Modifier.height(6.dp)); Text(tpStatus, color = Color.White, fontSize = 12.sp) }
+
+        Spacer(Modifier.height(6.dp))
+        Text(stringResource(Res.string.dz_footer), color = Color(0xFF888888), fontSize = 11.sp)
     }
 }
 
@@ -747,56 +723,52 @@ fun SubsonicBackendSection() {
     var status by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    Spacer(Modifier.height(24.dp))
-    Text(stringResource(Res.string.settings_subsonic), color = AccentColor, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
-    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
-            Text(stringResource(Res.string.settings_subsonic_desc), color = Color.Gray, fontSize = 12.sp)
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
-                value = server, onValueChange = { server = it }, singleLine = true,
-                label = { Text(stringResource(Res.string.settings_subsonic_server)) }, modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = user, onValueChange = { user = it }, singleLine = true,
-                label = { Text(stringResource(Res.string.settings_subsonic_user)) }, modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = password, onValueChange = { password = it }, singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                label = { Text(stringResource(Res.string.settings_subsonic_password)) }, modifier = Modifier.fillMaxWidth()
-            )
-            TextButton(
-                enabled = !busy && server.isNotBlank() && user.isNotBlank(),
-                onClick = {
-                    val config = SubsonicSettings.Config(server.trim(), user.trim(), password)
-                    ss.save(store, config)
-                    busy = true
-                    scope.launch {
-                        val ok = platform.ensureLocalNetwork()
-                        if (!ok) {
-                            busy = false
-                            status = appString(Res.string.settings_local_network_permission_denied)
-                            return@launch
-                        }
-                        val r = ss.ping(config)
+    SettingsFold(stringResource(Res.string.settings_subsonic)) {
+        Hint(stringResource(Res.string.settings_subsonic_desc))
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = server, onValueChange = { server = it }, singleLine = true,
+            label = { Text(stringResource(Res.string.settings_subsonic_server)) }, modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = user, onValueChange = { user = it }, singleLine = true,
+            label = { Text(stringResource(Res.string.settings_subsonic_user)) }, modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = password, onValueChange = { password = it }, singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            label = { Text(stringResource(Res.string.settings_subsonic_password)) }, modifier = Modifier.fillMaxWidth()
+        )
+        TextButton(
+            enabled = !busy && server.isNotBlank() && user.isNotBlank(),
+            onClick = {
+                val config = SubsonicSettings.Config(server.trim(), user.trim(), password)
+                ss.save(store, config)
+                busy = true
+                scope.launch {
+                    val ok = platform.ensureLocalNetwork()
+                    if (!ok) {
                         busy = false
-                        if (r.isSuccess) AudioBackendSettings.enable(store, SubsonicAudioSource.ID)
-                        status = r.fold(
-                            { appString(Res.string.settings_subsonic_ok, it) },
-                            { appString(Res.string.settings_subsonic_failed, it.message ?: "") }
-                        )
+                        status = appString(Res.string.settings_local_network_permission_denied)
+                        return@launch
                     }
+                    val r = ss.ping(config)
+                    busy = false
+                    if (r.isSuccess) AudioBackendSettings.enable(store, SubsonicAudioSource.ID)
+                    status = r.fold(
+                        { appString(Res.string.settings_subsonic_ok, it) },
+                        { appString(Res.string.settings_subsonic_failed, it.message ?: "") }
+                    )
                 }
-            ) { Text(stringResource(Res.string.settings_subsonic_test), color = AccentColor) }
-            if (status.isNotEmpty()) {
-                val deniedMsg = stringResource(Res.string.settings_local_network_permission_denied)
-                val isDenied = status == deniedMsg
-                Text(status, color = if (isDenied) Color(0xFFE57373) else Color.LightGray, fontSize = 12.sp)
-                if (isDenied) {
-                    TextButton(onClick = { platform.openAppSettings() }) {
-                        Text(stringResource(Res.string.settings_open_app_settings), color = AccentColor, fontSize = 12.sp)
-                    }
+            }
+        ) { Text(stringResource(Res.string.settings_subsonic_test), color = AccentColor) }
+        if (status.isNotEmpty()) {
+            val deniedMsg = stringResource(Res.string.settings_local_network_permission_denied)
+            val isDenied = status == deniedMsg
+            Text(status, color = if (isDenied) Color(0xFFE57373) else Color.LightGray, fontSize = 12.sp)
+            if (isDenied) {
+                TextButton(onClick = { platform.openAppSettings() }) {
+                    Text(stringResource(Res.string.settings_open_app_settings), color = AccentColor, fontSize = 12.sp)
                 }
             }
         }

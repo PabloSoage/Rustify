@@ -50,6 +50,7 @@ pub const METHODS: &[&str] = &[
     "lights",
     "lightsHear",
     "lightsDevices",
+    "discord",
     "openStream",
     "chromecasts",
     "chromecast",
@@ -77,6 +78,8 @@ pub const METHODS: &[&str] = &[
     "guessGame",
     "tundle",
     "tundlePlay",
+    "tundleOwn",
+    "tundleOwnPlay",
     "tundleSuggest",
     "tundleExport",
     "tundleApply",
@@ -89,6 +92,14 @@ fn arg<T: DeserializeOwned>(args: &Value, key: &str) -> Result<T, String> {
 
 fn done<E: std::fmt::Display + crate::errors::Classify>(result: Result<(), E>) -> String {
     serialize_result(result.map(|()| json!({ "success": true })))
+}
+
+/// The songs the games are made of, the ones played most, and the time it is.
+async fn most_played() -> Result<(Vec<metrics::Event>, i64), crate::env::EnvError> {
+    let now = <Real as crate::env::Env>::now_ms();
+    let rules = metrics::smart::Rules { most: 150, ..Default::default() };
+    let events = metrics::load_since::<Real>(i64::MIN).await?;
+    Ok((metrics::smart::songs(&events, &rules, &Default::default(), now), now))
 }
 
 /// `None` when it is not one of [`METHODS`].
@@ -163,6 +174,12 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
         }
         // {address} → what an OpenRGB server there has, by name
         "lightsDevices" => serialize_result(lights::devices(&arg::<String>(args, "address")?)),
+        // {app, title, artist, album, cover, startedMs, durationMs}: what the Discord profile shows; no title, nothing
+        "discord" => {
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            crate::discord::show(serde_json::from_value(args.clone()).map_err(|e| e.to_string())?);
+            done(Ok::<_, String>(()))
+        }
         // {zone, minutes past midnight, days: bits from Monday or 0} → ms since the epoch
         "alarmNext" => {
             let now = <Real as crate::env::Env>::now_ms();
@@ -238,19 +255,25 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
         "feedsMerge" => serialize_result::<_, String>(Ok(feeds::merge(arg(args, "a")?, arg(args, "b")?))),
         // {} → [{choices: [event], right, startMs}]; empty with too few songs played
         "guessGame" => {
-            let now = <Real as crate::env::Env>::now_ms();
-            let rules = metrics::smart::Rules { most: 150, ..Default::default() };
-            let events = rt.block_on(metrics::load_since::<Real>(i64::MIN));
-            serialize_result(events.map(|e| games::guess::game(metrics::smart::songs(&e, &rules, &Default::default(), now), now as u64)))
+            serialize_result(rt.block_on(most_played()).map(|(songs, now)| games::guess::game(songs, now as u64)))
         }
-        // The song of the day: {zone} → its state; {day, guess: text or null} → the state after that try
+        // The song of the day: {zone} → its state; {day, guess: text or null, helped} → the state after that try
         "tundle" => serialize_result(rt.block_on(games::tundle::now::<Real>(&arg(args, "zone")?))),
         "tundlePlay" => {
             let guess = args.get("guess").and_then(|g| g.as_str()).map(str::to_string);
-            serialize_result(rt.block_on(games::tundle::play::<Real>(arg(args, "day")?, guess)))
+            serialize_result(rt.block_on(games::tundle::play::<Real>(arg(args, "day")?, guess, arg(args, "helped").unwrap_or(false))))
         }
-        // {text} → [song]
-        "tundleSuggest" => serialize_result::<_, String>(Ok(games::tundle::suggest(&arg::<String>(args, "text")?))),
+        // {heard: [track id]} → {song, names, options} or null; {song, tries, helped, options} → its state
+        "tundleOwn" => {
+            let heard: Vec<String> = arg(args, "heard")?;
+            serialize_result(rt.block_on(most_played()).map(|(songs, now)| games::tundle::own(songs, &heard, now as u64)))
+        }
+        "tundleOwnPlay" => {
+            let song: metrics::Event = arg(args, "song")?;
+            serialize_result::<_, String>(Ok(games::tundle::own_state(&song, arg(args, "tries")?, arg(args, "helped")?, arg(args, "options")?)))
+        }
+        // {text, among: [song] or null} → [song]
+        "tundleSuggest" => serialize_result::<_, String>(Ok(games::tundle::suggest(&arg::<String>(args, "text")?, arg(args, "among").unwrap_or(None)))),
         // The games as the backup carries them: {day: {tries, won}}
         "tundleExport" => serialize_result(rt.block_on(games::tundle::load::<Real>())),
         "tundleApply" => done(rt.block_on(games::tundle::apply::<Real>(arg(args, "games")?))),
