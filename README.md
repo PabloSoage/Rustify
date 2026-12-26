@@ -4,7 +4,7 @@
 podcast apps. Rustify plays all of it from one queue**, on Android, Windows, macOS, Linux, iOS and in a
 browser.
 
-[Website and demo](https://pablosoage.github.io/Rustify/) · [Download](https://github.com/PabloSoage/Rustify/releases/latest) · [Everything it does](#everything-it-does) · [Build it](#building)
+[Website and demo](https://pablosoage.github.io/Rustify/) · [Download](https://github.com/PabloSoage/Rustify/releases/latest) · [Screenshots](#screenshots) · [Everything it does](#everything-it-does) · [Build it](#building)
 
 <p>
   <img src="assets/screenshots/now-playing.webp" width="170" alt="Now playing">
@@ -50,9 +50,6 @@ play from.
 
 ## Screenshots
 
-<details>
-<summary>Android, iOS, macOS, Windows, Linux and the web</summary>
-
 Taken signed out — everything shown works without a Spotify account. The first fourteen are from the
 Android emulator; the rest from a POCO F8 Ultra (Snapdragon 8 Elite Gen 5), since the audio
 lab's SME kernels and Gemini Nano need the real hardware.
@@ -92,8 +89,6 @@ Linux, and in a browser through `rustify-server`.
 | Web (`rustify-server`) |
 |:---:|
 | <img src="assets/screenshots/platforms/web-search.webp" width="560" alt="Web: search"> |
-
-</details>
 
 ---
 
