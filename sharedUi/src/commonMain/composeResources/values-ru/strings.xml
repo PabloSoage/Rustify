@@ -1063,4 +1063,5 @@
     <string name="metrics_genres_failed">MusicBrainz не ответил. Остальное поищем в следующий раз.</string>
     <string name="spotify_plays_last">Последняя проверка: %1$s</string>
     <string name="spotify_plays_now">Проверить сейчас</string>
+    <string name="support_rustify">Поддержать Rustify</string>
 </resources>

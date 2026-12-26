@@ -680,6 +680,13 @@ start:
 
 ---
 
+## Support
+
+Rustify is made in spare time and given away. If it is useful to you, you can
+[buy me a coffee on Ko-fi](https://ko-fi.com/pablosoage). Nothing is locked behind it.
+
+---
+
 ## Acknowledgements
 
 - The app icon uses the logo of the

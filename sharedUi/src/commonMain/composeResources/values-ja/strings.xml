@@ -1052,4 +1052,5 @@
     <string name="metrics_genres_failed">MusicBrainz から応答がありません。残りは次回検索します。</string>
     <string name="spotify_plays_last">最終確認: %1$s</string>
     <string name="spotify_plays_now">今すぐ確認</string>
+    <string name="support_rustify">Rustifyを支援する</string>
 </resources>

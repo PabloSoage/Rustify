@@ -1055,4 +1055,5 @@
     <string name="metrics_genres_failed">MusicBrainz hat nicht geantwortet. Der Rest wird beim nächsten Mal nachgeschlagen.</string>
     <string name="spotify_plays_last">Zuletzt geprüft: %1$s</string>
     <string name="spotify_plays_now">Jetzt prüfen</string>
+    <string name="support_rustify">Rustify unterstützen</string>
 </resources>

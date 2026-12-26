@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.widthIn
@@ -34,6 +35,7 @@ import com.varuna.rustify.ui.resources.settings_cat_advanced
 import com.varuna.rustify.ui.resources.settings_sound
 import com.varuna.rustify.ui.resources.settings_search_none
 import com.varuna.rustify.ui.resources.settings_search
+import com.varuna.rustify.ui.resources.support_rustify
 import com.varuna.rustify.ui.resources.settings_advanced_sum
 import com.varuna.rustify.ui.resources.settings_backup_sum
 import com.varuna.rustify.ui.resources.settings_backup
@@ -231,6 +233,8 @@ private fun ColumnScope.SettingsMenu(shell: AppShell, query: String, onQuery: (S
         MENU.forEach { group ->
             SettingLinks { group.forEach { SettingLink(stringResource(it.name), it.icon, stringResource(it.about)) { onOpen(it, null) } } }
         }
+        val platform = LocalAppPlatform.current
+        SettingLinks { SettingLink(stringResource(Res.string.support_rustify), Icons.Default.Favorite, "ko-fi.com/pablosoage") { platform.openUrl("https://ko-fi.com/pablosoage") } }
         VersionLine(shell)
         return
     }
