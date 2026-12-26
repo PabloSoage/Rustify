@@ -25,11 +25,11 @@ import kotlinx.serialization.json.put
  */
 object ProblemReport {
     /**
-     * Who takes reports without an account: `tools/report-relay`, once it is deployed. Empty, there is
+     * Who takes reports without an account: `tools/report-relay`. Empty, there is
      * nobody, and the report is shared or taken to GitHub instead. A token to write to GitHub cannot be
      * in here: whoever unpacks the app would have it.
      */
-    const val RELAY = ""
+    const val RELAY = "https://rustify-reports.nyohhira.es/"
 
     private const val NEW_ISSUE = "https://github.com/PabloSoage/Rustify/issues/new"
     private const val LOG_LINES = 150
