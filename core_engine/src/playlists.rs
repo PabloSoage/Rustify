@@ -261,13 +261,21 @@ fn choose(song: &Song, found: Vec<YtmTrack>) -> Option<YtmTrack> {
     }
     // `Song` and `Song (Remastered 2011)`, by the same artist and as long: one name starts with the other.
     let name = normalise(&song.title);
-    found.into_iter().find(|t| {
+    let longer = found.iter().position(|t| {
         let other = normalise(&t.title);
         let starts = |a: &str, b: &str| a.strip_prefix(b).is_some_and(|rest| rest.starts_with(' ')) && !b.is_empty();
         (starts(&name, &other) || starts(&other, &name))
             && song.duration_ms.abs_diff(t.duration_sec * 1_000) < 4_000
             && same_song(&candidate("x", song.artists.clone(), 0), &Candidate { name: "x".into(), duration_ms: 0, ..theirs(t) })
-    })
+    });
+    // Another edition of it, a few seconds longer or shorter, beats a hole in the list: the nearest.
+    let apart = |t: &YtmTrack| song.duration_ms.abs_diff(t.duration_sec * 1_000);
+    let edition = || {
+        let same = |t: &YtmTrack| same_song(&Candidate { duration_ms: 0, ..ours.clone() }, &Candidate { duration_ms: 0, ..theirs(t) });
+        (0..found.len()).filter(|&i| apart(&found[i]) < 15_000 && same(&found[i])).min_by_key(|&i| apart(&found[i]))
+    };
+    let i = longer.or_else(edition)?;
+    found.into_iter().nth(i)
 }
 
 #[cfg(test)]
@@ -336,6 +344,8 @@ mod tests {
         let asked = |s: Song, ms| choose(&Song { duration_ms: ms, ..s }, found()).map(|t| t.duration_sec);
         assert_eq!(asked(song("Heroes", "David Bowie"), 372_000), Some(371));
         assert_eq!(asked(song("Heroes", "David Bowie"), 200_000), None);
+        let editions = vec![track("Sleigh Ride", "The Ventures", 215), track("Sleigh Ride", "The Ventures", 147), track("Sleigh Ride", "Others", 140)];
+        assert_eq!(choose(&Song { duration_ms: 140_000, ..song("Sleigh Ride", "The Ventures") }, editions).map(|t| t.duration_sec), Some(147));
         assert_eq!(asked(song("David Bowie", "Heroes (Remastered 2017)"), 0), Some(371));
     }
 
