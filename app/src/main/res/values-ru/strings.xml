@@ -135,6 +135,9 @@
     <string name="shortcut_resume">Продолжить слушать</string>
     <string name="shortcut_search">Поиск</string>
     <string name="tile_what_song">Что за песня?</string>
+    <string name="alarm">Будильник</string>
+    <string name="alarm_snooze">Отложить на 10 мин</string>
+    <string name="alarm_stop">Стоп</string>
     <string name="shortcut_dj">DJ</string>
     <string name="settings_dj_local_ready">Gemini Nano готов на этом телефоне. Диджей работает на ИИ-чипе: офлайн, ничего не уходит с устройства.</string>
     <string name="settings_dj_local_downloading">Скачивается Gemini Nano… Пока идёт скачивание, диджей использует эвристику.</string>

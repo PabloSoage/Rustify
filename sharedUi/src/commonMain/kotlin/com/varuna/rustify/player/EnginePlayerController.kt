@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/player/EnginePlayerController.kt
 package com.varuna.rustify.player
 
+import com.varuna.rustify.bridge.largest
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.LyricsResult
 import com.varuna.rustify.engine.EffectsConfig
@@ -674,7 +675,8 @@ class EnginePlayerController(
             handle = handle,
             title = currentTrack.name,
             artist = currentTrack.artists.joinToString(", ") { it.name },
-            durationMs = currentTrack.durationMs.toLong()
+            durationMs = currentTrack.durationMs.toLong(),
+            cover = currentTrack.album?.images?.largest()?.url.orEmpty()
         )
         if (failure != null) {
             return failure
@@ -750,7 +752,8 @@ class EnginePlayerController(
                 handle = handle,
                 title = track.name,
                 artist = track.artists.joinToString(", ") { it.name },
-                durationMs = track.durationMs.toLong()
+                durationMs = track.durationMs.toLong(),
+                cover = track.album?.images?.largest()?.url.orEmpty()
             )
             if (failure != null) {
                 endCastSession(failure)

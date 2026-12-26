@@ -32,7 +32,7 @@ fun CoverAccent(cover: String?) {
     LaunchedEffect(cover, Look.choice) {
         if (Look.choice != Look.COVER) return@LaunchedEffect
         try {
-            Look.fromCover(cover?.let { colourOf(it, context) })
+            Look.fromCover(cover?.let { colourOf(it, context) }?.let { Color(0xFF000000 or it.toLong()) })
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -41,12 +41,13 @@ fun CoverAccent(cover: String?) {
     }
 }
 
-private suspend fun colourOf(cover: String, context: PlatformContext): Color? {
+/** The colour that stands out in [cover], 0xRRGGBB; null for a grey one. */
+internal suspend fun colourOf(cover: String, context: PlatformContext): Int? {
     val request = ImageRequest.Builder(context).data(cover).size(SIDE * 2).readable().build()
     val painter = (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.asPainter(context) ?: return null
     val small = ImageBitmap(SIDE, SIDE)
     CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(small), Size(SIDE.toFloat(), SIDE.toFloat())) { with(painter) { draw(size) } }
     val pixels = IntArray(SIDE * SIDE)
     small.readPixels(pixels)
-    return CoreRequests.accentOf(pixels)?.let { Color(it) }
+    return CoreRequests.accentOf(pixels)?.and(0xFFFFFF)
 }

@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import androidx.compose.material.icons.filled.TableChart
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.ui.toast
@@ -463,7 +464,8 @@ fun YtMusicLocalPlaylistScreen(
     // Read the reactive list so add/remove recomposes.
     val pl = repo.playlists.firstOrNull { it.localId == localId }
 
-    YtmDetailScaffold(pl?.name ?: "", onBack) { padding ->
+    val exportCsv = com.varuna.rustify.ui.rememberSaveCsv()
+    YtmDetailScaffold(pl?.name ?: "", onBack, onCsv = pl?.let { list -> { exportCsv(list.name) { list.items.toFullTracks() } } }) { padding ->
         if (pl == null) {
             YtmNotFound(padding)
         } else {
@@ -503,6 +505,7 @@ private fun YtmDetailScaffold(
     title: String,
     onBack: () -> Unit,
     onShare: (() -> Unit)? = null,
+    onCsv: (() -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit
 ) {
     Scaffold(
@@ -518,6 +521,11 @@ private fun YtmDetailScaffold(
                     }
                 },
                 actions = {
+                    if (onCsv != null) {
+                        IconButton(onClick = onCsv) {
+                            Icon(androidx.compose.material.icons.Icons.Default.TableChart, stringResource(Res.string.export_csv), tint = Color.White)
+                        }
+                    }
                     if (onShare != null) {
                         IconButton(onClick = onShare) {
                             Icon(Icons.Default.Share, stringResource(Res.string.ytm_share), tint = Color.White)

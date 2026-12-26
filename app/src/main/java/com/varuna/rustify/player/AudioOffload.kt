@@ -33,7 +33,7 @@ object AudioOffload {
         context.getSharedPreferences("rustify_settings", Context.MODE_PRIVATE).edit().putBoolean(KEY_ENABLED, on).apply()
     }
 
-    /** The audio lab is open: it reads the PCM, and with offload there is none in the app. */
+    /** The audio lab is open: it reads the PCM, and with offload there is none in the app. The lights that follow the beat read it too. */
     @Volatile var labOpen = false
 
     /** The Video tab is playing: audio has to stay in step with the picture, which offload would not. */
@@ -66,5 +66,5 @@ object AudioOffload {
     }
 
     fun blocker(context: Context): Blocker? =
-        blocker(isEnabled(context), EqualizerController.isEnabled(context), TransitionFade.seconds(context), labOpen, videoMode, !PlaybackSpeed.isDefault(com.varuna.rustify.ui.AndroidAppPlatform(context).prefs()), SkipSilence.enabled(context), AutoEqController.isActive(), BitPerfect.active(context), StereoTools.settings.active, distrusted)
+        blocker(isEnabled(context), EqualizerController.isEnabled(context), TransitionFade.seconds(context), labOpen || AudioTap.forLights, videoMode, !PlaybackSpeed.isDefault(com.varuna.rustify.ui.AndroidAppPlatform(context).prefs()), SkipSilence.enabled(context), AutoEqController.isActive(), BitPerfect.active(context), StereoTools.settings.active, distrusted)
 }

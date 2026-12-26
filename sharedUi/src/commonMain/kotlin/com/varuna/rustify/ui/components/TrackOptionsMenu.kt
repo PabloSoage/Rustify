@@ -1,6 +1,7 @@
 
 package com.varuna.rustify.ui.components
 
+import androidx.compose.material.icons.filled.Edit
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.ui.formatFixedUs
 import com.varuna.rustify.ui.toast
@@ -110,6 +111,12 @@ fun TrackOptionsMenuBottomSheet(
     
     val services = com.varuna.rustify.ui.LocalAppServices.current
     val requestNotificationPermission = com.varuna.rustify.ui.rememberNotificationPermissionRequest()
+
+    var showTags by remember { mutableStateOf(false) }
+    if (showTags) {
+        // Read again by the scan: its date changed.
+        EditTagsDialog(track.id.orEmpty(), onSaved = { spotifyRepo.scanLocalMusic() }, onDismiss = { showTags = false; onDismiss() })
+    }
 
     if (showCredits) {
         TrackCreditsDialog(
@@ -480,6 +487,12 @@ fun TrackOptionsMenuBottomSheet(
                             spotifyRepo.toggleLocalFavorite(tid)
                             isFav = !isFav
                         }
+                    )
+
+                    if (services.canEditTags(tid)) MenuOptionItem(
+                        icon = Icons.Default.Edit,
+                        label = stringResource(Res.string.tags_edit),
+                        onClick = { showTags = true },
                     )
 
                     // Tempo (5.x): measured on demand, then remembered (BpmAnalyzer).

@@ -836,6 +836,7 @@ dependencies = [
  "url",
  "urlencoding",
  "webpki-roots",
+ "windows 0.54.0",
  "windows-sys 0.59.0",
 ]
 

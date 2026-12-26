@@ -135,6 +135,9 @@
     <string name="shortcut_resume">Continuer l\'écoute</string>
     <string name="shortcut_search">Rechercher</string>
     <string name="tile_what_song">Quelle est cette chanson ?</string>
+    <string name="alarm">Réveil</string>
+    <string name="alarm_snooze">Répéter dans 10 min</string>
+    <string name="alarm_stop">Arrêter</string>
     <string name="shortcut_dj">DJ</string>
     <string name="settings_dj_local_ready">Gemini Nano est prêt sur ce téléphone. Le DJ tourne sur sa puce d\'IA : hors ligne, rien ne quitte l\'appareil.</string>
     <string name="settings_dj_local_downloading">Téléchargement de Gemini Nano… En attendant, le DJ utilise le mode heuristique.</string>

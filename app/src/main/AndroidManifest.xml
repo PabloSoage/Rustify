@@ -45,6 +45,9 @@
          A wake lock cannot work around that; only the exemption list can. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Voice control (speech recognition). Requested at runtime. -->
+    <!-- The music alarm has to ring on time. On 12 the person may take it back; from 13 on an alarm clock has it. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Travel playlist: current location to compute the route/ETA. Requested at runtime. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
@@ -228,6 +231,18 @@
                 <action android:name="android.media.browse.MediaBrowserService"/>
             </intent-filter>
         </service>
+
+        <!-- The music alarm (AlarmReceiver): its own alarms, and what makes them be set again. -->
+        <receiver
+            android:name=".player.AlarmReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Home-screen widget (4.9). -->
         <receiver

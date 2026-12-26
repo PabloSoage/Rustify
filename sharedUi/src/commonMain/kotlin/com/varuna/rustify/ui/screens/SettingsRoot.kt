@@ -58,11 +58,14 @@ import androidx.compose.ui.unit.sp
 import com.varuna.rustify.Screen
 import com.varuna.rustify.ui.AppShell
 import com.varuna.rustify.ui.LocalAppPlatform
+import com.varuna.rustify.ui.LocalAppServices
 import com.varuna.rustify.ui.PlatformBackHandler
 import com.varuna.rustify.ui.SettingsSlot
 import com.varuna.rustify.ui.ShellHost
 import com.varuna.rustify.ui.resources.Res
 import com.varuna.rustify.ui.resources.appearance
+import com.varuna.rustify.ui.resources.lights
+import com.varuna.rustify.ui.resources.alarm
 import com.varuna.rustify.ui.resources.egg_found_msg
 import com.varuna.rustify.ui.resources.egg_found_title
 import com.varuna.rustify.ui.resources.egg_jojo_msg
@@ -171,6 +174,16 @@ fun SettingsScreen(shell: AppShell, host: ShellHost) {
                 Spacer(modifier = Modifier.height(24.dp))
                 SectionTitle(stringResource(Res.string.appearance))
                 SectionCard { AppearanceSettings() }
+                if (LocalAppPlatform.current.kind != com.varuna.rustify.ui.AppPlatform.Kind.WEB) {
+                    Spacer(modifier = Modifier.height(24.dp))
+                    SectionTitle(stringResource(com.varuna.rustify.ui.resources.Res.string.lights))
+                    SectionCard { LightsSettings() }
+                }
+                if (LocalAppServices.current.hasAlarm()) {
+                    Spacer(modifier = Modifier.height(24.dp))
+                    SectionTitle(stringResource(com.varuna.rustify.ui.resources.Res.string.alarm))
+                    SectionCard { AlarmSettings() }
+                }
                 LanguageSection(shell, host)
                 RustifyLinkSection()
                 shell.SettingsSections(SettingsSlot.GENERAL_DJ, host)

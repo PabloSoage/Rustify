@@ -343,6 +343,10 @@ fun RustifyApp(
     // movableContent recomposes when the track changes.
     val currentTrack by remember { derivedStateOf { playerStateHolder.value.currentTrack } }
 
+    val lightsServices = LocalAppServices.current
+    val lightsPlatform = LocalAppPlatform.current
+    val lightsContext = coil3.compose.LocalPlatformContext.current
+    LaunchedEffect(Unit) { if (lightsPlatform.kind != AppPlatform.Kind.WEB) Lights.follow(audioPlayerService, lightsPlatform.prefs(), lightsServices, lightsContext) }
     CoverAccent(currentTrack?.album?.images?.lastOrNull()?.url)
 
     // What the station playing says is on. Android's player hears it by itself; elsewhere the core is asked.
@@ -528,6 +532,7 @@ fun RustifyApp(
             is Screen.SmartPlaylists -> "SmartPlaylists"
             is Screen.Stations -> "Stations"
             is Screen.Podcasts -> "Podcasts"
+            is Screen.ImportPlaylist -> "ImportPlaylist"
             is Screen.WhatSong -> "WhatSong"
             is Screen.PodcastDetail -> "Podcast_${currentScreen.item.id}"
             is Screen.Guess -> "Guess"
@@ -752,6 +757,8 @@ fun RustifyApp(
                             onSmartPlaylists = { navigationStack.add(Screen.SmartPlaylists) },
                             onStations = { navigationStack.add(Screen.Stations) },
                             onPodcasts = { navigationStack.add(Screen.Podcasts) },
+                            onImport = { navigationStack.add(Screen.ImportPlaylist) },
+                            onWhatSong = { navigationStack.add(Screen.WhatSong(listen = false)) },
                             onGoToRadio = { id, name -> navigationStack.add(Screen.RadioDetail(id, name)) },
                             onOpenSettings = { navigationStack.add(Screen.Settings) },
                             ytmRepo = ytmRepo,
@@ -1061,6 +1068,11 @@ fun RustifyApp(
                 )
                 is Screen.Stations -> com.varuna.rustify.ui.screens.StationsScreen(
                     onPlay = { tracks, index -> audioPlayerService.loadPlaylist(tracks, index) },
+                    onBack = { host.back() },
+                )
+                is Screen.ImportPlaylist -> com.varuna.rustify.ui.screens.ImportPlaylistScreen(
+                    repo = ytmRepo,
+                    onOpen = { id, name -> navigationStack.add(Screen.YtmPlaylistDetail(id, name)) },
                     onBack = { host.back() },
                 )
                 is Screen.WhatSong -> com.varuna.rustify.ui.screens.WhatSongScreen(

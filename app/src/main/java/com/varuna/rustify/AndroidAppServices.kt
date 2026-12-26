@@ -29,6 +29,16 @@ class AndroidAppServices(context: Context) : AppServices {
     override fun systemAccent(): androidx.compose.ui.graphics.Color? =
         if (android.os.Build.VERSION.SDK_INT >= 31) androidx.compose.ui.graphics.Color(app.getColor(android.R.color.system_accent1_200)) else null
 
+    private val deviceLights by lazy { com.varuna.rustify.player.DeviceLights(app) }
+    override fun lights(choice: com.varuna.rustify.ui.Lights.Choice, playing: Boolean) = deviceLights.show(choice, playing)
+
+    override suspend fun withLocalFile(trackId: String, writes: Boolean, block: suspend (path: String) -> Unit) =
+        com.varuna.rustify.bridge.LocalFiles.with(app, trackId, writes, block)
+
+    override fun hasAlarm() = true
+    override fun alarmSetsVolume() = true
+    override fun setAlarm(at: Long?) = com.varuna.rustify.player.AlarmReceiver.schedule(app, at)
+
     override fun fmRadio(): (() -> Unit)? = FmRadio.launcher(app)?.let { intent -> { app.startActivity(intent) } }
 
     override val audioLab: com.varuna.rustify.ui.AudioLabTap = object : com.varuna.rustify.ui.AudioLabTap {

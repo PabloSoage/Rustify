@@ -19,6 +19,9 @@ import java.nio.ByteOrder
 object AudioTap : TeeAudioProcessor.AudioBufferSink {
     @Volatile var listening = false
 
+    /** The lights follow the beat ([DeviceLights]). */
+    @Volatile var forLights = false
+
     @Volatile var sampleRate = 0
         private set
     @Volatile private var channels = 0
@@ -38,7 +41,7 @@ object AudioTap : TeeAudioProcessor.AudioBufferSink {
     }
 
     override fun handleBuffer(buffer: ByteBuffer) {
-        if (!listening) return
+        if (!listening && !forLights) return
         val ch = channels.coerceAtLeast(1)
         val b = buffer.asReadOnlyBuffer().order(ByteOrder.nativeOrder())
         synchronized(lock) {

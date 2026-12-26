@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import androidx.compose.material.icons.filled.TableChart
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.ui.toast
@@ -159,6 +160,7 @@ fun PlaylistScreen(
     val exportM3u = com.varuna.rustify.ui.rememberSaveTextFile("audio/x-mpegurl") { result ->
         if (result != null) platform.toast(if (result.isSuccess) Res.string.m3u_exported else Res.string.m3u_export_failed)
     }
+    val exportCsv = com.varuna.rustify.ui.rememberSaveCsv()
     var showRenameLocalDialog by remember { mutableStateOf(false) }
     var meId by remember { mutableStateOf<String?>(null) }
     var isLoading by remember { mutableStateOf(true) }
@@ -732,6 +734,11 @@ fun PlaylistScreen(
                                 tint = if (followed) AccentColor else Color.White
                             )
                         }
+                    }
+                    val csvName = localPlaylist?.name ?: playlistDetails?.name ?: playlistName
+                    // The whole list, not the part of it loaded so far.
+                    IconButton(onClick = { exportCsv(csvName) { if (isLocal) tracks else spotifyRepo.getAllPlaylistTracks(playlistId) } }) {
+                        Icon(Icons.Default.TableChart, contentDescription = stringResource(Res.string.export_csv), tint = Color.White)
                     }
                     // Where removing can work: a local playlist or one you own.
                     if (isLocal || (meId != null && playlistDetails?.owner?.id == meId)) IconButton(onClick = { showRepeated = true }) {

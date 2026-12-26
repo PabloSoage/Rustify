@@ -48,6 +48,7 @@ sealed class Screen {
     object SmartPlaylists : Screen()
     object Stations : Screen()
     object Podcasts : Screen()
+    object ImportPlaylist : Screen()
     /** "What song is this?"; with [listen] it starts at once. */
     data class WhatSong(val listen: Boolean = true) : Screen()
     data class PodcastDetail(val item: com.varuna.rustify.bridge.FeedItem) : Screen()

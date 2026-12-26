@@ -28,7 +28,7 @@ $lanes = [ordered]@{
         Set-Location core_engine
         $env:CARGO_TARGET_DIR = 'target/check-features'
         cargo test --all-targets --features 'mock-env,engine,c-api,media-controls,secure-store'; if ($LASTEXITCODE) { return }
-        cargo clippy --all-targets --features 'mock-env,desktop-audio,c-api,media-controls,secure-store' -- -D warnings
+        cargo clippy --all-targets --features 'mock-env,desktop-audio,c-api,media-controls,secure-store,window-style' -- -D warnings
     }
     server = {
         Set-Location server

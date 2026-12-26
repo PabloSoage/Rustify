@@ -472,7 +472,8 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
             handle = handle,
             title = track.name,
             artist = track.artists.joinToString(", ") { it.name },
-            durationMs = track.durationMs.toLong()
+            durationMs = track.durationMs.toLong(),
+            cover = track.album?.images?.largest()?.url.orEmpty()
         )
         if (failure != null) return failure
 

@@ -12,7 +12,7 @@
 // `RESERVED` — none of these does.
 
 use crate::env::android::AndroidEnv as Real;
-use crate::{backup, color, devices, feeds, games, get_runtime, matcher, metrics, open_sources, recognize, romanize, serialize_result, youtube};
+use crate::{alarm, backup, color, lights, devices, feeds, games, get_runtime, matcher, metrics, open_sources, playlists, chromecast, recognize, romanize, serialize_result, youtube};
 use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 
@@ -46,7 +46,17 @@ pub const METHODS: &[&str] = &[
     "smartPlaylist",
     "listeningCalendar",
     "accentOf",
+    "alarmNext",
+    "lights",
+    "lightsHear",
+    "lightsDevices",
     "openStream",
+    "chromecasts",
+    "chromecast",
+    "addressFacing",
+    "playlistRead",
+    "playlistFind",
+    "playlistCsv",
     "recognize",
     "recognized",
     "forgetSong",
@@ -141,6 +151,40 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
         }
         // {pixels: [0xAARRGGBB]} → the accent in them, or null
         "accentOf" => serialize_result(Ok::<_, String>(color::accent(&arg::<Vec<i32>>(args, "pixels")?))),
+        // {beat, cover, colour: 0xRRGGBB, playing, address}: the desk's lights from now on
+        "lights" => {
+            lights::set(serde_json::from_value(args.clone()).map_err(|e| e.to_string())?);
+            done(Ok::<_, String>(()))
+        }
+        // {rate, samples: base64 of mono s16le} → the colour to show, 0xRRGGBB
+        "lightsHear" => {
+            let heard: Vec<f32> = recognize::samples_in(&arg::<String>(args, "samples")?)?.iter().map(|s| *s as f32 / 32_768.0).collect();
+            serialize_result(Ok::<_, String>(lights::hear(arg(args, "rate")?, &heard)))
+        }
+        // {address} → what an OpenRGB server there has, by name
+        "lightsDevices" => serialize_result(lights::devices(&arg::<String>(args, "address")?)),
+        // {zone, minutes past midnight, days: bits from Monday or 0} → ms since the epoch
+        "alarmNext" => {
+            let now = <Real as crate::env::Env>::now_ms();
+            serialize_result(Ok::<_, String>(alarm::next(now, &arg(args, "zone")?, arg(args, "minutes")?, arg(args, "days")?)))
+        }
+        // {waitMs} → [{address, port, name}]
+        "chromecasts" => serialize_result(chromecast::search(std::time::Duration::from_millis(arg::<u64>(args, "waitMs")?.min(10_000))).map_err(|e| e.to_string())),
+        // {to: address:port, action: play|pause|resume|seek|stop|state, song, positionMs} → {state, positionMs} for `state`
+        "chromecast" => {
+            let mut song: chromecast::Song = arg(args, "song")?;
+            if song.mime.is_empty() {
+                let handle = song.url.rsplit('/').next().unwrap_or_default();
+                song.mime = crate::server::handles::resolve::<Real>(handle).and_then(|e| e.mime).unwrap_or_else(|| "audio/mp4".into());
+            }
+            serialize_result(chromecast::act(&arg::<String>(args, "to")?, &arg::<String>(args, "action")?, &song, arg(args, "positionMs")?))
+        }
+        "addressFacing" => serialize_result(Ok::<_, String>(chromecast::address_facing(&arg::<String>(args, "address")?))),
+        // {text: a link, a file or its lines} → {name, songs: [{title, artists, album, durationMs, isrc}]}
+        "playlistRead" => serialize_result(rt.block_on(playlists::read::<Real>(&arg::<String>(args, "text")?))),
+        // {song} → the YtmTrack that is surely it, or null
+        "playlistFind" => serialize_result(Ok::<_, String>(rt.block_on(playlists::find(&arg(args, "song")?)))),
+        "playlistCsv" => serialize_result(Ok::<_, String>(playlists::csv(&arg::<Vec<playlists::Song>>(args, "songs")?))),
         // {service, title, artists, durationMs, isrc} → the address of the whole song, or null
         "openStream" => {
             let wanted = matcher::local::Candidate {

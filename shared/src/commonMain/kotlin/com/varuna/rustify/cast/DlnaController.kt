@@ -1,6 +1,9 @@
 // shared/src/commonMain/kotlin/com/varuna/rustify/cast/DlnaController.kt
 package com.varuna.rustify.cast
 
+import com.varuna.rustify.bridge.ChromecastSong
+import com.varuna.rustify.bridge.ChromecastState
+import com.varuna.rustify.bridge.CoreRequests
 import com.varuna.rustify.platform.IO
 import com.varuna.rustify.platform.Log
 import com.varuna.rustify.platform.httpClient
@@ -14,6 +17,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.content.TextContent
 import io.ktor.http.withCharset
 import io.ktor.utils.io.charsets.Charsets
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -39,6 +43,9 @@ object DlnaController {
     private const val AV_TRANSPORT = "urn:schemas-upnp-org:service:AVTransport:1"
     private const val TIMEOUT_MS = 5_000L
 
+    /** What a Chromecast's control address starts with; `address:port` follows. */
+    internal const val CHROMECAST = "cast://"
+
     private val client: HttpClient by lazy {
         httpClient {
             install(HttpTimeout) {
@@ -61,8 +68,10 @@ object DlnaController {
         mediaUrl: String,
         title: String,
         artist: String,
-        durationMs: Long
+        durationMs: Long,
+        cover: String = ""
     ): Boolean {
+        chromecast(controlUrl)?.let { return told(it, "play", ChromecastSong(mediaUrl, title, artist, cover, durationMs)) }
         val metadata = didl(mediaUrl, title, artist, durationMs)
         val set = soap(
             controlUrl,
@@ -75,17 +84,39 @@ object DlnaController {
         return soap(controlUrl, "Play", "<InstanceID>0</InstanceID><Speed>1</Speed>")
     }
 
+    /** `address:port` when [controlUrl] is a Chromecast's, which is told the same things by the core. */
+    private fun chromecast(controlUrl: String): String? = controlUrl.takeIf { it.startsWith(CHROMECAST) }?.removePrefix(CHROMECAST)
+
+    private suspend fun told(to: String, action: String, song: ChromecastSong = ChromecastSong(), positionMs: Long = 0): Boolean = try {
+        CoreRequests.chromecast(to, action, song, positionMs)
+        true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "$action failed", e)
+        false
+    }
+
+    private suspend fun stateOf(to: String): ChromecastState? = try {
+        CoreRequests.chromecast(to, "state")
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "no state", e)
+        null
+    }
+
     suspend fun pause(controlUrl: String): Boolean =
-        soap(controlUrl, "Pause", "<InstanceID>0</InstanceID>")
+        chromecast(controlUrl)?.let { told(it, "pause") } ?: soap(controlUrl, "Pause", "<InstanceID>0</InstanceID>")
 
     suspend fun resume(controlUrl: String): Boolean =
-        soap(controlUrl, "Play", "<InstanceID>0</InstanceID><Speed>1</Speed>")
+        chromecast(controlUrl)?.let { told(it, "resume") } ?: soap(controlUrl, "Play", "<InstanceID>0</InstanceID><Speed>1</Speed>")
 
     suspend fun stop(controlUrl: String): Boolean =
-        soap(controlUrl, "Stop", "<InstanceID>0</InstanceID>")
+        chromecast(controlUrl)?.let { told(it, "stop") } ?: soap(controlUrl, "Stop", "<InstanceID>0</InstanceID>")
 
     /** Seeks to [positionMs]. `REL_TIME` takes `H:MM:SS`, which is what [clock] produces. */
-    suspend fun seek(controlUrl: String, positionMs: Long): Boolean = soap(
+    suspend fun seek(controlUrl: String, positionMs: Long): Boolean = chromecast(controlUrl)?.let { told(it, "seek", positionMs = positionMs) } ?: soap(
         controlUrl,
         "Seek",
         "<InstanceID>0</InstanceID><Unit>REL_TIME</Unit><Target>${clock(positionMs)}</Target>"
@@ -98,6 +129,7 @@ object DlnaController {
      * driven by the host's idea of the position drifts within a minute.
      */
     suspend fun position(controlUrl: String): Long? {
+        chromecast(controlUrl)?.let { return stateOf(it)?.positionMs }
         val body = soapRaw(controlUrl, "GetPositionInfo", "<InstanceID>0</InstanceID>") ?: return null
         val rel = tag(body, "RelTime") ?: return null
         return millis(rel)
@@ -112,6 +144,7 @@ object DlnaController {
      * opposite responses. One advances the queue; the other ends the session.
      */
     suspend fun transportState(controlUrl: String): String? {
+        chromecast(controlUrl)?.let { return stateOf(it)?.state }
         val body = soapRaw(controlUrl, "GetTransportInfo", "<InstanceID>0</InstanceID>") ?: return null
         return tag(body, "CurrentTransportState")?.trim()?.takeIf { it.isNotBlank() }
     }

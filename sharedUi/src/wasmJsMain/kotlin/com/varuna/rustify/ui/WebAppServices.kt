@@ -52,6 +52,8 @@ class WebAppServices(
     private val jam: JamSession,
     onVoice: (speaking: Boolean) -> Unit,
 ) : AppServices {
+    override fun canEditTags(trackId: String) = false
+
     override fun can(feature: AppServices.Feature): Boolean = when (feature) {
         AppServices.Feature.DJ, AppServices.Feature.DJ_VOICE, AppServices.Feature.TRANSLATION, AppServices.Feature.VIDEO -> true
         AppServices.Feature.DOWNLOADS -> serverDownloads

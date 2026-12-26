@@ -4,6 +4,7 @@ package com.varuna.rustify.bridge
 import com.varuna.rustify.metrics.PlayEvent
 import com.varuna.rustify.metrics.PlayImportReport
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -50,6 +51,23 @@ data class SmartPlaylist(val name: String, val rules: SmartRules)
 /** The minutes of each day up to [today], which is in days since 1970. */
 @Serializable
 data class ListeningDays(val today: Long = 0, val minutes: List<Long> = emptyList())
+
+@Serializable
+data class Chromecast(val address: String, val port: Int, val name: String)
+
+@Serializable
+data class ChromecastSong(val url: String = "", val title: String = "", val artist: String = "", val cover: String = "", val durationMs: Long = 0)
+
+/** [state] in UPnP's words, as [com.varuna.rustify.cast.DlnaController.transportState]. */
+@Serializable
+data class ChromecastState(val state: String = "", val positionMs: Long = 0)
+
+/** A song of a playlist from elsewhere, as it is named there (`playlists` in the core). */
+@Serializable
+data class ListedSong(val title: String, val artists: List<String> = emptyList(), val album: String = "", val durationMs: Int = 0, val isrc: String = "")
+
+@Serializable
+data class ListedSongs(val name: String = "", val songs: List<ListedSong> = emptyList())
 
 /** A song heard by the microphone (`recognize` in the core); [at] and [id] are the history's. */
 @Serializable
@@ -208,6 +226,46 @@ object CoreRequests {
     /** The colour that stands out in [pixels] (ARGB), light enough to read on dark; null for a grey picture. */
     suspend fun accentOf(pixels: IntArray): Int? =
         decodeCheckedWire(ask("accentOf") { put("pixels", JsonArray(pixels.map(::JsonPrimitive))) })
+
+    /** The next time it is [minutes] past midnight on one of [days] (bits from Monday, 0 for any), ms since the epoch. */
+    suspend fun alarmNext(zone: String, minutes: Int, days: Int): Long =
+        decodeCheckedWire(ask("alarmNext") { put("zone", Json.parseToJsonElement(zone)); put("minutes", minutes); put("days", days) })
+
+    /** The Chromecasts, and what speaks as one, that answer on this network within [waitMs]. */
+    suspend fun chromecasts(waitMs: Long): List<Chromecast> = decodeCheckedWire(ask("chromecasts") { put("waitMs", waitMs) })
+
+    /** [action] (`play` with a [song], `pause`, `resume`, `seek`, `stop`, or `state`) at the Chromecast [to], `address:port`. */
+    suspend fun chromecast(to: String, action: String, song: ChromecastSong = ChromecastSong(), positionMs: Long = 0): ChromecastState =
+        decodeCheckedWire(ask("chromecast") {
+            put("to", to); put("action", action); put("positionMs", positionMs)
+            put("song", Json.encodeToJsonElement(ChromecastSong.serializer(), song))
+        })
+
+    /** This device's own address on the network [address] is in. */
+    suspend fun addressFacing(address: String): String? = decodeCheckedWire(ask("addressFacing") { put("address", address) })
+
+    /** The songs of a playlist from elsewhere: a Deezer or Apple Music link, a CSV, an M3U, or `artist - title` lines. */
+    suspend fun playlistRead(text: String): ListedSongs = decodeCheckedWire(ask("playlistRead") { put("text", text) })
+
+    /** [song] on YouTube Music; null when nothing there is surely it. */
+    suspend fun playlistFind(song: ListedSong): YtmTrack? =
+        decodeCheckedWire(ask("playlistFind") { put("song", Json.encodeToJsonElement(ListedSong.serializer(), song)) })
+
+    /** [songs] as a CSV that other services' importers read. */
+    suspend fun playlistCsv(songs: List<ListedSong>): String =
+        decodeCheckedWire(ask("playlistCsv") { put("songs", JsonArray(songs.map { Json.encodeToJsonElement(ListedSong.serializer(), it) })) })
+
+    /** What the desk's lights do from now on (`lights.rs`); [colour] is 0xRRGGBB. */
+    suspend fun lights(beat: Boolean, cover: Boolean, colour: Int, playing: Boolean, address: String) =
+        done("lights") { put("beat", beat); put("cover", cover); put("colour", colour); put("playing", playing); put("address", address) }
+
+    /** Gives the core what plays (mono, 16-bit little-endian) where it does not play it; the colour to show now. */
+    @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
+    suspend fun lightsHear(rate: Int, pcm: ByteArray): Int =
+        decodeCheckedWire(ask("lightsHear") { put("rate", rate); put("samples", kotlin.io.encoding.Base64.encode(pcm)) })
+
+    /** The devices of the OpenRGB server at [address] (empty: this machine's). */
+    suspend fun lightsDevices(address: String): List<String> = decodeCheckedWire(ask("lightsDevices") { put("address", address) })
 
     /** Where [service] (see `OpenAudioSource`) has the whole song, or null when it does not. */
     suspend fun openStream(service: String, title: String, artists: List<String>, durationMs: Long, isrc: String): String? =

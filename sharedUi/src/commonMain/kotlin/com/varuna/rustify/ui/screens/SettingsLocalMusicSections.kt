@@ -80,7 +80,8 @@ fun LocalMusicSection() {
     var excludedFolders by remember { mutableStateOf(prefs.getStringSet(SpotifyRepository.LOCAL_EXCLUDED_FOLDERS, emptySet())) }
     var minDurationS by remember { mutableIntStateOf(prefs.getInt(SpotifyRepository.LOCAL_MIN_DURATION_S, 0)) }
     var separators by remember { mutableStateOf(prefs.getString(ArtistSeparators.PREF) ?: ArtistSeparators.DEFAULT) }
-    val addDir = rememberPickFolder(write = false) { dir ->
+    // Written to only by the tag editor.
+    val addDir = rememberPickFolder(write = true) { dir ->
         if (dir != null) {
             val newSet = localMusicDirs.toMutableSet().apply { add(dir) }
             localMusicDirs = newSet

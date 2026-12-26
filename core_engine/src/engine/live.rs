@@ -4,7 +4,7 @@
 // paused station would otherwise fill the memory at its own pace), and a cut is dialled again.
 
 use super::EngineError;
-use crate::env::{ByteStream, Env, HttpRequest, HttpResponseHead};
+use crate::env::{ByteStream, Env, HttpResponseHead};
 use crate::feeds::radio::{self, Icy};
 use std::collections::VecDeque;
 use std::io::{self, Read, Seek, SeekFrom};

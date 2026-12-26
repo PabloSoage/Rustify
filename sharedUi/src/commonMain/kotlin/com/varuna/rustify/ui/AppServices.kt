@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/AppServices.kt
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.ui.resources.alarm_note
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.varuna.rustify.bridge.DownloadTask
@@ -101,6 +102,30 @@ interface AppServices {
 
     /** The system's accent colour, where it has one the person chose (Android 12 on). */
     fun systemAccent(): androidx.compose.ui.graphics.Color? = null
+
+    /** Whether the app can wake with music here ([com.varuna.rustify.player.AlarmClock]). */
+    fun hasAlarm(): Boolean = false
+
+    /** Has the device ring at [at] (ms since the epoch), or not at all. */
+    fun setAlarm(at: Long?) {}
+
+    /** Whether ringing sets the volume. */
+    fun alarmSetsVolume(): Boolean = false
+
+    /** What the person should know before trusting it. */
+    fun alarmNote(): org.jetbrains.compose.resources.StringResource = com.varuna.rustify.ui.resources.Res.string.alarm_note
+
+    /** Whether [withLocalFile] can write into this `local:` track; the web's songs are the server's, read only. */
+    fun canEditTags(trackId: String): Boolean = true
+
+    /** Runs [block] on a `local:` track's file, by a path the core opens. With [writes], what it changes stays in the song. */
+    suspend fun withLocalFile(trackId: String, writes: Boolean, block: suspend (path: String) -> Unit) {
+        val uri = com.varuna.rustify.bridge.TrackRef.localUriOf(trackId)
+        block(uri?.let { com.varuna.rustify.ui.appFileOfUri(it) }?.fullPath ?: error("not a file here: $trackId"))
+    }
+
+    /** The platform's own part of [Lights]: devices only it can light, and the music for the core where it does not play it. */
+    fun lights(choice: Lights.Choice, playing: Boolean) {}
 
     /** The microphone, for "what song is this?"; null where there is none. */
     @Composable

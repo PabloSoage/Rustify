@@ -97,6 +97,16 @@ extern "C" {
  *   smartPlaylist {rules, liked}  listeningCalendar {zone, days}
  *   guessGame {}  tundle {zone}  tundlePlay {day, guess?}  tundleSuggest {text}
  *   accentOf {pixels}
+ *   alarmNext {zone, minutes, days}
+ *   lights {beat, cover, colour, playing, address}
+ *   lightsHear {rate, samples}
+ *   lightsDevices {address}
+ *   chromecasts {waitMs}
+ *   chromecast {to, action, song, positionMs}
+ *   addressFacing {address}
+ *   playlistRead {text}
+ *   playlistFind {song: {title, artists, album, durationMs, isrc}}
+ *   playlistCsv {songs}
  *   openStream {service, title, artists, durationMs, isrc}
  *   recognize {samples, keep}
  *   recognized {retry}

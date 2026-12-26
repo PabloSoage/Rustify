@@ -41,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.varuna.rustify.platform.Log
 import com.varuna.rustify.ui.resources.Res
+import com.varuna.rustify.ui.resources.floating_player
+import com.varuna.rustify.ui.resources.floating_player_desc
 import com.varuna.rustify.ui.resources.desktop_close_to_tray
 import com.varuna.rustify.ui.resources.desktop_close_to_tray_desc
 import com.varuna.rustify.ui.resources.desktop_close_to_tray_unavailable
@@ -127,6 +129,13 @@ internal fun DesktopWindowSection() {
         } else {
             Text(stringResource(Res.string.desktop_close_to_tray_unavailable), color = Color.Gray, fontSize = 13.sp)
         }
+        Spacer(Modifier.height(12.dp))
+        SettingSwitchRow(
+            title = stringResource(Res.string.floating_player),
+            desc = stringResource(Res.string.floating_player_desc),
+            checked = FloatingPlayer.open,
+            onChange = { FloatingPlayer.show(prefs, it) },
+        )
     }
     Spacer(Modifier.height(16.dp))
     SectionTitle(stringResource(Res.string.settings_shortcuts))
