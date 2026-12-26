@@ -709,6 +709,9 @@ fun RustifyApp(
                             // empty stub and try to play it).
                             onOpenTrack = { id -> navigationStack.add(Screen.TrackDetail(id)) },
                             onWhatSong = { navigationStack.add(Screen.WhatSong()) },
+                            onStations = { navigationStack.add(Screen.Stations) },
+                            onPodcasts = { navigationStack.add(Screen.Podcasts) },
+                            onMinigames = { navigationStack.add(Screen.Minigames) },
                             onAddToQueue = { track -> audioPlayerService.enqueue(track) },
                             onGoToQueue = {
                                 currentTrack?.id?.let { id ->

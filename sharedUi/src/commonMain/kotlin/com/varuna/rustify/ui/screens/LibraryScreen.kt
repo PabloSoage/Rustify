@@ -254,8 +254,10 @@ fun LibraryScreen(
             if (needsSpotify && !isSignedIn) {
                 // The account's own lists, with no account: say so instead of an empty list that
                 // looks like an empty library.
+                Column(Modifier.fillMaxSize()) {
+                if (selectedTab == LibraryTab.PLAYLISTS) MoreInLibrary(onSmartPlaylists, onStations, onPodcasts, onImport, onWhatSong)
                 Column(
-                    modifier = Modifier.fillMaxSize().padding(32.dp),
+                    modifier = Modifier.weight(1f).fillMaxWidth().padding(32.dp),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -268,6 +270,7 @@ fun LibraryScreen(
                     Button(onClick = onSignIn, colors = ButtonDefaults.buttonColors(containerColor = spotifyGreen)) {
                         Text(stringResource(Res.string.spotify_sign_in), color = Color.Black)
                     }
+                }
                 }
             } else when (selectedTab) {
                 LibraryTab.PLAYLISTS -> LibraryPlaylists(spotifyRepo, onPlaylistClick, globalSearchQuery, onSmartPlaylists, onStations, onPodcasts, onImport, onWhatSong)
@@ -599,17 +602,7 @@ fun LibraryPlaylists(
 
     Column {
     LibraryOrderChips(order) { order = it; com.varuna.rustify.player.LibraryOrder.write(prefs, it) }
-    androidx.compose.foundation.layout.FlowRow(Modifier.padding(horizontal = 8.dp)) {
-        listOf(
-            stringResource(Res.string.smart_playlists) to onSmartPlaylists,
-            stringResource(Res.string.radio_stations) to onStations,
-            stringResource(Res.string.podcasts) to onPodcasts,
-            stringResource(Res.string.what_song) to onWhatSong,
-            stringResource(Res.string.import_playlist) to onImport,
-        ).forEach { (label, open) ->
-            androidx.compose.material3.TextButton(onClick = open) { Text(label, color = AccentColor) }
-        }
-    }
+    MoreInLibrary(onSmartPlaylists, onStations, onPodcasts, onImport, onWhatSong)
     LibraryContentList(
         isLoading = isLoading,
         errorMessage = null,
@@ -635,6 +628,32 @@ fun LibraryPlaylists(
             fields = { listOf(it.name, it.owner?.name.orEmpty()) }
         )
     )
+    }
+}
+
+/** What is in the library besides the account's lists, and so there with no account too. */
+@Composable
+private fun MoreInLibrary(
+    onSmartPlaylists: () -> Unit,
+    onStations: () -> Unit,
+    onPodcasts: () -> Unit,
+    onImport: () -> Unit,
+    onWhatSong: () -> Unit,
+) = Links(
+    Res.string.smart_playlists to onSmartPlaylists,
+    Res.string.radio_stations to onStations,
+    Res.string.podcasts to onPodcasts,
+    Res.string.what_song to onWhatSong,
+    Res.string.import_playlist to onImport,
+)
+
+/** A few places to go, one after another. */
+@Composable
+internal fun Links(vararg places: Pair<org.jetbrains.compose.resources.StringResource, () -> Unit>) {
+    androidx.compose.foundation.layout.FlowRow(Modifier.padding(horizontal = 8.dp)) {
+        places.forEach { (label, open) ->
+            androidx.compose.material3.TextButton(onClick = open) { Text(stringResource(label), color = AccentColor) }
+        }
     }
 }
 

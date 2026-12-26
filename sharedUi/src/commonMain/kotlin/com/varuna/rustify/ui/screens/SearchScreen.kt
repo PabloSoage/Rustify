@@ -94,6 +94,9 @@ fun SearchScreen(
     modifier: Modifier = Modifier,
     onGoToRadio: ((String, String) -> Unit)? = null,
     onWhatSong: () -> Unit = {},
+    onStations: () -> Unit = {},
+    onPodcasts: () -> Unit = {},
+    onMinigames: () -> Unit = {},
     currentTrackId: String?
 ) {
     val darkBackground = AppBackground
@@ -296,6 +299,9 @@ fun SearchScreen(
                     },
                     onRecentRemove = { q -> recentSearches = RecentSearches.remove(platform.prefs(), q) },
                     onClearRecent = { recentSearches = RecentSearches.clear(platform.prefs()) },
+                    onStations = onStations,
+                    onPodcasts = onPodcasts,
+                    onMinigames = onMinigames,
                     onCategoryClick = { cat ->
                         // A category is a way in, not something the user typed: not kept as recent.
                         searchQuery = cat.query
