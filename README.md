@@ -683,7 +683,8 @@ start:
 ## Support
 
 Rustify is made in spare time and given away. If it is useful to you, you can
-[buy me a coffee on Ko-fi](https://ko-fi.com/pablosoage). Nothing is locked behind it.
+[buy me a coffee on Ko-fi](https://ko-fi.com/pablosoage) or
+[sponsor me on GitHub](https://github.com/sponsors/PabloSoage). Nothing is locked behind it.
 
 ---
 
