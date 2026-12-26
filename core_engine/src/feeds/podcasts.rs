@@ -165,9 +165,9 @@ fn text_of(body: &[u8]) -> String {
     }
 }
 
-fn attribute(tag: &quick_xml::events::BytesStart, name: &[u8]) -> String {
+fn attribute(tag: &quick_xml::events::BytesStart, name: &str) -> String {
     let found = tag.attributes().with_checks(false).flatten().find(|a| a.key.as_ref().eq_ignore_ascii_case(name));
-    found.map(|a| a.unescape_value().map(|v| v.into_owned()).unwrap_or_else(|_| String::from_utf8_lossy(&a.value).into_owned())).unwrap_or_default()
+    found.map(|a| a.normalized_value(quick_xml::XmlVersion::Implicit1_0).map(|v| v.into_owned()).unwrap_or_else(|_| a.value.to_string())).unwrap_or_default()
 }
 
 fn parse(xml: &str, feed: &str) -> Show {
@@ -175,58 +175,63 @@ fn parse(xml: &str, feed: &str) -> Show {
     reader.config_mut().check_end_names = false;
     let mut show = Show::default();
     let mut episode: Option<Episode> = None;
-    let (mut path, mut text) = (Vec::<Vec<u8>>::new(), String::new());
+    let (mut path, mut text) = (Vec::<String>::new(), String::new());
     while let Ok(event) = reader.read_event() {
         match event {
             Event::Eof => break,
-            Event::Start(tag) | Event::Empty(tag) if tag.name().as_ref() == b"enclosure" => {
+            Event::Start(tag) | Event::Empty(tag) if tag.name().as_ref() == "enclosure" => {
                 if let Some(episode) = &mut episode {
-                    let (url, kind) = (attribute(&tag, b"url"), attribute(&tag, b"type"));
+                    let (url, kind) = (attribute(&tag, "url"), attribute(&tag, "type"));
                     if url.starts_with("http") && !kind.starts_with("video") && episode.id.is_empty() {
                         episode.id = format!("episode:{url}");
                     }
                 }
             }
-            Event::Start(tag) | Event::Empty(tag) if tag.name().as_ref() == b"itunes:image" => {
-                let url = attribute(&tag, b"href");
+            Event::Start(tag) | Event::Empty(tag) if tag.name().as_ref() == "itunes:image" => {
+                let url = attribute(&tag, "href");
                 match &mut episode {
                     Some(episode) => episode.image = url,
                     None => show.item.image = url,
                 }
             }
             Event::Start(tag) => {
-                if tag.name().as_ref() == b"item" {
+                if tag.name().as_ref() == "item" {
                     if show.episodes.len() >= MOST_EPISODES {
                         break;
                     }
                     episode = Some(Episode::default());
                 }
-                path.push(tag.name().as_ref().to_vec());
+                path.push(tag.name().as_ref().to_string());
                 text.clear();
             }
-            Event::Text(part) => text += &part.unescape().map(|t| t.into_owned()).unwrap_or_else(|_| String::from_utf8_lossy(&part).into_owned()),
-            Event::CData(part) => text += &String::from_utf8_lossy(&part),
+            Event::Text(part) => text += &part,
+            // `&amp;` and the like come on their own.
+            Event::GeneralRef(name) => match name.resolve_char_ref() {
+                Ok(Some(c)) => text.push(c),
+                _ => text += quick_xml::escape::resolve_predefined_entity(&name).unwrap_or(" "),
+            },
+            Event::CData(part) => text += &part,
             Event::End(tag) => {
                 let value = std::mem::take(&mut text);
                 let value = value.trim();
-                let name = tag.name().as_ref().to_vec();
+                let name = tag.name().as_ref().to_string();
                 // Not an element inside another one: `<image><title>` is not the show's.
-                let parent = path.iter().rev().nth(1).map(Vec::as_slice);
-                match (&mut episode, name.as_slice()) {
-                    (Some(_), b"item") => {
+                let parent = path.iter().rev().nth(1).map(String::as_str);
+                match (&mut episode, name.as_str()) {
+                    (Some(_), "item") => {
                         let done = episode.take().unwrap_or_default();
                         if !done.id.is_empty() {
                             show.episodes.push(done);
                         }
                     }
-                    (Some(episode), b"title") if parent == Some(b"item") => episode.title = plain(value),
-                    (Some(episode), b"description" | b"itunes:summary") if episode.about.is_empty() => episode.about = short(plain(value)),
-                    (Some(episode), b"pubDate") => episode.published_at = date(value).unwrap_or(0),
-                    (Some(episode), b"itunes:duration") => episode.duration_ms = duration(value),
-                    (None, b"title") if parent == Some(b"channel") => show.item.title = plain(value),
-                    (None, b"itunes:author") => show.item.subtitle = plain(value),
-                    (None, b"description") if parent == Some(b"channel") => show.about = short(plain(value)),
-                    (None, b"url") if parent == Some(b"image") && show.item.image.is_empty() => show.item.image = value.to_string(),
+                    (Some(episode), "title") if parent == Some("item") => episode.title = plain(value),
+                    (Some(episode), "description" | "itunes:summary") if episode.about.is_empty() => episode.about = short(plain(value)),
+                    (Some(episode), "pubDate") => episode.published_at = date(value).unwrap_or(0),
+                    (Some(episode), "itunes:duration") => episode.duration_ms = duration(value),
+                    (None, "title") if parent == Some("channel") => show.item.title = plain(value),
+                    (None, "itunes:author") => show.item.subtitle = plain(value),
+                    (None, "description") if parent == Some("channel") => show.about = short(plain(value)),
+                    (None, "url") if parent == Some("image") && show.item.image.is_empty() => show.item.image = value.to_string(),
                     _ => {}
                 }
                 path.pop();
@@ -326,10 +331,10 @@ pub fn from_opml(xml: &str) -> Vec<Item> {
     while let Ok(event) = reader.read_event() {
         match event {
             Event::Eof => break,
-            Event::Start(tag) | Event::Empty(tag) if tag.name().as_ref() == b"outline" => {
-                let feed = attribute(&tag, b"xmlUrl");
+            Event::Start(tag) | Event::Empty(tag) if tag.name().as_ref() == "outline" => {
+                let feed = attribute(&tag, "xmlUrl");
                 if feed.starts_with("http") {
-                    let title = Some(attribute(&tag, b"text")).filter(|t| !t.is_empty()).unwrap_or_else(|| attribute(&tag, b"title"));
+                    let title = Some(attribute(&tag, "text")).filter(|t| !t.is_empty()).unwrap_or_else(|| attribute(&tag, "title"));
                     found.push(Item { id: format!("podcast:{feed}"), title, ..Item::default() });
                 }
             }

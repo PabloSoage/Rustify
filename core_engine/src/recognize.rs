@@ -74,7 +74,7 @@ fn peaks(samples: &[i16]) -> [Vec<Peak>; BANDS] {
     // The same, each value raised to the highest near it: what a peak has to stand above.
     let mut spread = vec![[0f32; BINS]; KEPT];
     let mut found: [Vec<Peak>; BANDS] = Default::default();
-    for (n, hop) in samples.chunks_exact(HOP).enumerate() {
+    for (n, hop) in samples.as_chunks::<HOP>().0.iter().enumerate() {
         let at = n * HOP % SIZE;
         for (slot, sample) in heard[at..at + HOP].iter_mut().zip(hop) {
             *slot = *sample as f32;
@@ -300,7 +300,7 @@ fn found(answer: &Value) -> Option<Found> {
 /// 16-bit little-endian samples in base64, as the platforms hand a recording over.
 pub fn samples_in(base64: &str) -> Result<Vec<i16>, String> {
     let bytes = base64::engine::general_purpose::STANDARD.decode(base64).map_err(|e| e.to_string())?;
-    Ok(bytes.chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]])).collect())
+    Ok(bytes.as_chunks::<2>().0.iter().map(|b| i16::from_le_bytes(*b)).collect())
 }
 
 #[cfg(test)]
@@ -377,7 +377,7 @@ mod tests {
     #[ignore = "network: asks Shazam itself"]
     async fn live_song() {
         let bytes = std::fs::read(std::env::var("RUSTIFY_SONG").unwrap()).unwrap();
-        let samples: Vec<i16> = bytes.chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]])).collect();
+        let samples: Vec<i16> = bytes.as_chunks::<2>().0.iter().map(|b| i16::from_le_bytes(*b)).collect();
         println!("{:?}", recognize::<crate::env::android::AndroidEnv>(&samples, false).await);
     }
 }
