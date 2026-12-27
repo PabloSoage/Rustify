@@ -34,9 +34,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.withFrameMillis
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -387,25 +384,6 @@ fun LyricsView(
             }
         }
     }
-}
-
-/** The longest a position is carried on without hearing from the player: past it, something has stopped. */
-private const val CARRY_ON_MS = 1_500L
-
-/** [positionMs] between two of the player's reports, moving every frame while it plays. Read it when drawing. */
-@Composable
-private fun rememberSmoothPosition(positionMs: Long, playing: Boolean): State<Long> {
-    val shown = remember { mutableLongStateOf(positionMs) }
-    LaunchedEffect(positionMs, playing) {
-        shown.longValue = positionMs
-        if (!playing) return@LaunchedEffect
-        val start = withFrameMillis { it }
-        do {
-            val gone = withFrameMillis { it } - start
-            shown.longValue = positionMs + gone
-        } while (gone < CARRY_ON_MS)
-    }
-    return shown
 }
 
 /** One synced line: bright when it is being sung, and filling in word by word when the source times them. */

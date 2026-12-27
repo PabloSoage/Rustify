@@ -391,4 +391,12 @@ Ctrl + ↑ ↓: volumen</string>
     <string name="song_insights">Escuchar las canciones</string>
     <string name="song_insights_desc">Averigua una vez el tempo, el tono, los acordes y la forma de onda de cada canción, en este dispositivo y mientras suena.</string>
     <string name="chord_next">Después</string>
+    <string name="visualizer">Visualizador</string>
+    <string name="visualizer_unheard">Cuando se haya escuchado esta canción, esto se moverá con ella.</string>
+    <string name="queue_flow">Ordenar para que encajen</string>
+    <string name="queue_flow_done">%1$d de %2$d canciones ordenadas por tono y tempo</string>
+    <string name="queue_flow_unknown">Aún se han escuchado muy pocas de estas canciones para ordenarlas</string>
+    <string name="palette_play_pause">Reproducir o pausar</string>
+    <string name="palette_hint">Ir a, reproducir o cambiar…</string>
+    <string name="palette_search_for">Buscar «%1$s»</string>
 </resources>

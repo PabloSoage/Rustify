@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui
 
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.graphics.graphicsLayer
@@ -390,6 +392,7 @@ fun RustifyApp(
     val isLandscape = isLandscape()
     shell.SystemBars(isLandscape)
     com.varuna.rustify.ui.screens.CrashPrompt()
+    com.varuna.rustify.ui.screens.AppOverlays(shell, host)
 
 
     Scaffold(
@@ -475,7 +478,23 @@ fun RustifyApp(
                                     navigationStack.add(Screen.Search)
                                 }
                             },
-                            icon = { Icon(Icons.Default.Search, contentDescription = stringResource(Res.string.nav_search)) },
+                            // Held, it finds anything by its name (CommandPalette), as Ctrl+K does.
+                            icon = {
+                                Icon(
+                                    Icons.Default.Search, contentDescription = stringResource(Res.string.nav_search),
+                                    modifier = Modifier.pointerInput(Unit) {
+                                        detectTapGestures(
+                                            onLongPress = { com.varuna.rustify.ui.screens.Overlays.palette = true },
+                                            onTap = {
+                                                if (navigationStack.lastOrNull() != Screen.Search) {
+                                                    navigationStack.removeAll { bottomNavScreens.contains(it) }
+                                                    navigationStack.add(Screen.Search)
+                                                }
+                                            },
+                                        )
+                                    },
+                                )
+                            },
                             label = { Text(stringResource(Res.string.nav_search)) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = AccentColor,

@@ -244,7 +244,7 @@ fun TrackScreenControls(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        TrackSeekBar(currentPosition, totalDuration, rememberSongInsight(track.id)) {
+        TrackSeekBar(currentPosition, totalDuration, rememberSongInsight(track.id), onVisualizer = { Overlays.visualizer = true }) {
             if (isCurrentTrack) audioPlayerService.seekTo(it)
         }
 

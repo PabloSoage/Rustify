@@ -393,4 +393,12 @@ Ctrl + ↑ ↓ : volume</string>
     <string name="song_insights">Analyser les titres</string>
     <string name="song_insights_desc">Détermine une fois le tempo, la tonalité, les accords et la forme d’onde de chaque titre, sur cet appareil, pendant la lecture.</string>
     <string name="chord_next">Ensuite</string>
+    <string name="visualizer">Visualiseur</string>
+    <string name="visualizer_unheard">Une fois ce titre analysé, ceci bougera avec lui.</string>
+    <string name="queue_flow">Ordonner pour enchaîner</string>
+    <string name="queue_flow_done">%1$d titres sur %2$d ordonnés par tonalité et tempo</string>
+    <string name="queue_flow_unknown">Trop peu de ces titres ont été analysés pour les ordonner</string>
+    <string name="palette_play_pause">Lecture ou pause</string>
+    <string name="palette_hint">Aller à, lire ou modifier…</string>
+    <string name="palette_search_for">Rechercher « %1$s »</string>
 </resources>

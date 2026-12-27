@@ -48,6 +48,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,7 +69,10 @@ import coil3.compose.AsyncImage
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.player.SavedQueues
 import com.varuna.rustify.player.PlayerController
+import com.varuna.rustify.ui.AppPlatform
+import com.varuna.rustify.ui.LocalAppPlatform
 import com.varuna.rustify.ui.LocalAppServices
+import kotlinx.coroutines.launch
 import com.varuna.rustify.player.AudioPlayerState
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -243,12 +247,19 @@ fun QueueBottomSheet(
             Spacer(modifier = Modifier.height(16.dp))
 
             // Next Up Section
-            Text(
-                text = stringResource(Res.string.queue_next_up),
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                color = Color.Gray,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
+            val flow = rememberFlowOrder(audioPlayerService)
+            val scope = rememberCoroutineScope()
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(Res.string.queue_next_up),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    color = Color.Gray,
+                    modifier = Modifier.weight(1f)
+                )
+                if (LocalAppPlatform.current.kind != AppPlatform.Kind.WEB) TextButton(onClick = { scope.launch { flow() } }) {
+                    Text(stringResource(Res.string.queue_flow), color = AccentColor, fontSize = 13.sp)
+                }
+            }
 
             val queue = playerState.queue
             // Real position, not the first id match — a repeated song would otherwise make "Next Up"

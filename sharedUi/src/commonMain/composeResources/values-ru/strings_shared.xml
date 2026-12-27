@@ -393,4 +393,12 @@ Ctrl + ↑ ↓: громкость</string>
     <string name="song_insights">Анализировать треки</string>
     <string name="song_insights_desc">Один раз определяет темп, тональность, аккорды и форму волны каждого трека — на этом устройстве, во время воспроизведения.</string>
     <string name="chord_next">Далее</string>
+    <string name="visualizer">Визуализатор</string>
+    <string name="visualizer_unheard">Когда этот трек будет проанализирован, всё здесь будет двигаться вместе с ним.</string>
+    <string name="queue_flow">Упорядочить для плавности</string>
+    <string name="queue_flow_done">Упорядочено по тональности и темпу: %1$d из %2$d</string>
+    <string name="queue_flow_unknown">Проанализировано слишком мало этих треков, чтобы их упорядочить</string>
+    <string name="palette_play_pause">Воспроизведение или пауза</string>
+    <string name="palette_hint">Перейти, включить или изменить…</string>
+    <string name="palette_search_for">Искать «%1$s»</string>
 </resources>

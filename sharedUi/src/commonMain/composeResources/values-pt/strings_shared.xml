@@ -393,4 +393,12 @@ Ctrl + ↑ ↓: volume</string>
     <string name="song_insights">Analisar as músicas</string>
     <string name="song_insights_desc">Descobre uma vez o andamento, o tom, os acordes e a forma de onda de cada música, neste dispositivo, enquanto toca.</string>
     <string name="chord_next">Depois</string>
+    <string name="visualizer">Visualizador</string>
+    <string name="visualizer_unheard">Quando esta música tiver sido analisada, isto se moverá com ela.</string>
+    <string name="queue_flow">Ordenar para fluir</string>
+    <string name="queue_flow_done">%1$d de %2$d músicas ordenadas por tom e andamento</string>
+    <string name="queue_flow_unknown">Poucas destas músicas já foram analisadas para ordená-las</string>
+    <string name="palette_play_pause">Tocar ou pausar</string>
+    <string name="palette_hint">Ir para, tocar ou mudar…</string>
+    <string name="palette_search_for">Buscar “%1$s”</string>
 </resources>

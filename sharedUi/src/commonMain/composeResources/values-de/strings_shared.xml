@@ -393,4 +393,12 @@ Strg + ↑ ↓: Lautstärke</string>
     <string name="song_insights">Songs analysieren</string>
     <string name="song_insights_desc">Ermittelt Tempo, Tonart, Akkorde und Wellenform jedes Songs einmal, auf diesem Gerät, während er läuft.</string>
     <string name="chord_next">Danach</string>
+    <string name="visualizer">Visualizer</string>
+    <string name="visualizer_unheard">Sobald dieser Song analysiert ist, bewegt sich das hier mit ihm.</string>
+    <string name="queue_flow">Passend ordnen</string>
+    <string name="queue_flow_done">%1$d von %2$d Songs nach Tonart und Tempo geordnet</string>
+    <string name="queue_flow_unknown">Zu wenige dieser Songs sind schon analysiert, um sie zu ordnen</string>
+    <string name="palette_play_pause">Wiedergabe oder Pause</string>
+    <string name="palette_hint">Öffnen, abspielen oder ändern…</string>
+    <string name="palette_search_for">Nach „%1$s“ suchen</string>
 </resources>

@@ -393,4 +393,12 @@ Ctrl + ↑ ↓：音量</string>
     <string name="song_insights">分析歌曲</string>
     <string name="song_insights_desc">在播放时于本机分析每首歌一次，得出速度、调性、和弦和波形。</string>
     <string name="chord_next">接下来</string>
+    <string name="visualizer">可视化</string>
+    <string name="visualizer_unheard">分析过这首歌后，画面会随之律动。</string>
+    <string name="queue_flow">按流畅度排序</string>
+    <string name="queue_flow_done">已按调性和速度排列 %2$d 首中的 %1$d 首</string>
+    <string name="queue_flow_unknown">这些歌曲中已分析的太少，无法排序</string>
+    <string name="palette_play_pause">播放或暂停</string>
+    <string name="palette_hint">前往、播放或更改…</string>
+    <string name="palette_search_for">搜索“%1$s”</string>
 </resources>

@@ -393,4 +393,12 @@ Ctrl + ↑ ↓: volume</string>
     <string name="song_insights">Analizza i brani</string>
     <string name="song_insights_desc">Ricava una volta tempo, tonalità, accordi e forma d’onda di ogni brano, su questo dispositivo, mentre suona.</string>
     <string name="chord_next">Poi</string>
+    <string name="visualizer">Visualizzatore</string>
+    <string name="visualizer_unheard">Quando questo brano sarà stato analizzato, si muoverà con lui.</string>
+    <string name="queue_flow">Ordina per farli scorrere</string>
+    <string name="queue_flow_done">%1$d brani su %2$d ordinati per tonalità e tempo</string>
+    <string name="queue_flow_unknown">Troppo pochi di questi brani sono stati analizzati per ordinarli</string>
+    <string name="palette_play_pause">Riproduci o metti in pausa</string>
+    <string name="palette_hint">Vai a, riproduci o cambia…</string>
+    <string name="palette_search_for">Cerca «%1$s»</string>
 </resources>

@@ -393,4 +393,12 @@ Ctrl + ↑ ↓: volume</string>
     <string name="song_insights">Listen to the songs</string>
     <string name="song_insights_desc">Works out the tempo, key, chords and waveform of each song once, on this device, while it plays.</string>
     <string name="chord_next">Next</string>
+    <string name="visualizer">Visualizer</string>
+    <string name="visualizer_unheard">Once this song has been listened to, this moves with it.</string>
+    <string name="queue_flow">Order so it flows</string>
+    <string name="queue_flow_done">%1$d of %2$d songs put in order by key and tempo</string>
+    <string name="queue_flow_unknown">Too few of these songs have been listened to yet to order them</string>
+    <string name="palette_play_pause">Play or pause</string>
+    <string name="palette_hint">Go to, play or change…</string>
+    <string name="palette_search_for">Search for “%1$s”</string>
 </resources>

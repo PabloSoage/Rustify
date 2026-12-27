@@ -504,6 +504,7 @@ fun TrackOptionsMenuBottomSheet(
 
                     // Tempo (5.x): measured on demand, then remembered (BpmAnalyzer).
                     var bpm by remember(tid) { mutableStateOf(services.bpmCached(tid)) }
+                    val heardBpm = com.varuna.rustify.player.rememberSongInsight(tid)?.bpm
                     var analysing by remember(tid) { mutableStateOf(false) }
                     var showBpmFix by remember(tid) { mutableStateOf(false) }
                     // "120.5" whatever the language. Both places check bpm for null first, but a
@@ -535,6 +536,7 @@ fun TrackOptionsMenuBottomSheet(
                         label = when {
                             analysing -> stringResource(Res.string.track_menu_bpm_analysing)
                             bpm != null -> stringResource(Res.string.track_menu_bpm, bpmText())
+                            heardBpm != null -> stringResource(Res.string.track_menu_bpm, formatFixedUs(heardBpm.toDouble(), 1))
                             else -> stringResource(Res.string.track_menu_bpm_analyse)
                         },
                         enabled = canBpm,

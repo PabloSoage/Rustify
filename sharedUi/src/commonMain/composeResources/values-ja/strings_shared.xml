@@ -391,4 +391,12 @@ Ctrl + ↑ ↓：音量</string>
     <string name="song_insights">曲を解析する</string>
     <string name="song_insights_desc">各曲のテンポ、キー、コード、波形を、再生中にこの端末で一度だけ調べます。</string>
     <string name="chord_next">次</string>
+    <string name="visualizer">ビジュアライザー</string>
+    <string name="visualizer_unheard">この曲が解析されると、曲に合わせて動きます。</string>
+    <string name="queue_flow">つながりよく並べ替え</string>
+    <string name="queue_flow_done">%2$d曲中%1$d曲をキーとテンポで並べ替えました</string>
+    <string name="queue_flow_unknown">解析済みの曲が少なすぎて並べ替えられません</string>
+    <string name="palette_play_pause">再生・一時停止</string>
+    <string name="palette_hint">移動、再生、変更…</string>
+    <string name="palette_search_for">「%1$s」を検索</string>
 </resources>
