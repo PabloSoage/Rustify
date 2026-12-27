@@ -223,4 +223,8 @@
     <string name="settings_video">Vídeo</string>
     <string name="downloads_channel">Descargas</string>
     <string name="downloads_left">Descargando: quedan %1$d</string>
+    <string name="settings_silent_pause">Pausar con el volumen a cero</string>
+    <string name="settings_silent_pause_desc">Sigue cuando lo vuelves a subir.</string>
+    <string name="settings_home_icon">Icono en la pantalla de inicio</string>
+    <string name="settings_home_icon_desc">Toca un color para añadir Rustify con él. El icono de siempre sigue en la lista de aplicaciones.</string>
 </resources>

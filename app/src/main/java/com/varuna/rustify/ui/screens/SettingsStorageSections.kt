@@ -207,6 +207,11 @@ internal fun DisconnectSection(context: Context) {
             )
         }
         Hint(stringResource(R.string.settings_ignore_connect_play_desc))
+        var silent by remember { mutableStateOf(com.varuna.rustify.player.SilentPause.isEnabled(context)) }
+        SettingSwitchRow(
+            stringResource(R.string.settings_silent_pause), stringResource(R.string.settings_silent_pause_desc), silent,
+            { on -> silent = on; com.varuna.rustify.player.SilentPause.setEnabled(context, on) },
+        )
     }
 }
 

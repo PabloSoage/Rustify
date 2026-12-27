@@ -356,6 +356,7 @@ class EnginePlayerController(
     override fun removeFromQueue(index: Int) {
         val ui = player.ui.value
         if (index !in ui.queue.indices) return
+        removal = Removal(ui.queue[index], index, ui.queue.filterIndexed { i, _ -> i != index }.map { it.id }, beforeShuffle)
         if (index == ui.index) {
             // The song playing: the next one plays in its place, as removing it on the phone does.
             val list = ui.queue.filterIndexed { i, _ -> i != index }
@@ -365,6 +366,19 @@ class EnginePlayerController(
             player.editQueue(ui.queue.filterIndexed { i, _ -> i != index }, if (index < ui.index) ui.index - 1 else ui.index)
         }
         beforeShuffle = null
+    }
+
+    private class Removal(val track: FullTrack, val index: Int, val left: List<String?>, val beforeShuffle: List<FullTrack>?)
+    private var removal: Removal? = null
+
+    override fun undoRemoval() {
+        val was = removal ?: return
+        removal = null
+        val ui = player.ui.value
+        if (ui.queue.map { it.id } != was.left) return
+        val list = ui.queue.toMutableList().apply { add(was.index, was.track) }
+        player.editQueue(list, if (was.index <= ui.index) ui.index + 1 else ui.index)
+        beforeShuffle = was.beforeShuffle
     }
 
     override fun removeCachedStreamUrl(trackId: String) = Unit

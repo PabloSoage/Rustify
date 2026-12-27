@@ -84,6 +84,9 @@ interface PlayerController {
     fun enqueueAll(tracks: List<FullTrack>)
     fun moveQueueItem(fromIndex: Int, toIndex: Int)
     fun removeFromQueue(index: Int)
+
+    /** The last song taken out of the queue, back where it was; nothing when the queue is another one by now. */
+    fun undoRemoval()
     fun removeCachedStreamUrl(trackId: String)
 
     /**

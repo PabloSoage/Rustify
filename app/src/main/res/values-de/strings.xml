@@ -222,4 +222,8 @@
     <string name="settings_video">Video</string>
     <string name="downloads_channel">Downloads</string>
     <string name="downloads_left">Wird heruntergeladen: noch %1$d</string>
+    <string name="settings_silent_pause">Bei Lautstärke null pausieren</string>
+    <string name="settings_silent_pause_desc">Es geht weiter, sobald du wieder lauter stellst.</string>
+    <string name="settings_home_icon">Symbol auf dem Startbildschirm</string>
+    <string name="settings_home_icon_desc">Tippe auf eine Farbe, um Rustify darin hinzuzufügen. Das übliche Symbol bleibt in der App-Liste.</string>
 </resources>

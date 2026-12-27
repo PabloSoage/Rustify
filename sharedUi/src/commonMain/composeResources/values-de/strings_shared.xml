@@ -449,4 +449,6 @@ Strg + ↑ ↓: Lautstärke</string>
     <string name="mood_nightcore">Nightcore</string>
     <string name="mood_hall">Konzertsaal</string>
     <string name="playback_reverb_value">Hall: %1$d</string>
+    <string name="queue_removed">Entfernt: %1$s</string>
+    <string name="undo">Rückgängig</string>
 </resources>

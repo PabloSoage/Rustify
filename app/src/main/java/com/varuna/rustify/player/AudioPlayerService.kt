@@ -2080,14 +2080,11 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         // after loadAndPlay, so the old "queue starts at 0" math missed it inside a playlist. Match by
         // relative position first, then by id, so only one entry goes even if the track repeats.
         val queuedBlockStart = currentIndexIn(st) + 1
-        synchronized(userQueue) {
+        val queuedAt = synchronized(userQueue) {
             val rel = index - queuedBlockStart
-            if (rel in userQueue.indices && userQueue[rel].id == removed.id) {
-                userQueue.removeAt(rel)
-            } else {
-                val byId = userQueue.indexOfFirst { it.id == removed.id }
-                if (byId >= 0) userQueue.removeAt(byId)
-            }
+            val at = if (rel in userQueue.indices && userQueue[rel].id == removed.id) rel else userQueue.indexOfFirst { it.id == removed.id }
+            if (at >= 0) userQueue.removeAt(at)
+            at
         }
 
         // Removing an entry before the current track shifts it one position back.
@@ -2104,6 +2101,27 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         }
         if (origIndex in orig.indices) orig.removeAt(origIndex)
 
+        removal = Removal(removed, index, origIndex, queuedAt, list)
+        _state.value = st.copy(queue = list, originalQueue = orig)
+        preResolvedUrls.clear()
+        preBufferNextTrack()
+        notifyQueueChanged(list)
+        requestSave()
+    }
+
+    /** What [removeFromQueue] took: from where in the queue, in the order without shuffle and among the songs queued by hand. */
+    private class Removal(val track: FullTrack, val index: Int, val originalIndex: Int, val queuedAt: Int, val left: List<FullTrack>)
+    private var removal: Removal? = null
+
+    override fun undoRemoval() {
+        val was = removal ?: return
+        removal = null
+        val st = _state.value
+        if (st.queue != was.left) return
+        val list = st.queue.toMutableList().apply { add(was.index, was.track) }
+        val orig = st.originalQueue.toMutableList().apply { if (was.originalIndex in 0..size) add(was.originalIndex, was.track) }
+        synchronized(userQueue) { if (was.queuedAt in 0..userQueue.size) userQueue.add(was.queuedAt, was.track) }
+        if (currentQueueIndex >= was.index) currentQueueIndex++
         _state.value = st.copy(queue = list, originalQueue = orig)
         preResolvedUrls.clear()
         preBufferNextTrack()
@@ -2302,6 +2320,25 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                 androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
             )
         }.onFailure { routeWatcherRegistered.set(false) }
+        // The volumes are system settings: there is no other public notice of one having changed.
+        runCatching {
+            silentPause.onVolume(musicVolume(), exoPlayer.isPlaying)
+            context.contentResolver.registerContentObserver(android.provider.Settings.System.CONTENT_URI, true, volumeObserver)
+        }
+    }
+
+    private val silentPause = SilentPause { SilentPause.isEnabled(context) }
+    private fun musicVolume(): Int = audioManager.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
+    private val volumeObserver = object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) {
+            // What plays elsewhere has a volume of its own.
+            if (isCasting || isWebServing) return
+            when (silentPause.onVolume(musicVolume(), exoPlayer.isPlaying)) {
+                SilentPause.Action.PAUSE -> pause(immediate = true)
+                SilentPause.Action.RESUME -> if (!isInCall()) play()
+                SilentPause.Action.NONE -> {}
+            }
+        }
     }
 
     // AudioManager.mode reflects an active/ringing call WITHOUT needing READ_PHONE_STATE. Used to
@@ -3121,6 +3158,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         if (routeWatcherRegistered.getAndSet(false)) {
             runCatching { audioManager.unregisterAudioDeviceCallback(audioDeviceCallback) }
             runCatching { context.unregisterReceiver(noisyReceiver) }
+            runCatching { context.contentResolver.unregisterContentObserver(volumeObserver) }
             routeWatcherPrimed = false
         }
         ExternalEffects.close(context)

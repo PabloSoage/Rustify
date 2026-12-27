@@ -219,4 +219,8 @@
     <string name="settings_video">動画</string>
     <string name="downloads_channel">ダウンロード</string>
     <string name="downloads_left">ダウンロード中：残り %1$d 曲</string>
+    <string name="settings_silent_pause">音量ゼロで一時停止</string>
+    <string name="settings_silent_pause_desc">音量を上げると再開します。</string>
+    <string name="settings_home_icon">ホーム画面のアイコン</string>
+    <string name="settings_home_icon_desc">色をタップするとその色のRustifyを追加します。いつものアイコンはアプリ一覧に残ります。</string>
 </resources>

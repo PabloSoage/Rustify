@@ -222,4 +222,8 @@
     <string name="settings_video">Video</string>
     <string name="downloads_channel">Downloads</string>
     <string name="downloads_left">Downloading: %1$d left</string>
+    <string name="settings_silent_pause">Pause when the volume is at zero</string>
+    <string name="settings_silent_pause_desc">It carries on when you turn it up again.</string>
+    <string name="settings_home_icon">Icon on the home screen</string>
+    <string name="settings_home_icon_desc">Tap a colour to add Rustify in it. The usual icon stays in the app list.</string>
 </resources>

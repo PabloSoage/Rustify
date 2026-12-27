@@ -222,4 +222,8 @@
     <string name="settings_video">Vidéo</string>
     <string name="downloads_channel">Téléchargements</string>
     <string name="downloads_left">Téléchargement : encore %1$d</string>
+    <string name="settings_silent_pause">Pause quand le volume est à zéro</string>
+    <string name="settings_silent_pause_desc">La lecture reprend quand vous remontez le volume.</string>
+    <string name="settings_home_icon">Icône sur l’écran d’accueil</string>
+    <string name="settings_home_icon_desc">Touchez une couleur pour ajouter Rustify avec. L’icône habituelle reste dans la liste des applications.</string>
 </resources>

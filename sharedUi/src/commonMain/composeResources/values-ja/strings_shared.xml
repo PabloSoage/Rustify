@@ -447,4 +447,6 @@ Ctrl + ↑ ↓：音量</string>
     <string name="mood_nightcore">Nightcore</string>
     <string name="mood_hall">コンサートホール</string>
     <string name="playback_reverb_value">リバーブ：%1$d</string>
+    <string name="queue_removed">削除しました：%1$s</string>
+    <string name="undo">元に戻す</string>
 </resources>

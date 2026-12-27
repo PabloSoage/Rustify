@@ -449,4 +449,6 @@ Ctrl + ↑ ↓：音量</string>
     <string name="mood_nightcore">Nightcore</string>
     <string name="mood_hall">音乐厅</string>
     <string name="playback_reverb_value">混响：%1$d</string>
+    <string name="queue_removed">已移除：%1$s</string>
+    <string name="undo">撤销</string>
 </resources>

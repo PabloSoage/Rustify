@@ -64,6 +64,7 @@ import java.io.File
 fun AndroidSettingsSections(slot: SettingsSlot, host: ShellHost) {
     val context = LocalContext.current
     when (slot) {
+        SettingsSlot.LOOK -> HomeIconSection(context)
         SettingsSlot.PLAYBACK -> {
             // First: without the Doze exemption nothing below matters, because playback stops
             // between songs with the screen off no matter which backend resolves the stream.
@@ -120,6 +121,8 @@ fun androidSettingsIndex(): List<Pair<String, SettingsSlot>> = listOf(
     R.string.settings_battery_title to SettingsSlot.PLAYBACK,
     R.string.settings_disconnect to SettingsSlot.PLAYBACK,
     R.string.settings_headset to SettingsSlot.PLAYBACK,
+    R.string.settings_silent_pause to SettingsSlot.PLAYBACK,
+    R.string.settings_home_icon to SettingsSlot.LOOK,
     R.string.settings_max_video_quality to SettingsSlot.PLAYBACK,
     R.string.settings_canvas_fit_title to SettingsSlot.PLAYBACK,
     R.string.settings_bitperfect to SettingsSlot.SOUND,

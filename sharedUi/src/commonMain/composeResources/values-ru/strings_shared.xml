@@ -449,4 +449,6 @@ Ctrl + ↑ ↓: громкость</string>
     <string name="mood_nightcore">Nightcore</string>
     <string name="mood_hall">Концертный зал</string>
     <string name="playback_reverb_value">Реверберация: %1$d</string>
+    <string name="queue_removed">Удалено: %1$s</string>
+    <string name="undo">Отменить</string>
 </resources>

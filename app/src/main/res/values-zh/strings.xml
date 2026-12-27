@@ -222,4 +222,8 @@
     <string name="settings_video">视频</string>
     <string name="downloads_channel">下载</string>
     <string name="downloads_left">正在下载：还剩 %1$d 首</string>
+    <string name="settings_silent_pause">音量为零时暂停</string>
+    <string name="settings_silent_pause_desc">调高音量后继续播放。</string>
+    <string name="settings_home_icon">主屏幕图标</string>
+    <string name="settings_home_icon_desc">点按一种颜色即可添加该颜色的 Rustify。原来的图标仍在应用列表中。</string>
 </resources>

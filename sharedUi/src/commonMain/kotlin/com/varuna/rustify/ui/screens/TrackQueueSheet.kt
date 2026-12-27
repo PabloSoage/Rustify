@@ -261,6 +261,18 @@ fun QueueBottomSheet(
                 }
             }
 
+            // A swipe is easily one too many: a few seconds to take it back.
+            var removed by remember { mutableStateOf<String?>(null) }
+            LaunchedEffect(removed) { if (removed != null) { kotlinx.coroutines.delay(6_000); removed = null } }
+            removed?.let { name ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(Res.string.queue_removed, name), color = Color.LightGray, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { audioPlayerService.undoRemoval(); removed = null }) {
+                        Text(stringResource(Res.string.undo), color = AccentColor)
+                    }
+                }
+            }
+
             val queue = playerState.queue
             // Real position, not the first id match — a repeated song would otherwise make "Next Up"
             // list tracks that already played.
@@ -328,6 +340,7 @@ fun QueueBottomSheet(
                                 val index = if (at >= 0) liveStart + at else -1
                                 if (index in liveQueue.indices && liveQueue[index].id == track.id) {
                                     audioPlayerService.removeFromQueue(index)
+                                    removed = track.name
                                 }
                                 dismissState.snapTo(SwipeToDismissBoxValue.Settled)
                             }
@@ -420,6 +433,7 @@ fun QueueBottomSheet(
                                                 val index = if (at >= 0) liveStart + at else -1
                                                 if (index in liveQueue.indices && liveQueue[index].id == track.id) {
                                                     audioPlayerService.removeFromQueue(index)
+                                    removed = track.name
                                                 }
                                             }) {
                                                 Icon(Icons.Default.Delete, contentDescription = "Remove", tint = Color.Gray)
