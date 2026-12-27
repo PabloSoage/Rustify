@@ -1,13 +1,10 @@
-// shared/src/commonMain/kotlin/com/varuna/rustify/jam/JvmJamCore.kt
+// shared/src/commonMain/kotlin/com/varuna/rustify/jam/NativeJamCore.kt
 package com.varuna.rustify.jam
 
 import com.varuna.rustify.bridge.NativeEngine
 
-/**
- * [JamCore] over [NativeEngine]: the same bridges Android's Jam calls. JNI on the JVMs, the C ABI on
- * iOS (as `IosJamCore`); the name is from when it was the JNI one.
- */
-object JvmJamCore : JamCore {
+/** [JamCore] over [NativeEngine], on every platform. */
+object NativeJamCore : JamCore {
     override fun newCode(): String = NativeEngine.jamNewCode()
     override suspend fun join(configJson: String): String = NativeEngine.jamJoin(configJson)
     override suspend fun poll(timeoutMs: Int): String = NativeEngine.jamPoll(timeoutMs)

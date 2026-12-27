@@ -35,8 +35,8 @@ import kotlinx.serialization.json.put
 /**
  * What a [QueuePlayer] needs from the platform: the core's reducer and resolver, and its audio engine.
  *
- * Two implementations, one per way of reaching the core: `JvmPlayerBackend` (desktop, JNI) and
- * `IosPlayerBackend` (C ABI). Everything they answer is the core's own JSON.
+ * Two implementations, one per way of reaching the core: `CorePlayerBackend` (desktop, JNI) and
+ * `CorePlayerBackend` (C ABI). Everything they answer is the core's own JSON.
  */
 interface PlayerBackend {
     /** Opens the output device; `{"success":true}` or a failure. */

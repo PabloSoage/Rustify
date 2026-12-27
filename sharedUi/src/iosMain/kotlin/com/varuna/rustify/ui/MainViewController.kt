@@ -17,7 +17,7 @@ import com.varuna.rustify.bridge.FileTreeMusicScanner
 import com.varuna.rustify.bridge.NativeEngine
 import com.varuna.rustify.bridge.SpotifyRepository
 import com.varuna.rustify.ios.IosController
-import com.varuna.rustify.jam.IosJamCore
+import com.varuna.rustify.jam.NativeJamCore
 import com.varuna.rustify.jam.JamSession
 import com.varuna.rustify.player.EnginePlayerController
 import com.varuna.rustify.platform.Log
@@ -81,7 +81,7 @@ fun MainViewController(controller: IosController): UIViewController = ComposeUIV
         )
     }
     val jam = remember {
-        JamSession(controller.scope, IosJamCore, controller.player, platform.prefs(), UIDevice.currentDevice.name)
+        JamSession(controller.scope, NativeJamCore, controller.player, platform.prefs(), UIDevice.currentDevice.name)
     }
     val services = remember {
         // While the DJ speaks the music goes down to about a fifth, as on the phone, and back.

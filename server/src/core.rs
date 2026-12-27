@@ -1,7 +1,7 @@
 // server/src/core.rs
 //
-// The core, called the way iOS calls it: `rustify_call(method, args)` answers the JSON the JNI bridge
-// of the same name answers (core_engine/src/ffi.rs). The web adds no API of its own.
+// The core, called the way iOS calls it: `rustify_call(method, args)` over the dispatcher
+// every platform's app calls (core_engine/src/dispatch.rs). The web adds no API of its own.
 //
 // Every call runs on a thread of its own, outside this server's tokio runtime. Each bridge in the
 // core `block_on`s its own runtime, and doing that from a thread that belongs to another runtime —

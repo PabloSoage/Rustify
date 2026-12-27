@@ -1,11 +1,11 @@
-// shared/src/iosMain/kotlin/com/varuna/rustify/engine/IosPlayerBackend.kt
+// shared/src/commonMain/kotlin/com/varuna/rustify/engine/CorePlayerBackend.kt
 package com.varuna.rustify.engine
 
 import com.varuna.rustify.bridge.CoreCall
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.NativeEngine
+import com.varuna.rustify.platform.IO
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -18,13 +18,14 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * [PlayerBackend] on iOS: everything through the C ABI (`rustify_call`), the engine included — the
- * core built with `desktop-audio`, whose cpal output is CoreAudio here (tools/ios/build-core.sh).
- *
- * The engine (`engine*`) is called through [CoreCall] directly, as the desktop calls `RustAudioEngine`;
- * the rest through [NativeEngine], as the desktop's `JvmPlayerBackend` does.
+ * [PlayerBackend] where the core's own engine plays: the desktop and iOS. The core is built with
+ * `desktop-audio`, whose cpal output is WASAPI, ALSA or CoreAudio.
  */
-object IosPlayerBackend : PlayerBackend {
+object CorePlayerBackend : PlayerBackend {
+    /** The name of the output the engine plays through; null when the system has none. */
+    suspend fun outputDevice(): String? =
+        (Json.parseToJsonElement(CoreCall.call("engineOutputDevice")) as? JsonPrimitive)?.takeIf { it.isString }?.content
+
     override suspend fun startEngine(): String = CoreCall.call("engineStart")
 
     override fun send(command: EngineCommand) {
@@ -35,6 +36,10 @@ object IosPlayerBackend : PlayerBackend {
         )
     }
 
+    /**
+     * Every event, for as long as the collector is active. One collector at a time: the engine has a
+     * single event queue and two readers would split it between them.
+     */
     override fun events(): Flow<EngineEvent> = flow {
         while (currentCoroutineContext().isActive) {
             val raw = CoreCall.callBlocking("enginePoll", buildJsonObject { put("timeoutMs", 1_000) })

@@ -7,7 +7,7 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
 import android.os.PowerManager
-import com.varuna.rustify.bridge.NativeEngine
+import com.varuna.rustify.bridge.JniCore
 import com.varuna.rustify.bridge.RustifyJson
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -73,7 +73,7 @@ object LocalLoudness {
     private suspend fun measure(context: Context, uri: Uri): LocalReplayGain.Tags? {
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
-        var meter: NativeEngine.LoudnessMeter? = null
+        var meter: JniCore.LoudnessMeter? = null
         try {
             extractor.setDataSource(context, uri, null)
             val track = (0 until extractor.trackCount).firstOrNull {
@@ -106,7 +106,7 @@ object LocalLoudness {
                 val o = codec.dequeueOutputBuffer(info, 10_000)
                 if (o < 0) continue
                 val out = codec.outputFormat
-                val to = meter ?: NativeEngine.LoudnessMeter(
+                val to = meter ?: JniCore.LoudnessMeter(
                     out.getInteger(MediaFormat.KEY_SAMPLE_RATE), out.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
                 ).also {
                     meter = it

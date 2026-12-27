@@ -24,6 +24,7 @@
 pub mod bookmark;
 pub mod places;
 pub mod session;
+pub(crate) mod wire;
 
 use serde::{Deserialize, Serialize};
 

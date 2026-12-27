@@ -22,7 +22,7 @@ import com.varuna.rustify.bridge.SpotifyRepository
 import com.varuna.rustify.engine.QueuePlayer
 import com.varuna.rustify.engine.WebPlayerBackend
 import com.varuna.rustify.jam.JamSession
-import com.varuna.rustify.jam.JvmJamCore
+import com.varuna.rustify.jam.NativeJamCore
 import com.varuna.rustify.player.EnginePlayerController
 import com.varuna.rustify.player.LocalPlayer
 import com.varuna.rustify.ui.theme.RustifyTheme
@@ -74,7 +74,7 @@ fun main() {
         output = MutableStateFlow(WebAudioSettings.OUTPUT_KEY),
         refreshOutput = {},
     )
-    val jam = JamSession(scope, JvmJamCore, queue, platform.prefs(), "Browser")
+    val jam = JamSession(scope, NativeJamCore, queue, platform.prefs(), "Browser")
     // Links an agent opens go where a link handed to the app goes.
     val links = kotlinx.coroutines.channels.Channel<String>(kotlinx.coroutines.channels.Channel.UNLIMITED)
     scope.launch {

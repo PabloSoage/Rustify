@@ -12,7 +12,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.core.content.edit
-import com.varuna.rustify.bridge.NativeEngine
+import com.varuna.rustify.bridge.JniCore
 import com.varuna.rustify.webplayer.WebPlayerController.JS_BUILD_PROBE
 import com.varuna.rustify.webplayer.WebPlayerController.JS_MEDIA_FN
 import com.varuna.rustify.webplayer.WebPlayerController.JS_PAGE_TAG
@@ -396,7 +396,7 @@ object WebPlayerController {
                     if (!url.startsWith("http")) return null
                     val type = resourceTypeOf(req)
                     val blocked = runCatching {
-                        NativeEngine.adblockMatchesNative(url, SPOTIFY_WEB, type)
+                        JniCore.adblockMatchesNative(url, SPOTIFY_WEB, type)
                     }.getOrDefault(false)
                     if (!blocked) return null
                     // Logged, because a blocked request that breaks the page is indistinguishable

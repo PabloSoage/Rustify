@@ -2,7 +2,7 @@ package com.varuna.rustify.webplayer
 
 import android.content.Context
 import androidx.core.content.edit
-import com.varuna.rustify.bridge.NativeEngine
+import com.varuna.rustify.bridge.JniCore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -106,7 +106,7 @@ object AdblockFilters {
             if (forceRefresh || !hasCache(appCtx) || isStale(appCtx)) {
                 download(appCtx)
             }
-            if (!forceRefresh && loadedWithLists && NativeEngine.adblockIsReadyNative()) return@withContext true
+            if (!forceRefresh && loadedWithLists && JniCore.adblockIsReadyNative()) return@withContext true
             loadedWithLists = hasCache(appCtx)
 
             // Without the downloaded lists (first run offline) the built-in rules still apply.
@@ -118,11 +118,11 @@ object AdblockFilters {
                         ?.let { append(it).append('\n') }
                 }
             }
-            NativeEngine.adblockLoadRulesNative(rules)
+            JniCore.adblockLoadRulesNative(rules)
         }
 
     /** Frees the compiled engine. Called when the web player screen goes away. */
-    fun release() = runCatching { loadedWithLists = false; NativeEngine.adblockClearNative() }.let { }
+    fun release() = runCatching { loadedWithLists = false; JniCore.adblockClearNative() }.let { }
 
     /** Whether the engine holds the downloaded lists, or only [BUILTIN] (loaded offline). */
     @Volatile private var loadedWithLists = false

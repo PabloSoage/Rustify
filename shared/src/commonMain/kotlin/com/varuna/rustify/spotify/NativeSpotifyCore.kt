@@ -1,14 +1,10 @@
-// shared/src/commonMain/kotlin/com/varuna/rustify/spotify/JvmSpotifyCore.kt
+// shared/src/commonMain/kotlin/com/varuna/rustify/spotify/NativeSpotifyCore.kt
 package com.varuna.rustify.spotify
 
 import com.varuna.rustify.bridge.NativeEngine
 
-/**
- * [SpotifyCore] over [NativeEngine], for the desktop and iOS (as `IosSpotifyCore`), and Android once
- * its repository moves here (T1.3). JNI on the JVMs, the C ABI on iOS; the name is from when it was
- * the JNI one.
- */
-object JvmSpotifyCore : SpotifyCore {
+/** [SpotifyCore] over [NativeEngine], on every platform. */
+object NativeSpotifyCore : SpotifyCore {
     override suspend fun login(spDc: String): String = NativeEngine.loginSpotify(spDc)
 
     override suspend fun restore(spDc: String, accessToken: String, expirationMs: Long): String =

@@ -1,7 +1,7 @@
 package com.varuna.rustify.ui
 
 import com.varuna.rustify.engine.EngineCommand
-import com.varuna.rustify.engine.JvmPlayerBackend
+import com.varuna.rustify.engine.CorePlayerBackend
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import java.io.File
@@ -40,7 +40,7 @@ class AudioLabFeatureTest {
     fun audioLabTapReturnsNonZeroSamplesWhenEnginePlays() = runBlocking {
         // The tap is what reaches the device: a machine with none (CI's Linux runners, "Unknown PCM
         // default") has nothing to read. Skipped there, saying so; it runs wherever there is an output.
-        org.junit.Assume.assumeTrue("no audio output on this machine", com.varuna.rustify.engine.RustAudioEngine.outputDevice() != null)
+        org.junit.Assume.assumeTrue("no audio output on this machine", com.varuna.rustify.engine.CorePlayerBackend.outputDevice() != null)
         val platform = DesktopAppPlatform("ES")
         val services = DesktopAppServices(platform)
         val audioLab = services.audioLab
@@ -56,8 +56,8 @@ class AudioLabFeatureTest {
         val tempWav = File.createTempFile("rustify-lab-test-", ".wav")
         try {
             createSineWav(tempWav, sampleRate = 44100, durationSeconds = 3.0, freq = 440.0)
-            JvmPlayerBackend.startEngine()
-            JvmPlayerBackend.send(
+            CorePlayerBackend.startEngine()
+            CorePlayerBackend.send(
                 EngineCommand.Load(
                     token = 100L,
                     uri = tempWav.absolutePath,
@@ -84,7 +84,7 @@ class AudioLabFeatureTest {
             assertTrue(nonZeroFound, "AudioLabTap must return non-zero samples while playing")
             assertTrue(observedRate > 0, "AudioLabTap must report positive sample rate while playing")
         } finally {
-            JvmPlayerBackend.send(EngineCommand.Stop)
+            CorePlayerBackend.send(EngineCommand.Stop)
             tempWav.delete()
         }
     }

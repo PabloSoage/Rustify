@@ -21,7 +21,7 @@ class CoreDispatchTest {
     }
 
     @Test
-    fun `a JSON string answer reads back as the bare string the JNI twin answers`() {
+    fun `a JSON string answer reads back as the bare string it holds`() {
         assertEquals("dQw4w9WgXcQ", CoreDispatch.string("\"dQw4w9WgXcQ\""))
         assertEquals("", CoreDispatch.string("\"\""))
     }

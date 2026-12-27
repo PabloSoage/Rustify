@@ -438,8 +438,8 @@ the same app to Windows, Linux, macOS, iOS and the web:
 
 | Piece | What it is |
 | --- | --- |
-| `core_engine/` | The Rust core. JNI for Android and the desktop; a C ABI (`include/rustify.h`, one JSON dispatcher) for iOS and the server, answering exactly what the JNI bridge answers. |
-| `shared/` | Kotlin Multiplatform: models, the bridge to the core (`NativeEngine`, an `expect object`), the queue player for the platforms that use the core's audio engine. |
+| `core_engine/` | The Rust core. One JSON dispatcher, reached by JNI from Android and the desktop and by a C ABI (`include/rustify.h`) from iOS and the server. |
+| `shared/` | Kotlin Multiplatform: models, the bridge to the core (`NativeEngine`), the queue player for the platforms that use the core's audio engine. |
 | `sharedUi/` | Compose Multiplatform: the screens and `RustifyApp`, the root every platform draws. What only one platform can do goes behind four seams — `PlayerController`, `AppPlatform`, `AppServices`, `AppShell`. |
 | `app/` | Android: Media3, Android Auto, widgets, the DSP offload, Gemini Nano. |
 | `desktopApp/` | Windows, Linux and macOS: a JVM app with jpackage installers, and `login/`, the Spotify sign-in window over the system webview (wry + tao). |
@@ -473,8 +473,8 @@ the same app to Windows, Linux, macOS, iOS and the web:
 | `types/id.rs` | `TrackId` / `PlaylistId` — content identity as a type rather than a string. |
 | `errors.rs` | What kind of failure it was: `auth`, `rateLimited`, `transient`, `permanent`. |
 | `adblock_engine.rs` | Brave's adblock-rust, parsing EasyList / uBO syntax for the in-app web player. |
-| `lib.rs` | The JNI bridge — every Rust capability exposed to Kotlin over a JSON contract. |
-| `ffi.rs` | The same capabilities over a C ABI, for iOS and `rustify-server`. |
+| `dispatch.rs`, `request.rs` | The core's API: a method by name, its arguments and its answer as JSON, the same on every platform. |
+| `jni_bridge.rs`, `ffi.rs` | The ways into it: JNI for Android and the desktop, a C ABI for iOS and `rustify-server`. |
 | `engine/` | The audio engine for the platforms without Media3: decoding (Symphonia), output (cpal), and the effects. |
 
 Five things the core is built on, each of them the answer to a bug that shipped:
@@ -669,8 +669,8 @@ start:
 - **A screen is written once**, in `sharedUi/`. Nothing Android, JVM or `org.json` in `commonMain`;
   what only one platform can do goes behind one of the four seams, and a platform that lacks a
   feature says so (`can(...)`) rather than showing a button that does nothing.
-- **A new core capability is four places**: the JNI function, its `ffi::dispatch` arm (with
-  `METHODS` and `rustify.h`), the `expect` member in `NativeEngine`, and its C-ABI `actual`. A method
+- **A new core capability is two places**: an arm in `core_engine/src/request.rs` (with `METHODS` and
+  `rustify.h`) and a `suspend` function in `CoreRequests.kt`. Every platform has it then. A method
   that takes a path must also be refused from the browser in `server/` (`core::vet`).
 - Several contracts are deliberately stated in two languages — track ids, error kinds, the wire
   models, the Deezer stripe scheme — and each is pinned by tests covering the same cases on both

@@ -6,8 +6,8 @@ import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
 
 /**
- * One call to the core's JSON dispatcher (`ffi::dispatch`): the answer is what the JNI bridge of the same
- * name answers. [call] is for whatever may touch the network or the disk; [callBlocking] for memory-only
+ * One call to the core's JSON dispatcher (`core_engine/src/dispatch.rs`), however this platform reaches
+ * it. [call] is for whatever may touch the network or the disk; [callBlocking] for memory-only
  * methods (`parseLink`, `searchQuery`, `playerReduce`), and it blocks its caller until the core answers.
  */
 expect object CoreCall {
