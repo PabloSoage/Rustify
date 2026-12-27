@@ -37,6 +37,9 @@ class SongJoiner(
     private val main: ExoPlayer,
     private val prefs: KeyValueStore,
     private val host: Host,
+    private val mixOf: suspend (FullTrack, FullTrack) -> SongMix? = SongInsights::mix,
+    /** Further apart than this the hand-over would be heard as an echo: the song ends as it always did. */
+    private val toleranceMs: Long = 30,
 ) {
     /** The song playing, when it may be joined to the [next]. */
     class Ending(val track: FullTrack, val next: FullTrack, val durationMs: Long, val source: () -> MediaSource)
@@ -62,6 +65,11 @@ class SongJoiner(
         /** Waits for its moment; false when it was called off and must not start. */
         suspend fun moment(): Boolean = gate.await()
     }
+
+    /** How exact the last join was: how far apart the two players were, and how far off the beat it began. */
+    internal data class Report(val apartMs: Long, val beatOffMs: Long?)
+    internal var report: Report? = null
+        private set
 
     private var arrival: Arrival? = null
     private var tail: ExoPlayer? = null
@@ -115,7 +123,7 @@ class SongJoiner(
     }
 
     private suspend fun plan(join: SongJoin, ending: Ending): SongMix? {
-        if (join == SongJoin.MIX) return SongInsights.mix(ending.track, ending.next)
+        if (join == SongJoin.MIX) return mixOf(ending.track, ending.next)
         val album = ending.track.album?.id
         if (album != null && album == ending.next.album?.id) return null
         val length = TransitionFade.seconds(context) * 1000L
@@ -161,22 +169,34 @@ class SongJoiner(
             if (lost() || end.playerError != null || main.currentPosition > takeOverMs) return false
             delay(20)
         }
-        if (end.currentPosition < main.currentPosition + 100) {
-            end.seekTo(main.currentPosition + 500)
-            while (end.playbackState != Player.STATE_READY) { if (lost()) return false; delay(10) }
-        }
-        while (main.currentPosition < end.currentPosition - START_LATENCY_MS) { if (lost()) return false; delay(5) }
-        end.play()
-        delay(500)
-        while (takeOverMs - main.currentPosition > NUDGE_MS + 200) {
+        // How long it takes to sound is this phone's, and its output's: measured with a start, made up with the next.
+        var latency = START_LATENCY_MS
+        for (attempt in 1..2) {
+            if (attempt > 1 || end.currentPosition < main.currentPosition + 100) {
+                end.pause()
+                end.seekTo(main.currentPosition + 600)
+                delay(20)
+                while (end.playbackState != Player.STATE_READY) { if (lost()) return false; delay(10) }
+            }
+            while (main.currentPosition < end.currentPosition - latency) { if (lost()) return false; delay(2) }
+            end.play()
+            delay(SETTLE_MS)
             if (lost()) return false
             val off = apart(end)
-            if (abs(off) < 6) break
-            nudge(end, 1f, off)
+            if (abs(off) < 50 || takeOverMs - main.currentPosition < 3 * SETTLE_MS) break
+            latency = (latency - off).coerceIn(0, 450)
+        }
+        // What is left, and whatever they drift, a little at a time.
+        while (takeOverMs - main.currentPosition > SETTLE_MS + 300) {
+            if (lost()) return false
+            val off = apart(end)
+            if (abs(off) < 6) delay(200) else nudge(end, 1f, off)
         }
         while (main.currentPosition < takeOverMs) { if (lost()) return false; delay(10) }
-        // Further than this it would be heard as an echo: the song ends as it always did.
-        return abs(apart(end)) < 30 && end.isPlaying
+        val off = apart(end)
+        android.util.Log.i(TAG, "the end changes player $off ms apart")
+        report = Report(off, null)
+        return abs(off) < toleranceMs && end.isPlaying
     }
 
     /** How far [end] is ahead of the main player, over a few readings. */
@@ -188,10 +208,12 @@ class SongJoiner(
 
     /** Makes up [off] ms (positive: it is ahead) by playing a little slower or faster than [speed] for a moment. */
     private suspend fun nudge(end: ExoPlayer, speed: Float, off: Long) {
-        end.playbackParameters = PlaybackParameters(speed * (1f - (off.toFloat() / NUDGE_MS).coerceIn(-0.05f, 0.05f)))
-        delay(NUDGE_MS)
+        val by = (off.toFloat() / NUDGE_MS).coerceIn(-0.08f, 0.08f)
+        end.playbackParameters = PlaybackParameters(speed * (1f - by))
+        delay((off / by).toLong())
         end.playbackParameters = PlaybackParameters(speed)
-        delay(120)
+        // What was already on its way out still plays at the old speed.
+        delay(SETTLE_MS / 2)
     }
 
     /** Waits for the place where the next song starts and answers it; null when there is no mixing any more. */
@@ -241,6 +263,8 @@ class SongJoiner(
             if (!corrected && done > 250) {
                 corrected = true
                 val off = ((end.currentPosition - startedAt) / mix.rate).toLong() - (main.currentPosition - mix.inMs)
+                android.util.Log.i(TAG, "the next song starts $off ms off the beat")
+                report = report?.copy(beatOffMs = off)
                 if (abs(off) in 6..200) scope.launch { runCatching { if (tail === end) nudge(end, mix.rate, off) } }
             }
             delay(25)
@@ -272,7 +296,9 @@ class SongJoiner(
         /** What it needs, at the least. */
         const val ALIGN_MS = 3_000L
         const val AHEAD_MS = 1_200L
-        const val NUDGE_MS = 800L
+        const val NUDGE_MS = 400L
+        /** From a start until the player's clock can be trusted. */
+        const val SETTLE_MS = 700L
         /** From `play()` to sound, more or less; what is left is measured and made up. */
         const val START_LATENCY_MS = 40L
     }
