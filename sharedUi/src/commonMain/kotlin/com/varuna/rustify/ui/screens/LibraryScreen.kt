@@ -329,7 +329,7 @@ fun LibraryScreen(
                                 var showFilterMenu by remember { mutableStateOf(false) }
                                 Box {
                                     IconButton(onClick = { showFilterMenu = true }) {
-                                        Icon(Icons.Default.FilterList, contentDescription = "Filter", tint = Color.White)
+                                        Icon(Icons.Default.FilterList, contentDescription = stringResource(Res.string.cd_filter), tint = Color.White)
                                     }
                                     AppMenu(showFilterMenu, { showFilterMenu = false }) {
                                         listOf("all" to Res.string.search_filter_all, "tracks" to Res.string.search_filter_tracks,
@@ -351,7 +351,7 @@ fun LibraryScreen(
                             }
                             if (globalSearchQuery.isNotEmpty()) {
                                 IconButton(onClick = { globalSearchQuery = "" }) {
-                                    Icon(Icons.Default.Clear, contentDescription = "Clear", tint = Color.White)
+                                    Icon(Icons.Default.Clear, contentDescription = stringResource(Res.string.downloads_clear), tint = Color.White)
                                 }
                             }
                             LibraryMenu(

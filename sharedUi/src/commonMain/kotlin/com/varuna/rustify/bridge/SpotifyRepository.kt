@@ -30,6 +30,8 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
@@ -67,6 +69,10 @@ class SpotifyRepository(platform: AppPlatform, scanner: LocalMusicScanner) : Loc
         private const val KEY_SP_DC = "sp_dc_cookie"
         private const val KEY_ACCESS_TOKEN = "access_token"
         private const val KEY_EXPIRATION = "expiration_timestamp"
+        private const val KEY_PENDING = "pending_library"
+
+        /** Between tries at telling Spotify what waits: a minute, then twice as long each time, up to this. */
+        private const val LONGEST_WAIT_MS = 15 * 60_000L
 
         /**
          * How much life a stored token needs before [ensureSession] will trust it without
@@ -100,6 +106,10 @@ class SpotifyRepository(platform: AppPlatform, scanner: LocalMusicScanner) : Loc
 
     private val prefs = platform.prefs(PREFS_NAME)
     private val likedTrackIds = mutableStateMapOf<String, Boolean>()
+
+    private val pending = PendingLibrary(prefs.getString(KEY_PENDING)) { prefs.putString(KEY_PENDING, it) }
+    private val telling = Mutex()
+    private var tryAgain: kotlinx.coroutines.Job? = null
 
     /** Home's sections as they last loaded, for a start with no network. Personal: cleared on logout. */
     private val homeCacheFile = platform.filesDir.child("home_browse_cache.json")
@@ -341,6 +351,7 @@ class SpotifyRepository(platform: AppPlatform, scanner: LocalMusicScanner) : Loc
         }
         try {
             withContext(Dispatchers.IO) {
+                if (waits(PendingLibrary.Kind.TRACK)) return@withContext
                 val response = getSavedTracks(limit = 50, offset = 0)
                 if (likedTracks.isEmpty()) {
                     fetchAllSavedTracks()
@@ -396,7 +407,8 @@ class SpotifyRepository(platform: AppPlatform, scanner: LocalMusicScanner) : Loc
                             track.id?.let { likedTrackIds[it] = true }
                         }
                     }
-                    saveLikedTracksToCache()
+                    // Something was taken out, or moved up, somewhere else: only the whole list says what.
+                    if (likedTracks.size == response.total) saveLikedTracksToCache() else fetchAllSavedTracks()
                 } else {
                     fetchAllSavedTracks()
                 }
@@ -514,7 +526,7 @@ class SpotifyRepository(platform: AppPlatform, scanner: LocalMusicScanner) : Loc
     }
 
     suspend fun syncPlaylists() {
-        if (isSyncingPlaylists) return
+        if (isSyncingPlaylists || waits(PendingLibrary.Kind.PLAYLIST)) return
         syncLibraryItems(
             fetchItems = { limit, offset -> getSavedPlaylists(limit, offset) },
             stateList = savedPlaylists,
@@ -525,7 +537,7 @@ class SpotifyRepository(platform: AppPlatform, scanner: LocalMusicScanner) : Loc
     }
 
     suspend fun syncAlbums() {
-        if (isSyncingAlbums) return
+        if (isSyncingAlbums || waits(PendingLibrary.Kind.ALBUM)) return
         syncLibraryItems(
             fetchItems = { limit, offset -> getSavedAlbums(limit, offset) },
             stateList = savedAlbums,
@@ -536,7 +548,7 @@ class SpotifyRepository(platform: AppPlatform, scanner: LocalMusicScanner) : Loc
     }
 
     suspend fun syncArtists() {
-        if (isSyncingArtists) return
+        if (isSyncingArtists || waits(PendingLibrary.Kind.ARTIST)) return
         syncLibraryItems(
             fetchItems = { limit, offset -> getFollowedArtists(limit, offset) },
             stateList = followedArtists,
@@ -641,6 +653,8 @@ class SpotifyRepository(platform: AppPlatform, scanner: LocalMusicScanner) : Loc
         // Home is personal; the next account must not start on the previous one's.
         homeCacheFile.deleteFile()
         keptLists.clear()
+        tryAgain?.cancel()
+        pending.clear()
     }
 
     /**
@@ -781,36 +795,94 @@ class SpotifyRepository(platform: AppPlatform, scanner: LocalMusicScanner) : Loc
         }
     }
 
-    /**
-     * Toggle like/unlike status for a track by object.
-     */
-    suspend fun toggleLikeTrack(track: FullTrack): OperationResult = withContext(Dispatchers.IO) {
-        val id = track.id ?: return@withContext OperationResult(false, "Track ID is missing")
-        val currentlyLiked = isTrackLiked(id)
-        val result = if (currentlyLiked) {
-            unsaveTracks(listOf(id))
-        } else {
-            saveTracks(listOf(id))
+    /** Likes a track, or takes the like back. It shows at once; Spotify is told now or when it can be. */
+    suspend fun toggleLikeTrack(track: FullTrack): OperationResult {
+        val id = track.id ?: return OperationResult(false, "Track ID is missing")
+        return setLiked(listOf(track), !isTrackLiked(id))
+    }
+
+    /** The same for several at once: one request for every fifty. */
+    suspend fun setLiked(tracks: List<FullTrack>, liked: Boolean): OperationResult = withContext(Dispatchers.IO) {
+        likedTracksLoad?.join()
+        withContext(Dispatchers.Main) {
+            // "2026-11-04T10:20:30Z", whole seconds in UTC, as Spotify writes it: Instant prints no fraction when there is none.
+            val now = Instant.fromEpochSeconds(currentTimeMillis().floorDiv(1000L)).toString()
+            for (track in tracks) {
+                val id = track.id ?: continue
+                if (isTrackLiked(id) == liked) continue
+                likedTrackIds[id] = liked
+                likedTracks.removeAll { it.id == id }
+                if (liked) likedTracks.add(0, track.copy(addedAt = now))
+                pending.note(PendingLibrary.Kind.TRACK, id, liked)
+            }
+            saveLikedTracksToCache()
+            LibraryChanges.notifyChanged()
         }
-        if (result.success) {
-            withContext(Dispatchers.Main) {
-                if (currentlyLiked) {
-                    likedTrackIds[id] = false
-                    likedTracks.removeAll { it.id == id }
-                } else {
-                    likedTrackIds[id] = true
-                    // "2026-11-04T10:20:30Z", whole seconds in UTC: SimpleDateFormat's
-                    // yyyy-MM-dd'T'HH:mm:ss'Z' as it was written here, and Instant prints no fraction
-                    // when there is none.
-                    val nowStr = Instant.fromEpochSeconds(currentTimeMillis().floorDiv(1000L)).toString()
-                    val newTrack = track.copy(addedAt = nowStr)
-                    likedTracks.add(0, newTrack)
-                }
-                saveLikedTracksToCache()
-                LibraryChanges.notifyChanged()
+        tellSpotify()
+    }
+
+    // --- Telling Spotify -----------------------------------------------------------------------
+
+    /** Whether something of [kind] is still untold after trying: what Spotify answers now would undo it here. */
+    private suspend fun waits(kind: PendingLibrary.Kind): Boolean {
+        if (pending.has(kind)) tellSpotify()
+        return pending.has(kind)
+    }
+
+    /**
+     * Sends what waits, oldest first. No connection or no session is not a failure: it stays, and is tried again. Only a
+     * plain refusal is, and then the change is undone here too.
+     */
+    private suspend fun tellSpotify(): OperationResult = telling.withLock {
+        var refused: OperationResult? = null
+        var most = Int.MAX_VALUE
+        while (true) {
+            val batch = pending.next(most) ?: break
+            val said = tell(batch)
+            when {
+                said.success -> pending.settled(batch)
+                said.kind != "permanent" -> { tryAgainLater(); break }
+                // One of them is at fault, not all: one by one from here.
+                batch.ids.size > 1 -> most = 1
+                else -> { pending.settled(batch); undo(batch); refused = said }
             }
         }
-        result
+        refused ?: OperationResult(success = true)
+    }
+
+    private suspend fun tell(batch: PendingLibrary.Batch): OperationResult = when (batch.kind) {
+        PendingLibrary.Kind.TRACK -> if (batch.on) saveTracks(batch.ids) else unsaveTracks(batch.ids)
+        PendingLibrary.Kind.ALBUM -> if (batch.on) saveAlbums(batch.ids) else unsaveAlbums(batch.ids)
+        PendingLibrary.Kind.ARTIST -> if (batch.on) followArtists(batch.ids) else unfollowArtists(batch.ids)
+        PendingLibrary.Kind.PLAYLIST -> if (batch.on) followPlaylist(batch.ids.first()) else unfollowPlaylist(batch.ids.first())
+    }
+
+    /** What was added goes; what was taken out comes back with the next sync, which reads the whole list. */
+    private suspend fun undo(batch: PendingLibrary.Batch) = withContext(Dispatchers.Main) {
+        when (batch.kind) {
+            PendingLibrary.Kind.TRACK -> {
+                batch.ids.forEach { likedTrackIds[it] = !batch.on }
+                if (batch.on) likedTracks.removeAll { it.id in batch.ids }
+                saveLikedTracksToCache()
+            }
+            PendingLibrary.Kind.ALBUM -> if (batch.on) savedAlbums.removeAll { it.id in batch.ids }
+            PendingLibrary.Kind.ARTIST -> if (batch.on) followedArtists.removeAll { it.id in batch.ids }
+            PendingLibrary.Kind.PLAYLIST -> if (batch.on) savedPlaylists.removeAll { it.id in batch.ids }
+        }
+        LibraryChanges.notifyChanged()
+    }
+
+    /** With no account there is nobody to tell: it waits for the sign-in, whose sync tells it. */
+    private fun tryAgainLater() {
+        if (tryAgain?.isActive == true || !hasSavedSession()) return
+        tryAgain = repositoryScope.launch {
+            var wait = 60_000L
+            while (pending.next() != null && hasSavedSession()) {
+                delay(wait.milliseconds)
+                tellSpotify()
+                wait = (wait * 2).coerceAtMost(LONGEST_WAIT_MS)
+            }
+        }
     }
 
     // --- Library follow/save toggles (reactive over the cached state lists) --------------------
@@ -819,43 +891,36 @@ class SpotifyRepository(platform: AppPlatform, scanner: LocalMusicScanner) : Loc
     fun isArtistFollowed(id: String): Boolean = followedArtists.any { it.id == id }
     fun isPlaylistFollowed(id: String): Boolean = savedPlaylists.any { it.id == id }
 
-    /** Save/unsave an album; updates [savedAlbums] on success so the UI reflects it immediately. */
-    suspend fun toggleSaveAlbum(album: FullAlbum): OperationResult = withContext(Dispatchers.IO) {
-        val id = album.id
-        val saved = isAlbumSaved(id)
-        val result = if (saved) unsaveAlbums(listOf(id)) else saveAlbums(listOf(id))
-        if (result.success) withContext(Dispatchers.Main) {
-            if (saved) savedAlbums.removeAll { it.id == id }
-            else if (savedAlbums.none { it.id == id }) savedAlbums.add(0, album)
+    /** Saves an album or takes it out: here at once, on Spotify when it can be told. */
+    suspend fun toggleSaveAlbum(album: FullAlbum): OperationResult =
+        toggleIn(savedAlbums, album, PendingLibrary.Kind.ALBUM, albumsFile) { it.id }
+
+    suspend fun toggleFollowArtist(artist: FullArtist): OperationResult =
+        toggleIn(followedArtists, artist, PendingLibrary.Kind.ARTIST, artistsFile) { it.id }
+
+    suspend fun toggleFollowPlaylist(playlist: SimplePlaylist): OperationResult =
+        toggleIn(savedPlaylists, playlist, PendingLibrary.Kind.PLAYLIST, playlistsFile) { it.id }
+
+    private suspend fun <T> toggleIn(
+        list: MutableList<T>, item: T, kind: PendingLibrary.Kind, file: LatestWrite, idOf: (T) -> String,
+    ): OperationResult = withContext(Dispatchers.IO) {
+        val id = idOf(item)
+        withContext(Dispatchers.Main) {
+            val had = list.removeAll { idOf(it) == id }
+            if (!had) list.add(0, item)
+            pending.note(kind, id, !had)
+            file.save()
             LibraryChanges.notifyChanged()
         }
-        result
+        tellSpotify()
     }
 
-    /** Follow/unfollow an artist; updates [followedArtists] on success. */
-    suspend fun toggleFollowArtist(artist: FullArtist): OperationResult = withContext(Dispatchers.IO) {
-        val id = artist.id
-        val followed = isArtistFollowed(id)
-        val result = if (followed) unfollowArtists(listOf(id)) else followArtists(listOf(id))
-        if (result.success) withContext(Dispatchers.Main) {
-            if (followed) followedArtists.removeAll { it.id == id }
-            else if (followedArtists.none { it.id == id }) followedArtists.add(0, artist)
-            LibraryChanges.notifyChanged()
-        }
-        result
-    }
+    private val albumsFile = libraryFile("saved albums", "spotify_saved_albums_cache.json", savedAlbums, FullAlbum.serializer())
+    private val artistsFile = libraryFile("followed artists", "spotify_followed_artists_cache.json", followedArtists, FullArtist.serializer())
+    private val playlistsFile = libraryFile("saved playlists", "spotify_saved_playlists_cache.json", savedPlaylists, SimplePlaylist.serializer())
 
-    /** Follow/unfollow a playlist; updates [savedPlaylists] on success. */
-    suspend fun toggleFollowPlaylist(playlist: SimplePlaylist): OperationResult = withContext(Dispatchers.IO) {
-        val id = playlist.id
-        val followed = isPlaylistFollowed(id)
-        val result = if (followed) unfollowPlaylist(id) else followPlaylist(id)
-        if (result.success) withContext(Dispatchers.Main) {
-            if (followed) savedPlaylists.removeAll { it.id == id }
-            else if (savedPlaylists.none { it.id == id }) savedPlaylists.add(0, playlist)
-            LibraryChanges.notifyChanged()
-        }
-        result
+    private fun <T> libraryFile(name: String, file: String, list: List<T>, serializer: KSerializer<T>) = LatestWrite(repositoryScope, name) {
+        platform.filesDir.child(file).writeTextAtomically(RustifyJson.encodeToString(ListSerializer(serializer), list.toList()))
     }
 
     /**
@@ -1155,7 +1220,7 @@ class SpotifyRepository(platform: AppPlatform, scanner: LocalMusicScanner) : Loc
                 }
                 res
             }
-        }.getOrElse { OperationResult(success = false, error = it.message) }
+        }.getOrElse { OperationResult(success = false, error = it.message, kind = (it as? SpotifyEngineException)?.kind) }
 
     /**
      * Update an existing playlist.

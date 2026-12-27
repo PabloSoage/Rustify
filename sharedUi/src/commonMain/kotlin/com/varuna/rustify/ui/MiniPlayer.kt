@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui
 
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -165,7 +166,7 @@ fun MiniPlayer(
             ) {
                 Icon(
                     imageVector = Icons.Default.SkipPrevious,
-                    contentDescription = "Previous",
+                    contentDescription = stringResource(Res.string.widget_previous),
                     tint = if (hasPrevious) Color.White else Color.Gray,
                     modifier = Modifier.size(24.dp)
                 )
@@ -196,7 +197,7 @@ fun MiniPlayer(
             ) {
                 Icon(
                     imageVector = Icons.Default.SkipNext,
-                    contentDescription = "Next",
+                    contentDescription = stringResource(Res.string.widget_next),
                     tint = if (hasNext) Color.White else Color.Gray,
                     modifier = Modifier.size(24.dp)
                 )

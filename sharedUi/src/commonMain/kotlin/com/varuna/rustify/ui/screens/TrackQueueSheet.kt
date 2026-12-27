@@ -362,7 +362,7 @@ fun QueueBottomSheet(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Delete,
-                                            contentDescription = "Delete",
+                                            contentDescription = stringResource(Res.string.settings_remove),
                                             tint = Color.White
                                         )
                                     }
@@ -386,7 +386,7 @@ fun QueueBottomSheet(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.DragHandle,
-                                            contentDescription = "Drag to reorder",
+                                            contentDescription = stringResource(Res.string.cd_reorder),
                                             tint = if (isDragging) AccentColor else Color.Gray,
                                             modifier = Modifier
                                                 .padding(end = 12.dp)
@@ -436,7 +436,7 @@ fun QueueBottomSheet(
                                     removed = track.name
                                                 }
                                             }) {
-                                                Icon(Icons.Default.Delete, contentDescription = "Remove", tint = Color.Gray)
+                                                Icon(Icons.Default.Delete, contentDescription = stringResource(Res.string.settings_remove), tint = Color.Gray)
                                             }
                                         }
                                     }

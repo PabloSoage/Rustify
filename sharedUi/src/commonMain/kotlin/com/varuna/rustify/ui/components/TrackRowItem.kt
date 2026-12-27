@@ -142,7 +142,7 @@ fun TrackRowItem(
             if (!trackImageUrl.isNullOrEmpty()) {
                 SubcomposeAsyncImage(
                     model = imageRequest,
-                    contentDescription = "Track Thumbnail",
+                    contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
                     loading = {
@@ -233,7 +233,7 @@ fun TrackRowItem(
             ) {
                 Icon(
                     imageVector = Icons.Default.MoreVert,
-                    contentDescription = "More options",
+                    contentDescription = stringResource(Res.string.cd_more_options),
                     tint = Color.LightGray,
                     modifier = Modifier.size(22.dp)
                 )
@@ -284,7 +284,7 @@ fun SpotifyLikeButton(
             ) {
                 Icon(
                     imageVector = Icons.Default.Check,
-                    contentDescription = "Added to Liked",
+                    contentDescription = stringResource(Res.string.cd_liked),
                     tint = Color.Black,
                     modifier = Modifier.size(14.dp)
                 )
@@ -292,7 +292,7 @@ fun SpotifyLikeButton(
         } else {
             Icon(
                 imageVector = Icons.Default.Add,
-                contentDescription = "Add to Liked",
+                contentDescription = stringResource(Res.string.cd_like),
                 tint = Color.Gray,
                 modifier = Modifier.size(24.dp)
             )

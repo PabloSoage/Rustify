@@ -202,7 +202,7 @@ fun ArtistScreen(
                                 if (!imgUrl.isNullOrEmpty()) {
                                     AsyncImage(
                                         model = imgUrl,
-                                        contentDescription = "Artist Art",
+                                        contentDescription = null,
                                         modifier = Modifier.fillMaxSize(),
                                         contentScale = ContentScale.Crop
                                     )
@@ -287,7 +287,7 @@ fun ArtistScreen(
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.PlayArrow,
-                                                contentDescription = "Play",
+                                                contentDescription = stringResource(Res.string.match_play),
                                                 tint = Color.Black,
                                                 modifier = Modifier.size(28.dp)
                                             )
@@ -355,7 +355,7 @@ fun ArtistScreen(
                                         if (dismissState.targetValue == SwipeToDismissBoxValue.StartToEnd) {
                                             Icon(
                                                 imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
-                                                contentDescription = "Add to Queue",
+                                                contentDescription = stringResource(Res.string.track_menu_add_queue),
                                                 tint = Color.White
                                             )
                                         }
@@ -471,7 +471,7 @@ fun ArtistScreen(
                         IconButton(onClick = { coroutineScope.launch { spotifyRepo.toggleFollowArtist(artist) } }) {
                             Icon(
                                 imageVector = if (followed) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                contentDescription = "Follow artist",
+                                contentDescription = stringResource(Res.string.cd_follow_artist),
                                 tint = if (followed) AccentColor else Color.White
                             )
                         }

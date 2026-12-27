@@ -305,7 +305,7 @@ fun LibraryTracks(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.PlayArrow,
-                                contentDescription = "Play",
+                                contentDescription = stringResource(Res.string.match_play),
                                 tint = Color.Black,
                                 modifier = Modifier.size(22.dp)
                             )
@@ -377,7 +377,7 @@ fun LibraryTracks(
                                     if (dismissState.targetValue == SwipeToDismissBoxValue.StartToEnd) {
                                         Icon(
                                             imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
-                                            contentDescription = "Add to Queue",
+                                            contentDescription = stringResource(Res.string.track_menu_add_queue),
                                             tint = Color.White
                                         )
                                     }

@@ -1,6 +1,10 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/SettingsAudioSourcesSections.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.resources.dz_tp_no_arl
+import com.varuna.rustify.ui.resources.dz_tp_arl_expired
+import com.varuna.rustify.ui.resources.dz_tp_not_there
+import com.varuna.rustify.ui.resources.dz_tp_no_file
 import com.varuna.rustify.ui.resources.settings_sources_download
 import com.varuna.rustify.ui.resources.settings_sources_play
 import com.varuna.rustify.ui.components.Choice
@@ -685,13 +689,13 @@ fun DeezerBackendSection() {
                     return@launch
                 }
                 val result = runCatching {
-                    val a = DeezerArl.ensureArl(store) ?: error("no working ARL (testea un ARL primero)")
+                    val a = DeezerArl.ensureArl(store) ?: error(appString(Res.string.dz_tp_no_arl))
                     val client = DeezerClient()
                     // Step by step to report what fails: auth vs not-found vs no stream rights.
-                    val session = client.auth(a) ?: error("ARL auth failed (inválido/caducado)")
-                    val id = client.deezerTrackId(track) ?: error("track not found on Deezer (ISRC/búsqueda)")
+                    val session = client.auth(a) ?: error(appString(Res.string.dz_tp_arl_expired))
+                    val id = client.deezerTrackId(track) ?: error(appString(Res.string.dz_tp_not_there))
                     val media = client.media(session, id, dz.formatChain(store))
-                        ?: error("get_url vacío (ARL sin premium/HiFi o región) — prueba un ARL con ✅")
+                        ?: error(appString(Res.string.dz_tp_no_file))
                     media.format
                 }
                 tpStatus = result.fold(

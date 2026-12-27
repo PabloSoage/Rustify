@@ -1,5 +1,8 @@
 package com.varuna.rustify.metrics
 
+import com.varuna.rustify.ui.appString
+import com.varuna.rustify.ui.resources.Res
+import com.varuna.rustify.ui.resources.keepup_playlist_about
 import com.varuna.rustify.bridge.NativeEngine
 import com.varuna.rustify.bridge.SpotifyRepository
 import com.varuna.rustify.bridge.TrackRef
@@ -37,7 +40,6 @@ object SpotifyKeepUp {
     private const val K_AUTO_FOLLOWED = "spotify_keepup_auto_followed"
 
     const val PLAYLIST_NAME = "Escuchado en Rustify"
-    private const val PLAYLIST_DESCRIPTION = "Lo más escuchado en Rustify las últimas cuatro semanas. Se renueva solo."
 
     private const val DAY_MS = 24L * 3_600_000
     const val PLAYLIST_WINDOW_MS = 28 * DAY_MS
@@ -123,7 +125,7 @@ object SpotifyKeepUp {
             if (runCatching { repo.getPlaylist(id) }.isSuccess) return id
         }
         val me = repo.getMe()
-        val made = repo.createPlaylist(me.id, PLAYLIST_NAME, PLAYLIST_DESCRIPTION, public = false)
+        val made = repo.createPlaylist(me.id, PLAYLIST_NAME, appString(Res.string.keepup_playlist_about), public = false)
         prefs.putString(K_PLAYLIST, made.id)
         return made.id
     }

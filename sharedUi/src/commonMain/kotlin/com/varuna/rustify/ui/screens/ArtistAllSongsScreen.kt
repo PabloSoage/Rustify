@@ -73,10 +73,10 @@ fun ArtistAllSongsScreen(
                 },
                 actions = {
                     IconButton(onClick = { if (tracks.isNotEmpty()) onShufflePlay(tracks.toList()) }) {
-                        Icon(Icons.Default.Shuffle, contentDescription = "Shuffle", tint = green)
+                        Icon(Icons.Default.Shuffle, contentDescription = stringResource(Res.string.cd_shuffle_play), tint = green)
                     }
                     IconButton(onClick = { if (tracks.isNotEmpty()) onTrackClick(tracks.toList(), 0) }) {
-                        Icon(Icons.Default.PlayArrow, contentDescription = "Play", tint = green)
+                        Icon(Icons.Default.PlayArrow, contentDescription = stringResource(Res.string.match_play), tint = green)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = AppBackground)

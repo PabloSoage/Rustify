@@ -114,6 +114,9 @@ private fun YearBars(years: List<List<Long>>) {
     }
 }
 
+/** "n:" is a song known by its name only, from an imported history: listed, and there is nothing to play. */
+private val PlayEvent.isPlayable: Boolean get() = trackId.isNotBlank() && !trackId.startsWith("n:")
+
 private const val DAY_MS = 86_400_000L
 
 /** The songs of one [day] of the calendar, to look at or to play again as it was. */
@@ -133,8 +136,7 @@ internal fun ListeningDaySheet(day: Long, player: PlayerController, onDismiss: (
                 CircularProgressIndicator(Modifier.padding(32.dp).align(Alignment.CenterHorizontally), color = AccentColor)
                 return@Column
             }
-            // "n:" is known by its name only (an imported history): listed, and not playable.
-            val songs = remember(events) { events.filter { it.trackId.isNotBlank() && !it.trackId.startsWith("n:") }.map { it.toFullTrack() } }
+            val songs = remember(events) { events.filter { it.isPlayable }.map { it.toFullTrack() } }
             fun play(from: Int) {
                 player.loadPlaylist(songs, from)
                 onDismiss()
@@ -146,7 +148,7 @@ internal fun ListeningDaySheet(day: Long, player: PlayerController, onDismiss: (
                 itemsIndexed(events) { i, event ->
                     val song = remember(event) { event.toFullTrack() }
                     Column {
-                        TrackRowItem(i + 1, song, fallbackCoverUrl = null, onClick = { songs.indexOfFirst { it.id == song.id }.takeIf { it >= 0 }?.let { play(it) } })
+                        TrackRowItem(i + 1, song, fallbackCoverUrl = null, onClick = { if (event.isPlayable) play(events.take(i).count { it.isPlayable }) })
                         Text(formatDateTime(event.startedAt), Modifier.padding(start = 108.dp, bottom = 4.dp), color = Color.Gray, fontSize = 11.sp)
                     }
                 }

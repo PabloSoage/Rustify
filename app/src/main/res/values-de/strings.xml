@@ -226,4 +226,6 @@
     <string name="settings_silent_pause_desc">Es geht weiter, sobald du wieder lauter stellst.</string>
     <string name="settings_home_icon">Symbol auf dem Startbildschirm</string>
     <string name="settings_home_icon_desc">Tippe auf eine Farbe, um Rustify darin hinzuzufügen. Das übliche Symbol bleibt in der App-Liste.</string>
+    <string name="playback_retrying">Neuer Versuch (%1$d/2)…</string>
+    <string name="travel_no_maps_app">Keine App konnte die Route öffnen</string>
 </resources>

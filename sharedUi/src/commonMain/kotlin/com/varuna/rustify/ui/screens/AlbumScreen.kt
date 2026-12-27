@@ -360,7 +360,7 @@ fun AlbumScreen(
                                 if (!primaryImageUrl.isNullOrEmpty()) {
                                     AsyncImage(
                                         model = primaryImageUrl,
-                                        contentDescription = "Cover Art",
+                                        contentDescription = null,
                                         modifier = Modifier.fillMaxSize(),
                                         contentScale = ContentScale.Crop
                                     )
@@ -476,7 +476,7 @@ fun AlbumScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.PlayArrow,
-                                        contentDescription = "Play",
+                                        contentDescription = stringResource(Res.string.match_play),
                                         tint = Color.Black,
                                         modifier = Modifier.size(32.dp)
                                     )
@@ -596,7 +596,7 @@ fun AlbumScreen(
                                         if (dismissState.targetValue == SwipeToDismissBoxValue.StartToEnd) {
                                             Icon(
                                                 imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
-                                                contentDescription = "Add to Queue",
+                                                contentDescription = stringResource(Res.string.track_menu_add_queue),
                                                 tint = Color.White
                                             )
                                         }
@@ -661,7 +661,7 @@ fun AlbumScreen(
                         IconButton(onClick = { coroutineScope.launch { spotifyRepo.toggleSaveAlbum(album) } }) {
                             Icon(
                                 imageVector = if (saved) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                contentDescription = "Save album",
+                                contentDescription = stringResource(Res.string.cd_save_album),
                                 tint = if (saved) AccentColor else Color.White
                             )
                         }
@@ -678,7 +678,7 @@ fun AlbumScreen(
         EntityOptionsMenuBottomSheet(
             entityType = "album",
             entityId = albumId,
-            entityName = albumName,
+            entityName = albumName.ifBlank { albumDetails?.name.orEmpty() },
             primaryArtistId = albumDetails?.artists?.firstOrNull()?.id,
             tracks = tracks,
             onDismiss = { showEntityMenu = false },

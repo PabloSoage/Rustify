@@ -114,8 +114,10 @@ private suspend fun likeAll(tracks: List<FullTrack>, spotifyRepo: SpotifyReposit
         when (PlaylistHome.of(track)) {
             PlaylistHome.DEVICE -> if (!spotifyRepo.isLocalFavorite(id)) spotifyRepo.toggleLocalFavorite(id)
             PlaylistHome.YTM -> ytmTrackOf(track)?.let { if (!ytm.isFavorite(it.videoId)) ytm.toggleFavorite(it) }
-            PlaylistHome.SPOTIFY -> if (!spotifyRepo.isTrackLiked(id)) spotifyRepo.toggleLikeTrack(track)
-            null -> Unit
+            PlaylistHome.SPOTIFY, null -> Unit
         }
     }
+    val rest = tracks.filter { PlaylistHome.of(it) == PlaylistHome.SPOTIFY }
+    // The first of the selection ends up on top, as in the list they were picked from.
+    if (rest.isNotEmpty()) spotifyRepo.setLiked(rest.asReversed(), true)
 }

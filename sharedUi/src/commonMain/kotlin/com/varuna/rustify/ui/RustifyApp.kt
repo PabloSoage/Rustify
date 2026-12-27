@@ -291,7 +291,7 @@ fun RustifyApp(
                             errorMessage = homeError(platform, e.message)
                         }
                     } else {
-                        errorMessage = "Authentication failed: ${result.error}"
+                        errorMessage = appString(Res.string.login_failed_fmt, result.error.orEmpty())
                         // A stale `sp_dc` that persists in the WebView (from closing the app mid-login)
                         // can auto-trigger this login and fail repeatedly. On failure, clear the cookies
                         // so the next attempt shows a clean form.

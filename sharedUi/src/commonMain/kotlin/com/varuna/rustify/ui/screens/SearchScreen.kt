@@ -211,7 +211,7 @@ fun SearchScreen(
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = ::emptySearch) {
-                            Icon(Icons.Default.Clear, contentDescription = "Clear", tint = Color.White)
+                            Icon(Icons.Default.Clear, contentDescription = stringResource(Res.string.downloads_clear), tint = Color.White)
                         }
                     } else {
                         Row {
@@ -237,7 +237,7 @@ fun SearchScreen(
                                 else -> platform.toast(Res.string.paste_no_spotify_link)
                             }
                         }) {
-                            Icon(Icons.Default.Add, contentDescription = "Paste Spotify link", tint = Color.White)
+                            Icon(Icons.Default.Add, contentDescription = stringResource(Res.string.cd_paste_link), tint = Color.White)
                         }
                         }
                     }
@@ -399,7 +399,7 @@ fun SearchScreen(
                                             if (dismissState.targetValue == SwipeToDismissBoxValue.StartToEnd) {
                                                 Icon(
                                                     imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
-                                                    contentDescription = "Add to Queue",
+                                                    contentDescription = stringResource(Res.string.track_menu_add_queue),
                                                     tint = Color.White
                                                 )
                                             }
@@ -591,7 +591,7 @@ fun SearchResultRow(
             ) {
                 Icon(
                     imageVector = Icons.Default.MoreVert,
-                    contentDescription = "More options",
+                    contentDescription = stringResource(Res.string.cd_more_options),
                     tint = Color.LightGray
                 )
             }

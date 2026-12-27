@@ -178,7 +178,7 @@ fun YouTubeMappingDialog(
                                 }) {
                                     Icon(
                                         imageVector = if (playingPreviewId == yt.id && playerState.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                        contentDescription = "Preview",
+                                        contentDescription = stringResource(Res.string.travel_preview),
                                         tint = AccentColor
                                     )
                                 }

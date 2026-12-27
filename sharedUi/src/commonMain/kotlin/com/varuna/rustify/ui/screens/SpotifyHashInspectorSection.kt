@@ -1,6 +1,8 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/SpotifyHashInspectorSection.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.resources.*
+import org.jetbrains.compose.resources.stringResource
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -93,14 +95,14 @@ fun SpotifyHashInspectorSection() {
             Column(Modifier.weight(1f)) {
                 val cachedCount = hashes.count { it.value.isNotBlank() }
                 Text(
-                    "$cachedCount / ${hashes.size} hashes cached",
+                    stringResource(Res.string.hashes_cached_fmt, cachedCount, hashes.size),
                     color = Color.White,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium
                 )
                 if (lastRefreshed.isNotEmpty()) {
                     Text(
-                        "Last refresh: $lastRefreshed",
+                        stringResource(Res.string.hashes_refreshed_fmt, lastRefreshed),
                         color = Color.Gray,
                         fontSize = 11.sp
                     )
@@ -138,7 +140,7 @@ fun SpotifyHashInspectorSection() {
                     } else {
                         Icon(
                             Icons.Default.Refresh,
-                            contentDescription = "Refresh hashes",
+                            contentDescription = stringResource(Res.string.cd_refresh_hashes),
                             tint = AccentColor
                         )
                     }
@@ -163,7 +165,7 @@ fun SpotifyHashInspectorSection() {
                 if (hashes.isEmpty()) {
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        "No hashes cached. Tap refresh to scrape them from Spotify.",
+                        stringResource(Res.string.hashes_none),
                         color = Color.Gray,
                         fontSize = 13.sp
                     )

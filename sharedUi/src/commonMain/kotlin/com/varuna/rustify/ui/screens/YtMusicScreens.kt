@@ -145,7 +145,7 @@ fun YtMusicSearchScreen(
                 trailingIcon = {
                     if (query.isNotEmpty()) {
                         IconButton(onClick = { query = ""; runSearch("") }) {
-                            Icon(Icons.Default.Clear, "Clear", tint = Color.White)
+                            Icon(Icons.Default.Clear, stringResource(Res.string.downloads_clear), tint = Color.White)
                         }
                     } else {
                         // Paste a YTM link from the clipboard.
@@ -247,7 +247,7 @@ fun YtMusicAlbumScreen(
     var attempt by remember { mutableIntStateOf(0) }
     LaunchedEffect(browseId, attempt) { loading = true; data = repo.getAlbum(browseId); loading = false }
 
-    YtmDetailScaffold(title, onBack, pin = com.varuna.rustify.bridge.ListenAgain.Shortcut("album", browseId, title, "", data?.thumbnailUrl.orEmpty(), youtubeMusic = true), onShare = {
+    YtmDetailScaffold(title, onBack, pin = com.varuna.rustify.bridge.ListenAgain.Shortcut("album", browseId, title.ifBlank { data?.title.orEmpty() }, "", data?.thumbnailUrl.orEmpty(), youtubeMusic = true), onShare = {
         ShareUtils.shareYtmLink(platform, LinkTarget.YtmAlbum(browseId).canonicalUrl)
     }) { padding ->
         when {
@@ -306,7 +306,7 @@ fun YtMusicArtistScreen(
     var attempt by remember { mutableIntStateOf(0) }
     LaunchedEffect(channelId, attempt) { loading = true; data = repo.getArtist(channelId); loading = false }
 
-    YtmDetailScaffold(name, onBack, pin = com.varuna.rustify.bridge.ListenAgain.Shortcut("artist", channelId, name, "", data?.thumbnailUrl.orEmpty(), youtubeMusic = true), onShare = {
+    YtmDetailScaffold(name, onBack, pin = com.varuna.rustify.bridge.ListenAgain.Shortcut("artist", channelId, name.ifBlank { data?.name.orEmpty() }, "", data?.thumbnailUrl.orEmpty(), youtubeMusic = true), onShare = {
         ShareUtils.shareYtmLink(platform, LinkTarget.YtmArtist(channelId).canonicalUrl)
     }) { padding ->
         when {
@@ -376,7 +376,7 @@ fun YtMusicPlaylistScreen(
     var attempt by remember { mutableIntStateOf(0) }
     LaunchedEffect(playlistId, attempt) { loading = true; data = repo.getPlaylist(playlistId); loading = false }
 
-    YtmDetailScaffold(title, onBack, pin = com.varuna.rustify.bridge.ListenAgain.Shortcut("playlist", playlistId, title, "", data?.thumbnailUrl.orEmpty(), youtubeMusic = true), onShare = {
+    YtmDetailScaffold(title, onBack, pin = com.varuna.rustify.bridge.ListenAgain.Shortcut("playlist", playlistId, title.ifBlank { data?.title.orEmpty() }, "", data?.thumbnailUrl.orEmpty(), youtubeMusic = true), onShare = {
         ShareUtils.shareYtmLink(platform, LinkTarget.YtmPlaylist(playlistId).canonicalUrl)
     }) { padding ->
         when {

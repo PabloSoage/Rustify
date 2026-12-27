@@ -28,11 +28,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,9 +72,11 @@ internal fun LyricsTimer(track: FullTrack, lyrics: LyricsResult?, player: Player
     val platform = LocalAppPlatform.current
     val chain = LocalAppServices.current.lyrics
     val scope = rememberCoroutineScope()
-    val start = remember { LyricTiming.of(lyrics) }
-    var text by rememberSaveable { mutableStateOf(start.lines.joinToString("\n") { it.text }) }
+    // The furthest the times got, for coming back to them after a look at the text.
+    var reached by remember { mutableStateOf(Draft.timing.takeIf { Draft.trackId == trackId } ?: LyricTiming.of(lyrics)) }
+    var text by remember { mutableStateOf(Draft.text.takeIf { Draft.trackId == trackId } ?: reached.lines.joinToString("\n") { it.text }) }
     var timing by remember { mutableStateOf<LyricTiming?>(null) }
+    SideEffect { Draft.trackId = trackId; Draft.text = text; Draft.timing = reached }
     val state by player.shownState()
     val position = rememberSmoothPosition(state.positionMs, state.isPlaying)
 
@@ -83,6 +85,7 @@ internal fun LyricsTimer(track: FullTrack, lyrics: LyricsResult?, player: Player
             try {
                 onChanged(change())
                 onDismiss()
+                Draft.trackId = null
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -95,7 +98,7 @@ internal fun LyricsTimer(track: FullTrack, lyrics: LyricsResult?, player: Player
         if (result != null) platform.toast(if (result.isSuccess) Res.string.m3u_exported else Res.string.m3u_export_failed)
     }
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
+    Dialog(onDismissRequest = { if (timing != null) timing = null else onDismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
         Column(
             Modifier.fillMaxSize().background(Color(0xFF121212)).safeDrawingPadding().imePadding().padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -124,29 +127,30 @@ internal fun LyricsTimer(track: FullTrack, lyrics: LyricsResult?, player: Player
                     Button(enabled = text.isNotBlank(), onClick = {
                         // The times there were still count while the lines are the same ones.
                         val typed = LyricTiming.of(text)
-                        val same = typed.lines.map { it.text } == start.lines.map { it.text.trim() }
-                        timing = if (same) start else typed
-                        if (!same || !start.isDone) player.seekTo(0)
+                        if (typed.lines.map { it.text } != reached.lines.map { it.text.trim() }) reached = typed
+                        timing = reached
+                        player.seekTo(((reached.lines.getOrNull(reached.at - 1)?.timeMs ?: 0) - 3_000).coerceAtLeast(0))
                         player.play()
                     }) { Text(stringResource(Res.string.lyrics_time_start)) }
                 }
             } else {
-                Timing(now, { timing = it }, { position.value }, Modifier.weight(1f))
+                Timing(now, { timing = it; reached = it }, { position.value }, Modifier.weight(1f))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     IconButton(onClick = { player.seekTo((position.value - 5_000).coerceAtLeast(0)) }) { Icon(Icons.Default.Replay5, "-5 s", tint = Color.White) }
                     IconButton(onClick = { player.togglePlayPause() }) {
-                        Icon(if (state.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, stringResource(Res.string.lyrics_time_play), tint = Color.White)
+                        Icon(if (state.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, stringResource(Res.string.palette_play_pause), tint = Color.White)
                     }
                     TextButton(enabled = now.at > 0, onClick = {
                         val back = now.back()
                         timing = back
+                        reached = back
                         // A little before the line, to hear it coming.
                         player.seekTo(((now.lines[back.at].timeMs ?: position.value) - 3_000).coerceAtLeast(0))
                     }) { Text(stringResource(Res.string.lyrics_time_back)) }
                 }
                 Button(
                     enabled = now.at < now.lines.size,
-                    onClick = { timing = now.tap(position.value) },
+                    onClick = { now.tap(position.value).let { timing = it; reached = it } },
                     modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth().height(96.dp),
                 ) { Text(stringResource(Res.string.lyrics_time_tap), fontSize = 20.sp, fontWeight = FontWeight.Bold) }
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -161,6 +165,13 @@ internal fun LyricsTimer(track: FullTrack, lyrics: LyricsResult?, player: Player
             }
         }
     }
+}
+
+/** What was being written, so that going back by mistake does not lose it. */
+private object Draft {
+    var trackId: String? = null
+    var text = ""
+    var timing: LyricTiming? = null
 }
 
 @Composable

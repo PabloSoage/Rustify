@@ -613,7 +613,7 @@ fun TrackScreen(
                                         SleepTimerButton(audioPlayerService)
                                         trackToShow.let {
                                             IconButton(onClick = { showOptionsMenu = true }) {
-                                                Icon(Icons.Default.MoreVert, contentDescription = "More", tint = Color.White)
+                                                Icon(Icons.Default.MoreVert, contentDescription = stringResource(Res.string.cd_more_options), tint = Color.White)
                                             }
                                         }
                                     }

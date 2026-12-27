@@ -353,7 +353,7 @@ fun PlaylistScreen(
                                     if (!primaryImageUrl.isNullOrEmpty()) {
                                         AsyncImage(
                                             model = primaryImageUrl,
-                                            contentDescription = "Cover Art",
+                                            contentDescription = null,
                                             modifier = Modifier.fillMaxSize(),
                                             contentScale = ContentScale.Crop
                                         )
@@ -477,7 +477,7 @@ fun PlaylistScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.PlayArrow,
-                                        contentDescription = "Play",
+                                        contentDescription = stringResource(Res.string.match_play),
                                         tint = Color.Black,
                                         modifier = Modifier.size(32.dp)
                                     )
@@ -580,7 +580,7 @@ fun PlaylistScreen(
                                         if (dismissState.targetValue == SwipeToDismissBoxValue.StartToEnd) {
                                             Icon(
                                                 imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
-                                                contentDescription = "Add to Queue",
+                                                contentDescription = stringResource(Res.string.track_menu_add_queue),
                                                 tint = Color.White
                                             )
                                         }
@@ -717,7 +717,7 @@ fun PlaylistScreen(
                     // (null for local playlists), so they are hidden automatically.
                     if (!isLocal && meId != null && playlistDetails?.owner?.id == meId) {
                         IconButton(onClick = { showEditDialog = true }) {
-                            Icon(Icons.Default.Edit, contentDescription = "Edit playlist", tint = Color.White)
+                            Icon(Icons.Default.Edit, contentDescription = stringResource(Res.string.cd_edit_playlist), tint = Color.White)
                         }
                     }
                     playlistDetails?.let { pl ->
@@ -731,7 +731,7 @@ fun PlaylistScreen(
                         }) {
                             Icon(
                                 imageVector = if (followed) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                contentDescription = "Follow playlist",
+                                contentDescription = stringResource(Res.string.cd_follow_playlist),
                                 tint = if (followed) AccentColor else Color.White
                             )
                         }
@@ -819,7 +819,7 @@ fun PlaylistScreen(
         EntityOptionsMenuBottomSheet(
             entityType = "playlist",
             entityId = playlistId,
-            entityName = playlistName,
+            entityName = playlistName.ifBlank { playlistDetails?.name.orEmpty() },
             primaryArtistId = null,
             tracks = tracks,
             onDismiss = { showEntityMenu = false },

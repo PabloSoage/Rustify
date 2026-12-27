@@ -288,7 +288,7 @@ fun TrackScreenControls(
                 IconButton(onClick = { djServices.djNext() }, modifier = ctlMod) {
                     Icon(
                         imageVector = Icons.Default.Radio,
-                        contentDescription = "DJ",
+                        contentDescription = stringResource(Res.string.home_dj),
                         tint = AccentColor,
                         modifier = Modifier.size(28.dp)
                     )
@@ -301,7 +301,7 @@ fun TrackScreenControls(
                 val tint = if (playerState.isShuffle || playerState.isRepeat) AccentColor else Color.White
                 Icon(
                     imageVector = icon,
-                    contentDescription = "Playback Mode",
+                    contentDescription = stringResource(Res.string.cd_playback_mode),
                     tint = tint,
                     modifier = Modifier.size(28.dp)
                 )
@@ -315,7 +315,7 @@ fun TrackScreenControls(
             ) {
                 Icon(
                     imageVector = Icons.Default.SkipPrevious,
-                    contentDescription = "Previous",
+                    contentDescription = stringResource(Res.string.widget_previous),
                     tint = if (hasPrevious) Color.White else Color.Gray,
                     modifier = Modifier.size(36.dp)
                 )
@@ -401,7 +401,7 @@ fun TrackScreenControls(
             ) {
                 Icon(
                     imageVector = Icons.Default.SkipNext,
-                    contentDescription = "Next",
+                    contentDescription = stringResource(Res.string.widget_next),
                     tint = if (hasNext) Color.White else Color.Gray,
                     modifier = Modifier.size(36.dp)
                 )
@@ -411,7 +411,7 @@ fun TrackScreenControls(
             IconButton(onClick = onShowQueue, modifier = ctlMod) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.PlaylistPlay,
-                    contentDescription = "View Queue",
+                    contentDescription = stringResource(Res.string.cd_view_queue),
                     tint = Color.White,
                     modifier = Modifier.size(32.dp)
                 )
@@ -421,7 +421,7 @@ fun TrackScreenControls(
             IconButton(onClick = { showLyrics = !showLyrics }, modifier = ctlMod) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.Subject,
-                    contentDescription = "Lyrics",
+                    contentDescription = stringResource(Res.string.cd_lyrics),
                     tint = if (showLyrics) AccentColor else Color.White,
                     modifier = Modifier.size(28.dp)
                 )

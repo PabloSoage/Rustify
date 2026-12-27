@@ -226,4 +226,6 @@
     <string name="settings_silent_pause_desc">Continua quando você aumentar de novo.</string>
     <string name="settings_home_icon">Ícone na tela inicial</string>
     <string name="settings_home_icon_desc">Toque em uma cor para adicionar o Rustify com ela. O ícone de sempre continua na lista de apps.</string>
+    <string name="playback_retrying">Tentando de novo (%1$d/2)…</string>
+    <string name="travel_no_maps_app">Nenhum app conseguiu abrir a rota</string>
 </resources>

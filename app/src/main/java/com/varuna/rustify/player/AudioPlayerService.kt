@@ -32,7 +32,7 @@ import com.varuna.rustify.bridge.largest
 import com.varuna.rustify.metrics.ListeningTracker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,7 +61,7 @@ import kotlin.time.Duration.Companion.milliseconds
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     @SuppressLint("StaticFieldLeak")
 class AudioPlayerService private constructor(private val context: Context) : PlayerController {
-    private val mainScope = CoroutineScope(Dispatchers.Main)
+    private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val _state = MutableStateFlow(AudioPlayerState())
     override val state: StateFlow<AudioPlayerState> = _state.asStateFlow()
 
@@ -1509,7 +1509,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         val delayMs = (500L shl n).coerceAtMost(8000L) + Random.nextLong(0, 500)
         _state.value = _state.value.copy(
             isError = true, isBuffering = true,
-            errorMessage = "Reintentando (${n + 1}/2)…"
+            errorMessage = context.getString(com.varuna.rustify.R.string.playback_retrying, n + 1)
         )
         autoRetryJob?.cancel()
         autoRetryJob = mainScope.launch {

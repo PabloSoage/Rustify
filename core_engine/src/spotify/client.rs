@@ -313,7 +313,7 @@ impl<E: Env> SpotifyClient<E> {
         let sp_dc = self
             .session
             .read()
-            .unwrap()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
             .sp_dc
             .clone()
             .ok_or(SpotifyError::NotAuthenticated)?;
