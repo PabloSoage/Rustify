@@ -185,8 +185,8 @@ mod tests {
     }
 
     fn a_jellyfin(server: &str) {
-        mock::on_prefix(&format!("http://{server}:8096/System/Info/Public"), HttpResponse::ok(r#"{"ProductName":"Jellyfin Server","Version":"12.4.0"}"#));
-        mock::on_prefix(&format!("http://{server}:8096/Users/AuthenticateByName"), HttpResponse::ok(r#"{"AccessToken":"tok","User":{"Id":"u1"}}"#));
+        mock::on_prefix(format!("http://{server}:8096/System/Info/Public"), HttpResponse::ok(r#"{"ProductName":"Jellyfin Server","Version":"12.4.0"}"#));
+        mock::on_prefix(format!("http://{server}:8096/Users/AuthenticateByName"), HttpResponse::ok(r#"{"AccessToken":"tok","User":{"Id":"u1"}}"#));
     }
 
     #[tokio::test]
