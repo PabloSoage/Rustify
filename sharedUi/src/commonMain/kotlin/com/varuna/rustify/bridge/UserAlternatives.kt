@@ -3,7 +3,7 @@ package com.varuna.rustify.bridge
 import com.varuna.rustify.ui.AppFile
 import com.varuna.rustify.ui.child
 import com.varuna.rustify.ui.readTextOrNull
-import com.varuna.rustify.ui.writeAllText
+import com.varuna.rustify.ui.writeTextAtomically
 import com.varuna.rustify.util.Lock
 import com.varuna.rustify.util.locked
 import com.varuna.rustify.util.optString
@@ -78,7 +78,7 @@ object UserAlternatives {
     private fun persist(filesDir: AppFile) {
         runCatching {
             val arr = JsonArray(lock.locked { ids.map { JsonPrimitive(it) } })
-            filesDir.child(FILE).writeAllText(arr.toString())
+            filesDir.child(FILE).writeTextAtomically(arr.toString())
         }
     }
 }

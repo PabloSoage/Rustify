@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Album
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -224,6 +225,11 @@ fun YtmTrackListItem(
                     leadingIcon = { Icon(Icons.Default.Add, null) }
                 )
             }
+            DropdownMenuItem(
+                text = { Text(stringResource(Res.string.select_songs)) },
+                onClick = { showMenu = false; com.varuna.rustify.ui.components.TrackSelection.toggle(full) },
+                leadingIcon = { Icon(Icons.Default.Checklist, null) }
+            )
             if (track.artists.isNotEmpty() && onOpenArtist != null) {
                 val a = track.artists.first()
                 DropdownMenuItem(

@@ -401,4 +401,9 @@ Ctrl + ↑ ↓: volume</string>
     <string name="palette_play_pause">Riproduci o metti in pausa</string>
     <string name="palette_hint">Vai a, riproduci o cambia…</string>
     <string name="palette_search_for">Cerca «%1$s»</string>
+    <string name="select_songs">Seleziona brani</string>
+    <string name="selected_count">%1$d selezionati</string>
+    <string name="playlist_mixed_songs">I brani del dispositivo, di Spotify e di YouTube Music non possono stare nella stessa playlist. Scegli brani di una sola fonte.</string>
+    <string name="selection_like">Mi piace</string>
+    <string name="selection_queued">%1$d brani in coda</string>
 </resources>

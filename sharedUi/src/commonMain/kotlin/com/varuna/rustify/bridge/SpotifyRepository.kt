@@ -20,10 +20,9 @@ import com.varuna.rustify.ui.fullPath
 import com.varuna.rustify.ui.listChildren
 import com.varuna.rustify.ui.makeDirs
 import com.varuna.rustify.ui.readTextOrNull
-import com.varuna.rustify.ui.writeAllText
 import com.varuna.rustify.ui.writeTextAtomically
+import com.varuna.rustify.util.LatestWrite
 import com.varuna.rustify.util.LockedMap
-import com.varuna.rustify.util.classifyError
 import com.varuna.rustify.util.optString
 import com.varuna.rustify.util.optStringOrNull
 import com.varuna.rustify.util.parseArray
@@ -362,31 +361,29 @@ val localAlbumTracks = mutableMapOf<String, List<FullTrack>>()
         }
     }
 
-    private fun saveLocalPlaylists() {
-        // Snapshot on the caller thread (avoids ConcurrentModification), then write off the main
-        // thread. These are called from Compose click handlers, where synchronous disk I/O on the UI
-        // thread would cause jank/ANR when mutating local playlists.
-        val snapshot = localPlaylists.toList()
-        repositoryScope.launch(Dispatchers.IO) {
-            runCatching {
-                getLocalPlaylistsFile().writeTextAtomically(encodeWireString(snapshot))
-            }
-        }
+    private val localPlaylistsFile = LatestWrite(repositoryScope, "local playlists") {
+        getLocalPlaylistsFile().writeTextAtomically(encodeWireString(localPlaylists.toList()))
+    }
+    private val localFavoritesFile = LatestWrite(repositoryScope, "local favourites") {
+        getLocalFavoritesFile().writeTextAtomically(encodeWireString(localFavoriteIds.toMap().filterValues { it }.keys.toList()))
     }
 
-    private fun saveLocalFavorites() {
-        val keys = localFavoriteIds.filterValues { it }.keys.toList()
-        repositoryScope.launch(Dispatchers.IO) {
-            runCatching {
-                getLocalFavoritesFile().writeTextAtomically(encodeWireString(keys))
-            }
-        }
+    /** Thousands of songs: it was written whole on the main thread at every tap on a heart. */
+    private val likedTracksFile = LatestWrite(repositoryScope, "liked songs") {
+        // Before the list is all in memory, what is there is its first page.
+        likedTracksLoad?.join()
+        getLikedTracksCacheFile().writeTextAtomically(encodeTracks(likedTracks.toList()))
     }
+    private var likedTracksLoad: kotlinx.coroutines.Job? = null
+
+    private fun saveLocalPlaylists() { localPlaylistsFile.save() }
+
+    private fun saveLocalFavorites() { localFavoritesFile.save() }
 
     private fun loadLikedTracksFromCache() {
         val file = getLikedTracksCacheFile()
         if (!file.fileExists()) return
-        repositoryScope.launch(Dispatchers.IO) {
+        likedTracksLoad = repositoryScope.launch(Dispatchers.IO) {
             try {
                 val jsonStr = file.readTextOrNull() ?: return@launch
                 val array = parseArray(jsonStr)
@@ -446,14 +443,7 @@ val localAlbumTracks = mutableMapOf<String, List<FullTrack>>()
         withContext(Dispatchers.Main) { likedTracks.toList() }
     }
 
-    private fun saveLikedTracksToCache() {
-        val file = getLikedTracksCacheFile()
-        try {
-            file.writeAllText(encodeTracks(likedTracks.toList()))
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-    }
+    private fun saveLikedTracksToCache() { likedTracksFile.save() }
 
     private var backgroundSync: kotlinx.coroutines.Job? = null
 
@@ -652,7 +642,7 @@ val localAlbumTracks = mutableMapOf<String, List<FullTrack>>()
                     stateList.addAll(allItems)
                 }
 
-                cacheFile.writeAllText(RustifyJson.encodeToString(ListSerializer(serializer), allItems))
+                cacheFile.writeTextAtomically(RustifyJson.encodeToString(ListSerializer(serializer), allItems))
             }
         } catch (e: Exception) {
             // API failed — keep existing cached data, don't clear the list.
@@ -880,7 +870,7 @@ loadLocalTracksFromCache()
     private fun saveLocalTracksToCache(tracks: List<FullTrack>) {
         val file = getLocalTracksCacheFile()
         try {
-            file.writeAllText(encodeTracks(tracks))
+            file.writeTextAtomically(encodeTracks(tracks))
         } catch (e: Exception) {
             e.printStackTrace()
         }

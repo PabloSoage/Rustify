@@ -399,4 +399,9 @@ Ctrl + ↑ ↓：音量</string>
     <string name="palette_play_pause">再生・一時停止</string>
     <string name="palette_hint">移動、再生、変更…</string>
     <string name="palette_search_for">「%1$s」を検索</string>
+    <string name="select_songs">曲を選択</string>
+    <string name="selected_count">%1$d 曲を選択中</string>
+    <string name="playlist_mixed_songs">端末の曲、Spotify の曲、YouTube Music の曲は同じプレイリストに入れられません。1 つのソースの曲だけを選んでください。</string>
+    <string name="selection_like">お気に入り</string>
+    <string name="selection_queued">%1$d 曲をキューに追加しました</string>
 </resources>

@@ -69,7 +69,6 @@ import com.varuna.rustify.bridge.SpotifyImage
 import com.varuna.rustify.bridge.SpotifyRepository
 import com.varuna.rustify.player.PlayerController
 import com.varuna.rustify.ui.LocalAppServices
-import com.varuna.rustify.ui.formatMinSecUs
 import com.varuna.rustify.player.AudioPlayerState
 import com.varuna.rustify.ui.components.SpotifyLikeButton
 import com.varuna.rustify.util.bouncingMarquee

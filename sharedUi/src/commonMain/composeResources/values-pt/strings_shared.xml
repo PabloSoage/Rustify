@@ -401,4 +401,9 @@ Ctrl + ↑ ↓: volume</string>
     <string name="palette_play_pause">Tocar ou pausar</string>
     <string name="palette_hint">Ir para, tocar ou mudar…</string>
     <string name="palette_search_for">Buscar “%1$s”</string>
+    <string name="select_songs">Selecionar músicas</string>
+    <string name="selected_count">%1$d selecionadas</string>
+    <string name="playlist_mixed_songs">Músicas do dispositivo, do Spotify e do YouTube Music não podem ficar na mesma playlist. Escolha músicas de uma só fonte.</string>
+    <string name="selection_like">Curtir</string>
+    <string name="selection_queued">%1$d músicas na fila</string>
 </resources>

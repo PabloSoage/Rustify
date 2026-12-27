@@ -401,4 +401,9 @@ Ctrl + ↑ ↓：音量</string>
     <string name="palette_play_pause">播放或暂停</string>
     <string name="palette_hint">前往、播放或更改…</string>
     <string name="palette_search_for">搜索“%1$s”</string>
+    <string name="select_songs">选择歌曲</string>
+    <string name="selected_count">已选择 %1$d 首</string>
+    <string name="playlist_mixed_songs">设备上的歌曲、Spotify 的歌曲和 YouTube Music 的歌曲不能放进同一个播放列表。请只选择同一来源的歌曲。</string>
+    <string name="selection_like">喜欢</string>
+    <string name="selection_queued">已将 %1$d 首歌曲加入队列</string>
 </resources>

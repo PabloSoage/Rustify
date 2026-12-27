@@ -7,12 +7,11 @@ import com.varuna.rustify.ui.AppFile
 import com.varuna.rustify.ui.child
 import com.varuna.rustify.ui.readTextOrNull
 import com.varuna.rustify.ui.writeTextAtomically
+import com.varuna.rustify.util.LatestWrite
 import com.varuna.rustify.util.Lock
 import com.varuna.rustify.util.locked
-import com.varuna.rustify.util.optArray
 import com.varuna.rustify.util.optInt
 import com.varuna.rustify.util.optLong
-import com.varuna.rustify.util.optObject
 import com.varuna.rustify.util.optString
 import com.varuna.rustify.util.parseArray
 import com.varuna.rustify.util.parseObject
@@ -21,9 +20,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import com.varuna.rustify.platform.IO
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
@@ -31,7 +27,6 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.concurrent.Volatile
@@ -107,6 +102,7 @@ class YtMusicRepository(private val filesDir: AppFile) {
             val savedArtists = mutableStateListOf<YtmArtistRef>()
             val home = androidx.compose.runtime.mutableStateOf<YtmHome?>(null)
             val lock = Lock()
+            var file: LatestWrite? = null
             @Volatile var homeFetchedAt = 0L
             @Volatile var homeLoading = false
             @Volatile var loaded = false
@@ -127,12 +123,11 @@ class YtMusicRepository(private val filesDir: AppFile) {
         }
     }
 
-    private suspend fun saveLibrary() = withContext(Dispatchers.IO) {
-        runCatching {
-            // Atomic write (tmp + rename) so a crash mid-write can't corrupt the library; when the
-            // rename fails across some FS states, written in place instead.
-            libFile.writeTextAtomically(libraryJson())
-        }
+    /** One for every instance, as the lists are. */
+    private fun saveLibrary() {
+        State.lock.locked {
+            State.file ?: LatestWrite(scope, "the YouTube Music library") { libFile.writeTextAtomically(libraryJson()) }.also { State.file = it }
+        }.save()
     }
 
     fun isFavorite(videoId: String) = favorites.any { it.videoId == videoId } || YtmAccountSession.likes(videoId)
@@ -156,7 +151,7 @@ class YtMusicRepository(private val filesDir: AppFile) {
         val liked = !isFavorite(track.videoId)
         if (liked) favorites.add(track) else favorites.removeAll { it.videoId == track.videoId }
         YtmAccountSession.setLiked(track, liked)
-        scope.launch { saveLibrary() }
+        saveLibrary()
         LibraryChanges.notifyChanged()
     }
 
@@ -168,7 +163,7 @@ class YtMusicRepository(private val filesDir: AppFile) {
         favorites.addAll(newTracks)
         savedAlbums.addAll(newAlbums)
         savedArtists.addAll(newArtists)
-        scope.launch { saveLibrary() }
+        saveLibrary()
         LibraryChanges.notifyChanged()
         return newTracks.size + newAlbums.size + newArtists.size
     }
@@ -178,28 +173,32 @@ class YtMusicRepository(private val filesDir: AppFile) {
     fun createPlaylist(name: String): YtmLocalPlaylist {
         val pl = YtmLocalPlaylist(localId = "ytmpl:${Uuid.random()}", name = name, items = emptyList(), createdAt = currentTimeMillis(), updatedAt = currentTimeMillis())
         playlists.add(pl)
-        scope.launch { saveLibrary() }
+        saveLibrary()
         LibraryChanges.notifyChanged()
         return pl
     }
 
-    /** Adds [track] unless the playlist already has it; true when something was added. */
-    fun addToPlaylist(localId: String, track: YtmTrack): Boolean {
-        val i = playlists.indexOfFirst { it.localId == localId }.takeIf { it >= 0 } ?: return false
-        if (playlists[i].items.any { it.videoId == track.videoId }) return false
-        playlists[i] = playlists[i].copy(items = playlists[i].items + track, updatedAt = currentTimeMillis())
-        scope.launch { saveLibrary() }
+    /** Adds what the playlist does not have yet, in one write; answers how many songs that was. */
+    fun addAllToPlaylist(localId: String, tracks: List<YtmTrack>): Int {
+        val i = playlists.indexOfFirst { it.localId == localId }.takeIf { it >= 0 } ?: return 0
+        val had = playlists[i].items.mapTo(HashSet()) { it.videoId }
+        val new = tracks.filter { had.add(it.videoId) }
+        if (new.isEmpty()) return 0
+        playlists[i] = playlists[i].copy(items = playlists[i].items + new, updatedAt = currentTimeMillis())
+        saveLibrary()
         LibraryChanges.notifyChanged()
-        return true
+        return new.size
     }
 
-    fun deletePlaylist(localId: String) { playlists.removeAll { it.localId == localId }; scope.launch { saveLibrary() }; LibraryChanges.notifyChanged() }
+    fun addToPlaylist(localId: String, track: YtmTrack): Boolean = addAllToPlaylist(localId, listOf(track)) > 0
+
+    fun deletePlaylist(localId: String) { playlists.removeAll { it.localId == localId }; saveLibrary(); LibraryChanges.notifyChanged() }
 
     fun isAlbumSaved(browseId: String) = savedAlbums.any { it.browseId == browseId }
     fun toggleSavedAlbum(album: YtmAlbumSlim) {
         val idx = savedAlbums.indexOfFirst { it.browseId == album.browseId }
         if (idx >= 0) savedAlbums.removeAt(idx) else savedAlbums.add(album)
-        scope.launch { saveLibrary() }
+        saveLibrary()
         LibraryChanges.notifyChanged()
     }
 
@@ -207,7 +206,7 @@ class YtMusicRepository(private val filesDir: AppFile) {
     fun toggleSavedArtist(artist: YtmArtistRef) {
         val idx = savedArtists.indexOfFirst { it.id == artist.id }
         if (idx >= 0) savedArtists.removeAt(idx) else savedArtists.add(artist)
-        scope.launch { saveLibrary() }
+        saveLibrary()
         LibraryChanges.notifyChanged()
     }
 

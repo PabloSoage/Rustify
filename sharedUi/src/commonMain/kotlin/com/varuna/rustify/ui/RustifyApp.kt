@@ -12,8 +12,6 @@ import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.platform.IO
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,24 +23,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
-import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -51,7 +40,6 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -70,23 +58,16 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import com.varuna.rustify.player.shownState
 import org.jetbrains.compose.resources.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
 import com.varuna.rustify.bridge.BrowseSection
 import com.varuna.rustify.bridge.BrowseSectionItem
 import com.varuna.rustify.bridge.SpotifyImage
 import com.varuna.rustify.bridge.SpotifyRepository
-import com.varuna.rustify.bridge.TrackFavorites
 import com.varuna.rustify.bridge.YtMusicRepository
-import com.varuna.rustify.bridge.effectiveCoverUrl
-import com.varuna.rustify.ui.components.SpotifyLikeButton
 import com.varuna.rustify.ui.screens.AlbumScreen
 import com.varuna.rustify.ui.screens.ArtistAllSongsScreen
 import com.varuna.rustify.ui.screens.ArtistScreen
@@ -103,11 +84,7 @@ import com.varuna.rustify.ui.screens.YtMusicArtistScreen
 import com.varuna.rustify.ui.screens.YtMusicLocalPlaylistScreen
 import com.varuna.rustify.ui.screens.YtMusicPlaylistScreen
 import com.varuna.rustify.ui.screens.YtMusicSearchScreen
-import com.varuna.rustify.ui.theme.RustifyTheme
 import com.varuna.rustify.util.LinkTarget
-import com.varuna.rustify.util.canonicalUrl
-import com.varuna.rustify.util.deepLinkToken
-import com.varuna.rustify.util.bouncingMarquee
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import com.varuna.rustify.Screen
@@ -389,6 +366,9 @@ fun RustifyApp(
         }
     }
 
+    // After the one that goes back a screen, so it is asked first.
+    PlatformBackHandler(enabled = com.varuna.rustify.ui.components.TrackSelection.active) { com.varuna.rustify.ui.components.TrackSelection.clear() }
+
     val isLandscape = isLandscape()
     shell.SystemBars(isLandscape)
     com.varuna.rustify.ui.screens.CrashPrompt()
@@ -404,6 +384,7 @@ fun RustifyApp(
                 OfflineBanner(platform)
                 com.varuna.rustify.ui.screens.PlayingElsewhereNotice()
                 ResumedNotice(audioPlayerService)
+                com.varuna.rustify.ui.components.SelectionBar(spotifyRepo, audioPlayerService)
                 if (currentTrack != null && currentScreen !is Screen.TrackDetail) {
                     val queueIndex = playerState.queue.indexOfFirst { it.id == currentTrack!!.id }
 // "Previous" is never disabled: on the first track it rewinds, which is what the notification has

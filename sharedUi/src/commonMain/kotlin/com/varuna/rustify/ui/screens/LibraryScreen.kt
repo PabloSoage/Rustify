@@ -12,9 +12,7 @@ import com.varuna.rustify.ui.components.AppMenuItem
 import com.varuna.rustify.ui.components.AppMenu
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
-import com.varuna.rustify.ui.toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -36,17 +33,14 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -70,7 +64,6 @@ import androidx.compose.ui.platform.LocalDensity
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.SpotifyImage
@@ -149,8 +142,6 @@ fun LibraryScreen(
         }
     }
     var ytmPendingPlaylistTrack by remember { mutableStateOf<YtmTrack?>(null) }
-    var showYtmCreatePlaylistDialog by remember { mutableStateOf(false) }
-    var ytmNewPlaylistName by remember { mutableStateOf("") }
     
     val tabs = remember(enableLocalMusic, enableYtmMusic) {
         LibraryTab.entries.filter { tab ->
@@ -429,97 +420,8 @@ fun LibraryScreen(
             }
         }
 
-        // ── YTM: playlist selector dialog (uses YTM playlists, not local) ──
-        if (ytmPendingPlaylistTrack != null) {
-            val track = ytmPendingPlaylistTrack!!
-            val repo = ytmRepo ?: remember { YtMusicRepository(platform.filesDir) }
-            AlertDialog(
-                onDismissRequest = { ytmPendingPlaylistTrack = null },
-                title = { Text(stringResource(Res.string.local_playlist_selector_title)) },
-                text = {
-                    Column {
-                        Row(
-                            Modifier.fillMaxWidth().clickable {
-                                ytmNewPlaylistName = ""; showYtmCreatePlaylistDialog = true
-                            }.padding(vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Default.Add, null, tint = AccentColor)
-                            Spacer(Modifier.width(12.dp))
-                            Text(stringResource(Res.string.local_playlist_create), color = Color.White)
-                        }
-                        HorizontalDivider(color = Color.DarkGray)
-                        val ofAccount = com.varuna.rustify.bridge.YtmAccountSession.library.playlists
-                        val failedMsg = stringResource(Res.string.playlist_add_failed, track.title)
-                        val addedMsg = stringResource(Res.string.local_playlist_added)
-                        ofAccount.forEach { pl ->
-                            Row(
-                                Modifier.fillMaxWidth().clickable {
-                                    com.varuna.rustify.bridge.YtmAccountSession.addLater(pl.playlistId, track) { platform.toast(if (it) addedMsg else failedMsg) }
-                                    ytmPendingPlaylistTrack = null
-                                }.padding(vertical = 12.dp, horizontal = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(pl.title, color = Color.White, fontWeight = FontWeight.SemiBold)
-                                Spacer(Modifier.width(8.dp))
-                                Text(stringResource(Res.string.ytm_account), color = Color.Gray, fontSize = 12.sp)
-                            }
-                        }
-                        if (repo.playlists.isEmpty() && ofAccount.isEmpty()) {
-                            Text(stringResource(Res.string.playlist_not_found), color = Color.Gray, modifier = Modifier.padding(16.dp))
-                        } else {
-                            repo.playlists.forEach { pl ->
-                                Row(
-                                    Modifier.fillMaxWidth().clickable {
-                                        repo.addToPlaylist(pl.localId, track)
-                                        ytmPendingPlaylistTrack = null
-                                    }.padding(vertical = 12.dp, horizontal = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(pl.name, color = Color.White,
-                                        fontWeight = FontWeight.SemiBold)
-                                }
-                            }
-                        }
-                    }
-                },
-                confirmButton = {},
-                dismissButton = {
-                    TextButton(onClick = { ytmPendingPlaylistTrack = null }) {
-                        Text(stringResource(Res.string.cancel))
-                    }
-                }
-            )
-        }
-        if (showYtmCreatePlaylistDialog) {
-            val repo = ytmRepo ?: remember { YtMusicRepository(platform.filesDir) }
-            AlertDialog(
-                onDismissRequest = { showYtmCreatePlaylistDialog = false; ytmNewPlaylistName = "" },
-                title = { Text(stringResource(Res.string.local_playlist_create)) },
-                text = {
-                    OutlinedTextField(
-                        value = ytmNewPlaylistName, onValueChange = { ytmNewPlaylistName = it },
-                        singleLine = true,
-                        placeholder = { Text(stringResource(Res.string.local_playlist_name_hint)) }
-                    )
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        if (ytmNewPlaylistName.isNotBlank()) {
-                            val pl = repo.createPlaylist(ytmNewPlaylistName.trim())
-                            ytmPendingPlaylistTrack?.let { repo.addToPlaylist(pl.localId, it) }
-                        }
-                        showYtmCreatePlaylistDialog = false
-                        ytmNewPlaylistName = ""
-                        ytmPendingPlaylistTrack = null
-                    }) { Text(stringResource(Res.string.local_playlist_create_confirm)) }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showYtmCreatePlaylistDialog = false; ytmNewPlaylistName = "" }) {
-                        Text(stringResource(Res.string.cancel))
-                    }
-                }
-            )
+        ytmPendingPlaylistTrack?.let { track ->
+            com.varuna.rustify.ui.components.PlaylistPicker(listOf(track.toFullTrack()), spotifyRepo, onDismiss = { ytmPendingPlaylistTrack = null })
         }
     }
 }

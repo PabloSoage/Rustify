@@ -401,4 +401,9 @@ Strg + ↑ ↓: Lautstärke</string>
     <string name="palette_play_pause">Wiedergabe oder Pause</string>
     <string name="palette_hint">Öffnen, abspielen oder ändern…</string>
     <string name="palette_search_for">Nach „%1$s“ suchen</string>
+    <string name="select_songs">Titel auswählen</string>
+    <string name="selected_count">%1$d ausgewählt</string>
+    <string name="playlist_mixed_songs">Titel auf diesem Gerät, von Spotify und von YouTube Music passen nicht in dieselbe Playlist. Wähle Titel aus nur einer Quelle.</string>
+    <string name="selection_like">Gefällt mir</string>
+    <string name="selection_queued">%1$d Titel in der Warteschlange</string>
 </resources>

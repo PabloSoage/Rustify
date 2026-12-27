@@ -401,4 +401,9 @@ Ctrl + ↑ ↓: громкость</string>
     <string name="palette_play_pause">Воспроизведение или пауза</string>
     <string name="palette_hint">Перейти, включить или изменить…</string>
     <string name="palette_search_for">Искать «%1$s»</string>
+    <string name="select_songs">Выбрать песни</string>
+    <string name="selected_count">Выбрано: %1$d</string>
+    <string name="playlist_mixed_songs">Песни с устройства, из Spotify и из YouTube Music нельзя собрать в одном плейлисте. Выберите песни из одного источника.</string>
+    <string name="selection_like">Нравится</string>
+    <string name="selection_queued">Песен добавлено в очередь: %1$d</string>
 </resources>

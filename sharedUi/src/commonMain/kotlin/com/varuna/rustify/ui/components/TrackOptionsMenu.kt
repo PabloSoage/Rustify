@@ -12,17 +12,14 @@ import com.varuna.rustify.ui.toast
 import com.varuna.rustify.bridge.TrackRef
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,6 +30,7 @@ import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.runtime.collectAsState
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.GraphicEq
@@ -45,13 +43,11 @@ import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -76,10 +72,8 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.bridge.FullTrack
-import com.varuna.rustify.bridge.SimplePlaylist
 import com.varuna.rustify.bridge.SpotifyImage
 import com.varuna.rustify.bridge.SpotifyRepository
-import com.varuna.rustify.bridge.YtmAccountSession
 import com.varuna.rustify.bridge.largest
 import kotlinx.coroutines.launch
 
@@ -104,14 +98,6 @@ fun TrackOptionsMenuBottomSheet(
     var showPlaylistSelector by remember { mutableStateOf(false) }
     var showLyricsOffsetDialog by remember { mutableStateOf(false) }
     var showCredits by remember { mutableStateOf(false) }
-    // Local playlist selector + creation dialog.
-    var showLocalPlaylistSelector by remember { mutableStateOf(false) }
-    var showCreateLocalPlaylistDialog by remember { mutableStateOf(false) }
-    var newLocalPlaylistName by remember { mutableStateOf("") }
-    var playlists by remember { mutableStateOf<List<SimplePlaylist>>(emptyList()) }
-    var isLoadingPlaylists by remember { mutableStateOf(false) }
-    /** Playlist currently being written to, or null. Drives the row spinner and locks the list. */
-    var addingToPlaylistId by remember { mutableStateOf<String?>(null) }
 
     val prefs = platform.prefs("rustify_settings")
     val downloadUriStr = prefs.getString("download_directory")
@@ -180,232 +166,8 @@ fun TrackOptionsMenuBottomSheet(
         )
     }
 
-    // Playlists kept on the device: a "local:" track goes to the local ones, a "ytm:" track to
-    // YouTube Music's own (the local ones resolve against scanned files and would drop it).
-    val localPlaylistAddedMsg = stringResource(Res.string.local_playlist_added)
-    val localPlaylistAlreadyMsg = stringResource(Res.string.local_playlist_already_added)
-    val localPlaylistFailedMsg = stringResource(Res.string.playlist_add_failed, track.name)
-    val ytmTrack = remember(track.id) { com.varuna.rustify.bridge.ytmTrackOf(track) }
-    val ytmRepo = remember(ytmTrack != null) {
-        if (ytmTrack != null) com.varuna.rustify.bridge.YtMusicRepository(platform.filesDir) else null
-    }
-    val devicePlaylists: List<DevicePlaylist> = if (ytmRepo != null && ytmTrack != null) {
-        ytmRepo.playlists.map { pl ->
-            DevicePlaylist(pl.localId, pl.name, pl.items.size, pl.items.any { it.videoId == ytmTrack.videoId })
-        } + YtmAccountSession.library.playlists.map { DevicePlaylist(it.playlistId, it.title, size = null, hasTrack = false) }
-    } else {
-        spotifyRepo.localPlaylists.map { pl ->
-            DevicePlaylist(pl.id, pl.name, pl.trackIds.size, track.id != null && track.id in pl.trackIds)
-        }
-    }
-    fun addToDevicePlaylist(id: String): Boolean =
-        if (ytmRepo != null && ytmTrack != null) ytmRepo.addToPlaylist(id, ytmTrack)
-        else track.id?.let { spotifyRepo.addToLocalPlaylist(id, it) } ?: false
-    fun createDevicePlaylist(name: String): String =
-        if (ytmRepo != null) ytmRepo.createPlaylist(name).localId
-        else spotifyRepo.createLocalPlaylist(name).id
-    fun toastAdded(added: Boolean, already: Boolean) = platform.toast(
-        when {
-            already -> localPlaylistAlreadyMsg
-            added -> localPlaylistAddedMsg
-            else -> localPlaylistFailedMsg
-        }
-    )
-    if (showLocalPlaylistSelector) {
-        AlertDialog(
-            onDismissRequest = { showLocalPlaylistSelector = false },
-            title = { Text(stringResource(Res.string.local_playlist_selector_title)) },
-            text = {
-                Column {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                showLocalPlaylistSelector = false
-                                showCreateLocalPlaylistDialog = true
-                            }
-                            .padding(vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Default.Add, contentDescription = null, tint = AccentColor)
-                        Spacer(Modifier.width(12.dp))
-                        Text(stringResource(Res.string.local_playlist_create), color = Color.White)
-                    }
-                    HorizontalDivider(color = Color.DarkGray)
-                    if (devicePlaylists.isEmpty()) {
-                        Text(
-                            stringResource(Res.string.playlist_not_found),
-                            color = Color.Gray,
-                            modifier = Modifier.padding(16.dp)
-                        )
-                    } else {
-                        devicePlaylists.forEach { pl ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        if (pl.size == null && ytmTrack != null) {
-                                            YtmAccountSession.addLater(pl.id, ytmTrack) { toastAdded(it, already = false) }
-                                        } else {
-                                            val added = !pl.hasTrack && addToDevicePlaylist(pl.id)
-                                            toastAdded(added, pl.hasTrack)
-                                        }
-                                        showLocalPlaylistSelector = false
-                                        onDismiss()
-                                    }
-                                    .padding(vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(pl.name, color = Color.White, fontWeight = FontWeight.SemiBold)
-                                Spacer(Modifier.width(8.dp))
-                                Text(pl.size?.toString() ?: stringResource(Res.string.ytm_account), color = Color.Gray, fontSize = 12.sp)
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = { showLocalPlaylistSelector = false }) {
-                    Text(stringResource(Res.string.cancel))
-                }
-            }
-        )
-    }
-    if (showCreateLocalPlaylistDialog) {
-        AlertDialog(
-            onDismissRequest = { showCreateLocalPlaylistDialog = false; newLocalPlaylistName = "" },
-            title = { Text(stringResource(Res.string.local_playlist_create)) },
-            text = {
-                OutlinedTextField(
-                    value = newLocalPlaylistName,
-                    onValueChange = { newLocalPlaylistName = it },
-                    singleLine = true,
-                    placeholder = { Text(stringResource(Res.string.local_playlist_name_hint)) }
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    if (newLocalPlaylistName.isNotBlank()) {
-                        val id = createDevicePlaylist(newLocalPlaylistName.trim())
-                        toastAdded(addToDevicePlaylist(id), already = false)
-                    }
-                    showCreateLocalPlaylistDialog = false
-                    newLocalPlaylistName = ""
-                    onDismiss()
-                }) { Text(stringResource(Res.string.local_playlist_create_confirm)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showCreateLocalPlaylistDialog = false; newLocalPlaylistName = "" }) {
-                    Text(stringResource(Res.string.cancel))
-                }
-            }
-        )
-    }
-
     if (showPlaylistSelector) {
-        // Nested Playlist Selection Bottom Sheet
-        ModalBottomSheet(
-            onDismissRequest = { showPlaylistSelector = false },
-            containerColor = Color(0xFF1E1E1E),
-            contentColor = Color.White
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-            ) {
-                Text(
-                    text = stringResource(Res.string.track_menu_add_playlist),
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    modifier = Modifier.padding(bottom = 16.dp)
-                )
-
-                if (isLoadingPlaylists) {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().height(150.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(color = AccentColor)
-                    }
-                } else if (playlists.isEmpty()) {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().height(100.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            stringResource(Res.string.playlist_none_owned),
-                            color = Color.Gray,
-                            modifier = Modifier.padding(horizontal = 16.dp)
-                        )
-                    }
-                } else {
-                    LazyColumn(modifier = Modifier.fillMaxHeight(0.6f)) {
-                        items(playlists) { playlist ->
-                            val addedMessage = stringResource(Res.string.added_to_playlist, playlist.name)
-                            val busy = addingToPlaylistId != null
-                            val thisOne = addingToPlaylistId == playlist.id
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    // Locked while a request is in flight. Without this the row still
-                                    // looked idle for as long as the call took, so it read as "the
-                                    // button does nothing" and invited a second tap — which is a
-                                    // second write, on an endpoint that answers 429 when pushed.
-                                    .clickable(enabled = !busy) {
-                                        val trackId = track.id ?: return@clickable
-                                        addingToPlaylistId = playlist.id
-                                        coroutineScope.launch {
-                                            val res = spotifyRepo.addTracksToPlaylist(playlist.id, listOf(trackId))
-                                            addingToPlaylistId = null
-                                            if (res.success) {
-                                                platform.toast(addedMessage)
-                                                showPlaylistSelector = false
-                                                onDismiss()
-                                            } else {
-                                                // Stay open on failure: closing the sheet threw the
-                                                // error away along with any chance of retrying.
-                                                platform.toast(addFailureMessage(res.error), long = true)
-                                            }
-                                        }
-                                    }
-                                    .padding(vertical = 12.dp, horizontal = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                val imgUrl = playlist.images.minByOrNull { it.width ?: 999 }?.url
-                                Surface(
-                                    modifier = Modifier.size(40.dp).clip(RoundedCornerShape(4.dp)),
-                                    color = Color.DarkGray
-                                ) {
-                                    if (!imgUrl.isNullOrEmpty()) {
-                                        AsyncImage(
-                                            model = imgUrl,
-                                            contentDescription = null,
-                                            contentScale = ContentScale.Crop
-                                        )
-                                    }
-                                }
-                                Spacer(modifier = Modifier.width(16.dp))
-                                Text(
-                                    text = playlist.name,
-                                    color = if (busy && !thisOne) Color.Gray else Color.White,
-                                    fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                if (thisOne) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(18.dp),
-                                        strokeWidth = 2.dp,
-                                        color = AccentColor
-                                    )
-                                }
-                            }
-                            HorizontalDivider(color = Color.DarkGray)
-                        }
-                    }
-                }
-            }
-        }
+        PlaylistPicker(listOf(track), spotifyRepo, onDismiss = { showPlaylistSelector = false }, onAdded = onDismiss)
     } else {
         // Main Track Options Sheet, open all the way: half-open, its lower items were reached by
         // dragging the sheet up, and since Compose Multiplatform 1.13 an iOS sheet dragged that way
@@ -556,36 +318,13 @@ fun TrackOptionsMenuBottomSheet(
                 if (!isStream) MenuOptionItem(
                     icon = Icons.Default.Add,
                     label = stringResource(Res.string.track_menu_add_playlist),
-                    onClick = {
-                        if (isLocalTrack || isYtmTrack) {
-                            showLocalPlaylistSelector = true
-                        } else {
-                            showPlaylistSelector = true
-                            isLoadingPlaylists = true
-                            coroutineScope.launch {
-                                try {
-                                    // Saved playlists include everything you follow, and Spotify
-                                    // refuses a write to a playlist that is not yours — after a long
-                                    // wait and with an error that says nothing useful. Offering only
-                                    // the ones you own turns an unexplained failure into a choice
-                                    // that was never there. (Playlists someone else owns and shares
-                                    // with you as a collaborator are excluded too: the flag that
-                                    // would identify them is not in the list payload, and fetching
-                                    // it per playlist is exactly the request storm that earns a 429.)
-                                    val me = runCatching { spotifyRepo.getMe().id }.getOrNull()
-                                    playlists = spotifyRepo.getSavedPlaylists(limit = 50).items
-                                        .filter { me == null || it.owner?.id == me }
-                                } catch (e: Exception) {
-                                    // Say what actually went wrong. Swallowing it left the sheet
-                                    // sitting empty on a rate limit or an expired session, which
-                                    // reads as "the button does nothing".
-                                    platform.toast(Res.string.playlists_load_failed, e.message ?: "", long = true)
-                                } finally {
-                                    isLoadingPlaylists = false
-                                }
-                            }
-                        }
-                    }
+                    onClick = { showPlaylistSelector = true }
+                )
+
+                if (TrackSelection.canHold(track)) MenuOptionItem(
+                    icon = Icons.Default.Checklist,
+                    label = stringResource(Res.string.select_songs),
+                    onClick = { TrackSelection.toggle(track); onDismiss() }
                 )
 
                 if (onRemoveFromPlaylist != null) {
@@ -851,40 +590,3 @@ private fun MenuOptionItem(
         }
     }
 }
-
-/**
- * Turns a failed write into something a toast can actually convey.
- *
- * The engine reports `API error 429:{"error":{"status":429,…}}` — a status code welded to a JSON
- * body. A short toast cut that off at the status, which is the one part that means nothing to
- * anyone reading it, so the whole message was "429". Each case that a person can act on gets its
- * own sentence; anything unrecognised keeps the raw text, trimmed to what will fit.
- *
- * "What will fit" is the limit, not the information. A GraphQL refusal arrives as a JSON envelope
- * whose useful part — which variable is missing, which member of the union came back — sits past
- * anything a toast can hold, so the untrimmed text goes to the log (Settings → Logs) every time.
- */
-private suspend fun addFailureMessage(error: String?): String {
-    val raw = error.orEmpty()
-    com.varuna.rustify.platform.Log.e("TrackOptionsMenu", "add to playlist failed: $raw")
-    return when {
-        // A GraphQL error names the problem inside the envelope. Show the message field rather than
-        // the wrapper, which is all a toast has room for otherwise.
-        raw.contains("\"message\"") -> {
-            val msg = Regex("\"message\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"")
-                .find(raw)?.groupValues?.get(1)?.take(140)
-            com.varuna.rustify.ui.appString(Res.string.playlist_add_failed, msg ?: raw.take(140))
-        }
-        // The mutation names its own refusal in the payload. Show it verbatim rather than folding it
-        // into "not writable": the useful cases (not yours, gone, already there) differ only there.
-        raw.contains("addToPlaylist") -> com.varuna.rustify.ui.appString(Res.string.playlist_add_failed, raw.take(140))
-        raw.contains("429") -> com.varuna.rustify.ui.appString(Res.string.error_rate_limited)
-        raw.contains("403") -> com.varuna.rustify.ui.appString(Res.string.error_playlist_not_writable)
-        raw.contains("401") || raw.contains("expired", ignoreCase = true) ->
-            com.varuna.rustify.ui.appString(Res.string.error_session_expired)
-        else -> com.varuna.rustify.ui.appString(Res.string.playlist_add_failed, raw.take(140).ifBlank { "?" })
-    }
-}
-
-/** A playlist kept on the device, local or YouTube Music's, as the add-to dialog lists it. */
-private data class DevicePlaylist(val id: String, val name: String, val size: Int?, val hasTrack: Boolean)
