@@ -2140,8 +2140,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                 // Manual resume also clears any stuck focus-duck multiplier, so pressing play reliably
                 // restores sound if a track ever went silent-but-advancing.
                 refreshAudioFocus()
-                // The queue ran out here: there is nothing after the end to play, so play means again.
-                if (exoPlayer.playbackState == Player.STATE_ENDED) exoPlayer.seekTo(0)
+                again()
                 exoPlayer.play()
             }
         }
@@ -2496,7 +2495,13 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         }
     }
 
+    /** Where the queue ran out there is nothing after the end to play, so play means the last song again. */
+    private fun again() {
+        if (exoPlayer.playbackState == Player.STATE_ENDED) exoPlayer.seekTo(0)
+    }
+
     private fun playExo() {
+        again()
         val midFadeOut = fadingOut
         pauseFadeJob?.cancel()
         fadeDirectionOut = false

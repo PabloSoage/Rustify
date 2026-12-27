@@ -15,6 +15,29 @@ object LocalAlbums {
     /** The number in a tag such as "3" or "3/12". */
     fun number(tag: String?): Int? = tag?.trim()?.takeWhile { it.isDigit() }?.toIntOrNull()?.takeIf { it > 0 }
 
+    /** Enough of a file for [yearInId3]: the texts come before the cover. */
+    const val ID3_HEAD = 8 * 1024
+
+    /** The year of an ID3v2.4 tag, whose date (`TDRC`) Android does not read. [head] is how the file begins. */
+    fun yearInId3(head: ByteArray): Int? {
+        fun byte(at: Int) = head[at].toInt() and 0xff
+        fun size(at: Int) = (0..3).fold(0) { sum, i -> (sum shl 7) or (byte(at + i) and 0x7f) }
+        if (head.size < 10 || head.decodeToString(0, 3) != "ID3" || byte(3) != 4) return null
+        // An extended header, when there is one, says its own size.
+        var at = 10 + if (byte(5) and 0x40 != 0 && head.size >= 14) size(10) else 0
+        while (at + 10 < head.size) {
+            val length = size(at + 4)
+            if (byte(at) == 0 || length <= 0) return null
+            if (head.decodeToString(at, at + 4) == "TDRC") {
+                // Digits are the same bytes in every encoding a tag may use, with zeros between them in UTF-16.
+                val text = (at + 11 until minOf(at + 10 + length, head.size)).map { byte(it).toChar() }.filter { it.isDigit() }
+                return text.take(4).joinToString("").takeIf { it.length == 4 }?.toInt()
+            }
+            at += 10 + length
+        }
+        return null
+    }
+
     /** What to call a file with no title. */
     fun titleOf(fileName: String): String = fileName.substringBeforeLast('.').ifBlank { fileName }
 

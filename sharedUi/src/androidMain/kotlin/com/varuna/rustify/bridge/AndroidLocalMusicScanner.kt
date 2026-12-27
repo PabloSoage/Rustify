@@ -51,7 +51,8 @@ class AndroidLocalMusicScanner(context: Context) : LocalMusicScanner {
                 val albumArtist = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST)?.takeIf { it.isNotBlank() }
                 // Newer ID3 tags come as the date; a video container says 1904 when it says nothing.
                 val year = (number(android.media.MediaMetadataRetriever.METADATA_KEY_YEAR)
-                    ?: LocalAlbums.number(retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DATE)?.take(4)))
+                    ?: LocalAlbums.number(retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DATE)?.take(4))
+                    ?: appCtx.contentResolver.openInputStream(file.uri)?.use { it.buffered().readHead(LocalAlbums.ID3_HEAD) }?.let(LocalAlbums::yearInId3))
                     ?.takeIf { it in 1905..2100 }?.toString()
                 val durationStr = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)
                 val durationMs = durationStr?.toLongOrNull() ?: 0L
@@ -189,4 +190,12 @@ class AndroidLocalMusicScanner(context: Context) : LocalMusicScanner {
         /** Files read at once, as the desktop's scan: each read waits on the media service and the disk. */
         const val PARALLEL_READS = 8
     }
+}
+
+/** Up to [count] bytes: one `read` may bring fewer than there are. */
+private fun java.io.InputStream.readHead(count: Int): ByteArray {
+    val head = ByteArray(count)
+    var filled = 0
+    while (filled < count) { val n = read(head, filled, count - filled); if (n < 0) break; filled += n }
+    return head.copyOf(filled)
 }
