@@ -24,9 +24,9 @@
     <string name="backend_ytdlp">yt-dlp (YouTube)</string>
     <string name="backend_invidious">Invidious (YouTube)</string>
     <string name="backend_deezer">Deezer (HiFi / FLAC)</string>
-    <string name="backend_subsonic">Subsonic / Navidrome (serveur personnel)</string>
-    <string name="settings_subsonic">Serveur de musique personnel (Subsonic)</string>
-    <string name="settings_subsonic_desc">Navidrome, Gonic, Airsonic ou tout serveur compatible Subsonic, par exemple sur un NAS. Un titre présent sur le serveur est lu depuis votre propre fichier, dans sa qualité ; s'il n'y est pas, on passe à la source suivante. Activez « Subsonic » dans la liste des sources audio après la connexion.</string>
+    <string name="backend_subsonic">Navidrome / Jellyfin / Subsonic (serveur personnel)</string>
+    <string name="settings_subsonic">Serveur de musique personnel (Navidrome, Jellyfin, Subsonic)</string>
+    <string name="settings_subsonic_desc">Navidrome, Jellyfin, Gonic, Airsonic ou tout serveur compatible Subsonic, par exemple sur un NAS. Un titre présent sur le serveur est lu depuis votre propre fichier, dans sa qualité ; s'il n'y est pas, on passe à la source suivante. Activez « Subsonic » dans la liste des sources audio après la connexion.</string>
     <string name="settings_subsonic_server">Adresse du serveur (http://192.168.1.10:4533)</string>
     <string name="settings_subsonic_user">Utilisateur</string>
     <string name="settings_subsonic_password">Mot de passe</string>

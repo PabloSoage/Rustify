@@ -24,9 +24,9 @@
     <string name="backend_ytdlp">yt-dlp (YouTube)</string>
     <string name="backend_invidious">Invidious (YouTube)</string>
     <string name="backend_deezer">Deezer (HiFi / FLAC)</string>
-    <string name="backend_subsonic">Subsonic / Navidrome（自有服务器）</string>
-    <string name="settings_subsonic">自有音乐服务器（Subsonic）</string>
-    <string name="settings_subsonic_desc">Navidrome、Gonic、Airsonic 或任何兼容 Subsonic 的服务器，例如放在 NAS 上。服务器上有的歌曲会以原始音质播放你自己的文件；没有的则使用下一个来源。连接后，请在音频来源列表中开启“Subsonic”。</string>
+    <string name="backend_subsonic">Navidrome / Jellyfin / Subsonic（自有服务器）</string>
+    <string name="settings_subsonic">自有音乐服务器（Navidrome, Jellyfin, Subsonic）</string>
+    <string name="settings_subsonic_desc">Navidrome、Jellyfin、Gonic、Airsonic 或任何兼容 Subsonic 的服务器，例如放在 NAS 上。服务器上有的歌曲会以原始音质播放你自己的文件；没有的则使用下一个来源。连接后，请在音频来源列表中开启“Subsonic”。</string>
     <string name="settings_subsonic_server">服务器地址（http://192.168.1.10:4533）</string>
     <string name="settings_subsonic_user">用户名</string>
     <string name="settings_subsonic_password">密码</string>

@@ -13,9 +13,13 @@
 //
 // ## Authentication
 //
+// Jellyfin has an API of its own and the same settings: see `jellyfin.rs`.
+//
 // The token form of the API (1.13+): `t = md5(password + salt)`, `s = salt`, a fresh salt per
 // request, so the password itself never travels. The stream URL carries the same parameters,
 // because ExoPlayer requests it on its own.
+
+mod jellyfin;
 
 use crate::env::{Env, EnvError, HttpRequest};
 use crate::search::fold;
@@ -107,6 +111,9 @@ async fn call<E: Env>(cfg: &Config, method: &str, extra: &str) -> Result<serde_j
 
 /// Checks the server and the credentials; answers the server's name and version.
 pub async fn ping<E: Env>(cfg: &Config) -> Result<String, EnvError> {
+    if let Some(name) = jellyfin::is_one::<E>(cfg).await {
+        return jellyfin::sign_in::<E>(cfg).await.map(|()| name);
+    }
     let r = call::<E>(cfg, "ping", "").await?;
     let kind = r.get("type").and_then(|v| v.as_str()).unwrap_or("Subsonic");
     let version = r
@@ -138,6 +145,10 @@ fn matches(song: &Song, title: &str, artists: &[String], duration_ms: i64) -> bo
 
 /// The server's copy of a track, or `None` when it has none.
 pub async fn find<E: Env>(cfg: &Config, title: &str, artists: &[String], duration_ms: i64) -> Result<Option<Found>, EnvError> {
+    let is_it = |s: &Song| matches(s, title, artists, duration_ms);
+    if jellyfin::is_one::<E>(cfg).await.is_some() {
+        return jellyfin::find::<E>(cfg, title, is_it).await;
+    }
     let query = urlencoding::encode(title).into_owned();
     let r = call::<E>(cfg, "search3", &format!("&query={query}&songCount=20&albumCount=0&artistCount=0")).await?;
     let songs: Vec<Song> = r
@@ -145,7 +156,7 @@ pub async fn find<E: Env>(cfg: &Config, title: &str, artists: &[String], duratio
         .cloned()
         .and_then(|v| serde_json::from_value(v).ok())
         .unwrap_or_default();
-    Ok(songs.into_iter().find(|s| matches(s, title, artists, duration_ms)).map(|s| Found {
+    Ok(songs.into_iter().find(is_it).map(|s| Found {
         // `format=raw`: the stored file, whatever transcoding the server sets for this client
         // (Navidrome keeps one per player). Symfonium asks the same way.
         stream_url: endpoint(cfg, "stream", &salt::<E>(), &format!("&id={}&format=raw", urlencoding::encode(&s.id))),
@@ -200,7 +211,7 @@ mod tests {
         assert_eq!((found.id.as_str(), found.suffix.as_str(), found.bit_rate), ("x2", "flac", 900));
         assert!(found.stream_url.starts_with("http://nas:4533/rest/stream.view?u=pablo%20s&t="));
         assert!(found.stream_url.ends_with("&id=x2&format=raw"), "the stored file, never a transcode");
-        let search = mock::state().requests[0].url.clone();
+        let search = mock::state().requests.iter().find(|r| r.url.contains("search3")).unwrap().url.clone();
         assert!(search.contains("&query=J%C3%B3ga&songCount=20"), "{search}");
     }
 

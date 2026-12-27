@@ -418,9 +418,9 @@
     <string name="backend_ytdlp">yt-dlp（YouTube）</string>
     <string name="backend_invidious">Invidious（YouTube）</string>
     <string name="backend_deezer">Deezer（HiFi / FLAC）</string>
-    <string name="backend_subsonic">Subsonic / Navidrome (自分のサーバー)</string>
-    <string name="settings_subsonic">自分の音楽サーバー (Subsonic)</string>
-    <string name="settings_subsonic_desc">Navidrome、Gonic、Airsonic など Subsonic 互換サーバー (NAS 上など)。サーバーにある曲は自分のファイルからその音質で再生し、ない曲は次のソースに回します。接続後、オーディオソース一覧で「Subsonic」をオンにしてください。</string>
+    <string name="backend_subsonic">Navidrome / Jellyfin / Subsonic (自分のサーバー)</string>
+    <string name="settings_subsonic">自分の音楽サーバー (Navidrome, Jellyfin, Subsonic)</string>
+    <string name="settings_subsonic_desc">Navidrome、Jellyfin、Gonic、Airsonic など Subsonic 互換サーバー (NAS 上など)。サーバーにある曲は自分のファイルからその音質で再生し、ない曲は次のソースに回します。接続後、オーディオソース一覧で「Subsonic」をオンにしてください。</string>
     <string name="settings_subsonic_server">サーバーのアドレス (http://192.168.1.10:4533)</string>
     <string name="settings_subsonic_user">ユーザー</string>
     <string name="settings_subsonic_password">パスワード</string>

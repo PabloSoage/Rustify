@@ -24,9 +24,9 @@
     <string name="backend_ytdlp">yt-dlp (YouTube)</string>
     <string name="backend_invidious">Invidious (YouTube)</string>
     <string name="backend_deezer">Deezer (HiFi / FLAC)</string>
-    <string name="backend_subsonic">Subsonic / Navidrome (свой сервер)</string>
-    <string name="settings_subsonic">Свой музыкальный сервер (Subsonic)</string>
-    <string name="settings_subsonic_desc">Navidrome, Gonic, Airsonic или любой сервер, совместимый с Subsonic, например на NAS. Трек, который есть на сервере, играет из вашего файла в его качестве; если его нет, используется следующий источник. После подключения включите «Subsonic» в списке источников звука.</string>
+    <string name="backend_subsonic">Navidrome / Jellyfin / Subsonic (свой сервер)</string>
+    <string name="settings_subsonic">Свой музыкальный сервер (Navidrome, Jellyfin, Subsonic)</string>
+    <string name="settings_subsonic_desc">Navidrome, Jellyfin, Gonic, Airsonic или любой сервер, совместимый с Subsonic, например на NAS. Трек, который есть на сервере, играет из вашего файла в его качестве; если его нет, используется следующий источник. После подключения включите «Subsonic» в списке источников звука.</string>
     <string name="settings_subsonic_server">Адрес сервера (http://192.168.1.10:4533)</string>
     <string name="settings_subsonic_user">Пользователь</string>
     <string name="settings_subsonic_password">Пароль</string>
