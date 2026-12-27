@@ -5,7 +5,6 @@ import com.varuna.rustify.ui.AppFile
 import com.varuna.rustify.ui.child
 import com.varuna.rustify.ui.fullPath
 import com.varuna.rustify.ui.readTextOrNull
-import com.varuna.rustify.ui.writeAllText
 import com.varuna.rustify.util.optString
 import com.varuna.rustify.ui.writeTextAtomically
 import com.varuna.rustify.util.parseObject
@@ -44,7 +43,7 @@ object MatchStore {
         withContext(Dispatchers.IO) {
             runCatching {
                 val obj = JsonObject(map.mapValues { JsonPrimitive(it.value) })
-                file(filesDir).writeAllText(obj.toString())
+                file(filesDir).writeTextAtomically(obj.toString())
             }
         }
         reload(filesDir)

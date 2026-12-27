@@ -12,7 +12,7 @@
 // `RESERVED` — none of these does.
 
 use crate::env::android::AndroidEnv as Real;
-use crate::{alarm, backup, color, lights, devices, feeds, games, get_runtime, matcher, metrics, open_sources, playlists, chromecast, recognize, romanize, serialize_result, youtube};
+use crate::{alarm, backup, blend, lyrics, color, lights, devices, feeds, games, get_runtime, insight, matcher, metrics, open_sources, playlists, chromecast, recognize, romanize, serialize_result, youtube};
 use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 
@@ -45,6 +45,9 @@ pub const METHODS: &[&str] = &[
     "repeatedSongs",
     "smartPlaylist",
     "listeningCalendar",
+    "listeningMoment",
+    "listeningDay",
+    "songStory",
     "accentOf",
     "alarmNext",
     "lights",
@@ -84,6 +87,16 @@ pub const METHODS: &[&str] = &[
     "tundleExport",
     "tundleApply",
     "tundleMerge",
+    "songInsight",
+    "songListen",
+    "songMix",
+    "songsFlow",
+    "songGoesWith",
+    "lyricsKeep",
+    "lyricsKept",
+    "lyricsFind",
+    "tasteWrite",
+    "tasteBlend",
 ];
 
 fn arg<T: DeserializeOwned>(args: &Value, key: &str) -> Result<T, String> {
@@ -102,6 +115,42 @@ async fn most_played() -> Result<(Vec<metrics::Event>, i64), crate::env::EnvErro
     Ok((metrics::smart::songs(&events, &rules, &Default::default(), now), now))
 }
 
+/// Half a year of plays, or everything when that is hardly anything.
+async fn recent_taste(name: &str) -> Result<blend::Taste, crate::env::EnvError> {
+    let since = <Real as crate::env::Env>::now_ms() - 182 * 86_400_000;
+    let recent = blend::taste(name, &metrics::load_since::<Real>(since).await?);
+    if recent.songs.len() >= 10 {
+        return Ok(recent);
+    }
+    Ok(blend::taste(name, &metrics::load_since::<Real>(i64::MIN).await?))
+}
+
+/// Of the songs played most, the ones that would follow `track_id` best.
+async fn goes_with(track_id: &str, most: usize) -> Result<Vec<Value>, crate::env::EnvError> {
+    let Some(song) = insight::known::<Real>(track_id).await else { return Ok(Vec::new()) };
+    let now = <Real as crate::env::Env>::now_ms();
+    let rules = metrics::smart::Rules { most: 800, ..Default::default() };
+    let events = metrics::smart::songs(&metrics::load_since::<Real>(i64::MIN).await?, &rules, &Default::default(), now);
+    let title = events.iter().find(|e| e.track_id == track_id).map(|e| crate::search::fold(&e.track_name));
+    let mut found = Vec::new();
+    for event in events {
+        // Another recording of the same song goes with it all too well.
+        if event.track_id == track_id || title.as_ref() == Some(&crate::search::fold(&event.track_name)) {
+            continue;
+        }
+        if let Some(other) = insight::known::<Real>(&event.track_id).await {
+            let score = insight::follows(&song, &other);
+            // Under this neither the key nor the beat fits.
+            if score >= 0.6 {
+                found.push((score, other.bpm, other.key, event));
+            }
+        }
+    }
+    found.sort_by(|a, b| b.0.total_cmp(&a.0));
+    found.truncate(most);
+    Ok(found.into_iter().map(|(score, bpm, key, song)| json!({ "song": song, "bpm": bpm, "key": key, "score": score })).collect())
+}
+
 /// `None` when it is not one of [`METHODS`].
 pub fn answer(method: &str, args: &Value) -> Option<String> {
     if !METHODS.contains(&method) {
@@ -114,9 +163,69 @@ pub fn answer(method: &str, args: &Value) -> Option<String> {
     })
 }
 
+/// Listens to `path` once and keeps what was heard; the next time it only reads it.
+#[cfg(feature = "engine")]
+fn listen(track_id: &str, path: &str) -> Result<Option<insight::Insight>, crate::engine::EngineError> {
+    let rt = get_runtime();
+    if let Some(known) = rt.block_on(insight::known::<Real>(track_id)) {
+        return Ok(Some(known));
+    }
+    let heard = crate::engine::bpm::listen::<Real>(path)?;
+    if let Some(heard) = &heard {
+        // Not kept, it is listened to again another time.
+        let _ = rt.block_on(insight::keep::<Real>(track_id, heard));
+    }
+    Ok(heard)
+}
+
 fn run(method: &str, args: &Value) -> Result<String, String> {
     let rt = get_runtime();
     Ok(match method {
+        // {trackId} → insight::Insight, or null for a song not listened to yet
+        "songInsight" => serialize_result::<_, String>(Ok(rt.block_on(insight::known::<Real>(&arg::<String>(args, "trackId")?)))),
+        // {trackId, path} → the same, listening to the file (or URL) when it had not been; needs the engine
+        #[cfg(feature = "engine")]
+        "songListen" => serialize_result(listen(&arg::<String>(args, "trackId")?, &arg::<String>(args, "path")?)),
+        #[cfg(not(feature = "engine"))]
+        "songListen" => serialize_result::<Option<insight::Insight>, _>(Err("this build has no audio engine (feature engine)")),
+        // {from, to} (track ids) → insight::Mix, or null where one of them has not been listened to
+        "songMix" => {
+            let from = rt.block_on(insight::known::<Real>(&arg::<String>(args, "from")?));
+            let to = rt.block_on(insight::known::<Real>(&arg::<String>(args, "to")?));
+            serialize_result::<_, String>(Ok(from.zip(to).and_then(|(from, to)| insight::mix(&from, &to))))
+        }
+        // {trackIds} → {order: [index], heard: how many could be placed}
+        "songsFlow" => {
+            let ids: Vec<String> = arg(args, "trackIds")?;
+            let songs = rt.block_on(async {
+                let mut songs = Vec::with_capacity(ids.len());
+                for id in &ids {
+                    songs.push(insight::known::<Real>(id).await);
+                }
+                songs
+            });
+            let heard = songs.iter().flatten().count();
+            serialize_result::<_, String>(Ok(json!({ "order": insight::flowing_order(&songs), "heard": heard })))
+        }
+        // {trackId, most} → [{song: event, bpm, key, score}]: what goes well after it, of what has been played and heard
+        "songGoesWith" => {
+            let (id, most) = (arg::<String>(args, "trackId")?, arg::<usize>(args, "most")?);
+            serialize_result(rt.block_on(goes_with(&id, most)))
+        }
+        // {words: {trackId, title, artist, text}, lyrics: any} ; {trackId} → what was kept, or null ; {query, most} → [lyrics::Line]
+        "lyricsKeep" => done(rt.block_on(lyrics::keep::<Real>(&arg(args, "words")?, &arg(args, "lyrics")?))),
+        "lyricsKept" => serialize_result::<_, String>(Ok(rt.block_on(lyrics::kept::<Real>(&arg::<String>(args, "trackId")?)))),
+        "lyricsFind" => serialize_result(rt.block_on(lyrics::find::<Real>(&arg::<String>(args, "query")?, arg(args, "most")?))),
+        // {name} → {text, songs}: what one has been playing, to give somebody
+        "tasteWrite" => {
+            let name: String = arg(args, "name")?;
+            serialize_result(rt.block_on(recent_taste(&name)).map(|t| json!({ "text": blend::write(&t), "songs": t.songs.len() })))
+        }
+        // {text} → blend::Blend with whoever wrote it, or null when there is no taste in it
+        "tasteBlend" => match blend::read(&arg::<String>(args, "text")?) {
+            None => serialize_result::<Option<blend::Blend>, String>(Ok(None)),
+            Some(theirs) => serialize_result(rt.block_on(recent_taste("")).map(|mine| blend::blend(&mine, &theirs))),
+        },
         // {lines: [string]} → [string|null]
         "romanize" => serialize_result::<_, String>(Ok(romanize::lines(&arg::<Vec<String>>(args, "lines")?))),
         // {zone, songs, shortcuts} → {songs: [event], shortcuts: [{kind,id,name,subtitle,imageUrl}]}
@@ -159,6 +268,26 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
             // A day more than asked for: today is a day too, and began before now.
             let events = rt.block_on(metrics::load_since::<Real>(now - (days.clamp(1, 3_660) + 1) * 86_400_000));
             serialize_result(events.map(|e| metrics::smart::calendar(&e, &zone, now, days)))
+        }
+        // {zone, most} → {part: 0 night, 1 morning, 2 afternoon, 3 evening, songs: [event]}: what is played at this hour
+        "listeningMoment" => {
+            let (zone, most, now) = (arg(args, "zone")?, arg(args, "most")?, <Real as crate::env::Env>::now_ms());
+            let events = rt.block_on(metrics::load_since::<Real>(i64::MIN));
+            serialize_result(events.map(|e| metrics::diary::moment(&e, &zone, now, most)))
+        }
+        // {zone, day: days since 1970} → [event], as they were played
+        "listeningDay" => {
+            let (zone, day): (_, i64) = (arg(args, "zone")?, arg(args, "day")?);
+            // No zone is a whole day away.
+            let events = rt.block_on(metrics::load_since::<Real>(day.saturating_sub(1).saturating_mul(86_400_000)));
+            serialize_result(events.map(|e| metrics::diary::day(&e, &zone, day)))
+        }
+        // {zone, name, artist} → what the history says of a song (`metrics::diary::Story`)
+        "songStory" => {
+            let (name, artist): (String, String) = (arg(args, "name")?, arg(args, "artist")?);
+            let (zone, now) = (arg(args, "zone")?, <Real as crate::env::Env>::now_ms());
+            let events = rt.block_on(metrics::load_since::<Real>(i64::MIN));
+            serialize_result(events.map(|e| metrics::diary::story(&e, &zone, now, &name, &artist)))
         }
         // {pixels: [0xAARRGGBB]} → the accent in them, or null
         "accentOf" => serialize_result(Ok::<_, String>(color::accent(&arg::<Vec<i32>>(args, "pixels")?))),

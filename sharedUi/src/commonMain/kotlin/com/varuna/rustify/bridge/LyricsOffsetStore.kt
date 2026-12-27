@@ -5,7 +5,7 @@ import com.varuna.rustify.bridge.LyricsOffsetStore.version
 import com.varuna.rustify.ui.AppFile
 import com.varuna.rustify.ui.child
 import com.varuna.rustify.ui.readTextOrNull
-import com.varuna.rustify.ui.writeAllText
+import com.varuna.rustify.ui.writeTextAtomically
 import com.varuna.rustify.util.Lock
 import com.varuna.rustify.util.locked
 import com.varuna.rustify.util.optLong
@@ -67,7 +67,7 @@ object LyricsOffsetStore {
     private fun persist(dir: AppFile) {
         runCatching {
             val obj = JsonObject(cache.mapValues { JsonPrimitive(it.value) })
-            dir.child(FILE).writeAllText(obj.toString())
+            dir.child(FILE).writeTextAtomically(obj.toString())
         }
     }
 }

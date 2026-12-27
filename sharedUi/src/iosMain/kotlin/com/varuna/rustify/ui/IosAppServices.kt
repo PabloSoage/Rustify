@@ -20,7 +20,7 @@ import com.varuna.rustify.dj.DjVoiceOutput
 import com.varuna.rustify.dj.HeuristicDjProvider
 import com.varuna.rustify.dj.IosDjListener
 import com.varuna.rustify.dj.IosDjVoice
-import com.varuna.rustify.engine.IosPlayerBackend
+import com.varuna.rustify.engine.CorePlayerBackend
 import com.varuna.rustify.engine.StreamResolver
 import com.varuna.rustify.platform.UserDefaultsStore
 import com.varuna.rustify.player.AudioSettings
@@ -82,7 +82,7 @@ class IosAppServices(
     // The player's sources, so the file is the recording that plays. Made here, on the main queue.
     private val downloader = EngineDownloads(
         platform,
-        StreamResolver(IosPlayerBackend, IosAudioSources.install(platform.prefs())),
+        StreamResolver(CorePlayerBackend, IosAudioSources.install(platform.prefs())),
         IosFolders::folderOf,
     )
 
@@ -94,6 +94,8 @@ class IosAppServices(
         downloader.enqueue(trackId, trackName, trackArtist, downloadUriStr, track)
 
     override fun clearCompleted() = downloader.clearCompleted()
+    override fun cancelDownload(trackId: String) = downloader.cancel(trackId)
+    override fun resumeDownloads() { downloader.resume() }
 
     // Defaults of its own: the per-song choice is a map that grows with the library.
     override val lyrics: LyricsChain by lazy {

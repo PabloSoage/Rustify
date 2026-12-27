@@ -1,8 +1,5 @@
 package com.varuna.rustify.ui.screens
 
-import com.varuna.rustify.ui.theme.AppBackground
-import com.varuna.rustify.ui.theme.AccentColor
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -20,15 +17,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -37,7 +29,6 @@ import com.varuna.rustify.bridge.SpotifyRepository
 import com.varuna.rustify.ui.startOfYearMillis
 import com.varuna.rustify.metrics.ListeningTracker
 import com.varuna.rustify.metrics.PlayEvent
-import com.varuna.rustify.metrics.PlayImportReport
 import com.varuna.rustify.metrics.PlayStats
 import com.varuna.rustify.metrics.TopRow
 import com.varuna.rustify.platform.currentTimeMillis
@@ -49,18 +40,11 @@ import kotlinx.coroutines.Dispatchers
 import com.varuna.rustify.platform.IO
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 
 private enum class MetricsRange { TODAY, WEEK, MONTH, YEAR, ALL }
 
 /** Computed by the core (`metrics::stats`) since 4.0; see [ListeningTracker.stats]. */
 private typealias Stats = PlayStats
-
-private val GREEN get() = AccentColor
-private val CARD = Color(0xFF1E1E1E)
-private val BG get() = AppBackground
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -160,10 +144,10 @@ fun MetricsScreen(spotifyRepo: SpotifyRepository, onBack: () -> Unit, onMinigame
                         Icon(Icons.Default.FileUpload, contentDescription = stringResource(Res.string.metrics_import), tint = Color.White)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = BG)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = ChartBackground)
             )
         },
-        containerColor = BG
+        containerColor = ChartBackground
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
@@ -190,7 +174,7 @@ fun MetricsScreen(spotifyRepo: SpotifyRepository, onBack: () -> Unit, onMinigame
                     Text(stringResource(Res.string.recap_open, currentYear()), color = Color.White)
                 }
                 if (pastYears.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    pastYears.forEach { year -> androidx.compose.material3.TextButton(onClick = { recapOf = year }) { Text("$year", color = GREEN) } }
+                    pastYears.forEach { year -> androidx.compose.material3.TextButton(onClick = { recapOf = year }) { Text("$year", color = ChartGreen) } }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     androidx.compose.material3.OutlinedButton(onClick = onSmartPlaylists, modifier = Modifier.weight(1f)) {
@@ -208,7 +192,7 @@ fun MetricsScreen(spotifyRepo: SpotifyRepository, onBack: () -> Unit, onMinigame
             }
 
             if (isLoading) {
-                item { Box(Modifier.fillMaxWidth().height(240.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = GREEN) } }
+                item { Box(Modifier.fillMaxWidth().height(240.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = ChartGreen) } }
                 return@LazyColumn
             }
 
@@ -223,7 +207,7 @@ fun MetricsScreen(spotifyRepo: SpotifyRepository, onBack: () -> Unit, onMinigame
                 val listened = formatListened(stats.totalMs)
                 StatGrid(
                     listOf(
-                        Triple(stats.totalPlays.toString(), stringResource(Res.string.metrics_total_plays), GREEN),
+                        Triple(stats.totalPlays.toString(), stringResource(Res.string.metrics_total_plays), ChartGreen),
                         Triple(listened, stringResource(Res.string.metrics_stat_hours), Color(0xFF4FC3F7)),
                         Triple(stats.distinctTracks.toString(), stringResource(Res.string.metrics_stat_tracks), Color(0xFFBA68C8)),
                         Triple(stats.distinctArtists.toString(), stringResource(Res.string.metrics_stat_artists), Color(0xFFFFB74D)),
@@ -243,7 +227,7 @@ fun MetricsScreen(spotifyRepo: SpotifyRepository, onBack: () -> Unit, onMinigame
                     val sign = if (delta >= 0) "+" else ""
                     Text(
                         stringResource(Res.string.metrics_vs_previous, "$sign$delta%", stats.previousPlays),
-                        color = if (delta >= 0) GREEN else Color(0xFFE57373),
+                        color = if (delta >= 0) ChartGreen else Color(0xFFE57373),
                         fontSize = 13.sp
                     )
                     Spacer(Modifier.height(16.dp))
@@ -298,7 +282,7 @@ fun MetricsScreen(spotifyRepo: SpotifyRepository, onBack: () -> Unit, onMinigame
                     RadialHourClock(
                         values = stats.playsByHour.map { it.toFloat() },
                         label = stringResource(Res.string.metrics_clock_plays),
-                        color = GREEN,
+                        color = ChartGreen,
                         modifier = Modifier.weight(1f)
                     )
                     RadialHourClock(
@@ -319,7 +303,7 @@ fun MetricsScreen(spotifyRepo: SpotifyRepository, onBack: () -> Unit, onMinigame
                     stringResource(Res.string.dow_thu), stringResource(Res.string.dow_fri), stringResource(Res.string.dow_sat),
                     stringResource(Res.string.dow_sun)
                 )
-                MiniBarChart(labels.mapIndexed { i, l -> l to stats.playsByWeekday[i].toFloat() }, GREEN)
+                MiniBarChart(labels.mapIndexed { i, l -> l to stats.playsByWeekday[i].toFloat() }, ChartGreen)
                 Spacer(Modifier.height(20.dp))
             }
 
@@ -344,7 +328,7 @@ fun MetricsScreen(spotifyRepo: SpotifyRepository, onBack: () -> Unit, onMinigame
             if (stats.cumulativeMin.size > 1) {
                 item {
                     SectionTitle(stringResource(Res.string.metrics_all_time))
-                    LineChartView(stats.cumulativeMin.map { it.toFloat() }, GREEN, stringResource(Res.string.metrics_cumulative_minutes))
+                    LineChartView(stats.cumulativeMin.map { it.toFloat() }, ChartGreen, stringResource(Res.string.metrics_cumulative_minutes))
                     Spacer(Modifier.height(12.dp))
                     LineChartView(stats.cumulativePlays.map { it.toFloat() }, Color(0xFF4FC3F7), stringResource(Res.string.metrics_cumulative_plays))
                     Spacer(Modifier.height(12.dp))
@@ -367,7 +351,7 @@ fun MetricsScreen(spotifyRepo: SpotifyRepository, onBack: () -> Unit, onMinigame
                     stringResource(Res.string.metrics_top_artists),
                     stringResource(Res.string.metrics_top_albums)
                 )
-                PrimaryTabRow(selectedTabIndex = selectedTopTab, containerColor = BG, contentColor = GREEN) {
+                PrimaryTabRow(selectedTabIndex = selectedTopTab, containerColor = ChartBackground, contentColor = ChartGreen) {
                     tabs.forEachIndexed { i, t -> Tab(selected = selectedTopTab == i, onClick = { selectedTopTab = i }, text = { Text(t, fontSize = 13.sp) }) }
                 }
                 Spacer(Modifier.height(8.dp))
@@ -413,130 +397,6 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun StatGrid(cells: List<Triple<String, String, Color>>) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        cells.chunked(3).forEach { rowCells ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                rowCells.forEach { (value, label, color) ->
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = CARD),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Column(Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(value, color = color, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                            Spacer(Modifier.height(3.dp))
-                            Text(label, color = Color.Gray, fontSize = 10.sp, textAlign = TextAlign.Center, maxLines = 2)
-                        }
-                    }
-                }
-                repeat(3 - rowCells.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
-    }
-}
-
-/** Radial 24h clock: one bar per hour, length proportional to the value; clock face in the center. */
-@Composable
-private fun RadialHourClock(values: List<Float>, label: String, color: Color, modifier: Modifier = Modifier) {
-    val maxV = (values.maxOrNull() ?: 0f).coerceAtLeast(0.0001f)
-    Card(colors = CardDefaults.cardColors(containerColor = CARD), shape = RoundedCornerShape(12.dp), modifier = modifier) {
-        Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(140.dp), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.fillMaxSize()) {
-                    val cx = size.width / 2f; val cy = size.height / 2f
-                    val inner = size.minDimension * 0.20f
-                    val outer = size.minDimension * 0.46f
-                    // guide ring
-                    drawCircle(color = Color(0xFF333333), radius = outer, center = Offset(cx, cy), style = Stroke(width = 1f))
-                    for (h in 0 until 24) {
-                        val frac = (values.getOrElse(h) { 0f } / maxV).coerceIn(0f, 1f)
-                        val len = inner + (outer - inner) * frac
-                        val ang = ((h / 24.0) * 360.0 - 90.0) * (PI / 180.0)
-                        val sx = cx + inner * cos(ang).toFloat(); val sy = cy + inner * sin(ang).toFloat()
-                        val ex = cx + len * cos(ang).toFloat(); val ey = cy + len * sin(ang).toFloat()
-                        drawLine(
-                            color = color.copy(alpha = 0.35f + 0.65f * frac),
-                            start = Offset(sx, sy), end = Offset(ex, ey),
-                            strokeWidth = 5f, cap = StrokeCap.Round
-                        )
-                    }
-                }
-                Text("🕛", fontSize = 20.sp)
-                Text("0", color = Color.Gray, fontSize = 8.sp, modifier = Modifier.align(Alignment.TopCenter))
-                Text("6", color = Color.Gray, fontSize = 8.sp, modifier = Modifier.align(Alignment.CenterEnd))
-                Text("12", color = Color.Gray, fontSize = 8.sp, modifier = Modifier.align(Alignment.BottomCenter))
-                Text("18", color = Color.Gray, fontSize = 8.sp, modifier = Modifier.align(Alignment.CenterStart))
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(label, color = Color.Gray, fontSize = 11.sp)
-        }
-    }
-}
-
-/**
- * Simple vertical bars (no Canvas): one per entry, height proportional to the maximum.
- * The bar lives in a weight(1f) area and grows via fillMaxHeight(frac); the number (top) and the
- * label (bottom) are fixed, so a tall column never pushes the label out of the card or off the bottom.
- */
-@Composable
-private fun MiniBarChart(values: List<Pair<String, Float>>, color: Color) {
-    val maxV = (values.maxOfOrNull { it.second } ?: 0f).coerceAtLeast(0.0001f)
-    Card(colors = CardDefaults.cardColors(containerColor = CARD), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().height(160.dp).padding(12.dp), verticalAlignment = Alignment.Bottom) {
-            values.forEach { (lbl, v) ->
-                val frac = (v / maxV).coerceIn(0f, 1f)
-                Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    // Number on top (fixed). Empty string when 0 to keep the baseline aligned.
-                    Text(if (v > 0f) v.toInt().toString() else "", color = Color.Gray, fontSize = 8.sp, maxLines = 1)
-                    // Flexible area: the bar scales to the available height, so it never overflows.
-                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth(0.55f)
-                                .fillMaxHeight(frac.coerceAtLeast(0.015f))
-                                .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
-                                .background(color.copy(alpha = 0.35f + 0.65f * frac))
-                        )
-                    }
-                    Spacer(Modifier.height(3.dp))
-                    // Label at the bottom (fixed) — always visible.
-                    Text(lbl, color = Color.Gray, fontSize = 8.sp, maxLines = 1)
-                }
-            }
-        }
-    }
-}
-
-/** Line for a time series (full history), normalized to the Canvas height. */
-@Composable
-private fun LineChartView(points: List<Float>, color: Color, label: String) {
-    val maxV = (points.maxOrNull() ?: 0f).coerceAtLeast(0.0001f)
-    Card(colors = CardDefaults.cardColors(containerColor = CARD), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp)) {
-            Text(label, color = Color.Gray, fontSize = 11.sp)
-            Spacer(Modifier.height(6.dp))
-            Canvas(Modifier.fillMaxWidth().height(90.dp)) {
-                if (points.size < 2) return@Canvas
-                val w = size.width; val h = size.height
-                val dx = w / (points.size - 1)
-                val line = Path()
-                val fill = Path()
-                points.forEachIndexed { i, v ->
-                    val x = i * dx
-                    val y = h - (v / maxV).coerceIn(0f, 1f) * h
-                    if (i == 0) { line.moveTo(x, y); fill.moveTo(x, h); fill.lineTo(x, y) }
-                    else { line.lineTo(x, y); fill.lineTo(x, y) }
-                }
-                fill.lineTo(w, h); fill.close()
-                drawPath(fill, color = color.copy(alpha = 0.15f))
-                drawPath(line, color = color, style = Stroke(width = 3f, cap = StrokeCap.Round))
-            }
-        }
-    }
-}
-
-@Composable
 private fun TopRowItem(index: Int, row: TopRow, maxPlays: Int) {
     val rankColor = when (index) { 0 -> Color(0xFFFFD700); 1 -> Color(0xFFC0C0C0); 2 -> Color(0xFFCD7F32); else -> Color.Gray }
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -549,11 +409,11 @@ private fun TopRowItem(index: Int, row: TopRow, maxPlays: Int) {
             LinearProgressIndicator(
                 progress = { row.plays.toFloat() / maxPlays },
                 modifier = Modifier.fillMaxWidth().height(3.dp),
-                color = GREEN, trackColor = Color(0xFF2A2A2A)
+                color = ChartGreen, trackColor = Color(0xFF2A2A2A)
             )
         }
         Column(horizontalAlignment = Alignment.End) {
-            Text(row.plays.toString(), color = GREEN, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text(row.plays.toString(), color = ChartGreen, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             Text("${row.ms / 60000}m", color = Color.Gray, fontSize = 10.sp)
         }
     }

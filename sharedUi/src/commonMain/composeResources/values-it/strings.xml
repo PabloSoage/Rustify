@@ -24,9 +24,9 @@
     <string name="backend_ytdlp">yt-dlp (YouTube)</string>
     <string name="backend_invidious">Invidious (YouTube)</string>
     <string name="backend_deezer">Deezer (HiFi / FLAC)</string>
-    <string name="backend_subsonic">Subsonic / Navidrome (server personale)</string>
-    <string name="settings_subsonic">Server musicale personale (Subsonic)</string>
-    <string name="settings_subsonic_desc">Navidrome, Gonic, Airsonic o qualsiasi server compatibile con Subsonic, per esempio su un NAS. Un brano presente sul server viene riprodotto dal tuo file, alla sua qualità; se manca, si passa alla sorgente successiva. Dopo la connessione attiva “Subsonic” nell'elenco delle sorgenti audio.</string>
+    <string name="backend_subsonic">Navidrome / Jellyfin / Subsonic (server personale)</string>
+    <string name="settings_subsonic">Server musicale personale (Navidrome, Jellyfin, Subsonic)</string>
+    <string name="settings_subsonic_desc">Navidrome, Jellyfin, Gonic, Airsonic o qualsiasi server compatibile con Subsonic, per esempio su un NAS. Un brano presente sul server viene riprodotto dal tuo file, alla sua qualità; se manca, si passa alla sorgente successiva. Dopo la connessione attiva “Subsonic” nell'elenco delle sorgenti audio.</string>
     <string name="settings_subsonic_server">Indirizzo del server (http://192.168.1.10:4533)</string>
     <string name="settings_subsonic_user">Utente</string>
     <string name="settings_subsonic_password">Password</string>
@@ -769,9 +769,6 @@
     <string name="settings_max_video_quality">Massima qualità video</string>
     <string name="settings_max_video_quality_desc">Prova 1080p o più per i video musicali. Disattiva se si caricano lentamente.</string>
     <string name="settings_sound">Suono</string>
-    <string name="settings_fade_off">Dissolvenza tra i brani: disattivata</string>
-    <string name="settings_fade_seconds">Dissolvenza tra i brani: %1$d s</string>
-    <string name="settings_fade_desc">La fine di un brano sfuma e il successivo entra gradualmente. Rustify riproduce un brano alla volta, quindi non si sovrappongono.</string>
     <string name="settings_offload">Riproduci con il chip audio (risparmia batteria)</string>
     <string name="settings_offload_desc">A schermo spento, il DSP audio del telefono decodifica la musica e il processore dorme per minuti interi. Solo sui telefoni compatibili. Disattivato di norma: su alcuni taglia i brani o salta nel punto sbagliato.</string>
     <string name="settings_offload_blocked_eq">Non in uso con l'equalizzatore attivo: ha bisogno del processore.</string>

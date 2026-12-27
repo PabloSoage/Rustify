@@ -3,6 +3,7 @@ package com.varuna.rustify.bridge
 
 import androidx.compose.runtime.Composable
 import com.varuna.rustify.ui.resources.Res
+import com.varuna.rustify.ui.resources.lyrics_mine
 import com.varuna.rustify.ui.resources.lyrics_provider_file
 import com.varuna.rustify.ui.resources.lyrics_provider_genius
 import com.varuna.rustify.ui.resources.lyrics_provider_lrclib
@@ -20,6 +21,7 @@ fun lyricsProviderNameRes(id: String): StringResource? = when (id) {
     GeniusProvider.id -> Res.string.lyrics_provider_genius
     PetitLyricsProvider.id -> Res.string.lyrics_provider_petitlyrics
     LyricsChain.LOCAL -> Res.string.lyrics_provider_file
+    LyricsChain.MINE -> Res.string.lyrics_mine
     else -> null
 }
 
@@ -28,5 +30,5 @@ fun lyricsProviderNameRes(id: String): StringResource? = when (id) {
 fun lyricsProviderNames(): Map<String, String> =
     listOf(
         SpotifyLyricsProvider.id, LrcLibProvider.id, MusixmatchProvider.id, GeniusProvider.id,
-        PetitLyricsProvider.id, LyricsChain.LOCAL,
+        PetitLyricsProvider.id, LyricsChain.LOCAL, LyricsChain.MINE,
     ).associateWith { id -> stringResource(checkNotNull(lyricsProviderNameRes(id))) }

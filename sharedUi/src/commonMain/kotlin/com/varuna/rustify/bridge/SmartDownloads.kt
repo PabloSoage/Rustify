@@ -11,6 +11,7 @@ import com.varuna.rustify.platform.currentTimeMillis
 import com.varuna.rustify.platform.httpClient
 import com.varuna.rustify.ui.AppFile
 import com.varuna.rustify.ui.AppPlatform
+import com.varuna.rustify.ui.bring
 import com.varuna.rustify.ui.byteSize
 import com.varuna.rustify.ui.child
 import com.varuna.rustify.ui.deleteFile
@@ -180,7 +181,7 @@ object SmartDownloads {
     }
 
     /** Once per process, from the root; the browser's copies are the server's cache, so never there. */
-    fun start(platform: AppPlatform, ytm: YtMusicRepository) {
+    fun start(platform: AppPlatform, ytm: YtMusicRepository, lyrics: LyricsChain) {
         if (platform.kind == AppPlatform.Kind.WEB || started) return
         started = true
         scope.launch {
@@ -188,7 +189,7 @@ object SmartDownloads {
             withTimeoutOrNull(START_DELAY_MS) { kick.receive() }
             while (true) {
                 val finished = if (!enabled) true else try {
-                    fill(platform, ytm)
+                    fill(platform, ytm, lyrics)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -225,7 +226,7 @@ object SmartDownloads {
     }
 
     /** True when there was nothing left to do; false when it had to stop and should try again soon. */
-    private suspend fun fill(platform: AppPlatform, ytm: YtMusicRepository): Boolean {
+    private suspend fun fill(platform: AppPlatform, ytm: YtMusicRepository, lyrics: LyricsChain): Boolean {
         val cap = platform.prefs().getInt(CAP_MB, DEFAULT_CAP_MB).toLong() shl 20
         if (!mayFetch(platform)) return false
         _status.value = _status.value.copy(working = true, waiting = false)
@@ -266,6 +267,7 @@ object SmartDownloads {
             }
             makeRoom(platform, cap, rank, keep = i, need = 0)
             save(platform)
+            lyrics.bring(track)
             delay(BETWEEN_MS)
         }
         save(platform)

@@ -1,5 +1,6 @@
 package com.varuna.rustify.player
 
+import com.varuna.rustify.bridge.LocalAlbums
 import android.content.Context
 import com.varuna.rustify.R
 import com.varuna.rustify.bridge.FullTrack
@@ -69,14 +70,12 @@ object AndroidAutoBrowse {
             }
             parentId.startsWith("localfolder:") ->
                 repo.localPlaylistTracks(parentId.removePrefix("localfolder:")).map { trackNode(it) }
-            parentId == "local_albums" -> repo.localTracks.mapNotNull { it.album?.name }.distinct().sorted().map { name ->
-                Node("localalbum:$name", name, "", true, null,
-                    repo.localTracks.firstOrNull { it.album?.name == name }?.album?.images?.firstOrNull()?.url)
+            parentId == "local_albums" -> LocalAlbums.all(repo.localTracks.toList()).mapNotNull { songs ->
+                val album = songs.first().album ?: return@mapNotNull null
+                Node("localalbum:${album.id}", album.name, LocalAlbums.artistOf(songs).orEmpty(), true, null, album.images.firstOrNull()?.url)
             }
-            parentId.startsWith("localalbum:") -> {
-                val name = parentId.removePrefix("localalbum:")
-                repo.localTracks.filter { it.album?.name == name }.map { trackNode(it) }
-            }
+            parentId.startsWith("localalbum:") ->
+                LocalAlbums.songs(repo.localTracks.toList(), parentId.removePrefix("localalbum:")).map { trackNode(it) }
             parentId == "local_artists" -> repo.localTracks.flatMap { t -> t.artists.map { it.name } }.distinct().sorted().map { name ->
                 Node("localartist:$name", name, "", true, null, null)
             }

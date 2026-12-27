@@ -36,8 +36,10 @@ object StereoTools {
         val balance: Int = 0,
         val mono: Boolean = false,
         val voiceReduction: Boolean = false,
+        /** 0 to 1, see [Reverb]. */
+        val reverb: Float = 0f,
     ) {
-        val active: Boolean get() = crossfeed || balance != 0 || mono || voiceReduction
+        val active: Boolean get() = crossfeed || balance != 0 || mono || voiceReduction || reverb > 0f
     }
 
     @Volatile var settings = Settings()
@@ -50,12 +52,14 @@ object StereoTools {
             balance = p.getInt("stereo_balance", 0),
             mono = p.getBoolean("stereo_mono", false),
             voiceReduction = p.getBoolean("stereo_voice_reduction", false),
+            reverb = p.getInt(com.varuna.rustify.engine.EffectsConfig.KEY_REVERB, 0).coerceIn(0, 100) / 100f,
         )
         return settings
     }
 
     fun save(context: Context, s: Settings) {
-        settings = s
+        // The room has its own place (speed and pitch), and is not this screen's to change.
+        settings = s.copy(reverb = settings.reverb)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putBoolean("stereo_crossfeed", s.crossfeed)
             .putInt("stereo_balance", s.balance.coerceIn(-100, 100))
@@ -124,6 +128,7 @@ object StereoTools {
     /** The media3 side: lives in the player's chain, reads [settings] at each configuration. */
     class Processor : BaseAudioProcessor() {
         private var state = State()
+        private var room: Reverb? = null
         private var applied = Settings()
         private var scratch = FloatArray(0)
 
@@ -146,6 +151,9 @@ object StereoTools {
             // Read live: while the processor is in the chain, a change applies at once.
             applied = settings
             process(scratch, format.sampleRate, applied, state, n)
+            if (applied.reverb > 0f || room != null) {
+                (room ?: Reverb(format.sampleRate).also { room = it }).process(scratch, applied.reverb, n)
+            }
             val out = replaceOutputBuffer(bytes).order(ByteOrder.nativeOrder())
             if (float) for (k in 0 until n) out.putFloat(scratch[k])
             else for (k in 0 until n) out.putShort((scratch[k] * 32768f).coerceIn(-32768f, 32767f).toInt().toShort())
@@ -154,6 +162,7 @@ object StereoTools {
 
         override fun onFlush() {
             state = State()
+            room = null
         }
     }
 

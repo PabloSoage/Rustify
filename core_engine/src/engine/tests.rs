@@ -371,10 +371,10 @@ fn commands_deserialise_from_the_shape_the_app_sends() {
 }
 
 /// What `EffectsConfig()` encodes to on the Kotlin side (`EngineModelsTest`): change one, change both.
-const DEFAULT_EFFECTS_JSON: &str = r#"{"eq":{"enabled":false,"preampDb":0.0,"bands":[]},"autoEq":{"enabled":false,"peq":"","bands":[]},"level":{"normalize":true,"replayGain":"auto","preampDb":4.0},"stereo":{"balance":0,"mono":false,"crossfeed":false,"voiceReduction":false,"width":1.0},"fades":{"pauseMs":0,"betweenSongsMs":0,"crossfadeMs":0},"speed":1.0,"pitchSemitones":0.0,"skipSilence":false}"#;
+const DEFAULT_EFFECTS_JSON: &str = r#"{"eq":{"enabled":false,"preampDb":0.0,"bands":[]},"autoEq":{"enabled":false,"peq":"","bands":[]},"level":{"normalize":true,"replayGain":"auto","preampDb":4.0},"stereo":{"balance":0,"mono":false,"crossfeed":false,"voiceReduction":false,"width":1.0,"reverb":0.0},"fades":{"pauseMs":0,"betweenSongsMs":0,"crossfadeMs":0},"speed":1.0,"pitchSemitones":0.0,"skipSilence":false}"#;
 
 /// A fully set one, also decoded on the Kotlin side.
-const FULL_EFFECTS_JSON: &str = r#"{"eq":{"enabled":true,"preampDb":-3.0,"bands":[{"kind":"lowShelf","freqHz":60.0,"gainDb":4.5,"q":0.7},{"kind":"peak","freqHz":910.0,"gainDb":-2.0,"q":0.96},{"kind":"highShelf","freqHz":14000.0,"gainDb":3.0,"q":0.7}]},"autoEq":{"enabled":true,"peq":"Preamp: -6.1 dB","bands":[{"cutoffHz":25.0,"gainDb":-1.5}]},"level":{"normalize":false,"replayGain":"album","preampDb":2.0},"stereo":{"balance":-40,"mono":true,"crossfeed":true,"voiceReduction":true,"width":1.5},"fades":{"pauseMs":300,"betweenSongsMs":4000,"crossfadeMs":6000},"speed":1.25,"pitchSemitones":-2.0,"skipSilence":true}"#;
+const FULL_EFFECTS_JSON: &str = r#"{"eq":{"enabled":true,"preampDb":-3.0,"bands":[{"kind":"lowShelf","freqHz":60.0,"gainDb":4.5,"q":0.7},{"kind":"peak","freqHz":910.0,"gainDb":-2.0,"q":0.96},{"kind":"highShelf","freqHz":14000.0,"gainDb":3.0,"q":0.7}]},"autoEq":{"enabled":true,"peq":"Preamp: -6.1 dB","bands":[{"cutoffHz":25.0,"gainDb":-1.5}]},"level":{"normalize":false,"replayGain":"album","preampDb":2.0},"stereo":{"balance":-40,"mono":true,"crossfeed":true,"voiceReduction":true,"width":1.5,"reverb":0.4},"fades":{"pauseMs":300,"betweenSongsMs":4000,"crossfadeMs":6000},"speed":1.25,"pitchSemitones":-2.0,"skipSilence":true}"#;
 
 #[test]
 fn effects_serialise_in_a_stable_shape_and_read_back() {
@@ -429,7 +429,8 @@ fn effects_serialise_in_a_stable_shape_and_read_back() {
                 mono: true,
                 crossfeed: true,
                 voice_reduction: true,
-                width: 1.5
+                width: 1.5,
+                reverb: 0.4
             },
             fades: FadeConfig {
                 pause_ms: 300,
@@ -558,6 +559,51 @@ fn a_crossfade_moves_to_the_next_track_without_an_end_in_between() {
         !events.iter().any(|e| matches!(e, Event::Error { .. })),
         "{events:?}"
     );
+}
+
+#[test]
+fn a_mix_starts_where_it_says_in_both_songs() {
+    let first = TempWav::new(44_100, 2, 3.0);
+    let second = TempWav::new(48_000, 2, 3.0);
+    let engine = engine(NullOutput::new(Pace::RealTime { speed: 4.0 }));
+    engine.send(load(1, first.uri(), true));
+    engine.send(Command::Preload { token: 2, uri: second.uri(), gain_db: 0.0, replay_gain: None, album_run: false });
+    // As the app sends it, before or after the track is open.
+    let mix = r#"{"type":"setMix","token":2,"mix":{"outMs":1500,"inMs":800,"lengthMs":600,"rate":1.05}}"#;
+    engine.send(serde_json::from_str(mix).unwrap());
+    let events = collect_until(&engine, |e| matches!(e, Event::Ended { token: 2 }));
+    assert!(events.contains(&Event::Transitioned { from: 1, to: 2 }), "{events:?}");
+    let at = |token| events.iter().filter_map(move |e| match e {
+        Event::Position { token: t, position_ms } if *t == token => Some(*position_ms),
+        _ => None,
+    });
+    assert!(at(1).max().unwrap() < 1_700, "{events:?}");
+    assert!(at(2).min().unwrap() >= 800, "{events:?}");
+    assert!(!events.iter().any(|e| matches!(e, Event::Error { .. })), "{events:?}");
+}
+
+#[test]
+fn a_mix_taken_back_or_missed_plays_the_next_song_from_its_start() {
+    let first = TempWav::new(44_100, 2, 1.0);
+    let second = TempWav::new(44_100, 2, 2.0);
+    for taken_back in [true, false] {
+        let engine = engine(NullOutput::new(Pace::RealTime { speed: 4.0 }));
+        engine.send(load(1, first.uri(), true));
+        engine.send(Command::Preload { token: 2, uri: second.uri(), gain_db: 0.0, replay_gain: None, album_run: false });
+        // Past the end of the first: its moment never comes.
+        let mix = crate::insight::Mix { out_ms: 60_000, in_ms: 900, length_ms: 500, rate: 1.0 };
+        engine.send(Command::SetMix { token: 2, mix: Some(mix) });
+        if taken_back {
+            engine.send(Command::SetMix { token: 2, mix: None });
+        }
+        let events = collect_until(&engine, |e| matches!(e, Event::Ended { token: 2 }));
+        let earliest = events.iter().filter_map(|e| match e {
+            Event::Position { token: 2, position_ms } => Some(*position_ms),
+            _ => None,
+        });
+        // Reported once a second of it: from 900 on, the first would be past 1800.
+        assert!(earliest.min().unwrap() < 1_400, "{events:?}");
+    }
 }
 
 #[test]

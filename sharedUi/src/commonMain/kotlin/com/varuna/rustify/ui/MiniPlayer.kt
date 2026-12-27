@@ -1,5 +1,15 @@
 package com.varuna.rustify.ui
 
+import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.animation.core.Animatable
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -74,6 +84,7 @@ fun MiniPlayer(
             .padding(horizontal = 8.dp, vertical = 4.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(Color(0xFF2A2A2A))
+            .swipeSong(hasPrevious, hasNext, onSkipPrevious, onSkipNext)
             .clickable { onClick() }
     ) {
         // Taller than what it draws, to be easy to catch; the row below gives up its padding for it.
@@ -155,7 +166,7 @@ fun MiniPlayer(
             ) {
                 Icon(
                     imageVector = Icons.Default.SkipPrevious,
-                    contentDescription = "Previous",
+                    contentDescription = stringResource(Res.string.widget_previous),
                     tint = if (hasPrevious) Color.White else Color.Gray,
                     modifier = Modifier.size(24.dp)
                 )
@@ -186,7 +197,7 @@ fun MiniPlayer(
             ) {
                 Icon(
                     imageVector = Icons.Default.SkipNext,
-                    contentDescription = "Next",
+                    contentDescription = stringResource(Res.string.widget_next),
                     tint = if (hasNext) Color.White else Color.Gray,
                     modifier = Modifier.size(24.dp)
                 )
@@ -196,3 +207,32 @@ fun MiniPlayer(
 }
 
 private fun clock(ms: Long): String = formatMinSecUs(ms / 60_000, ms / 1000 % 60)
+
+/** Pushed to a side, the miniplayer goes to the song on the other; let go halfway, it comes back. */
+@Composable
+private fun Modifier.swipeSong(hasPrevious: Boolean, hasNext: Boolean, onPrevious: () -> Unit, onNext: () -> Unit): Modifier {
+    val scope = rememberCoroutineScope()
+    val moved = remember { Animatable(0f) }
+    val touch = LocalHapticFeedback.current
+    val previous by rememberUpdatedState(onPrevious)
+    val next by rememberUpdatedState(onNext)
+    // Where the text runs from right to left, forward is the other way.
+    val forward = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 1f else -1f
+    return pointerInput(hasPrevious, hasNext, forward) {
+        val enough = 72.dp.toPx()
+        detectHorizontalDragGestures(
+            onDragEnd = {
+                val way = moved.value * forward
+                if (way > enough && hasNext) { touch.performHapticFeedback(HapticFeedbackType.LongPress); next() }
+                else if (way < -enough && hasPrevious) { touch.performHapticFeedback(HapticFeedbackType.LongPress); previous() }
+                scope.launch { moved.animateTo(0f) }
+            },
+            onDragCancel = { scope.launch { moved.animateTo(0f) } },
+        ) { change, by ->
+            change.consume()
+            // It hardly gives where there is no song.
+            val there = if ((moved.value + by) * forward > 0) hasNext else hasPrevious
+            scope.launch { moved.snapTo((moved.value + by * if (there) 1f else 0.2f).coerceIn(-enough * 2, enough * 2)) }
+        }
+    }.graphicsLayer { translationX = moved.value * 0.6f }
+}

@@ -3,7 +3,6 @@
 // desktop, whose root is the same RustifyApp (docs serie-4.x/26).
 package com.varuna.rustify
 
-import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.SpotifyImage
 import com.varuna.rustify.bridge.SpotifyRepository
 import com.varuna.rustify.bridge.ytmLinkedTrack
@@ -46,6 +45,7 @@ sealed class Screen {
     object AudioLab : Screen()
     object Metrics : Screen()
     object SmartPlaylists : Screen()
+    object Blend : Screen()
     object Stations : Screen()
     object Podcasts : Screen()
     object ImportPlaylist : Screen()

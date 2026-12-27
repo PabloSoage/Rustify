@@ -90,6 +90,14 @@ pub enum Command {
         #[serde(default)]
         album_run: bool,
     },
+    /// How the current track goes into the preloaded `token` (`insight::mix`): a mix on the beat rather than
+    /// the plain crossfade or the gapless hand-over. Sent once both songs have been listened to, before or
+    /// after the track is open; `null` takes it back.
+    SetMix {
+        token: Token,
+        #[serde(default)]
+        mix: Option<crate::insight::Mix>,
+    },
     /// Forget the preloaded track (the queue changed under it).
     ClearNext,
     Play,

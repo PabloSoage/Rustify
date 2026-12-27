@@ -24,9 +24,9 @@
     <string name="backend_ytdlp">yt-dlp (YouTube)</string>
     <string name="backend_invidious">Invidious (YouTube)</string>
     <string name="backend_deezer">Deezer (HiFi / FLAC)</string>
-    <string name="backend_subsonic">Subsonic / Navidrome (servidor próprio)</string>
-    <string name="settings_subsonic">Servidor de música próprio (Subsonic)</string>
-    <string name="settings_subsonic_desc">Navidrome, Gonic, Airsonic ou qualquer servidor compatível com Subsonic, por exemplo em um NAS. Uma música que o servidor tem toca do seu próprio arquivo, na qualidade dele; se não tiver, passa para a próxima fonte. Ative “Subsonic” na lista de fontes de áudio depois de conectar.</string>
+    <string name="backend_subsonic">Navidrome / Jellyfin / Subsonic (servidor próprio)</string>
+    <string name="settings_subsonic">Servidor de música próprio (Navidrome, Jellyfin, Subsonic)</string>
+    <string name="settings_subsonic_desc">Navidrome, Jellyfin, Gonic, Airsonic ou qualquer servidor compatível com Subsonic, por exemplo em um NAS. Uma música que o servidor tem toca do seu próprio arquivo, na qualidade dele; se não tiver, passa para a próxima fonte. Ative “Subsonic” na lista de fontes de áudio depois de conectar.</string>
     <string name="settings_subsonic_server">Endereço do servidor (http://192.168.1.10:4533)</string>
     <string name="settings_subsonic_user">Usuário</string>
     <string name="settings_subsonic_password">Senha</string>
@@ -769,9 +769,6 @@
     <string name="settings_max_video_quality">Qualidade máxima de vídeo</string>
     <string name="settings_max_video_quality_desc">Tenta 1080p ou mais nos clipes. Desative se demorarem a carregar.</string>
     <string name="settings_sound">Som</string>
-    <string name="settings_fade_off">Fade entre músicas: desativado</string>
-    <string name="settings_fade_seconds">Fade entre músicas: %1$d s</string>
-    <string name="settings_fade_desc">O fim de uma música some aos poucos e a próxima entra aos poucos. O Rustify toca uma música por vez, então elas não se sobrepõem.</string>
     <string name="settings_offload">Tocar pelo chip de áudio (economiza bateria)</string>
     <string name="settings_offload_desc">Com a tela apagada, o DSP de áudio do celular decodifica a música e o processador dorme por minutos seguidos. Só em celulares compatíveis. Desativado por padrão: em alguns, corta as músicas ou erra a posição.</string>
     <string name="settings_offload_blocked_eq">Não é usado com o equalizador ativo: ele precisa do processador.</string>

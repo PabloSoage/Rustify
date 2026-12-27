@@ -14,7 +14,7 @@ import kotlinx.serialization.json.JsonObject
 /**
  * The core on iOS: `rustify_call` from `core_engine/include/rustify.h`, through the `rustify` cinterop.
  *
- * It answers exactly what the JNI bridge of the same name answers on Android (`src/ffi.rs`), so the
+ * It answers what the same method answers on Android (`core_engine/src/dispatch.rs`), so the
  * decoders in `SpotifyModels.kt` read it unchanged. Like a JNI call, a call blocks its thread until
  * the core answers, so [call] runs on `Dispatchers.IO`; [callBlocking] is for memory-only methods
  * (`parseLink`, `searchQuery`, `playerReduce`) and for callers already off the main thread.

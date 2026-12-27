@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.bridge.LocalAlbums
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.ui.toast
@@ -68,7 +69,7 @@ import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.SpotifyImage
 import com.varuna.rustify.bridge.SpotifyRepository
 import com.varuna.rustify.ui.components.EntityOptionsMenuBottomSheet
-import com.varuna.rustify.ui.components.TrackOptionsMenuBottomSheet
+import com.varuna.rustify.ui.components.SongMenu
 import com.varuna.rustify.ui.components.TrackRowItem
 import com.varuna.rustify.util.bouncingMarquee
 import kotlinx.coroutines.launch
@@ -99,16 +100,9 @@ fun AlbumScreen(
     // from that song, and the index has its own name per screen.
     var findQuery by remember(albumId) { mutableStateOf("") }
     val findIndex = remember(albumId) { "${com.varuna.rustify.util.LocalSearch.ALBUM}:${kotlin.uuid.Uuid.random()}" }
-    val indexedTracks = remember(tracks) {
-        tracks.withIndex().toList().also { all ->
-            com.varuna.rustify.util.LocalSearch.index(
-                findIndex, all, { it.index.toString() },
-                { (_, t) -> listOf(t.name) + t.artists.map { a -> a.name } }
-            )
-        }
-    }
-    val shownTracks = remember(indexedTracks, findQuery) {
-        com.varuna.rustify.util.LocalSearch.filter(findIndex, indexedTracks, findQuery) { it.index.toString() }
+    val indexedTracks = remember(tracks) { tracks.withIndex().toList() }
+    val shownTracks = rememberFound(findIndex, indexedTracks, findQuery, { it.index.toString() }) { (_, t) ->
+        listOf(t.name) + t.artists.map { a -> a.name }
     }
     androidx.compose.runtime.DisposableEffect(albumId) {
         onDispose { com.varuna.rustify.util.LocalSearch.forget(findIndex) }
@@ -135,6 +129,7 @@ fun AlbumScreen(
     var isLoadingMore by remember { mutableStateOf(false) }
 
     val coroutineScope = rememberCoroutineScope()
+    val hearts = com.varuna.rustify.ui.components.rememberHearts()
     val platform = com.varuna.rustify.ui.LocalAppPlatform.current
 
     LaunchedEffect(albumId) {
@@ -143,26 +138,9 @@ fun AlbumScreen(
         try {
             // Support local albums (navigated from LibraryLocalMusic)
             if (albumId.startsWith("local_album:")) {
-                var localTracks = SpotifyRepository.localAlbumTracks[albumId]
-                if (localTracks.isNullOrEmpty()) {
-                    localTracks = spotifyRepo.localTracks.filter { it.album?.name == albumName }
-                    SpotifyRepository.localAlbumTracks[albumId] = localTracks
-                }
-                val coverUri = localTracks.firstOrNull()?.externalUri
-                val images = if (coverUri.isNullOrBlank()) emptyList() else listOf(SpotifyImage(coverUri, null, null))
-                albumDetails = FullAlbum(
-                    id = albumId,
-                    name = albumName,
-                    externalUri = "",
-                    releaseDate = null,
-                    releaseDatePrecision = null,
-                    images = images,
-                    artists = localTracks.firstOrNull()?.artists ?: emptyList(),
-                    albumType = "album",
-                    totalTracks = localTracks.size,
-                    recordLabel = null,
-                    genres = emptyList()
-                )
+                val localTracks = SpotifyRepository.localAlbumTracks[albumId]?.takeIf { it.isNotEmpty() }
+                    ?: LocalAlbums.songs(spotifyRepo.localTracks.toList(), albumId)
+                albumDetails = LocalAlbums.albumOf(albumId, localTracks)
                 tracks = localTracks
                 hasMore = false
                 offset = localTracks.size
@@ -286,7 +264,7 @@ fun AlbumScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = errorMessage ?: "Unknown error", 
+                        text = errorMessage ?: stringResource(Res.string.ytm_load_error), 
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -298,24 +276,8 @@ fun AlbumScreen(
                                 errorMessage = null
                                 try {
                                     if (albumId.startsWith("local_album:")) {
-                                        var localTracks = SpotifyRepository.localAlbumTracks[albumId]
-                                        if (localTracks.isNullOrEmpty()) {
-                                            localTracks = spotifyRepo.localTracks.filter { it.album?.name == albumName }
-                                            SpotifyRepository.localAlbumTracks[albumId] = localTracks
-                                        }
-                                        albumDetails = FullAlbum(
-                                            id = albumId,
-                                            name = albumName,
-                                            externalUri = "",
-                                            releaseDate = null,
-                                            releaseDatePrecision = null,
-                                            images = emptyList(),
-                                            artists = localTracks.firstOrNull()?.artists ?: emptyList(),
-                                            albumType = "album",
-                                            totalTracks = localTracks.size,
-                                            recordLabel = null,
-                                            genres = emptyList()
-                                        )
+                                        val localTracks = LocalAlbums.songs(spotifyRepo.localTracks.toList(), albumId)
+                                        albumDetails = LocalAlbums.albumOf(albumId, localTracks)
                                         tracks = localTracks
                                         hasMore = false
                                         offset = localTracks.size
@@ -360,7 +322,7 @@ fun AlbumScreen(
                                 if (!primaryImageUrl.isNullOrEmpty()) {
                                     AsyncImage(
                                         model = primaryImageUrl,
-                                        contentDescription = "Cover Art",
+                                        contentDescription = null,
                                         modifier = Modifier.fillMaxSize(),
                                         contentScale = ContentScale.Crop
                                     )
@@ -476,7 +438,7 @@ fun AlbumScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.PlayArrow,
-                                        contentDescription = "Play",
+                                        contentDescription = stringResource(Res.string.match_play),
                                         tint = Color.Black,
                                         modifier = Modifier.size(32.dp)
                                     )
@@ -574,8 +536,6 @@ fun AlbumScreen(
                                     dismissState.snapTo(SwipeToDismissBoxValue.Settled)
                                 }
                             }
-                            val trackId = track.id ?: ""
-                            val isLiked = spotifyRepo.isTrackLiked(trackId)
                             
                             SwipeToDismissBox(
                                 state = dismissState,
@@ -596,7 +556,7 @@ fun AlbumScreen(
                                         if (dismissState.targetValue == SwipeToDismissBoxValue.StartToEnd) {
                                             Icon(
                                                 imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
-                                                contentDescription = "Add to Queue",
+                                                contentDescription = stringResource(Res.string.track_menu_add_queue),
                                                 tint = Color.White
                                             )
                                         }
@@ -608,14 +568,10 @@ fun AlbumScreen(
                                         track = track,
                                         fallbackCoverUrl = primaryImageUrl,
                                         onClick = { onTrackClick(tracks, index) },
-                                        isLiked = if (albumId.startsWith("local_album:")) false else isLiked,
+                                        isLiked = hearts.isSaved(track),
                                         isCurrentTrack = track.id == currentTrackId,
                                         isListened = listened.getOrElse(index) { false },
-                                        onLikeToggle = if (albumId.startsWith("local_album:")) null else { {
-                                            coroutineScope.launch {
-                                                spotifyRepo.toggleLikeTrack(track)
-                                            }
-                                        } },
+                                        onLikeToggle = { hearts.toggle(track) },
                                         onMoreClick = { selectedTrackForMenu = track }
                                     )
                                 }
@@ -656,12 +612,12 @@ fun AlbumScreen(
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.settings_back), tint = Color.White)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    albumDetails?.let { album ->
+                    albumDetails?.takeUnless { albumId.startsWith("local_album:") }?.let { album ->
                         val saved = spotifyRepo.isAlbumSaved(album.id)
                         IconButton(onClick = { coroutineScope.launch { spotifyRepo.toggleSaveAlbum(album) } }) {
                             Icon(
                                 imageVector = if (saved) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                contentDescription = "Save album",
+                                contentDescription = stringResource(Res.string.cd_save_album),
                                 tint = if (saved) AccentColor else Color.White
                             )
                         }
@@ -678,7 +634,7 @@ fun AlbumScreen(
         EntityOptionsMenuBottomSheet(
             entityType = "album",
             entityId = albumId,
-            entityName = albumName,
+            entityName = albumName.ifBlank { albumDetails?.name.orEmpty() },
             primaryArtistId = albumDetails?.artists?.firstOrNull()?.id,
             tracks = tracks,
             onDismiss = { showEntityMenu = false },
@@ -691,35 +647,7 @@ fun AlbumScreen(
         )
     }
 
-    if (selectedTrackForMenu != null) {
-        TrackOptionsMenuBottomSheet(
-            track = selectedTrackForMenu!!,
-            spotifyRepo = spotifyRepo,
-            onDismiss = { selectedTrackForMenu = null },
-            onAddToQueue = {
-                onAddToQueue(selectedTrackForMenu!!)
-                selectedTrackForMenu = null
-            },
-            onGoToQueue = {
-                onGoToQueue()
-                selectedTrackForMenu = null
-            },
-            onGoToAlbum = { id, name, images ->
-                onAlbumClick(id, name, images)
-                selectedTrackForMenu = null
-            },
-            onGoToArtist = { id ->
-                onArtistClick(id)
-                selectedTrackForMenu = null
-            },
-            onGoToRadio = onGoToRadio?.let { cb -> {
-                val t = selectedTrackForMenu!!
-                cb(t.id ?: "", t.name)
-                selectedTrackForMenu = null
-            } },
-            onRemoveFromPlaylist = null
-        )
+    selectedTrackForMenu?.let { track ->
+        SongMenu(track, spotifyRepo, { selectedTrackForMenu = null }, onAddToQueue, onGoToQueue, onAlbumClick, onArtistClick, onGoToRadio)
     }
 }
-
-

@@ -1,7 +1,7 @@
 // sharedUi/src/desktopMain/kotlin/com/varuna/rustify/player/DesktopAudioSettings.kt
 package com.varuna.rustify.player
 
-import com.varuna.rustify.engine.RustAudioEngine
+import com.varuna.rustify.engine.CorePlayerBackend
 import com.varuna.rustify.platform.KeyValueStore
 import com.varuna.rustify.platform.Log
 import kotlinx.coroutines.CancellationException
@@ -17,7 +17,7 @@ object DesktopOutput {
 
     suspend fun refresh() {
         _name.value = try {
-            RustAudioEngine.outputDevice()
+            CorePlayerBackend.outputDevice()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

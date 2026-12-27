@@ -64,7 +64,7 @@ struct Live {
 
 impl Live {
     fn push(&self, event: Event) {
-        let mut q = self.events.lock().unwrap();
+        let mut q = crate::locked(&self.events);
         if q.len() >= MAX_EVENTS {
             q.pop_front();
         }
@@ -94,7 +94,7 @@ impl Live {
             return;
         };
         if let Some(id) = leaf.strip_prefix("presence/") {
-            let mut all = self.participants.lock().unwrap();
+            let mut all = crate::locked(&self.participants);
             match self
                 .room
                 .open(payload)
@@ -140,7 +140,7 @@ impl Live {
 static SESSION: Mutex<Option<Arc<Live>>> = Mutex::new(None);
 
 fn current() -> Option<Arc<Live>> {
-    SESSION.lock().unwrap().clone()
+    crate::locked(&SESSION).clone()
 }
 
 // rustls marks ring's provider as deprecated for having no post-quantum key exchange. The one that has
@@ -217,8 +217,8 @@ pub async fn join(cfg: Config) -> Result<(), String> {
     });
     let (connected_tx, connected_rx) = tokio::sync::oneshot::channel();
     let task = tokio::spawn(run(live.clone(), eventloop, connected_tx));
-    *live.task.lock().unwrap() = Some(task);
-    *SESSION.lock().unwrap() = Some(live.clone());
+    *crate::locked(&live.task) = Some(task);
+    *crate::locked(&SESSION) = Some(live.clone());
 
     match tokio::time::timeout(CONNECT_TIMEOUT, connected_rx).await {
         Ok(Ok(Ok(()))) => Ok(()),
@@ -227,7 +227,7 @@ pub async fn join(cfg: Config) -> Result<(), String> {
             Err(e)
         }
         _ => {
-            let why = live.last_error.lock().unwrap().clone();
+            let why = crate::locked(&live.last_error).clone();
             leave().await;
             Err(format!(
                 "no answer from {}:{} in {} s{}",
@@ -288,7 +288,7 @@ async fn run(
                     // Not connected yet: keep trying until `join` gives up at CONNECT_TIMEOUT, and
                     // let it say why. A first TLS handshake to a public broker does time out now
                     // and then while the next attempt goes through.
-                    *live.last_error.lock().unwrap() = reason;
+                    *crate::locked(&live.last_error) = reason;
                     tokio::time::sleep(Duration::from_millis(500)).await;
                     continue;
                 }
@@ -304,12 +304,12 @@ pub async fn poll(timeout_ms: u64) -> Vec<Event> {
     let Some(live) = current() else {
         return Vec::new();
     };
-    let ready = !live.events.lock().unwrap().is_empty();
+    let ready = !crate::locked(&live.events).is_empty();
     if !ready {
         let _ =
             tokio::time::timeout(Duration::from_millis(timeout_ms), live.notify.notified()).await;
     }
-    let events: Vec<Event> = live.events.lock().unwrap().drain(..).collect();
+    let events: Vec<Event> = crate::locked(&live.events).drain(..).collect();
     events
 }
 
@@ -355,7 +355,7 @@ pub async fn kick(id: &str) -> Result<(), String> {
 
 /// Leaves cleanly: presence cleared, and the room's state too when the host leaves.
 pub async fn leave() {
-    let Some(live) = SESSION.lock().unwrap().take() else {
+    let Some(live) = crate::locked(&SESSION).take() else {
         return;
     };
     let _ = live
@@ -367,7 +367,7 @@ pub async fn leave() {
     let _ = live.client.disconnect().await;
     // Give the disconnect a moment to go out before the loop that sends it stops.
     tokio::time::sleep(Duration::from_millis(200)).await;
-    let task = live.task.lock().unwrap().take();
+    let task = crate::locked(&live.task).take();
     if let Some(task) = task {
         task.abort();
     }

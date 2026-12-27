@@ -24,9 +24,9 @@
     <string name="backend_ytdlp">yt-dlp (YouTube)</string>
     <string name="backend_invidious">Invidious (YouTube)</string>
     <string name="backend_deezer">Deezer (HiFi / FLAC)</string>
-    <string name="backend_subsonic">Subsonic / Navidrome (serveur personnel)</string>
-    <string name="settings_subsonic">Serveur de musique personnel (Subsonic)</string>
-    <string name="settings_subsonic_desc">Navidrome, Gonic, Airsonic ou tout serveur compatible Subsonic, par exemple sur un NAS. Un titre présent sur le serveur est lu depuis votre propre fichier, dans sa qualité ; s'il n'y est pas, on passe à la source suivante. Activez « Subsonic » dans la liste des sources audio après la connexion.</string>
+    <string name="backend_subsonic">Navidrome / Jellyfin / Subsonic (serveur personnel)</string>
+    <string name="settings_subsonic">Serveur de musique personnel (Navidrome, Jellyfin, Subsonic)</string>
+    <string name="settings_subsonic_desc">Navidrome, Jellyfin, Gonic, Airsonic ou tout serveur compatible Subsonic, par exemple sur un NAS. Un titre présent sur le serveur est lu depuis votre propre fichier, dans sa qualité ; s'il n'y est pas, on passe à la source suivante. Activez « Subsonic » dans la liste des sources audio après la connexion.</string>
     <string name="settings_subsonic_server">Adresse du serveur (http://192.168.1.10:4533)</string>
     <string name="settings_subsonic_user">Utilisateur</string>
     <string name="settings_subsonic_password">Mot de passe</string>
@@ -769,9 +769,6 @@
     <string name="settings_max_video_quality">Qualité vidéo maximale</string>
     <string name="settings_max_video_quality_desc">Essaie le 1080p ou plus pour les clips. Désactivez si le chargement est lent.</string>
     <string name="settings_sound">Son</string>
-    <string name="settings_fade_off">Fondu entre les titres : désactivé</string>
-    <string name="settings_fade_seconds">Fondu entre les titres : %1$d s</string>
-    <string name="settings_fade_desc">La fin d'un titre s'estompe et le suivant monte progressivement. Rustify lit un titre à la fois : ils se succèdent en fondu sans se superposer.</string>
     <string name="settings_offload">Lire avec la puce audio (économise la batterie)</string>
     <string name="settings_offload_desc">Écran éteint, le DSP audio du téléphone décode la musique et le processeur dort plusieurs minutes d'affilée. Seulement sur les téléphones compatibles. Désactivé par défaut : sur certains, il coupe les titres ou se trompe de position.</string>
     <string name="settings_offload_blocked_eq">Inactif tant que l'égaliseur est activé : il a besoin du processeur.</string>

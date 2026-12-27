@@ -7,7 +7,7 @@ import kotlinx.serialization.json.Json
 
 /*
  * The Rust audio engine's commands and events (`core_engine/src/engine/mod.rs`), for the platforms
- * that play through it: the desktop (JNI, `RustAudioEngine`) and iOS (C ABI, `engineSend`).
+ * that play through it: the desktop (JNI, `CorePlayerBackend`) and iOS (C ABI, `engineSend`).
  *
  * Same contract on both sides, pinned the same way as the Spotify models: the Rust test
  * `events_serialise_in_the_shape_the_bridges_send` and `commands_deserialise_from_the_shape_the_app_sends`
@@ -51,6 +51,11 @@ sealed class EngineCommand {
         val replayGain: TrackGains? = null,
         val albumRun: Boolean? = null,
     ) : EngineCommand()
+
+    /** How the current track goes into the preloaded [token]; null takes it back. Before or after it is open. */
+    @Serializable
+    @SerialName("setMix")
+    data class SetMix(val token: Long, val mix: com.varuna.rustify.bridge.SongMix? = null) : EngineCommand()
 
     @Serializable
     @SerialName("clearNext")

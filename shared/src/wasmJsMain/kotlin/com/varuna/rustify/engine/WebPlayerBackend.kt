@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
+import kotlin.math.log2
+import kotlin.math.roundToInt
 
 private external class HTMLAudioElement : JsAny {
     var src: String
@@ -16,6 +18,7 @@ private external class HTMLAudioElement : JsAny {
     var volume: Double
     var preload: String
     var playbackRate: Double
+    var preservesPitch: Boolean
     val duration: Double
     val paused: Boolean
     fun pause()
@@ -37,7 +40,7 @@ private fun errorText(audio: HTMLAudioElement): String =
  * the next song ready, which is what makes the change between two songs gapless, or nearly so.
  *
  * Effects go through Web Audio ([WebAudioGraph]): the equaliser, AutoEq, the stereo tools, the fades
- * and the speed. What a page cannot do (normalisation, ReplayGain, skipping silence, pitch) the web's
+ * and the speed. What a page cannot do (normalisation, ReplayGain, skipping silence, pitch on its own) the web's
  * Settings do not offer.
  */
 object WebPlayerBackend : PlayerBackend {
@@ -166,7 +169,7 @@ object WebPlayerBackend : PlayerBackend {
                 next = null
                 emit(EngineEvent.Loading(command.token))
                 current.src = playable(command.uri)
-                current.playbackRate = speedOf(effects)
+                setSpeed(current)
                 if (command.startMs > 0) current.currentTime = command.startMs / 1000.0
                 current.load()
                 startSong(current)
@@ -177,11 +180,13 @@ object WebPlayerBackend : PlayerBackend {
                 nextToken = command.token
                 next = element().also {
                     it.src = playable(command.uri)
-                    it.playbackRate = speedOf(effects)
+                    setSpeed(it)
                     it.load()
                 }
             }
             EngineCommand.ClearNext -> next = null
+            // Two <audio> elements cannot be kept on one beat, and nothing here listens to songs.
+            is EngineCommand.SetMix -> Unit
             EngineCommand.Play -> play()
             EngineCommand.Pause -> {
                 wanted = false
@@ -204,15 +209,21 @@ object WebPlayerBackend : PlayerBackend {
             is EngineCommand.SetVolume -> graph.setVolume(command.volume.toDouble().coerceIn(0.0, 1.0))
             is EngineCommand.SetEffects -> {
                 effects = command.effects
-                current.playbackRate = speedOf(effects)
-                next?.playbackRate = speedOf(effects)
+                setSpeed(current)
+                next?.let(::setSpeed)
                 graph.apply(effects)
             }
             is EngineCommand.SetFadeMs, EngineCommand.ReopenOutput -> Unit
         }
     }
 
-    private fun speedOf(effects: EffectsConfig): Double = effects.speed.toDouble().takeIf { it > 0 } ?: 1.0
+    /** The pitch stays, unless it was asked to go where a tape at this speed would take it: that a browser can do. */
+    private fun setSpeed(audio: HTMLAudioElement) {
+        val speed = effects.speed.toDouble().takeIf { it > 0 } ?: 1.0
+        val ofTape = (12 * log2(speed)).roundToInt()
+        audio.preservesPitch = ofTape == 0 || effects.pitchSemitones.roundToInt() != ofTape
+        audio.playbackRate = speed
+    }
 
     override fun events(): Flow<EngineEvent> = events.receiveAsFlow()
 

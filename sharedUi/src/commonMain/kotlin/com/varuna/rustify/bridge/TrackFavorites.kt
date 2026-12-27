@@ -58,6 +58,12 @@ object TrackFavorites {
             null -> false
         }
 
+    /** Whether there is somewhere to keep [track]: a heart that can do nothing is not drawn. */
+    fun canSave(track: FullTrack): Boolean = when (TrackRef.parse(track.id)) {
+        is TrackRef.Ytm, is TrackRef.Local, is TrackRef.Spotify, is TrackRef.Radio -> true
+        is TrackRef.SpotifyLocal, is TrackRef.Episode, null -> false
+    }
+
     /**
      * Flips it, and returns the state it ended up in — read back from the store rather than assumed,
      * so a Spotify call that failed reports the truth instead of an optimistic toggle that the next

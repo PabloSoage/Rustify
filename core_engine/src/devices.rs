@@ -157,7 +157,7 @@ struct Live {
 
 impl Live {
     fn push(&self, event: Event) {
-        let mut q = self.events.lock().unwrap();
+        let mut q = crate::locked(&self.events);
         // Only the last list of devices matters.
         if matches!(event, Event::Devices { .. }) {
             q.retain(|e| !matches!(e, Event::Devices { .. }));
@@ -181,7 +181,7 @@ impl Live {
 static SESSION: Mutex<Option<Arc<Live>>> = Mutex::new(None);
 
 fn current() -> Result<Arc<Live>, String> {
-    SESSION.lock().unwrap().clone().ok_or_else(|| "not connected to the other devices".into())
+    crate::locked(&SESSION).clone().ok_or_else(|| "not connected to the other devices".into())
 }
 
 /// Connects in the background, and keeps trying: unlike a Jam nobody is waiting for it, so there is
@@ -204,8 +204,8 @@ pub async fn join(cfg: Config) -> Result<(), String> {
         task: Mutex::new(None),
     });
     let task = tokio::spawn(run(live.clone(), eventloop));
-    *live.task.lock().unwrap() = Some(task);
-    *SESSION.lock().unwrap() = Some(live);
+    *crate::locked(&live.task) = Some(task);
+    *crate::locked(&SESSION) = Some(live);
     Ok(())
 }
 
@@ -220,14 +220,14 @@ async fn run(live: Arc<Live>, mut eventloop: EventLoop) {
                 for leaf in ["d/+".to_string(), format!("to/{}", live.me)] {
                     let _ = live.client.subscribe(format!("{}/{leaf}", live.topic), QoS::AtLeastOnce).await;
                 }
-                let status = live.status.lock().unwrap().clone();
+                let status = crate::locked(&live.status).clone();
                 if let Some(status) = status {
                     let _ = live.publish(&format!("d/{}", live.me), true, status).await;
                 }
                 live.push(Event::Connected);
             }
             Ok(Mqtt::Incoming(Packet::Publish(p))) => {
-                let heard = live.inbox.lock().unwrap().on_publish(&p.topic, &p.payload, now_ms());
+                let heard = crate::locked(&live.inbox).on_publish(&p.topic, &p.payload, now_ms());
                 if let Some(event) = heard {
                     live.push(event);
                 }
@@ -236,7 +236,7 @@ async fn run(live: Arc<Live>, mut eventloop: EventLoop) {
             Err(e) => {
                 if connected {
                     connected = false;
-                    live.inbox.lock().unwrap().others.clear();
+                    crate::locked(&live.inbox).others.clear();
                     live.push(Event::Disconnected { reason: e.to_string() });
                 }
                 tokio::time::sleep(wait).await;
@@ -254,11 +254,11 @@ pub async fn poll(timeout_ms: u64) -> Vec<Event> {
     let Ok(live) = current() else {
         return Vec::new();
     };
-    let ready = !live.events.lock().unwrap().is_empty();
+    let ready = !crate::locked(&live.events).is_empty();
     if !ready {
         let _ = tokio::time::timeout(Duration::from_millis(timeout_ms), live.notify.notified()).await;
     }
-    let events = live.events.lock().unwrap().drain(..).collect();
+    let events = crate::locked(&live.events).drain(..).collect();
     events
 }
 
@@ -269,7 +269,7 @@ pub async fn publish(status: &Value) -> Result<(), String> {
         return Err("a device can only describe itself".into());
     }
     let payload = sealed::seal(&live.key, status.to_string().as_bytes());
-    *live.status.lock().unwrap() = Some(payload.clone());
+    *crate::locked(&live.status) = Some(payload.clone());
     live.publish(&format!("d/{}", live.me), true, payload).await
 }
 
@@ -290,13 +290,13 @@ pub async fn send(to: &str, body: Value) -> Result<(), String> {
 }
 
 pub async fn leave() {
-    let Some(live) = SESSION.lock().unwrap().take() else {
+    let Some(live) = crate::locked(&SESSION).take() else {
         return;
     };
     let _ = live.publish(&format!("d/{}", live.me), true, Vec::new()).await;
     let _ = live.client.disconnect().await;
     tokio::time::sleep(Duration::from_millis(200)).await;
-    let task = live.task.lock().unwrap().take();
+    let task = crate::locked(&live.task).take();
     if let Some(task) = task {
         task.abort();
     }

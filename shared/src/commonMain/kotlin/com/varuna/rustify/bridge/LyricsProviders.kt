@@ -18,6 +18,7 @@ import io.ktor.http.content.TextContent
 import kotlinx.coroutines.Dispatchers
 import com.varuna.rustify.platform.IO
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -160,6 +161,10 @@ data class SpotifyLyricLine(val startMs: Long = 0, val words: String = "")
 
 object LrcLibProvider : LyricsProvider {
     override val id = "lrclib"
+
+    /** How far apart the same line may start in two copies of one recording's lyrics. */
+    private const val SAME_RECORDING_MS = 1_000L
+
     override suspend fun fetch(artist: String, title: String, durationSec: Int): LyricsResult? = withContext(Dispatchers.IO) {
         val a = formUrlEncode(artist); val t = formUrlEncode(title)
         fun isIt(j: JsonElement) = LyricsMatch.accepts(
@@ -169,19 +174,41 @@ object LrcLibProvider : LyricsProvider {
             foundDurationSec = j.str("duration")?.toDoubleOrNull()?.toInt() ?: 0,
         )
         suspend fun byGet(url: String) = LyricsHttp.get(url)?.let { parse(it) }?.takeIf { isIt(it) }?.let { answer(it) }
-        (if (durationSec > 0) byGet("https://lrclib.net/api/get?artist_name=$a&track_name=$t&duration=$durationSec") else null)
+        // A search answers whatever is closest, so the first hit is not the song: the first
+        // hit that IS the song is, and none is better than another song's lyrics.
+        suspend fun search(query: String) =
+            (LyricsHttp.get("https://lrclib.net/api/search?$query")?.let { parse(it) } as? JsonArray)?.filter { isIt(it) }.orEmpty()
+
+        val found = (if (durationSec > 0) byGet("https://lrclib.net/api/get?artist_name=$a&track_name=$t&duration=$durationSec") else null)
             ?: byGet("https://lrclib.net/api/get?artist_name=$a&track_name=$t")
-            ?: run {
-                // A search answers whatever is closest, so the first hit is not the song: the first
-                // hit that IS the song is, and none is better than another song's lyrics.
-                val body = LyricsHttp.get("https://lrclib.net/api/search?q=" + formUrlEncode("$artist $title")) ?: return@run null
-                (parse(body) as? JsonArray)?.firstOrNull { isIt(it) }?.let { answer(it) }
+            ?: return@withContext search("q=" + formUrlEncode("$artist $title")).let { hits ->
+                (hits.firstOrNull { it.str("hasWordSync") == "true" } ?: hits.firstOrNull())?.let { answer(it) }
             }
+        if (found.synced.isEmpty() || found.synced.any { it.words.isNotEmpty() }) return@withContext found
+        // The copy that answers first is often not the one somebody timed word by word (one in three, in a look at
+        // ten songs): that one is worth a second request, and used only if its lines start when these do.
+        search("artist_name=$a&track_name=$t").filter { it.str("hasWordSync") == "true" }
+            .firstNotNullOfOrNull { hit -> answer(hit)?.takeIf { sameTimes(found.synced, it.synced) } }
+            ?: found
     }
+
+    /** Whether [timed] is the same recording as [ours]: the first line both have starts at the same time. */
+    internal fun sameTimes(ours: List<LyricLine>, timed: List<LyricLine>): Boolean {
+        fun key(line: LyricLine) = line.text.lowercase().filter { it.isLetterOrDigit() }
+        for (line in timed) {
+            val k = key(line)
+            if (k.isEmpty()) continue
+            val same = ours.filter { key(it) == k }.ifEmpty { null } ?: continue
+            return same.any { kotlin.math.abs(it.timeMs - line.timeMs) <= SAME_RECORDING_MS }
+        }
+        return false
+    }
+
     private fun answer(j: JsonElement): LyricsResult? {
         // LRCLIB says when a song has no words; an instrumental is not a song whose lyrics are missing.
         if (j.str("instrumental") == "true") return null
-        val synced = j.str("syncedLyrics").orEmpty().let { if (it.isNotBlank()) parseLrcText(it) else emptyList() }
+        val timed = if (j.str("hasWordSync") == "true") j.str("lyricsfile")?.let { parseLyricsfile(it) }.orEmpty() else emptyList()
+        val synced = timed.ifEmpty { j.str("syncedLyrics").orEmpty().let { if (it.isNotBlank()) parseLrcText(it) else emptyList() } }
         val plain = j.str("plainLyrics")?.takeIf { it.isNotBlank() }
         return if (synced.isEmpty() && plain == null) null else LyricsResult(synced, plain)
     }
@@ -331,12 +358,19 @@ class LyricsChain(
         /** The id of the track's own lyrics (a .lrc beside the file, or its tag). */
         const val LOCAL = "local"
 
+        /** The id of the lyrics written or timed here ([LyricTiming]). */
+        const val MINE = "mine"
+        private const val KEY_MINE = "lyrics_mine"
+
         /** trackId → providerId the user picked by swiping, as a JSON object. */
         private const val KEY_CHOICE = "lyrics_provider_choice"
         private const val MAX_CHOICES = 500
 
         /** How far past the song's end a line may start before the timings are taken to be another recording's. */
         private const val LATE_LINE_MS = 5_000L
+
+        /** How long lyrics that are already here wait for the same ones with their words timed. */
+        private const val WORDS_WAIT_MS = 2_500L
 
         /**
          * Whether [res] carries timings that fit this song. Lines that start after the song is over
@@ -357,6 +391,9 @@ class LyricsChain(
     // "trackId|providerId" -> one provider's answer, for swiping between them without refetching.
     private val byProvider = AtomicReference<Map<String, LyricsResult>>(emptyMap())
 
+    // Songs whose kept lyrics are not to be believed until they are answered again.
+    private val doubted = AtomicReference<Set<String>>(emptySet())
+
     private fun hasLines(r: LyricsResult?) = r != null && (r.synced.isNotEmpty() || !r.plain.isNullOrBlank())
 
     /** The providers in the user's order with their switches, as Settings shows them. */
@@ -368,6 +405,7 @@ class LyricsChain(
     /** The ids to swipe between for [trackId]: the file's own first for a local track, then the enabled providers in order. */
     fun providersFor(trackId: String): List<String> = buildList {
         if (TrackRef.isStream(trackId)) return@buildList
+        if (trackId in mine()) add(MINE)
         if (TrackRef.isLocal(trackId)) add(LOCAL)
         LyricsSettings.load(store).filter { it.enabled && LyricsProviders.byId(it.id) != null }.forEach { add(it.id) }
     }
@@ -392,27 +430,76 @@ class LyricsChain(
         byProvider.load()["$trackId|$providerId"]?.let { r -> cache.update { it + (trackId to r) } }
     }
 
+    private fun mine(): Set<String> =
+        (store.getString(KEY_MINE)?.let { parse(it) } as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.toSet()
+
+    /** Kept apart from what a provider answered: asking another one must not lose an afternoon's work. */
+    private fun mineKey(trackId: String) = "$MINE:$trackId"
+
+    /** The person's own [lyrics] for the song, and the ones it opens with from now on. */
+    suspend fun saveMine(trackId: String, title: String, artist: String, lyrics: LyricsResult) {
+        val own = lyrics.copy(providerId = MINE)
+        CoreRequests.lyricsKeep(LyricsWords(mineKey(trackId), title, artist, ""), own)
+        store.putString(KEY_MINE, JsonArray((mine() + trackId).map { JsonPrimitive(it) }).toString())
+        byProvider.update { it + ("$trackId|$MINE" to own) }
+        choose(trackId, MINE)
+        KeptLyrics.keep(trackId, title, artist, own)
+    }
+
+    /** Back to the providers'. The file stays, unlisted, until the next time. */
+    fun dropMine(trackId: String) {
+        store.putString(KEY_MINE, JsonArray((mine() - trackId).map { JsonPrimitive(it) }).toString())
+        val rest = LinkedHashMap(choices())
+        if (rest[trackId] == MINE) {
+            rest.remove(trackId)
+            store.putString(KEY_CHOICE, JsonObject(rest.mapValues { JsonPrimitive(it.value) }).toString())
+        }
+        invalidateLyrics(trackId)
+    }
+
     /** What [providerId] alone answers for the track; null when it has nothing. Cached per provider. */
     suspend fun fetchFrom(trackId: String, providerId: String, artist: String, title: String, durationSec: Int): LyricsResult? {
         byProvider.load()["$trackId|$providerId"]?.let { return it }
-        val res = if (providerId == LOCAL) {
-            withContext(Dispatchers.IO) { runCatching { readLocal(trackId) }.getOrNull() }
-        } else {
-            // Clean the query the same way for every provider (strip feat/parenthetical, first artist).
-            val cleanTitle = title.replace(Regex("\\(.*?\\)|\\[.*?]"), "").trim()
-            val cleanArtist = artist.split(",").firstOrNull()?.trim() ?: artist
-            val provider = LyricsProviders.byId(providerId) ?: return null
-            runCatching { provider.fetchFor(trackId, cleanArtist, cleanTitle, durationSec) }.getOrNull()
-        }?.takeIf { hasLines(it) }?.copy(providerId = providerId) ?: return null
+        val answer = when (providerId) {
+            MINE -> KeptLyrics.of(mineKey(trackId))
+            LOCAL -> withContext(Dispatchers.IO) { runCatching { readLocal(trackId) }.getOrNull() }
+            else -> {
+                // Clean the query the same way for every provider (strip feat/parenthetical, first artist).
+                val cleanTitle = title.replace(Regex("\\(.*?\\)|\\[.*?]"), "").trim()
+                val cleanArtist = artist.split(",").firstOrNull()?.trim() ?: artist
+                val provider = LyricsProviders.byId(providerId) ?: return null
+                runCatching { provider.fetchFor(trackId, cleanArtist, cleanTitle, durationSec) }.getOrNull()
+            }
+        }
+        val res = answer?.takeIf { hasLines(it) }?.copy(providerId = providerId) ?: return null
         byProvider.update { it + ("$trackId|$providerId" to res) }
         return res
     }
 
     suspend fun getLyrics(trackId: String, artist: String, title: String, durationSec: Int): LyricsResult? {
         cache.load()[trackId]?.let { return it }
+        if (TrackRef.isStream(trackId)) return null
+        val kept = if (trackId in doubted.load()) null else KeptLyrics.of(trackId)
+        val picked = chosen(trackId)
+        // A file's own lyrics may have been edited since, and text alone may have been timed by somebody.
+        if (kept != null && !TrackRef.isLocal(trackId) && syncedFor(kept, durationSec) && (picked == null || picked == kept.providerId)) {
+            cache.update { it + (trackId to kept) }
+            return kept
+        }
+        val found = ask(trackId, artist, title, durationSec, picked)
+        if (found != null) {
+            cache.update { it + (trackId to found) }
+            doubted.update { it - trackId }
+            KeptLyrics.keep(trackId, title, artist, found)
+        }
+        // Without a connection, the ones from the last time.
+        return found ?: kept
+    }
+
+    private suspend fun ask(trackId: String, artist: String, title: String, durationSec: Int, picked: String?): LyricsResult? {
         val order = providersFor(trackId)
         // The one the user picked for this song first, then the usual order (the file's own first).
-        val chosen = chosen(trackId)?.takeIf { it in order }
+        val chosen = picked?.takeIf { it in order }
         // Synced lyrics end the search; plain text does not, so one provider's plain text no longer
         // hides another's synced copy (docs `31` §11.2). With none synced, the first plain one wins.
         // The user's own pick is taken as it is.
@@ -420,17 +507,29 @@ class LyricsChain(
         for (id in listOfNotNull(chosen) + order.filter { it != chosen }) {
             val res = fetchFrom(trackId, id, artist, title, durationSec) ?: continue
             if (id == chosen || syncedFor(res, durationSec)) {
-                cache.update { it + (trackId to res) }
-                return res
+                return if (id == chosen) res else withWords(res, trackId, order, artist, title, durationSec)
             }
             // Timings from another recording are shown as text rather than highlighted out of step.
             if (firstPlain == null) firstPlain = if (res.synced.isEmpty()) res else
                 res.copy(synced = emptyList(), plain = res.plain ?: res.synced.joinToString("\n") { it.text })
         }
-        return firstPlain?.also { res -> cache.update { it + (trackId to res) } }
+        return firstPlain
     }
 
+    /**
+     * [res], or LRCLIB's copy of the same lines when somebody timed its words: the provider that answers first
+     * (Spotify's, for who has an account) times only lines. Not asked where the user switched LRCLIB off, and
+     * not waited for long: the lyrics are already here.
+     */
+    private suspend fun withWords(res: LyricsResult, trackId: String, order: List<String>, artist: String, title: String, durationSec: Int): LyricsResult {
+        if (res.providerId == LrcLibProvider.id || LrcLibProvider.id !in order || res.synced.any { it.words.isNotEmpty() }) return res
+        val timed = withTimeoutOrNull(WORDS_WAIT_MS) { fetchFrom(trackId, LrcLibProvider.id, artist, title, durationSec) } ?: return res
+        return if (timed.synced.any { it.words.isNotEmpty() } && LrcLibProvider.sameTimes(res.synced, timed.synced)) timed else res
+    }
+
+    /** Another recording was chosen for the song: its lyrics are asked for again, whatever was kept. */
     fun invalidateLyrics(trackId: String) {
+        doubted.update { it + trackId }
         cache.update { it - trackId }
         byProvider.update { m -> m.filterKeys { !it.startsWith("$trackId|") } }
     }

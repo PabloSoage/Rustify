@@ -16,7 +16,7 @@ import com.varuna.rustify.util.retrying
 
 /**
  * The Spotify calls the desktop and iOS make, as JSON in and out. One implementation,
- * `JvmSpotifyCore`, over `NativeEngine` (JNI or the C ABI); `IosSpotifyCore` is the same one.
+ * `NativeSpotifyCore`, over `NativeEngine` (JNI or the C ABI); `NativeSpotifyCore` is the same one.
  */
 interface SpotifyCore {
     suspend fun login(spDc: String): String

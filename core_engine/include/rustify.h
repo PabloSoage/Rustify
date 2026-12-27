@@ -6,12 +6,11 @@
  * for the secret* ones), as a static library: see tools/ios/build-core.sh.
  *
  * Every function that returns a string allocates it; hand it back to rustify_free. Answers are the
- * JSON the JNI bridge of the same name answers (getSpotifyAlbum ↔ getSpotifyAlbumNative), so the
- * Kotlin decoders in bridge/SpotifyModels.kt read them unchanged. A failure is
+ * JSON every platform gets from the core's dispatcher (src/dispatch.rs), read by the Kotlin decoders
+ * in bridge/SpotifyModels.kt. A failure is
  * {"success":false,"error":"…","kind":"auth|rateLimited|transient|permanent"}.
  *
- * Blocking: a method that reaches the network blocks the calling thread until it answers, exactly
- * like the JNI bridges. Call it from a background queue, never the main thread.
+ * Blocking: a method that reaches the network blocks the calling thread until it answers. Call it from a background queue, never the main thread.
  */
 #ifndef RUSTIFY_H
 #define RUSTIFY_H
@@ -64,8 +63,7 @@ extern "C" {
  *   getSpotifyCanvas {uri}
  *
  * The Spotify writes (save*, unsave*, follow*, unfollow*, updateSpotifyPlaylist, addTracksToPlaylist,
- * removeTracksFromPlaylist) and refreshSpotifyToken answer {"success":…,"error":…} without a kind,
- * exactly as their JNI twins do.
+ * removeTracksFromPlaylist) and refreshSpotifyToken answer {"success":…,"error":…} without a kind.
  *
  *   searchYtMusic {query}              getYtmAlbum {id}  getYtmArtist {id}  getYtmPlaylist {id}
  *   getYtmHome {seeds: [videoId]}      getYtmGenre {id}
@@ -95,6 +93,7 @@ extern "C" {
  *   ytmCreatePlaylist {title, videoIds}  ytmAddToPlaylist {id, videoIds}
  *   nonMusic {id}  memories {most}  repeatedSongs {songs}
  *   smartPlaylist {rules, liked}  listeningCalendar {zone, days}
+ *   listeningMoment {zone, most}  listeningDay {zone, day}  songStory {zone, name, artist}
  *   guessGame {}  tundle {zone}  tundlePlay {day, guess?, helped?}  tundleSuggest {text, among?}
  *   tundleOwn {heard}  tundleOwnPlay {song, tries, helped, options}
  *   accentOf {pixels}
@@ -117,18 +116,22 @@ extern "C" {
  *   podcastTop {country}  podcastShow {feed}  podcastLatest {}  follows {kind}
  *   follow {item, on}  episodeHeard {url, on}  opmlExport {}  opmlImport {text}
  *   feedsExport {}  feedsApply {feeds}  feedsMerge {a, b}
+ *   songInsight {trackId}  songListen {trackId, path}  songMix {from, to}  songsFlow {trackIds}   (insight.rs)
+ *   songGoesWith {trackId, most}
+ *   lyricsKeep {words: {trackId, title, artist, text}, lyrics}  lyricsKept {trackId}  lyricsFind {query, most}
+ *   tasteWrite {name}  tasteBlend {text}   (blend.rs)
  *   tundleExport {}  tundleApply {games}  tundleMerge {a, b}
  *   dspInfo {}  dspBench {n, iterations}  dspMatBench {n, iterations}
  *   dspAnalyze {samples, sampleRate, bands, kernel}  dspTonal {samples, sampleRate, reset}
  *
- * Where the JNI twin answers something that is not JSON, the answer here is its JSON form: a bare
- * string (wrapLink, unwrapLink, resolveYouTubeId, getAlternativeTrack) is a JSON string, a long
+ * Every answer is JSON: a bare string
+ * (wrapLink, unwrapLink, resolveYouTubeId, getAlternativeTrack) is a JSON string, a long
  * (trackPlace, streamCacheSize, clearStreamCache) a number, a boolean (isSpotifyAuthenticated)
- * true or false, and nothing at all {"success":true}. Arguments the JNI twin takes as a string of
+ * true or false, and nothing at all {"success":true}. Arguments the app holds as a string of
  * JSON (an id list, a session, a config) are passed as JSON values. engine* need the
  * `desktop-audio` feature and secret* the `secure-store` one; without it they answer a failure.
  *
- * The list is kept in step with ffi::METHODS and request::METHODS by the tests in src/ffi.rs.
+ * The list is kept in step with dispatch::METHODS and request::METHODS by the tests in src/ffi.rs.
  */
 char *rustify_call(const char *method, const char *args_json);
 

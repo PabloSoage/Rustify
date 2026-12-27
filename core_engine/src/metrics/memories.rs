@@ -51,7 +51,7 @@ fn songs<'a>(events: impl Iterator<Item = &'a Event>) -> Vec<Song<'a>> {
     list
 }
 
-fn few_of_each<'a>(songs: impl Iterator<Item = &'a Event>, most: usize) -> Vec<Event> {
+pub(super) fn few_of_each<'a>(songs: impl Iterator<Item = &'a Event>, most: usize) -> Vec<Event> {
     let mut of_artist: HashMap<&str, usize> = HashMap::new();
     songs
         .filter(|e| {
@@ -113,7 +113,7 @@ pub fn repeated(songs: &[(String, String)]) -> Vec<Vec<usize>> {
 }
 
 /// The name without what does not make it another recording: "(feat. X)", "- Remastered 2011".
-fn plain_name(name: &str) -> String {
+pub(super) fn plain_name(name: &str) -> String {
     let same: HashSet<&str> = ["feat", "ft", "featuring", "with", "remaster", "remastered", "explicit", "official", "audio", "video"].into();
     let mut kept = String::new();
     let mut rest = name;

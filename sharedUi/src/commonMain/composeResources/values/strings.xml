@@ -24,9 +24,9 @@
     <string name="backend_ytdlp">yt-dlp (YouTube)</string>
     <string name="backend_invidious">Invidious (YouTube)</string>
     <string name="backend_deezer">Deezer (HiFi / FLAC)</string>
-    <string name="backend_subsonic">Subsonic / Navidrome (own server)</string>
-    <string name="settings_subsonic">Own music server (Subsonic)</string>
-    <string name="settings_subsonic_desc">Navidrome, Gonic, Airsonic or any Subsonic-compatible server, for example on a NAS. A song the server has plays from your own file at its quality; one it lacks goes to the next source. Turn on “Subsonic” in the audio sources list after connecting.</string>
+    <string name="backend_subsonic">Navidrome / Jellyfin / Subsonic (own server)</string>
+    <string name="settings_subsonic">Own music server (Navidrome, Jellyfin, Subsonic)</string>
+    <string name="settings_subsonic_desc">Navidrome, Jellyfin, Gonic, Airsonic or any Subsonic-compatible server, for example on a NAS. A song the server has plays from your own file at its quality; one it lacks goes to the next source. Turn on “Subsonic” in the audio sources list after connecting.</string>
     <string name="settings_subsonic_server">Server address (http://192.168.1.10:4533)</string>
     <string name="settings_subsonic_user">User</string>
     <string name="settings_subsonic_password">Password</string>
@@ -769,9 +769,6 @@
     <string name="settings_max_video_quality">Highest video quality</string>
     <string name="settings_max_video_quality_desc">Try 1080p or higher for music videos. Turn off if they load slowly.</string>
     <string name="settings_sound">Sound</string>
-    <string name="settings_fade_off">Fade between songs: off</string>
-    <string name="settings_fade_seconds">Fade between songs: %1$d s</string>
-    <string name="settings_fade_desc">The end of a song fades out and the next one fades in. Rustify plays one song at a time, so they fade rather than overlap.</string>
     <string name="settings_offload">Play through the audio chip (saves battery)</string>
     <string name="settings_offload_desc">With the screen off, the phone's audio DSP decodes the music and the processor sleeps for minutes at a time. Only on phones that support it. Off by default: on some phones it cuts songs short or seeks to the wrong place.</string>
     <string name="settings_offload_blocked_eq">Not in use while the equalizer is on: the equalizer needs the processor.</string>

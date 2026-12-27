@@ -43,7 +43,7 @@ object AppShortcuts {
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         return ShortcutInfoCompat.Builder(context, target)
             .setShortLabel(context.getString(label))
-            .setIcon(IconCompat.createWithResource(context, R.mipmap.ic_launcher))
+            .setIcon(IconCompat.createWithResource(context, R.mipmap.rustify))
             .setIntent(intent)
             .build()
     }

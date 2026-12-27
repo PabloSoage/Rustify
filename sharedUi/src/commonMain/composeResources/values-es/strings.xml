@@ -24,9 +24,9 @@
     <string name="backend_ytdlp">yt-dlp (YouTube)</string>
     <string name="backend_invidious">Invidious (YouTube)</string>
     <string name="backend_deezer">Deezer (HiFi / FLAC)</string>
-    <string name="backend_subsonic">Subsonic / Navidrome (servidor propio)</string>
-    <string name="settings_subsonic">Servidor de música propio (Subsonic)</string>
-    <string name="settings_subsonic_desc">Navidrome, Gonic, Airsonic o cualquier servidor compatible con Subsonic, por ejemplo en un NAS. Una canción que tenga el servidor suena desde tu propio archivo y a su calidad; la que no tenga pasa a la siguiente fuente. Después de conectar, activa «Subsonic» en la lista de fuentes de audio.</string>
+    <string name="backend_subsonic">Navidrome / Jellyfin / Subsonic (servidor propio)</string>
+    <string name="settings_subsonic">Servidor de música propio (Navidrome, Jellyfin, Subsonic)</string>
+    <string name="settings_subsonic_desc">Navidrome, Jellyfin, Gonic, Airsonic o cualquier servidor compatible con Subsonic, por ejemplo en un NAS. Una canción que tenga el servidor suena desde tu propio archivo y a su calidad; la que no tenga pasa a la siguiente fuente. Después de conectar, activa «Subsonic» en la lista de fuentes de audio.</string>
     <string name="settings_subsonic_server">Dirección del servidor (http://192.168.1.10:4533)</string>
     <string name="settings_subsonic_user">Usuario</string>
     <string name="settings_subsonic_password">Contraseña</string>
@@ -761,9 +761,6 @@
     <string name="settings_max_video_quality">Máxima calidad de vídeo</string>
     <string name="settings_max_video_quality_desc">Intenta 1080p o más en los videoclips. Desactívalo si cargan lentos.</string>
     <string name="settings_sound">Sonido</string>
-    <string name="settings_fade_off">Fundido entre canciones: no</string>
-    <string name="settings_fade_seconds">Fundido entre canciones: %1$d s</string>
-    <string name="settings_fade_desc">El final de una canción se apaga y la siguiente entra poco a poco. Rustify reproduce una canción cada vez, así que se funden en lugar de solaparse.</string>
     <string name="settings_offload">Reproducir con el chip de audio (ahorra batería)</string>
     <string name="settings_offload_desc">Con la pantalla apagada, el DSP de audio del móvil decodifica la música y el procesador duerme minutos seguidos. Solo en móviles compatibles. Desactivado por defecto: en algunos móviles corta canciones o avanza a otro punto.</string>
     <string name="settings_offload_blocked_eq">No se usa mientras el ecualizador esté activo: el ecualizador necesita el procesador.</string>

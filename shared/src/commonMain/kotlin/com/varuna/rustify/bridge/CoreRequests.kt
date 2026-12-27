@@ -52,6 +52,28 @@ data class SmartPlaylist(val name: String, val rules: SmartRules)
 @Serializable
 data class ListeningDays(val today: Long = 0, val minutes: List<Long> = emptyList())
 
+/** [part] is 0 for the night, 1 the morning, 2 the afternoon, 3 the evening. */
+@Serializable
+data class ListeningMoment(val part: Int = 0, val songs: List<PlayEvent> = emptyList())
+
+@Serializable
+data class SongStory(
+    val plays: Int = 0,
+    val listenedMs: Long = 0,
+    val first: Long = 0,
+    val last: Long = 0,
+    /** Among all the songs by plays, from 1; 0 when never played. */
+    val place: Int = 0,
+    val bestDayPlays: Int = 0,
+    /** Days since 1970. */
+    val bestDay: Long = 0,
+    val hour: Int = 0,
+    /** `[year, plays]`, every year since the first. */
+    val years: List<List<Long>> = emptyList(),
+    /** How many songs of its artist have been played, this one among them. */
+    val ofArtist: Int = 0,
+)
+
 @Serializable
 data class Chromecast(val address: String, val port: Int, val name: String)
 
@@ -228,6 +250,25 @@ object CoreRequests {
     suspend fun listeningCalendar(zoneJson: String, days: Int): ListeningDays = decodeCheckedWire(ask("listeningCalendar") {
         put("zone", RustifyJson.parseToJsonElement(zoneJson))
         put("days", days)
+    })
+
+    /** The songs of this hour of this kind of day, at most [most]. */
+    suspend fun listeningMoment(zoneJson: String, most: Int): ListeningMoment = decodeCheckedWire(ask("listeningMoment") {
+        put("zone", RustifyJson.parseToJsonElement(zoneJson))
+        put("most", most)
+    })
+
+    /** What was played on [day] (days since 1970 where the device is), in order. */
+    suspend fun listeningDay(zoneJson: String, day: Long): List<PlayEvent> = decodeCheckedWire(ask("listeningDay") {
+        put("zone", RustifyJson.parseToJsonElement(zoneJson))
+        put("day", day)
+    })
+
+    /** What the history says of a song, whatever id it was played with. */
+    suspend fun songStory(zoneJson: String, name: String, artist: String): SongStory = decodeCheckedWire(ask("songStory") {
+        put("zone", RustifyJson.parseToJsonElement(zoneJson))
+        put("name", name)
+        put("artist", artist)
     })
 
     /** The colour that stands out in [pixels] (ARGB), light enough to read on dark; null for a grey picture. */
@@ -410,6 +451,39 @@ object CoreRequests {
     suspend fun ytmLike(videoId: String, liked: Boolean) = done("ytmLike") { put("videoId", videoId); put("liked", liked) }
     suspend fun ytmCreatePlaylist(title: String, videoIds: List<String>): String =
         decodeCheckedWire<Id>(ask("ytmCreatePlaylist") { put("title", title); put("videoIds", strings(videoIds)) }).id
+    /** What [trackId] is made of; null until it has been listened to. */
+    suspend fun songInsight(trackId: String): SongInsight? = decodeCheckedWire(ask("songInsight") { put("trackId", trackId) })
+
+    /** The same, listening to [path] (a file or a URL) when it had not been: seconds of CPU. Where the core has its engine. */
+    suspend fun songListen(trackId: String, path: String): SongInsight? =
+        decodeCheckedWire(ask("songListen") { put("trackId", trackId); put("path", path) })
+
+    /** How to mix [from] into [to]; null unless both have been listened to. */
+    suspend fun songMix(from: String, to: String): SongMix? = decodeCheckedWire(ask("songMix") { put("from", from); put("to", to) })
+
+    /** The order in which those songs follow each other best. */
+    suspend fun songsFlow(trackIds: List<String>): SongsFlow =
+        decodeCheckedWire(ask("songsFlow") { put("trackIds", strings(trackIds)) })
+
+    /** Of the songs played most, the ones that would follow [trackId] best. */
+    suspend fun songGoesWith(trackId: String, most: Int): List<GoesWell> =
+        decodeCheckedWire(ask("songGoesWith") { put("trackId", trackId); put("most", most) })
+
+    suspend fun lyricsKeep(words: LyricsWords, lyrics: LyricsResult) = done("lyricsKeep") {
+        put("words", RustifyJson.encodeToJsonElement(LyricsWords.serializer(), words))
+        put("lyrics", RustifyJson.encodeToJsonElement(LyricsResult.serializer(), lyrics))
+    }
+
+    suspend fun lyricsKept(trackId: String): LyricsResult? = decodeCheckedWire(ask("lyricsKept") { put("trackId", trackId) })
+    suspend fun lyricsFind(query: String, most: Int): List<SaidLine> =
+        decodeCheckedWire(ask("lyricsFind") { put("query", query); put("most", most) })
+
+    /** What one has been playing, as a text to give a friend. */
+    suspend fun tasteWrite(name: String): TasteText = decodeCheckedWire(ask("tasteWrite") { put("name", name) })
+
+    /** Mixed with the taste in [text]; null when there is none in it. */
+    suspend fun tasteBlend(text: String): TasteBlend? = decodeCheckedWire(ask("tasteBlend") { put("text", text) })
+
     suspend fun ytmAddToPlaylist(id: String, videoIds: List<String>) =
         done("ytmAddToPlaylist") { put("id", id); put("videoIds", strings(videoIds)) }
 }

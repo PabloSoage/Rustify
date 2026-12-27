@@ -24,9 +24,9 @@
     <string name="backend_ytdlp">yt-dlp (YouTube)</string>
     <string name="backend_invidious">Invidious (YouTube)</string>
     <string name="backend_deezer">Deezer (HiFi / FLAC)</string>
-    <string name="backend_subsonic">Subsonic / Navidrome（自有服务器）</string>
-    <string name="settings_subsonic">自有音乐服务器（Subsonic）</string>
-    <string name="settings_subsonic_desc">Navidrome、Gonic、Airsonic 或任何兼容 Subsonic 的服务器，例如放在 NAS 上。服务器上有的歌曲会以原始音质播放你自己的文件；没有的则使用下一个来源。连接后，请在音频来源列表中开启“Subsonic”。</string>
+    <string name="backend_subsonic">Navidrome / Jellyfin / Subsonic（自有服务器）</string>
+    <string name="settings_subsonic">自有音乐服务器（Navidrome, Jellyfin, Subsonic）</string>
+    <string name="settings_subsonic_desc">Navidrome、Jellyfin、Gonic、Airsonic 或任何兼容 Subsonic 的服务器，例如放在 NAS 上。服务器上有的歌曲会以原始音质播放你自己的文件；没有的则使用下一个来源。连接后，请在音频来源列表中开启“Subsonic”。</string>
     <string name="settings_subsonic_server">服务器地址（http://192.168.1.10:4533）</string>
     <string name="settings_subsonic_user">用户名</string>
     <string name="settings_subsonic_password">密码</string>
@@ -769,9 +769,6 @@
     <string name="settings_max_video_quality">最高视频画质</string>
     <string name="settings_max_video_quality_desc">尝试以 1080p 或更高画质播放音乐视频。如果加载缓慢，请关闭。</string>
     <string name="settings_sound">声音</string>
-    <string name="settings_fade_off">歌曲间淡入淡出：关闭</string>
-    <string name="settings_fade_seconds">歌曲间淡入淡出：%1$d 秒</string>
-    <string name="settings_fade_desc">歌曲结尾淡出，下一首淡入。Rustify 一次只播放一首歌，因此两者不会重叠。</string>
     <string name="settings_offload">通过音频芯片播放（省电）</string>
     <string name="settings_offload_desc">屏幕关闭时，由手机的音频 DSP 解码音乐，处理器可一次休眠数分钟。仅限支持的手机。默认关闭：在某些手机上会截断歌曲或跳到错误的位置。</string>
     <string name="settings_offload_blocked_eq">均衡器开启时不使用：均衡器需要处理器。</string>

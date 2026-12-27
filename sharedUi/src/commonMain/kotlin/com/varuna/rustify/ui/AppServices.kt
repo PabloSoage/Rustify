@@ -35,6 +35,10 @@ interface AppServices {
     val activeDownloadCount: StateFlow<Int>
     fun enqueueDownload(trackId: String, trackName: String, trackArtist: String, downloadUriStr: String, track: FullTrack?)
     fun clearCompleted()
+    fun cancelDownload(trackId: String)
+
+    /** Starts again the downloads that the closing of the app cut short. */
+    fun resumeDownloads() {}
 
     /**
      * The lyrics providers, their order and the per-song choice: the shared [LyricsChain] over this

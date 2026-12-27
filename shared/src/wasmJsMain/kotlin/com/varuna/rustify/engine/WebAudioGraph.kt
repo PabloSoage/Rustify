@@ -9,7 +9,7 @@ package com.varuna.rustify.engine
  * routes), so the browser lets the page hear it: a cross-origin element would come out silent.
  *
  * Not here, and so not offered on the web: loudness normalisation and ReplayGain (they need the
- * track measured or its tags read first), skipping silence, and pitch apart from speed.
+ * track measured or its tags read first), skipping silence, and pitch apart from speed (with it, as a tape has it, yes).
  */
 
 private fun newContext(): JsAny = js("new (window.AudioContext || window.webkitAudioContext)()")
@@ -51,6 +51,27 @@ private fun crossfeed(ctx: JsAny): JsAny = js("""(function(){
     split.connect(lpL, 0); lpL.connect(lToR); lToR.connect(merge, 0, 1);
     split.connect(lpR, 1); lpR.connect(rToL); rToL.connect(merge, 0, 0);
     return { input: split, output: merge };
+})()""")
+
+/** A room: the song through two and a half seconds of noise that dies away, softer the higher it is. As the engine's reverb, by ear. */
+private fun room(ctx: JsAny, amount: Double): JsAny = js("""(function(){
+    var rate = ctx.sampleRate, n = Math.floor(rate * 2.4), answer = ctx.createBuffer(2, n, rate);
+    for (var c = 0; c < 2; c++) {
+        var data = answer.getChannelData(c), low = 0;
+        for (var i = 0; i < n; i++) {
+            var gone = i / n, open = 0.6 * Math.pow(1 - gone, 2) + 0.04;
+            low += open * (Math.random() * 2 - 1 - low);
+            data[i] = low * Math.pow(10, -3 * gone);
+        }
+    }
+    var input = ctx.createGain(), output = ctx.createGain(), dry = ctx.createGain(), wet = ctx.createGain();
+    var floor = ctx.createBiquadFilter(), around = ctx.createConvolver();
+    floor.type = 'highpass'; floor.frequency.value = 180;
+    around.buffer = answer;
+    dry.gain.value = 1 - 0.35 * amount; wet.gain.value = 0.9 * amount;
+    input.connect(dry); dry.connect(output);
+    input.connect(floor); floor.connect(around); around.connect(wet); wet.connect(output);
+    return { input: input, output: output };
 })()""")
 
 private fun inputOf(stage: JsAny): JsAny = js("stage.input")
@@ -192,6 +213,7 @@ internal class WebAudioGraph {
         else if (stereo.mono) add(monoNode(c))
         if (stereo.crossfeed && !stereo.mono && !stereo.voiceReduction) addStage(crossfeed(c))
         if (stereo.balance != 0) add(panner(c, stereo.balance / 100.0))
+        if (stereo.reverb > 0f) addStage(room(c, stereo.reverb.toDouble()))
         val out = gainNode(c, volume)
         add(out)
         master = out

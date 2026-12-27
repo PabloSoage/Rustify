@@ -69,8 +69,9 @@ import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.NormalizedSearchResults
 import com.varuna.rustify.bridge.SpotifyImage
 import com.varuna.rustify.bridge.SpotifyRepository
+import com.varuna.rustify.bridge.TrackStubs
 import com.varuna.rustify.ui.components.SpotifyLikeButton
-import com.varuna.rustify.ui.components.TrackOptionsMenuBottomSheet
+import com.varuna.rustify.ui.components.SongMenu
 import com.varuna.rustify.util.LinkTarget
 import com.varuna.rustify.util.RecentSearches
 
@@ -116,6 +117,8 @@ fun SearchScreen(
 
     var isLoading by remember { mutableStateOf(false) }
     var searchResults by remember { mutableStateOf<NormalizedSearchResults?>(null) }
+    // Songs already heard with the words that are being looked for in them.
+    var bySaying by remember { mutableStateOf<List<com.varuna.rustify.bridge.SaidLine>>(emptyList()) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var searchJob by remember { mutableStateOf<Job?>(null) }
     var recentSearches by remember { mutableStateOf(RecentSearches.list(platform.prefs())) }
@@ -145,6 +148,7 @@ fun SearchScreen(
     fun performSearch(query: String) {
         if (query.isBlank()) {
             searchResults = null
+            bySaying = emptyList()
             return
         }
         
@@ -154,6 +158,7 @@ fun SearchScreen(
             errorMessage = null
             // Debounce
             delay(500.milliseconds)
+            bySaying = com.varuna.rustify.bridge.KeptLyrics.find(query)
             try {
                 // Use a single searchAll call and filter the results locally per active filter.
                 val results = spotifyRepo.searchAll(query, limit = 20)
@@ -206,7 +211,7 @@ fun SearchScreen(
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = ::emptySearch) {
-                            Icon(Icons.Default.Clear, contentDescription = "Clear", tint = Color.White)
+                            Icon(Icons.Default.Clear, contentDescription = stringResource(Res.string.downloads_clear), tint = Color.White)
                         }
                     } else {
                         Row {
@@ -232,7 +237,7 @@ fun SearchScreen(
                                 else -> platform.toast(Res.string.paste_no_spotify_link)
                             }
                         }) {
-                            Icon(Icons.Default.Add, contentDescription = "Paste Spotify link", tint = Color.White)
+                            Icon(Icons.Default.Add, contentDescription = stringResource(Res.string.cd_paste_link), tint = Color.White)
                         }
                         }
                     }
@@ -339,6 +344,24 @@ fun SearchScreen(
                     contentPadding = PaddingValues(bottom = bottomPadding)
                 ) {
                     if (activeFilter == SearchFilter.ALL || activeFilter == SearchFilter.TRACKS) {
+                        if (bySaying.isNotEmpty()) {
+                            item { SectionHeader(stringResource(Res.string.search_in_lyrics)) }
+                            items(bySaying) { found ->
+                                SearchResultRow(
+                                    title = found.title,
+                                    subtitle = "“${found.line}” · ${found.artist}",
+                                    imageUrl = TrackStubs.of(found.trackId, found.title, found.artist).album?.images?.firstOrNull()?.url,
+                                    onClick = {
+                                        coroutineScope.launch {
+                                            val track = TrackStubs.full(found.trackId, found.title, found.artist, spotifyRepo)
+                                            keep(Recent(track.name, Recent.Kind.TRACK, found.trackId, found.artist, track.album?.images.orEmpty().cover(), track))
+                                            onTrackClick(track)
+                                        }
+                                    },
+                                    isCurrentTrack = found.trackId == currentTrackId,
+                                )
+                            }
+                        }
                         if (results.tracks.isNotEmpty()) {
                             item { SectionHeader(stringResource(Res.string.search_header_tracks)) }
                             items(results.tracks) { track ->
@@ -376,7 +399,7 @@ fun SearchScreen(
                                             if (dismissState.targetValue == SwipeToDismissBoxValue.StartToEnd) {
                                                 Icon(
                                                     imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
-                                                    contentDescription = "Add to Queue",
+                                                    contentDescription = stringResource(Res.string.track_menu_add_queue),
                                                     tint = Color.White
                                                 )
                                             }
@@ -470,33 +493,8 @@ fun SearchScreen(
 
 
 
-    if (selectedTrackForMenu != null) {
-        TrackOptionsMenuBottomSheet(
-            track = selectedTrackForMenu!!,
-            spotifyRepo = spotifyRepo,
-            onDismiss = { selectedTrackForMenu = null },
-            onAddToQueue = {
-                onAddToQueue(selectedTrackForMenu!!)
-                selectedTrackForMenu = null
-            },
-            onGoToQueue = {
-                onGoToQueue()
-                selectedTrackForMenu = null
-            },
-            onGoToAlbum = { id, name, images ->
-                onAlbumClick(id, name, images)
-                selectedTrackForMenu = null
-            },
-            onGoToArtist = { id ->
-                onArtistClick(id)
-                selectedTrackForMenu = null
-            },
-            onGoToRadio = onGoToRadio?.let { cb -> {
-                val t = selectedTrackForMenu!!
-                cb(t.id ?: "", t.name)
-                selectedTrackForMenu = null
-            } }
-        )
+    selectedTrackForMenu?.let { track ->
+        SongMenu(track, spotifyRepo, { selectedTrackForMenu = null }, onAddToQueue, onGoToQueue, onAlbumClick, onArtistClick, onGoToRadio)
     }
 }
 
@@ -593,12 +591,10 @@ fun SearchResultRow(
             ) {
                 Icon(
                     imageVector = Icons.Default.MoreVert,
-                    contentDescription = "More options",
+                    contentDescription = stringResource(Res.string.cd_more_options),
                     tint = Color.LightGray
                 )
             }
         }
     }
 }
-
-

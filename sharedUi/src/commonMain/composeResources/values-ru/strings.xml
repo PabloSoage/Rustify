@@ -24,9 +24,9 @@
     <string name="backend_ytdlp">yt-dlp (YouTube)</string>
     <string name="backend_invidious">Invidious (YouTube)</string>
     <string name="backend_deezer">Deezer (HiFi / FLAC)</string>
-    <string name="backend_subsonic">Subsonic / Navidrome (свой сервер)</string>
-    <string name="settings_subsonic">Свой музыкальный сервер (Subsonic)</string>
-    <string name="settings_subsonic_desc">Navidrome, Gonic, Airsonic или любой сервер, совместимый с Subsonic, например на NAS. Трек, который есть на сервере, играет из вашего файла в его качестве; если его нет, используется следующий источник. После подключения включите «Subsonic» в списке источников звука.</string>
+    <string name="backend_subsonic">Navidrome / Jellyfin / Subsonic (свой сервер)</string>
+    <string name="settings_subsonic">Свой музыкальный сервер (Navidrome, Jellyfin, Subsonic)</string>
+    <string name="settings_subsonic_desc">Navidrome, Jellyfin, Gonic, Airsonic или любой сервер, совместимый с Subsonic, например на NAS. Трек, который есть на сервере, играет из вашего файла в его качестве; если его нет, используется следующий источник. После подключения включите «Subsonic» в списке источников звука.</string>
     <string name="settings_subsonic_server">Адрес сервера (http://192.168.1.10:4533)</string>
     <string name="settings_subsonic_user">Пользователь</string>
     <string name="settings_subsonic_password">Пароль</string>
@@ -769,9 +769,6 @@
     <string name="settings_max_video_quality">Наивысшее качество видео</string>
     <string name="settings_max_video_quality_desc">Пробует 1080p и выше для клипов. Выключите, если они долго загружаются.</string>
     <string name="settings_sound">Звук</string>
-    <string name="settings_fade_off">Плавный переход между треками: выкл.</string>
-    <string name="settings_fade_seconds">Плавный переход между треками: %1$d с</string>
-    <string name="settings_fade_desc">Конец трека затихает, а следующий плавно нарастает. Rustify играет по одному треку, поэтому они не накладываются.</string>
     <string name="settings_offload">Играть через аудиочип (экономит заряд)</string>
     <string name="settings_offload_desc">При выключенном экране музыку декодирует аудио-DSP телефона, а процессор спит по несколько минут. Только на поддерживаемых телефонах. По умолчанию выключено: на некоторых обрывает треки или перескакивает не туда.</string>
     <string name="settings_offload_blocked_eq">Не используется, пока включён эквалайзер: ему нужен процессор.</string>

@@ -157,7 +157,14 @@ struct Crossfade {
     /// The outgoing track's converted audio not mixed yet.
     outgoing: Vec<f32>,
     outgoing_done: bool,
+    /// Takes the outgoing track to the incoming one's tempo, in a mix on the beat.
+    stretch: Option<effects::Stretch>,
+    /// Samples of the incoming track still to be left out: how late in its beat the mix started.
+    skip: usize,
 }
+
+/// A mix asked for this long after its moment (the listener jumped past it) is not one any more.
+const MIX_MISSED_MS: f64 = 1_000.0;
 
 pub(crate) struct Player<E: Env> {
     rx: Receiver<Msg>,
@@ -179,6 +186,8 @@ pub(crate) struct Player<E: Env> {
     loading: Option<Token>,
     /// The most recent `Preload`, likewise.
     preloading: Option<Token>,
+    /// How the current track goes into that `Token`.
+    mix: Option<(Token, crate::insight::Mix)>,
     wants_play: bool,
     volume: f32,
     fade_ms: u32,
@@ -218,6 +227,7 @@ impl<E: Env> Player<E> {
             pending_from: 0,
             loading: None,
             preloading: None,
+            mix: None,
             wants_play: false,
             volume: 1.0,
             fade_ms: 0,
@@ -369,8 +379,13 @@ impl<E: Env> Player<E> {
                 };
                 self.open(token, uri, 0, level, Role::Next);
             }
+            Msg::Cmd(Command::SetMix { token, mix }) => {
+                self.mix = mix.map(|m| (token, m));
+                self.cue_next();
+            }
             Msg::Cmd(Command::ClearNext) => {
                 self.next = None;
+                self.mix = None;
                 self.preloading = None;
             }
             Msg::Cmd(Command::Play) => {
@@ -600,6 +615,7 @@ impl<E: Env> Player<E> {
             Role::Next => {
                 self.preloading = None;
                 self.next = Some(track);
+                self.cue_next();
                 self.emit(Event::Preloaded { token, duration_ms });
                 // The current track may already have run out while this was opening.
                 if self.end_at.is_some() {
@@ -813,11 +829,66 @@ impl<E: Env> Player<E> {
         }
     }
 
+    /// Puts the preloaded track where its mix starts, or back at its beginning without one. The mix is only
+    /// for the track it names.
+    fn cue_next(&mut self) {
+        let Some(next) = self.next.as_mut() else { return };
+        let at = self.mix.filter(|(token, _)| *token == next.token).map_or(0, |(_, m)| u64::from(m.in_ms));
+        if next.base_ms == at && next.frames == 0 {
+            return;
+        }
+        match next.decoder.seek(at) {
+            Ok(_) => (next.base_ms, next.frames) = (at, 0),
+            // It cannot be moved: from its start, and joined as if there were no mix.
+            Err(_) => self.mix = None,
+        }
+    }
+
+    /// Starts the mix set for the preloaded track once its moment comes. `true` when there is one to wait for.
+    fn maybe_mix(&mut self, format: Format) -> bool {
+        let (Some(current), Some(next)) = (self.current.as_ref(), self.next.as_ref()) else { return false };
+        let Some((_, mix)) = self.mix.filter(|(token, _)| *token == next.token) else { return false };
+        let late = current.position_ms() - f64::from(mix.out_ms);
+        if late < 0.0 {
+            return true;
+        }
+        self.mix = None;
+        if late > MIX_MISSED_MS {
+            self.cue_next();
+            return false;
+        }
+        let Some(incoming) = self.next.take() else { return false };
+        let per_ms = f64::from(format.sample_rate) / 1000.0 / effects::pitch_factor(&self.effects);
+        let late = late / f64::from(mix.rate);
+        let length = ((f64::from(mix.length_ms) - late).max(1.0) * per_ms) as usize;
+        self.segments.push_back(Segment {
+            token: incoming.token,
+            uri: incoming.uri.clone(),
+            level: incoming.level,
+            start_sample: self.cursor(),
+            base_ms: incoming.base_ms + late as u64,
+            speed: self.speed(),
+        });
+        let matched = mix.rate != 1.0;
+        self.xfade = Some(Crossfade {
+            incoming,
+            mixer: Crossfader::on_the_beat(length, format.channels, format.sample_rate),
+            outgoing: Vec::new(),
+            outgoing_done: false,
+            stretch: matched.then(|| effects::Stretch::continuing(format.sample_rate, format.channels, f64::from(mix.rate))),
+            skip: (late * per_ms) as usize * format.channels,
+        });
+        true
+    }
+
     /// Starts the crossfade when one is set, the next track is open and the current one is within
     /// that much of its end. Both lengths have to be known; otherwise the hand-over stays gapless.
     fn maybe_crossfade(&mut self, format: Format) {
+        if self.xfade.is_some() || self.maybe_mix(format) {
+            return;
+        }
         let wanted = f64::from(self.effects.fades.crossfade_ms);
-        if wanted <= 0.0 || self.xfade.is_some() {
+        if wanted <= 0.0 {
             return;
         }
         let (Some(current), Some(next)) = (self.current.as_ref(), self.next.as_ref()) else {
@@ -855,6 +926,8 @@ impl<E: Env> Player<E> {
             mixer: Crossfader::new(frames, format.channels),
             outgoing: Vec::new(),
             outgoing_done: false,
+            stretch: None,
+            skip: 0,
         });
     }
 
@@ -890,6 +963,10 @@ impl<E: Env> Player<E> {
 
     /// The current track has run out: if the next one is open, it starts in the very next sample.
     fn hand_over(&mut self) {
+        // A mix whose moment never came: the next song is heard from its beginning.
+        if self.mix.take().is_some() {
+            self.cue_next();
+        }
         let Some(next) = self.next.take() else {
             return;
         };
@@ -1045,9 +1122,15 @@ fn crossfade_step(
         return Ok(None);
     };
     let mut mixed = incoming.samples;
+    let left_out = x.skip.min(mixed.len());
+    mixed.drain(..left_out);
+    x.skip -= left_out;
     while !x.outgoing_done && x.outgoing.len() < mixed.len() {
         match produce(outgoing, format, &plain) {
-            Ok(Some(block)) => x.outgoing.extend_from_slice(&block.samples),
+            Ok(Some(block)) => match &mut x.stretch {
+                Some(stretch) => stretch.process(&block.samples, &mut x.outgoing),
+                None => x.outgoing.extend_from_slice(&block.samples),
+            },
             // Its end, or a failure there: the rest of the crossfade mixes in silence.
             Ok(None) | Err(_) => x.outgoing_done = true,
         }

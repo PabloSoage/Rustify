@@ -117,6 +117,9 @@ object LocalSearch {
     const val ARTISTS = "library.artists"
     const val TRACKS = "library.tracks"
     const val LOCAL = "library.local"
+    const val LOCAL_PLAYLISTS = "library.local.playlists"
+    const val LOCAL_FAVORITES = "library.local.favorites"
+    const val EPISODES = "podcast.episodes"
     /** Prefix for a playlist screen's index (issue #2); each screen adds its own suffix. */
     const val PLAYLIST = "playlist.tracks"
     /** Prefix for an album screen's index, the same way. */

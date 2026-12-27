@@ -47,6 +47,7 @@ import com.varuna.rustify.ui.listChildren
 import com.varuna.rustify.ui.readAllText
 import com.varuna.rustify.ui.rememberOpenFile
 import com.varuna.rustify.ui.rememberSaveFile
+import com.varuna.rustify.ui.resources.cache_split_fmt
 import com.varuna.rustify.ui.resources.Res
 import com.varuna.rustify.ui.resources.settings_advanced_data
 import com.varuna.rustify.ui.resources.settings_cache_audio_cleared
@@ -219,7 +220,7 @@ fun CacheStorageSection() {
         }
         if (hasAudioCache) {
             Spacer(modifier = Modifier.height(4.dp))
-            Text("Audio: ${audioCacheSize / (1024 * 1024)} MB • Images: ${imageCacheSize / (1024 * 1024)} MB", color = Color.Gray, fontSize = 12.sp)
+            Text(stringResource(Res.string.cache_split_fmt, (audioCacheSize / (1024 * 1024)).toInt(), (imageCacheSize / (1024 * 1024)).toInt()), color = Color.Gray, fontSize = 12.sp)
         }
 
         // Configurable maximum cache size.

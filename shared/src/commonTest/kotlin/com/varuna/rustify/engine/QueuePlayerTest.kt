@@ -593,4 +593,22 @@ class QueuePlayerTest {
         assertEquals(0L, player.ui.value.positionMs)
         assertEquals(1, backend.sent.count { it is EngineCommand.Load }, "only the song is loaded")
     }
+
+    @Test
+    fun `play after the queue ran out plays its last song again`() {
+        val backend = FakeBackend()
+        val player = QueuePlayer(CoroutineScope(Dispatchers.Unconfined), backend)
+        player.start()
+        player.playAll(listOf(song), 0)
+        val first = backend.sent.filterIsInstance<EngineCommand.Load>().last().token
+        backend.incoming.tryEmit(EngineEvent.Position(first, 60_000L))
+        backend.incoming.tryEmit(EngineEvent.Ended(first))
+        assertEquals(0L, player.ui.value.positionMs)
+
+        player.play()
+
+        val again = backend.sent.filterIsInstance<EngineCommand.Load>()
+        assertEquals(2, again.size)
+        assertEquals(0L, again.last().startMs)
+    }
 }

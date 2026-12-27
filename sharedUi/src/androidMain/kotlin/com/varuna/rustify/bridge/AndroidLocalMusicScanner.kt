@@ -44,16 +44,23 @@ class AndroidLocalMusicScanner(context: Context) : LocalMusicScanner {
             val retriever = android.media.MediaMetadataRetriever()
             return try {
                 retriever.setDataSource(appCtx, file.uri)
-                val title = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_TITLE) ?: file.name
+                val title = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_TITLE) ?: LocalAlbums.titleOf(file.name)
                 val artist = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ARTIST) ?: "Unknown Artist"
-                val album = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ALBUM) ?: "Unknown Album"
+                val album = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ALBUM) ?: LocalAlbums.UNKNOWN
+                fun number(key: Int) = LocalAlbums.number(retriever.extractMetadata(key))
+                val albumArtist = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST)?.takeIf { it.isNotBlank() }
+                // Newer ID3 tags come as the date; a video container says 1904 when it says nothing.
+                val year = (number(android.media.MediaMetadataRetriever.METADATA_KEY_YEAR)
+                    ?: LocalAlbums.number(retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DATE)?.take(4))
+                    ?: appCtx.contentResolver.openInputStream(file.uri)?.use { it.buffered().readHead(LocalAlbums.ID3_HEAD) }?.let(LocalAlbums::yearInId3))
+                    ?.takeIf { it in 1905..2100 }?.toString()
                 val durationStr = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)
                 val durationMs = durationStr?.toLongOrNull() ?: 0L
 
                 // Cover art: ONE file per ALBUM (deduplicated) + downscaled/recompressed, so a
                 // large local library doesn't bloat User Data. Key by album+artist so all tracks
                 // of an album share a single ~512px JPEG instead of each storing full-res art.
-                val coverKey = "$album|$artist".lowercase().hashCode()
+                val coverKey = "$album|${albumArtist ?: artist}".lowercase().hashCode()
                 val coverFile = java.io.File(coversDir, "$coverKey.jpg")
                 var coverUri = if (coverFile.exists()) "file://${coverFile.absolutePath}" else ""
                 if (coverUri.isBlank()) {
@@ -92,15 +99,16 @@ class AndroidLocalMusicScanner(context: Context) : LocalMusicScanner {
                     artists = ArtistSeparators.split(artist, separators).ifEmpty { listOf(artist) }
                         .map { SimpleArtist("local_artist:$it", it, "", emptyList()) },
                     album = SimpleAlbum(
-                        "local_album:$album", album, "", null, null,
+                        "local_album:$album", album, "", year, year?.let { "year" },
                         if (coverUri.isNotBlank()) listOf(SpotifyImage(coverUri, null, null)) else emptyList(),
-                        emptyList(), null
+                        listOfNotNull(albumArtist?.let { SimpleArtist("local_artist:$it", it, "", emptyList()) }), null
                     ),
                     durationMs = durationMs.toInt(),
                     explicit = false,
                     isrc = "",
                     addedAt = lastModifiedStr,
-                    externalUri = coverUri
+                    externalUri = coverUri,
+                    albumPlace = LocalAlbums.placeOf(number(android.media.MediaMetadataRetriever.METADATA_KEY_DISC_NUMBER), number(android.media.MediaMetadataRetriever.METADATA_KEY_CD_TRACK_NUMBER)),
                 )
             } catch (e: Exception) {
                 null
@@ -182,4 +190,12 @@ class AndroidLocalMusicScanner(context: Context) : LocalMusicScanner {
         /** Files read at once, as the desktop's scan: each read waits on the media service and the disk. */
         const val PARALLEL_READS = 8
     }
+}
+
+/** Up to [count] bytes: one `read` may bring fewer than there are. */
+private fun java.io.InputStream.readHead(count: Int): ByteArray {
+    val head = ByteArray(count)
+    var filled = 0
+    while (filled < count) { val n = read(head, filled, count - filled); if (n < 0) break; filled += n }
+    return head.copyOf(filled)
 }

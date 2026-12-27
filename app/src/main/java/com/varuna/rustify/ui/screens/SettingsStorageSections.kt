@@ -126,7 +126,7 @@ internal fun AudioOffloadSection(context: Context) {
     val blocker = com.varuna.rustify.player.AudioOffload.blocker(
         enabled,
         com.varuna.rustify.player.EqualizerController.isEnabled(context),
-        com.varuna.rustify.player.TransitionFade.seconds(context),
+        if (com.varuna.rustify.player.TransitionFade.active(context)) 1 else 0,
         speedChanged = !com.varuna.rustify.player.PlaybackSpeed.isDefault(com.varuna.rustify.ui.AndroidAppPlatform(context).prefs()),
         skipSilence = com.varuna.rustify.player.SkipSilence.enabled(context),
         autoEq = com.varuna.rustify.player.AutoEqController.isActive(),
@@ -207,6 +207,11 @@ internal fun DisconnectSection(context: Context) {
             )
         }
         Hint(stringResource(R.string.settings_ignore_connect_play_desc))
+        var silent by remember { mutableStateOf(com.varuna.rustify.player.SilentPause.isEnabled(context)) }
+        SettingSwitchRow(
+            stringResource(R.string.settings_silent_pause), stringResource(R.string.settings_silent_pause_desc), silent,
+            { on -> silent = on; com.varuna.rustify.player.SilentPause.setEnabled(context, on) },
+        )
     }
 }
 

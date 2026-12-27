@@ -1,4 +1,3 @@
-// app/src/main/java/com/varuna/rustify/bridge/SpotifyRepository.kt
 @file:Suppress("SpellCheckingInspection")
 
 package com.varuna.rustify.bridge
@@ -15,17 +14,12 @@ import com.varuna.rustify.ui.AppPlatform
 import com.varuna.rustify.ui.child
 import com.varuna.rustify.ui.deleteFile
 import com.varuna.rustify.ui.fileExists
-import com.varuna.rustify.ui.fileName
 import com.varuna.rustify.ui.fullPath
-import com.varuna.rustify.ui.listChildren
-import com.varuna.rustify.ui.makeDirs
 import com.varuna.rustify.ui.readTextOrNull
-import com.varuna.rustify.ui.writeAllText
 import com.varuna.rustify.ui.writeTextAtomically
+import com.varuna.rustify.util.LatestWrite
 import com.varuna.rustify.util.LockedMap
-import com.varuna.rustify.util.classifyError
 import com.varuna.rustify.util.optString
-import com.varuna.rustify.util.optStringOrNull
 import com.varuna.rustify.util.parseArray
 import com.varuna.rustify.util.parseObject
 import com.varuna.rustify.util.retrying
@@ -36,10 +30,11 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
@@ -49,8 +44,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlin.concurrent.Volatile
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
-import kotlin.uuid.ExperimentalUuidApi
-import kotlin.uuid.Uuid
 
 // SpotifyEngineException lives in the shared module (bridge/SpotifyEngineException.kt) since 5.x:
 // util/Retry.kt classifies it and moved there with it. Same package, so nothing here imports it.
@@ -70,19 +63,16 @@ import kotlin.uuid.Uuid
  *   val tracks = repo.getSavedTracks(20, 0)
  */
 @Suppress("unused", "MemberVisibilityCanBePrivate")
-class SpotifyRepository(private val platform: AppPlatform, private val scanner: LocalMusicScanner) {
+class SpotifyRepository(platform: AppPlatform, scanner: LocalMusicScanner) : LocalLibrary(platform, scanner) {
     companion object {
         private const val PREFS_NAME = "rustify_spotify_prefs"
         private const val KEY_SP_DC = "sp_dc_cookie"
         private const val KEY_ACCESS_TOKEN = "access_token"
         private const val KEY_EXPIRATION = "expiration_timestamp"
+        private const val KEY_PENDING = "pending_library"
 
-        /** In `rustify_settings`: absolute folder paths the local scan skips. */
-        const val LOCAL_EXCLUDED_FOLDERS = "local_excluded_folders"
-        /** In `rustify_settings`: local files shorter than this many seconds are left out (0 = none). */
-        const val LOCAL_MIN_DURATION_S = "local_min_duration_s"
-        /** In `rustify_settings`: the artist separators the cached local tracks were split with. */
-        private const val SEPARATORS_APPLIED = "local_artist_separators_applied"
+        /** Between tries at telling Spotify what waits: a minute, then twice as long each time, up to this. */
+        private const val LONGEST_WAIT_MS = 15 * 60_000L
 
         /**
          * How much life a stored token needs before [ensureSession] will trust it without
@@ -101,83 +91,28 @@ class SpotifyRepository(private val platform: AppPlatform, private val scanner: 
 
         // Local music bridge: temporary storage for local album/artist tracks
         // Used to pass local track data to AlbumScreen/ArtistScreen without API calls
-val localAlbumTracks = mutableMapOf<String, List<FullTrack>>()
-    val localArtistTracks = mutableMapOf<String, List<FullTrack>>()
-    // App-lifetime cache of already-loaded Spotify Album/Artist data, so the screen does not have to
-    // reload (spinner) when it is recreated after opening/closing the miniplayer.
-    val albumTracksCache: MutableMap<String, List<FullTrack>> = LockedMap()
-    val artistTopTracksCache: MutableMap<String, List<FullTrack>> = LockedMap()
-    val artistAlbumsCache: MutableMap<String, List<SimpleAlbum>> = LockedMap()
-    // Cache of resolved tracks for a local playlist (same pattern as localAlbumTracks). Accessed from
-    // the main thread (UI: PlaylistScreen/LibraryScreen) and from IO, so every call holds a lock
-    // to avoid races when reading/writing/clearing the map concurrently.
-    val localPlaylistTracksCache: MutableMap<String, List<FullTrack>> = LockedMap()
-
-        // `normalizeName` and `isLocalMatch` used to live here. They are now
-        // `core_engine/src/matcher/local.rs`, reached through [LocalMatcher] — one rule about what
-        // counts as the same recording, next to the accent fold it always needed and never had.
-
-        /** [filesDir] is where the scan cache lives, read when no repository is alive (a cold start from the notification). */
-        fun findLocalMatch(filesDir: AppFile, track: FullTrack): FullTrack? {
-            // First try the in-memory localTracks from the repository instance
-            val repo = instance ?: return findLocalMatchFromDisk(filesDir, track)
-            return repo.findLocalMatch(track)
-        }
-
-        private var memoryCacheLocalTracks: List<FullTrack>? = null
-
-        private val trackList = ListSerializer(FullTrack.serializer())
-
-        // The track caches as the org.json helpers read and wrote them: an array of the wire form,
-        // every element through the generated decoder (one that is not a track fails the whole read).
-        private fun decodeTracks(json: String): List<FullTrack> = parseArray(json).map { decodeTrack(it) }
-
-        private fun decodeTrack(element: JsonElement): FullTrack =
-            decodeWire(element.jsonObjectOrThrow().toString())
-
-        private fun JsonElement.jsonObjectOrThrow(): JsonObject =
-            this as? JsonObject ?: throw IllegalArgumentException("not a track: $this")
-
-        private fun encodeTracks(tracks: List<FullTrack>): String = RustifyJson.encodeToString(trackList, tracks)
-
-        /** The local library as last scanned, from its cache on disk; empty when there is none. */
-        fun cachedLocalTracks(filesDir: AppFile): List<FullTrack> {
-            if (memoryCacheLocalTracks == null) {
-                try {
-                    val jsonStr = filesDir.child("local_music_cache.json").readTextOrNull() ?: return emptyList()
-                    memoryCacheLocalTracks = decodeTracks(jsonStr)
-                } catch (e: Exception) {
-                    return emptyList()
-                }
-            }
-            return memoryCacheLocalTracks ?: emptyList()
-        }
-
-        /**
-         * Hands the local library to the core's matcher now — the screen's list when it is loaded,
-         * the scan's cache when not — for what describes a local song by its tags or looks one up
-         * (a backup's places, `player::places`).
-         */
-        fun registerLocalLibrary(filesDir: AppFile) {
-            val loaded = instance?.localTracks?.toList().orEmpty()
-            if (loaded.isNotEmpty()) LocalMatcher.ensureRegistered("repo", loaded)
-            else LocalMatcher.ensureRegistered("disk", cachedLocalTracks(filesDir))
-        }
-
-        private fun findLocalMatchFromDisk(filesDir: AppFile, track: FullTrack): FullTrack? {
-            val pool = cachedLocalTracks(filesDir).ifEmpty { return null }
-            LocalMatcher.ensureRegistered("disk", pool)
-            val id = LocalMatcher.matchId(track) ?: return null
-            return pool.firstOrNull { it.id == id }
-        }
+        val localAlbumTracks = mutableMapOf<String, List<FullTrack>>()
+        val localArtistTracks = mutableMapOf<String, List<FullTrack>>()
+        // App-lifetime cache of already-loaded Spotify Album/Artist data, so the screen does not have to
+        // reload (spinner) when it is recreated after opening/closing the miniplayer.
+        val albumTracksCache: MutableMap<String, List<FullTrack>> = LockedMap()
+        val artistTopTracksCache: MutableMap<String, List<FullTrack>> = LockedMap()
+        val artistAlbumsCache: MutableMap<String, List<SimpleAlbum>> = LockedMap()
+        // Cache of resolved tracks for a local playlist (same pattern as localAlbumTracks). Accessed from
+        // the main thread (UI: PlaylistScreen/LibraryScreen) and from IO, so every call holds a lock
+        // to avoid races when reading/writing/clearing the map concurrently.
+        val localPlaylistTracksCache: MutableMap<String, List<FullTrack>> = LockedMap()
     }
 
     private val prefs = platform.prefs(PREFS_NAME)
     private val likedTrackIds = mutableStateMapOf<String, Boolean>()
 
+    private val pending = PendingLibrary(prefs.getString(KEY_PENDING)) { prefs.putString(KEY_PENDING, it) }
+    private val telling = Mutex()
+    private var tryAgain: kotlinx.coroutines.Job? = null
+
     /** Home's sections as they last loaded, for a start with no network. Personal: cleared on logout. */
     private val homeCacheFile = platform.filesDir.child("home_browse_cache.json")
-    private val repositoryScope = kotlinx.coroutines.CoroutineScope(Dispatchers.Main + kotlinx.coroutines.SupervisorJob())
 
     val likedTracks = androidx.compose.runtime.mutableStateListOf<FullTrack>()
     var isSyncingLikedTracks by mutableStateOf(false)
@@ -292,14 +227,6 @@ val localAlbumTracks = mutableMapOf<String, List<FullTrack>>()
         }
     }
 
-    val localTracks = androidx.compose.runtime.mutableStateListOf<FullTrack>()
-    var isScanningLocalTracks by mutableStateOf(false)
-        private set
-
-    // Local playlists and favorites (JSON in filesDir, "local:..." ids).
-    val localPlaylists = androidx.compose.runtime.mutableStateListOf<LocalPlaylist>()
-    private val localFavoriteIds = androidx.compose.runtime.mutableStateMapOf<String, Boolean>()
-
     val savedPlaylists = androidx.compose.runtime.mutableStateListOf<SimplePlaylist>()
     var isSyncingPlaylists by mutableStateOf(false)
         private set
@@ -312,81 +239,22 @@ val localAlbumTracks = mutableMapOf<String, List<FullTrack>>()
     var isSyncingArtists by mutableStateOf(false)
         private set
 
-    private fun getLocalTracksCacheFile(): AppFile {
-        return platform.filesDir.child("local_music_cache.json")
-    }
-
     private fun getLikedTracksCacheFile(): AppFile {
         return platform.filesDir.child("spotify_liked_tracks_cache.json")
     }
 
-    // Local data files (playlists + favorites).
-    private fun getLocalPlaylistsFile(): AppFile =
-        platform.filesDir.child("local_playlists.json")
-
-    private fun getLocalFavoritesFile(): AppFile =
-        platform.filesDir.child("local_favorites.json")
-
-    private fun loadLocalUserData() {
-        runCatching {
-            val text = getLocalPlaylistsFile().readTextOrNull()
-            if (text != null) {
-                val list = decodeWire<List<LocalPlaylist>>(parseArray(text).toString())
-                repositoryScope.launch(Dispatchers.Main) {
-                    localPlaylists.clear()
-                    localPlaylists.addAll(list)
-                }
-            }
-        }
-        runCatching {
-            val text = getLocalFavoritesFile().readTextOrNull()
-            if (text != null) {
-                val ids = parseArray(text).map { it.optStringOrNull() ?: error("not an id: $it") }
-                repositoryScope.launch(Dispatchers.Main) {
-                    ids.forEach { localFavoriteIds[it] = true }
-                }
-            }
-        }
+    /** Thousands of songs: it was written whole on the main thread at every tap on a heart. */
+    private val likedTracksFile = LatestWrite(repositoryScope, "liked songs") {
+        // Before the list is all in memory, what is there is its first page.
+        likedTracksLoad?.join()
+        getLikedTracksCacheFile().writeTextAtomically(LocalLibrary.encodeTracks(likedTracks.toList()))
     }
-
-    /** Reload local playlists + favorites from disk (e.g. after an import). */
-    fun reloadLocalUserData() {
-        repositoryScope.launch(Dispatchers.IO) {
-            // SnapshotStateList/Map must be mutated on the main thread; only the I/O runs on IO.
-            withContext(Dispatchers.Main) {
-                localPlaylists.clear()
-                localFavoriteIds.clear()
-                localPlaylistTracksCache.clear()
-            }
-            loadLocalUserData()
-        }
-    }
-
-    private fun saveLocalPlaylists() {
-        // Snapshot on the caller thread (avoids ConcurrentModification), then write off the main
-        // thread. These are called from Compose click handlers, where synchronous disk I/O on the UI
-        // thread would cause jank/ANR when mutating local playlists.
-        val snapshot = localPlaylists.toList()
-        repositoryScope.launch(Dispatchers.IO) {
-            runCatching {
-                getLocalPlaylistsFile().writeTextAtomically(encodeWireString(snapshot))
-            }
-        }
-    }
-
-    private fun saveLocalFavorites() {
-        val keys = localFavoriteIds.filterValues { it }.keys.toList()
-        repositoryScope.launch(Dispatchers.IO) {
-            runCatching {
-                getLocalFavoritesFile().writeTextAtomically(encodeWireString(keys))
-            }
-        }
-    }
+    private var likedTracksLoad: kotlinx.coroutines.Job? = null
 
     private fun loadLikedTracksFromCache() {
         val file = getLikedTracksCacheFile()
         if (!file.fileExists()) return
-        repositoryScope.launch(Dispatchers.IO) {
+        likedTracksLoad = repositoryScope.launch(Dispatchers.IO) {
             try {
                 val jsonStr = file.readTextOrNull() ?: return@launch
                 val array = parseArray(jsonStr)
@@ -427,7 +295,7 @@ val localAlbumTracks = mutableMapOf<String, List<FullTrack>>()
                     }
                 }
             } catch (e: Exception) {
-                e.printStackTrace()
+                Log.w("SpotifyRepository", "the kept liked songs", e)
             }
         }
     }
@@ -440,20 +308,13 @@ val localAlbumTracks = mutableMapOf<String, List<FullTrack>>()
      */
     suspend fun getAllLikedTracks(): List<FullTrack> = withContext(Dispatchers.IO) {
         val cached = getLikedTracksCacheFile().takeIf { it.fileExists() }?.readTextOrNull()
-            ?.let { runCatching { decodeTracks(it) }.getOrNull() }
+            ?.let { runCatching { LocalLibrary.decodeTracks(it) }.getOrNull() }
         if (!cached.isNullOrEmpty()) return@withContext cached
         if (likedTracks.isEmpty() && isAuthenticated()) syncLikedTracks()
         withContext(Dispatchers.Main) { likedTracks.toList() }
     }
 
-    private fun saveLikedTracksToCache() {
-        val file = getLikedTracksCacheFile()
-        try {
-            file.writeAllText(encodeTracks(likedTracks.toList()))
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-    }
+    private fun saveLikedTracksToCache() { likedTracksFile.save() }
 
     private var backgroundSync: kotlinx.coroutines.Job? = null
 
@@ -490,6 +351,7 @@ val localAlbumTracks = mutableMapOf<String, List<FullTrack>>()
         }
         try {
             withContext(Dispatchers.IO) {
+                if (waits(PendingLibrary.Kind.TRACK)) return@withContext
                 val response = getSavedTracks(limit = 50, offset = 0)
                 if (likedTracks.isEmpty()) {
                     fetchAllSavedTracks()
@@ -545,13 +407,14 @@ val localAlbumTracks = mutableMapOf<String, List<FullTrack>>()
                             track.id?.let { likedTrackIds[it] = true }
                         }
                     }
-                    saveLikedTracksToCache()
+                    // Something was taken out, or moved up, somewhere else: only the whole list says what.
+                    if (likedTracks.size == response.total) saveLikedTracksToCache() else fetchAllSavedTracks()
                 } else {
                     fetchAllSavedTracks()
                 }
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            Log.w("SpotifyRepository", "the liked songs could not be read", e)
         } finally {
             withContext(Dispatchers.Main) {
                 isSyncingLikedTracks = false
@@ -616,7 +479,7 @@ val localAlbumTracks = mutableMapOf<String, List<FullTrack>>()
                 stateList.clear()
                 stateList.addAll(items)
             }
-        } catch (e: Exception) { e.printStackTrace() }
+        } catch (e: Exception) { Log.w("SpotifyRepository", "a kept list", e) }
     }
 
     private suspend fun <T> syncLibraryItems(
@@ -652,7 +515,7 @@ val localAlbumTracks = mutableMapOf<String, List<FullTrack>>()
                     stateList.addAll(allItems)
                 }
 
-                cacheFile.writeAllText(RustifyJson.encodeToString(ListSerializer(serializer), allItems))
+                cacheFile.writeTextAtomically(RustifyJson.encodeToString(ListSerializer(serializer), allItems))
             }
         } catch (e: Exception) {
             // API failed — keep existing cached data, don't clear the list.
@@ -663,7 +526,7 @@ val localAlbumTracks = mutableMapOf<String, List<FullTrack>>()
     }
 
     suspend fun syncPlaylists() {
-        if (isSyncingPlaylists) return
+        if (isSyncingPlaylists || waits(PendingLibrary.Kind.PLAYLIST)) return
         syncLibraryItems(
             fetchItems = { limit, offset -> getSavedPlaylists(limit, offset) },
             stateList = savedPlaylists,
@@ -674,7 +537,7 @@ val localAlbumTracks = mutableMapOf<String, List<FullTrack>>()
     }
 
     suspend fun syncAlbums() {
-        if (isSyncingAlbums) return
+        if (isSyncingAlbums || waits(PendingLibrary.Kind.ALBUM)) return
         syncLibraryItems(
             fetchItems = { limit, offset -> getSavedAlbums(limit, offset) },
             stateList = savedAlbums,
@@ -685,7 +548,7 @@ val localAlbumTracks = mutableMapOf<String, List<FullTrack>>()
     }
 
     suspend fun syncArtists() {
-        if (isSyncingArtists) return
+        if (isSyncingArtists || waits(PendingLibrary.Kind.ARTIST)) return
         syncLibraryItems(
             fetchItems = { limit, offset -> getFollowedArtists(limit, offset) },
             stateList = followedArtists,
@@ -698,137 +561,6 @@ val localAlbumTracks = mutableMapOf<String, List<FullTrack>>()
     fun likedIds(): List<String> = likedTrackIds.filterValues { it }.keys.toList()
 
     fun isTrackLiked(id: String): Boolean = likedTrackIds[id] == true
-
-    // -------------------------------------------------------------------
-    // Local playlists and favorites API ("local:..." ids).
-    // -------------------------------------------------------------------
-
-    /** Whether this local track is marked as a favorite. */
-    fun isLocalFavorite(id: String): Boolean = localFavoriteIds[id] == true
-
-    /** Marks/unmarks a local track as a favorite. No-op if it is not a "local:" id. */
-    fun toggleLocalFavorite(id: String) {
-        if (!TrackRef.isLocal(id)) return
-        localFavoriteIds[id] = localFavoriteIds[id] != true
-        saveLocalFavorites()
-        LibraryChanges.notifyChanged()
-    }
-
-    /** Local tracks marked as favorites (live, with cover/duration). Ignores orphans. */
-    fun localFavoriteTracks(): List<FullTrack> =
-        localTracks.filter { it.id != null && localFavoriteIds[it.id] == true }
-
-    // Kotlin's Uuid prints as java.util.UUID did: 36 lowercase characters, version 4.
-    @OptIn(ExperimentalUuidApi::class)
-    fun createLocalPlaylist(name: String): LocalPlaylist {
-        val pl = LocalPlaylist(
-            id = "localpl:${Uuid.random()}",
-            name = name,
-            trackIds = emptyList()
-        )
-        localPlaylists.add(pl)
-        saveLocalPlaylists()
-        LibraryChanges.notifyChanged()
-        return pl
-    }
-
-    /**
-     * True when the track was added. Local playlists resolve their ids against scanned local files
-     * only (see localPlaylistTracks), so a non-"local:" id (Spotify/YTM) would be stored but never
-     * render: it is refused, and the caller says so instead of "added". A YTM track belongs in
-     * YtMusicRepository's playlists.
-     */
-    fun addToLocalPlaylist(playlistId: String, trackId: String): Boolean {
-        if (!TrackRef.isLocal(trackId)) return false
-        val i = localPlaylists.indexOfFirst { it.id == playlistId }.takeIf { it >= 0 } ?: return false
-        val pl = localPlaylists[i]
-        if (trackId in pl.trackIds) return false
-        localPlaylists[i] = pl.copy(
-            trackIds = pl.trackIds + trackId,
-            updatedAt = currentTimeMillis()
-        )
-        localPlaylistTracksCache.remove(playlistId)
-        saveLocalPlaylists()
-        LibraryChanges.notifyChanged()
-        return true
-    }
-
-    fun removeFromLocalPlaylist(playlistId: String, trackId: String) {
-        val i = localPlaylists.indexOfFirst { it.id == playlistId }.takeIf { it >= 0 } ?: return
-        val pl = localPlaylists[i]
-        localPlaylists[i] = pl.copy(
-            trackIds = pl.trackIds - trackId,
-            updatedAt = currentTimeMillis()
-        )
-        localPlaylistTracksCache.remove(playlistId)
-        saveLocalPlaylists()
-        LibraryChanges.notifyChanged()
-    }
-
-    fun deleteLocalPlaylist(playlistId: String) {
-        localPlaylists.removeAll { it.id == playlistId }
-        localPlaylistTracksCache.remove(playlistId)
-        saveLocalPlaylists()
-        LibraryChanges.notifyChanged()
-    }
-
-    fun renameLocalPlaylist(playlistId: String, newName: String) {
-        val trimmed = newName.trim()
-        if (trimmed.isBlank()) return
-        val i = localPlaylists.indexOfFirst { it.id == playlistId }.takeIf { it >= 0 } ?: return
-        val pl = localPlaylists[i]
-        if (pl.name == trimmed) return
-        localPlaylists[i] = pl.copy(name = trimmed, updatedAt = currentTimeMillis())
-        saveLocalPlaylists()
-        LibraryChanges.notifyChanged()
-    }
-
-    private fun known(t: FullTrack): M3u.Known? {
-        val id = t.id ?: return null
-        return M3u.Known(id, M3u.pathOf(id), t.artists.joinToString(", ") { it.name }, t.name)
-    }
-
-    /**
-     * A new local playlist from an M3U/M3U8 file, its lines matched against the scanned library
-     * (see [M3u.resolve]). Answers the playlist and how many lines found no track.
-     */
-    @OptIn(ExperimentalUuidApi::class)
-    fun importM3u(name: String, text: String): Pair<LocalPlaylist, Int> {
-        val resolved = M3u.resolve(M3u.parse(text), localTracks.mapNotNull { known(it) })
-        val pl = LocalPlaylist(
-            id = "localpl:${Uuid.random()}",
-            name = name,
-            trackIds = resolved.ids.distinct()
-        )
-        localPlaylists.add(pl)
-        saveLocalPlaylists()
-        LibraryChanges.notifyChanged()
-        return pl to resolved.missing.size
-    }
-
-    /** Leaves [folder] (an absolute path) and everything below it out of the library, and rescans. */
-    fun excludeLocalFolder(folder: String) {
-        val prefs = platform.prefs()
-        prefs.putStringSet(LOCAL_EXCLUDED_FOLDERS, prefs.getStringSet(LOCAL_EXCLUDED_FOLDERS, emptySet()) + folder)
-        // Out of sight at once; the rescan makes it stick.
-        localTracks.removeAll { t -> t.id?.let { M3u.pathOf(it) }?.let { LocalFolders.isUnder(it, folder) } == true }
-        scanLocalMusic()
-    }
-
-    /** A local playlist as M3U8, or null when it does not exist. */
-    fun exportM3u(playlistId: String): String? {
-        val pl = localPlaylists.firstOrNull { it.id == playlistId } ?: return null
-        val tracks = localPlaylistTracks(playlistId)
-        val rows = tracks.mapNotNull { t -> known(t)?.let { it to (t.durationMs / 1000) } }
-        return M3u.write(pl.name, rows.map { it.first }, rows.map { it.second })
-    }
-
-    /** Resolves "local:" ids to live FullTrack objects (with cover/duration). Ignores orphans. */
-    fun localPlaylistTracks(playlistId: String): List<FullTrack> {
-        val byId = localTracks.associateBy { it.id }
-        return localPlaylists.firstOrNull { it.id == playlistId }
-            ?.trackIds?.mapNotNull { byId[it] } ?: emptyList()
-    }
 
     init {
         instance = this
@@ -849,8 +581,7 @@ val localAlbumTracks = mutableMapOf<String, List<FullTrack>>()
 
             withContext(Dispatchers.IO) {
                 loadLikedTracksFromCache()
-loadLocalTracksFromCache()
-                loadLocalUserData()   // Local playlists + favorites
+                loadLocalLibrary()
                 loadLibraryItemsFromCache(platform.filesDir.child("spotify_saved_playlists_cache.json"), savedPlaylists, SimplePlaylist.serializer())
                 loadLibraryItemsFromCache(platform.filesDir.child("spotify_saved_albums_cache.json"), savedAlbums, FullAlbum.serializer())
                 loadLibraryItemsFromCache(platform.filesDir.child("spotify_followed_artists_cache.json"), followedArtists, FullArtist.serializer())
@@ -860,99 +591,6 @@ loadLocalTracksFromCache()
                 backgroundSync?.join()
             }
             scanLocalMusic()
-        }
-    }
-
-    private fun loadLocalTracksFromCache() {
-        val file = getLocalTracksCacheFile()
-        try {
-            val jsonStr = file.readTextOrNull() ?: return
-            val initialTracks = decodeTracks(jsonStr)
-            repositoryScope.launch(Dispatchers.Main) {
-                localTracks.clear()
-                localTracks.addAll(initialTracks)
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-    }
-
-    private fun saveLocalTracksToCache(tracks: List<FullTrack>) {
-        val file = getLocalTracksCacheFile()
-        try {
-            file.writeAllText(encodeTracks(tracks))
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-    }
-
-    fun scanLocalMusic() {
-        if (isScanningLocalTracks) return
-        repositoryScope.launch(Dispatchers.IO) {
-            isScanningLocalTracks = true
-            try {
-                val settingsPrefs = platform.prefs()
-                val localMusicDirs = settingsPrefs.getStringSet("local_music_directories", emptySet())
-                if (localMusicDirs.isEmpty()) {
-                    withContext(Dispatchers.Main) {
-                        localTracks.clear()
-                    }
-                    saveLocalTracksToCache(emptyList())
-                    return@launch
-                }
-
-                // Folder view (4.10): folders the user excluded, and a floor for voice notes.
-                val minDurationMs = settingsPrefs.getInt(LOCAL_MIN_DURATION_S, 0) * 1000L
-                // A change of artist separators re-reads every file once: the cached track holds the
-                // artists already split, not the tag they came from.
-                val separators = settingsPrefs.getString(ArtistSeparators.PREF) ?: ArtistSeparators.DEFAULT
-                val coversDir = platform.filesDir.child("covers").also { it.makeDirs() }
-                // Covers are deduplicated per album (see the scanner). Resolution mode: full-res (default,
-                // sharpest) vs downscaled 512px (smaller). Wipe & rebuild covers when the mode changes —
-                // this also migrates away from the old per-track full-res scheme that bloated User Data.
-                val coversFullRes = settingsPrefs.getBoolean("settings_local_covers_full_res", true)
-                val coversMode = if (coversFullRes) "full" else "512"
-                if (settingsPrefs.getString("covers_res_mode") != coversMode) {
-                    coversDir.listChildren().forEach { runCatching { it.deleteFile() } }
-                    settingsPrefs.putString("covers_res_mode", coversMode)
-                }
-
-                val started = kotlin.time.TimeSource.Monotonic.markNow()
-                val scanned = scanner.scan(
-                    LocalScanRequest(
-                        dirs = localMusicDirs,
-                        existing = localTracks.associateBy { it.id },
-                        excludedFolders = settingsPrefs.getStringSet(LOCAL_EXCLUDED_FOLDERS, emptySet()),
-                        separators = separators,
-                        resplit = settingsPrefs.getString(SEPARATORS_APPLIED) != separators,
-                        coversDir = coversDir,
-                        coversFullRes = coversFullRes,
-                    )
-                )
-                com.varuna.rustify.platform.Log.i("LocalMusic", "${scanned.size} local tracks read in ${started.elapsedNow().inWholeMilliseconds} ms")
-                // A duration of 0 is unknown, not short: keep it.
-                val newLocalTracks = scanned.filter { it.durationMs <= 0 || it.durationMs >= minDurationMs }
-
-                // Reclaim orphaned covers (albums/tracks no longer present in the library).
-                runCatching {
-                    val referenced = newLocalTracks.mapNotNull {
-                        it.externalUri.removePrefix("file://").substringAfterLast('/').ifBlank { null }
-                    }.toHashSet()
-                    coversDir.listChildren().forEach { f -> if (f.fileName !in referenced) runCatching { f.deleteFile() } }
-                }
-
-                withContext(Dispatchers.Main) {
-                    localTracks.clear()
-                    localTracks.addAll(newLocalTracks)
-                }
-                saveLocalTracksToCache(newLocalTracks)
-                settingsPrefs.putString(SEPARATORS_APPLIED, separators)
-
-            } catch (e: Exception) {
-                e.printStackTrace()
-            } finally {
-                isScanningLocalTracks = false
-            }
         }
     }
 
@@ -1015,6 +653,8 @@ loadLocalTracksFromCache()
         // Home is personal; the next account must not start on the previous one's.
         homeCacheFile.deleteFile()
         keptLists.clear()
+        tryAgain?.cancel()
+        pending.clear()
     }
 
     /**
@@ -1155,36 +795,94 @@ loadLocalTracksFromCache()
         }
     }
 
-    /**
-     * Toggle like/unlike status for a track by object.
-     */
-    suspend fun toggleLikeTrack(track: FullTrack): OperationResult = withContext(Dispatchers.IO) {
-        val id = track.id ?: return@withContext OperationResult(false, "Track ID is missing")
-        val currentlyLiked = isTrackLiked(id)
-        val result = if (currentlyLiked) {
-            unsaveTracks(listOf(id))
-        } else {
-            saveTracks(listOf(id))
+    /** Likes a track, or takes the like back. It shows at once; Spotify is told now or when it can be. */
+    suspend fun toggleLikeTrack(track: FullTrack): OperationResult {
+        val id = track.id ?: return OperationResult(false, "Track ID is missing")
+        return setLiked(listOf(track), !isTrackLiked(id))
+    }
+
+    /** The same for several at once: one request for every fifty. */
+    suspend fun setLiked(tracks: List<FullTrack>, liked: Boolean): OperationResult = withContext(Dispatchers.IO) {
+        likedTracksLoad?.join()
+        withContext(Dispatchers.Main) {
+            // "2026-11-04T10:20:30Z", whole seconds in UTC, as Spotify writes it: Instant prints no fraction when there is none.
+            val now = Instant.fromEpochSeconds(currentTimeMillis().floorDiv(1000L)).toString()
+            for (track in tracks) {
+                val id = (TrackRef.parse(track.id) as? TrackRef.Spotify)?.id ?: continue
+                if (isTrackLiked(id) == liked) continue
+                likedTrackIds[id] = liked
+                likedTracks.removeAll { it.id == id }
+                if (liked) likedTracks.add(0, track.copy(addedAt = now))
+                pending.note(PendingLibrary.Kind.TRACK, id, liked)
+            }
+            saveLikedTracksToCache()
+            LibraryChanges.notifyChanged()
         }
-        if (result.success) {
-            withContext(Dispatchers.Main) {
-                if (currentlyLiked) {
-                    likedTrackIds[id] = false
-                    likedTracks.removeAll { it.id == id }
-                } else {
-                    likedTrackIds[id] = true
-                    // "2026-11-04T10:20:30Z", whole seconds in UTC: SimpleDateFormat's
-                    // yyyy-MM-dd'T'HH:mm:ss'Z' as it was written here, and Instant prints no fraction
-                    // when there is none.
-                    val nowStr = Instant.fromEpochSeconds(currentTimeMillis().floorDiv(1000L)).toString()
-                    val newTrack = track.copy(addedAt = nowStr)
-                    likedTracks.add(0, newTrack)
-                }
-                saveLikedTracksToCache()
-                LibraryChanges.notifyChanged()
+        tellSpotify()
+    }
+
+    // --- Telling Spotify -----------------------------------------------------------------------
+
+    /** Whether something of [kind] is still untold after trying: what Spotify answers now would undo it here. */
+    private suspend fun waits(kind: PendingLibrary.Kind): Boolean {
+        if (pending.has(kind)) tellSpotify()
+        return pending.has(kind)
+    }
+
+    /**
+     * Sends what waits, oldest first. No connection or no session is not a failure: it stays, and is tried again. Only a
+     * plain refusal is, and then the change is undone here too.
+     */
+    private suspend fun tellSpotify(): OperationResult = telling.withLock {
+        var refused: OperationResult? = null
+        var most = Int.MAX_VALUE
+        while (true) {
+            val batch = pending.next(most) ?: break
+            val said = tell(batch)
+            when {
+                said.success -> pending.settled(batch)
+                said.kind != "permanent" -> { tryAgainLater(); break }
+                // One of them is at fault, not all: one by one from here.
+                batch.ids.size > 1 -> most = 1
+                else -> { pending.settled(batch); undo(batch); refused = said }
             }
         }
-        result
+        refused ?: OperationResult(success = true)
+    }
+
+    private suspend fun tell(batch: PendingLibrary.Batch): OperationResult = when (batch.kind) {
+        PendingLibrary.Kind.TRACK -> if (batch.on) saveTracks(batch.ids) else unsaveTracks(batch.ids)
+        PendingLibrary.Kind.ALBUM -> if (batch.on) saveAlbums(batch.ids) else unsaveAlbums(batch.ids)
+        PendingLibrary.Kind.ARTIST -> if (batch.on) followArtists(batch.ids) else unfollowArtists(batch.ids)
+        PendingLibrary.Kind.PLAYLIST -> if (batch.on) followPlaylist(batch.ids.first()) else unfollowPlaylist(batch.ids.first())
+    }
+
+    /** What was added goes; what was taken out comes back with the next sync, which reads the whole list. */
+    private suspend fun undo(batch: PendingLibrary.Batch) = withContext(Dispatchers.Main) {
+        when (batch.kind) {
+            PendingLibrary.Kind.TRACK -> {
+                batch.ids.forEach { likedTrackIds[it] = !batch.on }
+                if (batch.on) likedTracks.removeAll { it.id in batch.ids }
+                saveLikedTracksToCache()
+            }
+            PendingLibrary.Kind.ALBUM -> if (batch.on) savedAlbums.removeAll { it.id in batch.ids }
+            PendingLibrary.Kind.ARTIST -> if (batch.on) followedArtists.removeAll { it.id in batch.ids }
+            PendingLibrary.Kind.PLAYLIST -> if (batch.on) savedPlaylists.removeAll { it.id in batch.ids }
+        }
+        LibraryChanges.notifyChanged()
+    }
+
+    /** With no account there is nobody to tell: it waits for the sign-in, whose sync tells it. */
+    private fun tryAgainLater() {
+        if (tryAgain?.isActive == true || !hasSavedSession()) return
+        tryAgain = repositoryScope.launch {
+            var wait = 60_000L
+            while (pending.next() != null && hasSavedSession()) {
+                delay(wait.milliseconds)
+                tellSpotify()
+                wait = (wait * 2).coerceAtMost(LONGEST_WAIT_MS)
+            }
+        }
     }
 
     // --- Library follow/save toggles (reactive over the cached state lists) --------------------
@@ -1193,43 +891,36 @@ loadLocalTracksFromCache()
     fun isArtistFollowed(id: String): Boolean = followedArtists.any { it.id == id }
     fun isPlaylistFollowed(id: String): Boolean = savedPlaylists.any { it.id == id }
 
-    /** Save/unsave an album; updates [savedAlbums] on success so the UI reflects it immediately. */
-    suspend fun toggleSaveAlbum(album: FullAlbum): OperationResult = withContext(Dispatchers.IO) {
-        val id = album.id
-        val saved = isAlbumSaved(id)
-        val result = if (saved) unsaveAlbums(listOf(id)) else saveAlbums(listOf(id))
-        if (result.success) withContext(Dispatchers.Main) {
-            if (saved) savedAlbums.removeAll { it.id == id }
-            else if (savedAlbums.none { it.id == id }) savedAlbums.add(0, album)
+    /** Saves an album or takes it out: here at once, on Spotify when it can be told. */
+    suspend fun toggleSaveAlbum(album: FullAlbum): OperationResult =
+        toggleIn(savedAlbums, album, PendingLibrary.Kind.ALBUM, albumsFile) { it.id }
+
+    suspend fun toggleFollowArtist(artist: FullArtist): OperationResult =
+        toggleIn(followedArtists, artist, PendingLibrary.Kind.ARTIST, artistsFile) { it.id }
+
+    suspend fun toggleFollowPlaylist(playlist: SimplePlaylist): OperationResult =
+        toggleIn(savedPlaylists, playlist, PendingLibrary.Kind.PLAYLIST, playlistsFile) { it.id }
+
+    private suspend fun <T> toggleIn(
+        list: MutableList<T>, item: T, kind: PendingLibrary.Kind, file: LatestWrite, idOf: (T) -> String,
+    ): OperationResult = withContext(Dispatchers.IO) {
+        val id = idOf(item)
+        withContext(Dispatchers.Main) {
+            val had = list.removeAll { idOf(it) == id }
+            if (!had) list.add(0, item)
+            pending.note(kind, id, !had)
+            file.save()
             LibraryChanges.notifyChanged()
         }
-        result
+        tellSpotify()
     }
 
-    /** Follow/unfollow an artist; updates [followedArtists] on success. */
-    suspend fun toggleFollowArtist(artist: FullArtist): OperationResult = withContext(Dispatchers.IO) {
-        val id = artist.id
-        val followed = isArtistFollowed(id)
-        val result = if (followed) unfollowArtists(listOf(id)) else followArtists(listOf(id))
-        if (result.success) withContext(Dispatchers.Main) {
-            if (followed) followedArtists.removeAll { it.id == id }
-            else if (followedArtists.none { it.id == id }) followedArtists.add(0, artist)
-            LibraryChanges.notifyChanged()
-        }
-        result
-    }
+    private val albumsFile = libraryFile("saved albums", "spotify_saved_albums_cache.json", savedAlbums, FullAlbum.serializer())
+    private val artistsFile = libraryFile("followed artists", "spotify_followed_artists_cache.json", followedArtists, FullArtist.serializer())
+    private val playlistsFile = libraryFile("saved playlists", "spotify_saved_playlists_cache.json", savedPlaylists, SimplePlaylist.serializer())
 
-    /** Follow/unfollow a playlist; updates [savedPlaylists] on success. */
-    suspend fun toggleFollowPlaylist(playlist: SimplePlaylist): OperationResult = withContext(Dispatchers.IO) {
-        val id = playlist.id
-        val followed = isPlaylistFollowed(id)
-        val result = if (followed) unfollowPlaylist(id) else followPlaylist(id)
-        if (result.success) withContext(Dispatchers.Main) {
-            if (followed) savedPlaylists.removeAll { it.id == id }
-            else if (savedPlaylists.none { it.id == id }) savedPlaylists.add(0, playlist)
-            LibraryChanges.notifyChanged()
-        }
-        result
+    private fun <T> libraryFile(name: String, file: String, list: List<T>, serializer: KSerializer<T>) = LatestWrite(repositoryScope, name) {
+        platform.filesDir.child(file).writeTextAtomically(RustifyJson.encodeToString(ListSerializer(serializer), list.toList()))
     }
 
     /**
@@ -1529,7 +1220,7 @@ loadLocalTracksFromCache()
                 }
                 res
             }
-        }.getOrElse { OperationResult(success = false, error = it.message) }
+        }.getOrElse { OperationResult(success = false, error = it.message, kind = (it as? SpotifyEngineException)?.kind) }
 
     /**
      * Update an existing playlist.
@@ -1799,11 +1490,4 @@ loadLocalTracksFromCache()
      */
     /** The ids a write bridge takes, as the JSON array `JSONArray(ids)` printed. */
     private fun idsJson(ids: List<String>): String = RustifyJson.encodeToString(ids)
-
-    fun findLocalMatch(track: FullTrack): FullTrack? {
-        val pool = localTracks.toList()
-        LocalMatcher.ensureRegistered("repo", pool)
-        val id = LocalMatcher.matchId(track) ?: return null
-        return pool.firstOrNull { it.id == id }
-    }
 }

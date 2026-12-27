@@ -18,10 +18,10 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.varuna.rustify.bridge.NativeEngine
 import com.varuna.rustify.ui.theme.RustifyTheme
-import com.varuna.rustify.engine.JvmPlayerBackend
+import com.varuna.rustify.engine.CorePlayerBackend
 import com.varuna.rustify.engine.QueuePlayer
 import com.varuna.rustify.jam.JamSession
-import com.varuna.rustify.jam.JvmJamCore
+import com.varuna.rustify.jam.NativeJamCore
 import com.varuna.rustify.platform.AppDirs
 import com.varuna.rustify.platform.FileStore
 import com.varuna.rustify.platform.DesktopStores
@@ -126,7 +126,7 @@ fun main(args: Array<String>) {
     application {
         val scope = rememberCoroutineScope()
         val player = remember {
-            QueuePlayer(scope, JvmPlayerBackend, FileStore(File(AppDirs.data, "player"))).also { it.restore() }
+            QueuePlayer(scope, CorePlayerBackend, FileStore(File(AppDirs.data, "player"))).also { it.restore() }
         }
 
         // What the shared screens (docs serie-4.x/26) take from the platform: the phone has these
@@ -163,7 +163,7 @@ fun main(args: Array<String>) {
         // this runs on the UI thread.
         val jam = remember {
             val host = System.getenv("COMPUTERNAME") ?: System.getenv("HOSTNAME")
-            JamSession(scope, JvmJamCore, player, DesktopStores.named(null), host?.takeIf { it.isNotBlank() } ?: "Rustify desktop")
+            JamSession(scope, NativeJamCore, player, DesktopStores.named(null), host?.takeIf { it.isNotBlank() } ?: "Rustify desktop")
         }
         val appServices = remember {
             // While the DJ speaks the music goes down to about a fifth, as on the phone, and back.

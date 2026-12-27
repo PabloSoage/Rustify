@@ -40,7 +40,10 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.HomeMixes
+import com.varuna.rustify.bridge.Pins
+import com.varuna.rustify.bridge.sameAs
 import com.varuna.rustify.bridge.ListenAgain
+import com.varuna.rustify.bridge.toFullTrack
 import com.varuna.rustify.metrics.PlayEvent
 import com.varuna.rustify.ui.resources.Res
 import com.varuna.rustify.ui.resources.home_listen_again
@@ -50,6 +53,10 @@ import com.varuna.rustify.ui.resources.home_mix_forgotten
 import com.varuna.rustify.ui.resources.home_mix_this_week
 import com.varuna.rustify.ui.resources.home_mix_yours
 import com.varuna.rustify.ui.resources.home_mixes
+import com.varuna.rustify.ui.resources.home_moment_0
+import com.varuna.rustify.ui.resources.home_moment_1
+import com.varuna.rustify.ui.resources.home_moment_2
+import com.varuna.rustify.ui.resources.home_moment_3
 import com.varuna.rustify.ui.resources.library_tab_liked_tracks
 import org.jetbrains.compose.resources.stringResource
 
@@ -73,8 +80,10 @@ fun QuickAccess(shortcuts: List<ListenAgain.Shortcut>, actions: HomeAgainActions
     val tiles = buildList {
         actions.onLiked?.let { add(Tile(liked, null, Icons.Default.Favorite, false, it)) }
         actions.onLocalMusic?.let { add(Tile(local, null, Icons.Default.LibraryMusic, false, it)) }
-        shortcuts.forEach { s -> add(Tile(s.name, s.imageUrl.ifBlank { null }, null, s.kind == "artist") { actions.onOpen(s) }) }
-    }.take(8)
+        // What was pinned goes first, and is not there twice.
+        val chosen = Pins.list
+        (chosen + shortcuts.filter { s -> chosen.none { it.sameAs(s) } }).forEach { s -> add(Tile(s.name, s.imageUrl.ifBlank { null }, null, s.kind == "artist") { actions.onOpen(s) }) }
+    }.take(maxOf(8, Pins.list.size + 2))
     if (tiles.isEmpty()) return
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
         val columns = (maxWidth / 220.dp).toInt().coerceIn(2, 4)
@@ -150,10 +159,14 @@ fun ListenAgainRow(songs: List<PlayEvent>, actions: HomeAgainActions) {
     }
 }
 
+private val MOMENTS = listOf(Res.string.home_moment_0, Res.string.home_moment_1, Res.string.home_moment_2, Res.string.home_moment_3)
+
 /** The day's mixes ([com.varuna.rustify.bridge.HomeMixes]); nothing until there are some. */
 @Composable
 fun MixesRow(mixes: HomeMixes.Mixes, actions: HomeAgainActions) {
+    val moment = HomeMixes.moment
     val shown = listOf(
+        stringResource(MOMENTS[moment?.part?.coerceIn(0, 3) ?: 0]) to moment?.songs.orEmpty().map { it.toFullTrack() },
         stringResource(Res.string.home_mix_yours) to mixes.yours,
         stringResource(Res.string.home_mix_this_week, mixes.thisWeekSince.toInt()) to mixes.thisWeek,
         stringResource(Res.string.home_mix_forgotten) to mixes.forgotten,

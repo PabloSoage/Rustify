@@ -1,12 +1,11 @@
 // The code Android, the desktop app and iOS share (docs 24 §3, 25).
 //
 //   commonMain     models, pure logic, platform interfaces (KeyValueStore, Log), engine models,
-//                  and the NativeEngine contract (expect object)
-//   jvmCommonMain  what Android and the desktop share because both are a JVM: NativeEngine over JNI
+//                  NativeEngine and the player over the core's engine
+//   jvmCommonMain  what Android and the desktop share because both are a JVM: CoreCall over JNI, java.io
 //   androidMain    Android's Log and SharedPreferencesStore
-//   desktopMain    the desktop's Log, PreferencesStore, AppDirs, RustAudioEngine
-//   iosMain        CoreCall (the C ABI through cinterop), NativeEngine over it, Log, UserDefaultsStore,
-//                  the Keychain store and the player's backend
+//   desktopMain    the desktop's Log, PreferencesStore, AppDirs
+//   iosMain        CoreCall (the C ABI through cinterop), Log, UserDefaultsStore and the Keychain store
 //
 // The app depends on this module, so it is part of every APK build; the desktop app and the iOS
 // framework (:sharedUi's RustifyKit) are not (see settings.gradle.kts and tools/ios/build-core.sh).
@@ -75,7 +74,7 @@ kotlin {
         }
 
         // Android and the desktop are both a JVM: JNI, java.io, java.text. One source set for what
-        // they share, so NativeEngine over JNI is written once.
+        // they share, so CoreCall over JNI is written once.
         //
         // Wired by hand, and therefore iosMain too: an explicit dependsOn switches Kotlin's default
         // hierarchy template off (Gradle says so with a warning), and without the template nothing
@@ -90,7 +89,7 @@ kotlin {
             implementation(libs.ktor.client.okhttp)
         }
 
-        // Where the core is one JSON call away ([NativeEngine] over CoreCall): iOS and the web.
+        // Where samples cross to the core as JSON (CoreSamples): iOS and the web.
         val coreCallMain = maybeCreate("coreCallMain").apply { dependsOn(commonMain.get()) }
         val iosMain = maybeCreate("iosMain").apply { dependsOn(coreCallMain) }
         if (iosCheck) iosMain.kotlin.srcDir("src/iosCheck/kotlin")

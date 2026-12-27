@@ -185,6 +185,8 @@ class DesktopAppServices(
         downloader.enqueue(trackId, trackName, trackArtist, downloadUriStr, track)
 
     override fun clearCompleted() = downloader.clearCompleted()
+    override fun cancelDownload(trackId: String) = downloader.cancel(trackId)
+    override fun resumeDownloads() { downloader.resume() }
 }
 
 /** No speech recognition on the desktop: the DJ screen says so when the microphone is pressed. */

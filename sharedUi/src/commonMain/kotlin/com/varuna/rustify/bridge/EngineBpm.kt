@@ -6,7 +6,7 @@ import com.varuna.rustify.ui.AppFile
 import com.varuna.rustify.ui.child
 import com.varuna.rustify.ui.fileExists
 import com.varuna.rustify.ui.readAllText
-import com.varuna.rustify.ui.writeAllText
+import com.varuna.rustify.ui.writeTextAtomically
 import com.varuna.rustify.util.LockedMap
 import kotlin.math.roundToInt
 import kotlinx.serialization.Serializable
@@ -67,7 +67,7 @@ class EngineBpm(
 
     private fun put(trackId: String, bpm: Float) {
         values[trackId] = bpm
-        runCatching { file.writeAllText(RustifyJson.encodeToString(store, values.toMap())) }
+        runCatching { file.writeTextAtomically(RustifyJson.encodeToString(store, values.toMap())) }
             .onFailure { Log.w(TAG, "could not write $FILE", it) }
     }
 

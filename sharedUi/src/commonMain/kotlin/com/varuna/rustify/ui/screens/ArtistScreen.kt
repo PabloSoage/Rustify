@@ -66,7 +66,7 @@ import com.varuna.rustify.bridge.SpotifyImage
 import com.varuna.rustify.bridge.SpotifyRepository
 import com.varuna.rustify.ui.components.EntityOptionsMenuBottomSheet
 import com.varuna.rustify.ui.components.PlaylistItemCard
-import com.varuna.rustify.ui.components.TrackOptionsMenuBottomSheet
+import com.varuna.rustify.ui.components.SongMenu
 import com.varuna.rustify.ui.components.TrackRowItem
 import com.varuna.rustify.util.bouncingMarquee
 import kotlinx.coroutines.async
@@ -102,6 +102,7 @@ fun ArtistScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     val coroutineScope = rememberCoroutineScope()
+    val hearts = com.varuna.rustify.ui.components.rememberHearts()
     val platform = com.varuna.rustify.ui.LocalAppPlatform.current
 
     fun loadData() {
@@ -202,7 +203,7 @@ fun ArtistScreen(
                                 if (!imgUrl.isNullOrEmpty()) {
                                     AsyncImage(
                                         model = imgUrl,
-                                        contentDescription = "Artist Art",
+                                        contentDescription = null,
                                         modifier = Modifier.fillMaxSize(),
                                         contentScale = ContentScale.Crop
                                     )
@@ -287,7 +288,7 @@ fun ArtistScreen(
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.PlayArrow,
-                                                contentDescription = "Play",
+                                                contentDescription = stringResource(Res.string.match_play),
                                                 tint = Color.Black,
                                                 modifier = Modifier.size(28.dp)
                                             )
@@ -320,8 +321,6 @@ fun ArtistScreen(
                             }
                         }
                         items(topTracks.withIndex().toList(), key = { (_, track) -> track.id ?: "local_${track.name.hashCode()}" }) { (index, track) ->
-                            val trackId = track.id ?: ""
-                            val isLiked = spotifyRepo.isTrackLiked(trackId)
                             val coverUrl = artist.images.minByOrNull { it.width ?: 999 }?.url
                             
                             val dismissState = rememberSwipeToDismissBoxState(
@@ -355,7 +354,7 @@ fun ArtistScreen(
                                         if (dismissState.targetValue == SwipeToDismissBoxValue.StartToEnd) {
                                             Icon(
                                                 imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
-                                                contentDescription = "Add to Queue",
+                                                contentDescription = stringResource(Res.string.track_menu_add_queue),
                                                 tint = Color.White
                                             )
                                         }
@@ -367,15 +366,9 @@ fun ArtistScreen(
                                         track = track,
                                         fallbackCoverUrl = coverUrl,
                                         onClick = { onTrackClick(topTracks, index) },
-                                        isLiked = if (artistId.startsWith("local_artist:")) false else isLiked,
+                                        isLiked = hearts.isSaved(track),
                                         isCurrentTrack = track.id == currentTrackId,
-                                        onLikeToggle = if (artistId.startsWith("local_artist:")) null else {
-                                            {
-                                                coroutineScope.launch {
-                                                    spotifyRepo.toggleLikeTrack(track)
-                                                }
-                                            }
-                                        },
+                                        onLikeToggle = { hearts.toggle(track) },
                                         onMoreClick = { selectedTrackForMenu = track }
                                     )
                                 }
@@ -466,12 +459,12 @@ fun ArtistScreen(
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.settings_back), tint = Color.White)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    artistDetails?.let { artist ->
+                    artistDetails?.takeUnless { artistId.startsWith("local_artist:") }?.let { artist ->
                         val followed = spotifyRepo.isArtistFollowed(artist.id)
                         IconButton(onClick = { coroutineScope.launch { spotifyRepo.toggleFollowArtist(artist) } }) {
                             Icon(
                                 imageVector = if (followed) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                contentDescription = "Follow artist",
+                                contentDescription = stringResource(Res.string.cd_follow_artist),
                                 tint = if (followed) AccentColor else Color.White
                             )
                         }
@@ -496,38 +489,7 @@ fun ArtistScreen(
         )
     }
 
-    if (selectedTrackForMenu != null) {
-        TrackOptionsMenuBottomSheet(
-            track = selectedTrackForMenu!!,
-            spotifyRepo = spotifyRepo,
-            onDismiss = { selectedTrackForMenu = null },
-            onAddToQueue = {
-                onAddToQueue(selectedTrackForMenu!!)
-                selectedTrackForMenu = null
-            },
-            onGoToQueue = {
-                onGoToQueue()
-                selectedTrackForMenu = null
-            },
-            onGoToAlbum = { id, name, images ->
-                onAlbumClick(id, name, images)
-                selectedTrackForMenu = null
-            },
-            onGoToArtist = { id ->
-                onArtistClick(id)
-                selectedTrackForMenu = null
-            },
-            onGoToRadio = onGoToRadio?.let { cb -> {
-                val t = selectedTrackForMenu!!
-                cb(t.id ?: "", t.name)
-                selectedTrackForMenu = null
-            } },
-            onRemoveFromPlaylist = null
-        )
+    selectedTrackForMenu?.let { track ->
+        SongMenu(track, spotifyRepo, { selectedTrackForMenu = null }, onAddToQueue, onGoToQueue, onAlbumClick, onArtistClick, onGoToRadio)
     }
 }
-
-
-
-
-

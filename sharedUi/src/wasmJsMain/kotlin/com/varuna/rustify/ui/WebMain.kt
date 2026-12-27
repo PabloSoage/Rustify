@@ -22,7 +22,7 @@ import com.varuna.rustify.bridge.SpotifyRepository
 import com.varuna.rustify.engine.QueuePlayer
 import com.varuna.rustify.engine.WebPlayerBackend
 import com.varuna.rustify.jam.JamSession
-import com.varuna.rustify.jam.JvmJamCore
+import com.varuna.rustify.jam.NativeJamCore
 import com.varuna.rustify.player.EnginePlayerController
 import com.varuna.rustify.player.LocalPlayer
 import com.varuna.rustify.ui.theme.RustifyTheme
@@ -32,12 +32,21 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
-private const val VERSION = "5.10.2"
+/** Ctrl+K on the page, wherever the focus is; the browser's own use of it is given up. */
+@OptIn(kotlin.js.ExperimentalWasmJsInterop::class)
+private fun onPaletteKey(open: () -> Unit): Unit = js(
+    """window.addEventListener('keydown', function (e) {
+        if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.code === 'KeyK') { e.preventDefault(); e.stopPropagation(); open(); }
+    }, true)""",
+)
+
+private const val VERSION = "6.0.0"
 
 /** The phone's app in a browser, the same [RustifyApp] the phone and the desktop draw (docs serie-4.x/28). */
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
     WebLogBook.install()
+    onPaletteKey { com.varuna.rustify.ui.screens.Overlays.palette = true }
     val scope = MainScope()
     val platform = WebAppPlatform(VERSION)
     // The interface's language, for what the core asks Spotify and YouTube in: the server starts with its own.
@@ -74,7 +83,7 @@ fun main() {
         output = MutableStateFlow(WebAudioSettings.OUTPUT_KEY),
         refreshOutput = {},
     )
-    val jam = JamSession(scope, JvmJamCore, queue, platform.prefs(), "Browser")
+    val jam = JamSession(scope, NativeJamCore, queue, platform.prefs(), "Browser")
     // Links an agent opens go where a link handed to the app goes.
     val links = kotlinx.coroutines.channels.Channel<String>(kotlinx.coroutines.channels.Channel.UNLIMITED)
     scope.launch {

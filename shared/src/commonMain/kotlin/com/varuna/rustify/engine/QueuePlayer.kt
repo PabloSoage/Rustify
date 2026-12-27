@@ -2,6 +2,7 @@
 package com.varuna.rustify.engine
 
 import com.varuna.rustify.bridge.FullTrack
+import com.varuna.rustify.bridge.SongMix
 import com.varuna.rustify.metrics.PlayEvent
 import com.varuna.rustify.metrics.creditedListenMs
 import com.varuna.rustify.metrics.playEventOf
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerialName
@@ -35,8 +37,8 @@ import kotlinx.serialization.json.put
 /**
  * What a [QueuePlayer] needs from the platform: the core's reducer and resolver, and its audio engine.
  *
- * Two implementations, one per way of reaching the core: `JvmPlayerBackend` (desktop, JNI) and
- * `IosPlayerBackend` (C ABI). Everything they answer is the core's own JSON.
+ * Two implementations, one per way of reaching the core: `CorePlayerBackend` (desktop, JNI) and
+ * `CorePlayerBackend` (C ABI). Everything they answer is the core's own JSON.
  */
 interface PlayerBackend {
     /** Opens the output device; `{"success":true}` or a failure. */
@@ -71,6 +73,15 @@ interface PlayerBackend {
 
     /** Drops the place in a long track, because the person chose to start it over. */
     suspend fun forgetTrackPlace(trackId: String): String
+}
+
+/** Listens to the songs of the queue, to know what they are made of and how to join two. */
+interface SongEar {
+    /** Listens to [track], whose audio is at [url], unless it already was or it is not worth it. */
+    suspend fun listen(track: FullTrack, url: String)
+
+    /** How to go from one to the other; null leaves the hand-over as it is. */
+    suspend fun mix(from: FullTrack, to: FullTrack): SongMix?
 }
 
 /** What a screen shows. Top-level rather than nested so Swift sees it as `PlayerUi`. */
@@ -186,6 +197,7 @@ class QueuePlayer(
     private var currentToken = 0L
     private var preloadedToken = 0L
     private var preloadedIndex = -1
+    private var preloadedUrl = ""
     private val indexOfToken = mutableMapOf<Long, Int>()
 
     /** Failures in a row; at three the player stops instead of running through the queue (as on Android). */
@@ -448,6 +460,32 @@ class QueuePlayer(
     /** Called when a song ends by itself (not a skip or a failure), before the queue moves on. */
     var onTrackEnded: (() -> Unit)? = null
 
+    /** Set by the platform where songs can be listened to. */
+    var ear: SongEar? = null
+    private var earJob: Job? = null
+    /** Where the audio of the song playing is. */
+    private var currentUrl = ""
+
+    /** Listens to the song playing and then to the one [preloaded], and joins them if both are known. */
+    private fun hear(preloaded: Pair<Long, String>?) {
+        val ear = ear ?: return
+        val playing = currentToken
+        val current = tracks.getOrNull(state.index) ?: return
+        val (url, next) = currentUrl to preloaded?.let { tracks.getOrNull(indexOfToken[it.first] ?: -1) }
+        earJob?.cancel()
+        earJob = scope.launch {
+            // Skipping through a list starts one of these per song: only a song left to play is listened to.
+            delay(EAR_SETTLES_MS)
+            ear.listen(current, url)
+            if (preloaded == null || next == null) return@launch
+            ear.listen(next, preloaded.second)
+            val mix = ear.mix(current, next) ?: return@launch
+            if (playing == currentToken && preloaded.first == preloadedToken) {
+                backend.send(EngineCommand.SetMix(preloaded.first, mix))
+            }
+        }
+    }
+
     private var stopAtEnd = false
 
     /**
@@ -662,6 +700,9 @@ class QueuePlayer(
         })
     }
 
+    /** Quieter for a while, without moving the volume the user set: [level] from 0 to 1. */
+    fun setFade(level: Float) = backend.send(EngineCommand.SetVolume(_ui.value.volume * level))
+
     fun setVolume(volume: Float) {
         _ui.update { it.copy(volume = volume) }
         backend.send(EngineCommand.SetVolume(volume))
@@ -769,6 +810,7 @@ class QueuePlayer(
                 failed("Could not resolve \"${track.name}\"")
                 return@launch
             }
+            currentUrl = audio.url
             backend.send(EngineCommand.Load(token, audio.url, startAt, gainOf(audio), play = true))
         }
     }
@@ -805,7 +847,9 @@ class QueuePlayer(
             if (placeOf(track) > 0L) return@launch
             val audio = resolve(track) ?: return@launch
             if (token != preloadedToken) return@launch
+            preloadedUrl = audio.url
             backend.send(EngineCommand.Preload(token, audio.url, gainOf(audio)))
+            hear(token to audio.url)
         }
     }
 
@@ -822,6 +866,7 @@ class QueuePlayer(
                 failuresInARow = 0
                 startListening(event.token)
                 _ui.update { it.copy(loading = false, durationMs = event.durationMs) }
+                hear(null)
                 preloadNext()
             }
             is EngineEvent.State -> _ui.update { it.copy(playing = event.playing) }
@@ -835,6 +880,7 @@ class QueuePlayer(
                 finishListening(completed = true, errored = false)
                 onTrackEnded?.invoke()
                 currentToken = event.to
+                currentUrl = preloadedUrl
                 preloadedToken = 0
                 startListening(event.to)
                 // The engine is already playing it: tell the reducer, but do not load it again.
@@ -842,6 +888,7 @@ class QueuePlayer(
                 // It is the row that was preloaded, past any blocked song the reducer knows nothing of.
                 indexOfToken[event.to]?.let { to -> state = state.copy(index = to) }
                 _ui.update { it.copy(index = state.index, positionMs = 0, durationMs = null) }
+                hear(null)
                 preloadNext()
             }
             is EngineEvent.Ended -> if (event.token == currentToken) {
@@ -852,6 +899,13 @@ class QueuePlayer(
                 stopAtEnd = false
                 onTrackEnded?.invoke()
                 if (last) stopAfterTrack() else reduce(buildJsonObject { put("type", "track_ended") }, moving = true)
+                // Nothing came after it. The engine holds nothing now, so play has to load it again, from the top.
+                if (event.token == currentToken) {
+                    currentToken = 0
+                    state = state.copy(positionMs = 0)
+                    _ui.update { it.copy(playing = false, positionMs = 0) }
+                    save()
+                }
             }
             is EngineEvent.Error -> if (event.token == currentToken) {
                 finishListening(completed = false, errored = true)
@@ -943,6 +997,8 @@ class QueuePlayer(
 
     private companion object {
         const val TAG = "QueuePlayer"
+        /** How long a song has to be left playing to be listened to. */
+        const val EAR_SETTLES_MS = 5_000L
         /** How long finding and opening a clip may take before it is given up. */
         const val CLIP_PATIENCE_MS = 15_000L
         /** Where a sample is when it cannot be heard. */

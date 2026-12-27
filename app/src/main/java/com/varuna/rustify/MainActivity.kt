@@ -2,6 +2,7 @@
 
 package com.varuna.rustify
 
+import kotlinx.coroutines.flow.receiveAsFlow
 import com.varuna.rustify.ui.theme.AppBackground
 import android.annotation.SuppressLint
 import android.content.res.Configuration
@@ -200,7 +201,9 @@ class MainActivity : ComponentActivity() {
         // If denied, the player notification will not be shown on Android 13+.
     }
 
-    private val intentFlow = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 1)
+    /** Kept until the interface listens: a link that came while it was still starting was lost. */
+    private val links = kotlinx.coroutines.channels.Channel<String>(kotlinx.coroutines.channels.Channel.CONFLATED)
+    private val intentFlow = links.receiveAsFlow()
 
     private fun extractDeepLink(intent: android.content.Intent?): String? {
         if (intent?.action == android.content.Intent.ACTION_VIEW) {
@@ -269,10 +272,17 @@ class MainActivity : ComponentActivity() {
         return null
     }
 
+    /** Ctrl+K with a keyboard, a tablet's or a Chromebook's: the palette the desktop opens the same way. */
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (event.keyCode != android.view.KeyEvent.KEYCODE_K || !event.isCtrlPressed) return super.dispatchKeyEvent(event)
+        if (event.action == android.view.KeyEvent.ACTION_DOWN) com.varuna.rustify.ui.screens.Overlays.palette = true
+        return true
+    }
+
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        extractDeepLink(intent)?.let { intentFlow.tryEmit(it) }
+        extractDeepLink(intent)?.let { links.trySend(it) }
     }
 
     /**
@@ -312,7 +322,9 @@ class MainActivity : ComponentActivity() {
             requestPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         }
         
-        initialDeepLink = extractDeepLink(intent)
+        // A link is followed once: turning the phone, or coming back from the recent apps, brings the same intent again.
+        val again = savedInstanceState != null || intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        initialDeepLink = if (again) null else extractDeepLink(intent)
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) { com.varuna.rustify.util.AppShortcuts.publish(application) }
 
         
@@ -355,7 +367,9 @@ class MainActivity : ComponentActivity() {
         // Coil's loader (the disk cache, its size from cache_max_mb) is RustifyApplication's: built by
         // the first get() in the process, whoever makes it.
 
-        enableEdgeToEdge()
+        // The app is dark whatever the phone is: with the default a phone in light mode drew a black clock on black.
+        val bars = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        enableEdgeToEdge(bars, bars)
         setContent {
             val localNetworkLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
                 androidx.activity.result.contract.ActivityResultContracts.RequestPermission()

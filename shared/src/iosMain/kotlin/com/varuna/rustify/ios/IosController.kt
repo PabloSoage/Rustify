@@ -7,14 +7,14 @@ import com.varuna.rustify.bridge.NativeEngine
 import com.varuna.rustify.bridge.SpotifyUser
 import com.varuna.rustify.bridge.YtmSearchResults
 import com.varuna.rustify.bridge.decodeWire
-import com.varuna.rustify.engine.IosPlayerBackend
+import com.varuna.rustify.engine.CorePlayerBackend
 import com.varuna.rustify.engine.PlayerUi
 import com.varuna.rustify.engine.QueuePlayer
 import com.varuna.rustify.platform.SecretKeyValueStore
 import com.varuna.rustify.platform.SecretStorage
 import com.varuna.rustify.platform.UserDefaultsStore
 import com.varuna.rustify.platform.defaultLanguage
-import com.varuna.rustify.spotify.IosSpotifyCore
+import com.varuna.rustify.spotify.NativeSpotifyCore
 import com.varuna.rustify.spotify.SpotifyLibrary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -42,9 +42,9 @@ class IosController(val secrets: SecretStorage) {
     val scope = MainScope()
 
     /** The player, which the shared interface drives and Swift's lock screen and session watch. */
-    val player = QueuePlayer(scope, IosPlayerBackend, UserDefaultsStore()).also { it.restore() }
+    val player = QueuePlayer(scope, CorePlayerBackend, UserDefaultsStore()).also { it.restore() }
     private val spotify = SpotifyLibrary(
-        IosSpotifyCore,
+        NativeSpotifyCore,
         SecretKeyValueStore(SecretKeyValueStore.SPOTIFY_SECRETS, secrets, UserDefaultsStore()),
     )
 

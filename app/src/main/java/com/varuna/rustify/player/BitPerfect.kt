@@ -64,7 +64,7 @@ object BitPerfect {
     }
 
     fun spoiler(context: Context): Spoiler? = spoiler(
-        EqualizerController.isEnabled(context), AutoEqController.isActive(), TransitionFade.seconds(context),
+        EqualizerController.isEnabled(context), AutoEqController.isActive(), if (TransitionFade.active(context)) 1 else 0,
         !PlaybackSpeed.isDefault(com.varuna.rustify.ui.AndroidAppPlatform(context).prefs()), SkipSilence.enabled(context), StereoTools.settings.active
     )
 

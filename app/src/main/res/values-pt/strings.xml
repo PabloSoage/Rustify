@@ -220,4 +220,12 @@
     <string name="auto_section_recent">Ouvidas recentemente</string>
     <string name="settings_headphones">Fones e carro</string>
     <string name="settings_video">Vídeo</string>
+    <string name="downloads_channel">Downloads</string>
+    <string name="downloads_left">Baixando: faltam %1$d</string>
+    <string name="settings_silent_pause">Pausar com o volume em zero</string>
+    <string name="settings_silent_pause_desc">Continua quando você aumentar de novo.</string>
+    <string name="settings_home_icon">Ícone na tela inicial</string>
+    <string name="settings_home_icon_desc">Toque em uma cor para adicionar o Rustify com ela. O ícone de sempre continua na lista de apps.</string>
+    <string name="playback_retrying">Tentando de novo (%1$d/2)…</string>
+    <string name="travel_no_maps_app">Nenhum app conseguiu abrir a rota</string>
 </resources>

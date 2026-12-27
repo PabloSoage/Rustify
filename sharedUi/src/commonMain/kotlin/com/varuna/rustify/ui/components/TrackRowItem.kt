@@ -27,6 +27,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -72,10 +74,17 @@ fun TrackRowItem(
     isScrollbarDragging: Boolean = false,
     onMoreClick: (() -> Unit)? = null
 ) {
+    val choosing = TrackSelection.active
+    val chosen = choosing && TrackSelection.has(track)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .rowClickable(onClick, onMoreClick)
+            .then(if (chosen) Modifier.background(AccentColor.copy(alpha = 0.16f)) else Modifier)
+            // While songs are being chosen a tap chooses, everywhere a song is shown.
+            .rowClickable(
+                onClick = { if (choosing && TrackSelection.canHold(track)) TrackSelection.toggle(track) else onClick() },
+                menu = onMoreClick,
+            )
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -90,8 +99,11 @@ fun TrackRowItem(
             modifier = Modifier.widthIn(min = 32.dp, max = 56.dp).padding(end = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val heard = isListened && !isCurrentTrack
-            if (isCurrentTrack) PlayingBars(Modifier.size(16.dp)) else Text(
+            val heard = isListened && !isCurrentTrack && !choosing
+            if (choosing && TrackSelection.canHold(track)) Icon(
+                if (chosen) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked, contentDescription = null,
+                tint = if (chosen) AccentColor else Color.Gray, modifier = Modifier.size(20.dp)
+            ) else if (isCurrentTrack) PlayingBars(Modifier.size(16.dp)) else Text(
                 text = index.toString(),
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                 color = if (heard) AccentColor else Color.Gray,
@@ -130,7 +142,7 @@ fun TrackRowItem(
             if (!trackImageUrl.isNullOrEmpty()) {
                 SubcomposeAsyncImage(
                     model = imageRequest,
-                    contentDescription = "Track Thumbnail",
+                    contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
                     loading = {
@@ -221,7 +233,7 @@ fun TrackRowItem(
             ) {
                 Icon(
                     imageVector = Icons.Default.MoreVert,
-                    contentDescription = "More options",
+                    contentDescription = stringResource(Res.string.cd_more_options),
                     tint = Color.LightGray,
                     modifier = Modifier.size(22.dp)
                 )
@@ -272,7 +284,7 @@ fun SpotifyLikeButton(
             ) {
                 Icon(
                     imageVector = Icons.Default.Check,
-                    contentDescription = "Added to Liked",
+                    contentDescription = stringResource(Res.string.cd_liked),
                     tint = Color.Black,
                     modifier = Modifier.size(14.dp)
                 )
@@ -280,7 +292,7 @@ fun SpotifyLikeButton(
         } else {
             Icon(
                 imageVector = Icons.Default.Add,
-                contentDescription = "Add to Liked",
+                contentDescription = stringResource(Res.string.cd_like),
                 tint = Color.Gray,
                 modifier = Modifier.size(24.dp)
             )

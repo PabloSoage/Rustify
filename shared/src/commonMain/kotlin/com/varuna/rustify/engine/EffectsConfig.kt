@@ -50,16 +50,18 @@ data class EffectsConfig(
         const val KEY_STEREO_VOICE = "stereo_voice_reduction"
         const val KEY_PAUSE_FADE = "pause_fade"
         const val KEY_FADE_BETWEEN = "fade_between_songs_seconds"
+        const val KEY_SONG_JOIN = "song_join"
         const val KEY_SPEED = "playback_speed"
         const val KEY_PITCH = "playback_pitch_semitones"
+        const val KEY_REVERB = "playback_reverb"
         const val KEY_SKIP_SILENCE = "skip_silence"
 
         /** Every key [fromSettings] reads: what to watch to send the effects again. */
         val SETTINGS_KEYS: List<String> = listOf(
             KEY_EQ_ENABLED, KEY_EQ_PRESET, KEY_EQ_BANDS, KEY_AUTOEQ_PROFILES, KEY_NORMALIZE,
             KEY_REPLAYGAIN_MODE, KEY_REPLAYGAIN_PREAMP, KEY_STEREO_CROSSFEED, KEY_STEREO_BALANCE,
-            KEY_STEREO_MONO, KEY_STEREO_VOICE, KEY_PAUSE_FADE, KEY_FADE_BETWEEN, KEY_SPEED, KEY_PITCH,
-            KEY_SKIP_SILENCE,
+            KEY_STEREO_MONO, KEY_STEREO_VOICE, KEY_PAUSE_FADE, KEY_FADE_BETWEEN, KEY_SONG_JOIN, KEY_SPEED, KEY_PITCH,
+            KEY_REVERB, KEY_SKIP_SILENCE,
         )
 
         /** Android's `PauseFade.DURATION_MS`. */
@@ -87,6 +89,8 @@ data class EffectsConfig(
             val mode = settings.getString(KEY_REPLAYGAIN_MODE)
                 ?.let { name -> ReplayGainMode.entries.firstOrNull { it.name == name } }
                 ?: ReplayGainMode.AUTO
+            val join = SongJoin.of(settings)
+            val betweenMs = settings.getInt(KEY_FADE_BETWEEN, 0).coerceIn(0, MAX_FADE_BETWEEN_SECONDS) * 1000
             return EffectsConfig(
                 eq = EqConfig(
                     enabled = settings.getBoolean(KEY_EQ_ENABLED, false),
@@ -103,10 +107,12 @@ data class EffectsConfig(
                     mono = settings.getBoolean(KEY_STEREO_MONO, false),
                     crossfeed = settings.getBoolean(KEY_STEREO_CROSSFEED, false),
                     voiceReduction = settings.getBoolean(KEY_STEREO_VOICE, false),
+                    reverb = settings.getInt(KEY_REVERB, 0).coerceIn(0, 100) / 100f,
                 ),
                 fades = FadeConfig(
                     pauseMs = if (settings.getBoolean(KEY_PAUSE_FADE, true)) PAUSE_FADE_MS else 0,
-                    betweenSongsMs = settings.getInt(KEY_FADE_BETWEEN, 0).coerceIn(0, MAX_FADE_BETWEEN_SECONDS) * 1000,
+                    betweenSongsMs = if (join == SongJoin.FADE) betweenMs else 0,
+                    crossfadeMs = if (join == SongJoin.OVERLAP) betweenMs else 0,
                 ),
                 // PlaybackSpeed's ranges: 0.5 to 2, and six semitones either way.
                 speed = settings.getFloat(KEY_SPEED, 1f).coerceIn(0.5f, 2f),
@@ -120,6 +126,29 @@ data class EffectsConfig(
             val profile = Json.parseToJsonElement(raw ?: return null).jsonObject[device] ?: return null
             profile.jsonObject["peq"]?.jsonPrimitive?.content
         }.getOrNull()?.takeIf { it.isNotBlank() }
+    }
+}
+
+/** How one song goes into the next. */
+enum class SongJoin {
+    /** The next one's first sample after the last one's last. */
+    GAPLESS,
+    /** One fades out, then the other in. */
+    FADE,
+    /** The end of one over the start of the other. */
+    OVERLAP,
+    /** As a DJ would: on the beat, once both have been listened to ([SongEar]); gapless until then. */
+    MIX;
+
+    companion object {
+        fun of(settings: KeyValueStore): SongJoin {
+            val stored = settings.getString(EffectsConfig.KEY_SONG_JOIN)
+            return entries.firstOrNull { it.name == stored }
+                // Until 6.0 there was only the fade, on when it had any seconds.
+                ?: if (settings.getInt(EffectsConfig.KEY_FADE_BETWEEN, 0) > 0) FADE else GAPLESS
+        }
+
+        fun set(settings: KeyValueStore, join: SongJoin) = settings.putString(EffectsConfig.KEY_SONG_JOIN, join.name)
     }
 }
 
@@ -188,6 +217,8 @@ data class StereoConfig(
     val crossfeed: Boolean = false,
     val voiceReduction: Boolean = false,
     val width: Float = 1f,
+    /** A room around the music: 0 none, 1 a cathedral. */
+    val reverb: Float = 0f,
 )
 
 @Serializable

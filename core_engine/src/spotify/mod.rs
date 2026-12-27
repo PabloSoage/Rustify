@@ -4,6 +4,8 @@
 // albums, artists, playlists, tracks, search, and browse functionality.
 
 pub mod client;
+mod gql_parse;
+mod web_player;
 pub mod models;
 pub mod user;
 pub mod album;

@@ -166,10 +166,9 @@ private val MENU = listOf(
 fun SettingsScreen(shell: AppShell, host: ShellHost) {
     // The open category is hoisted in the root, so it survives going to a sub-screen and back.
     val open = MENU.flatten().firstOrNull { it.slot.name == host.settingsCategory }
-    var target by remember { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     val menuScroll = rememberScrollState()
-    fun show(category: Category?, setting: String? = null) { target = setting; host.onSettingsCategory(category?.slot?.name) }
+    fun show(category: Category?, setting: String? = null) { Overlays.setting = setting; host.onSettingsCategory(category?.slot?.name) }
     PlatformBackHandler(enabled = open != null) { show(null) }
 
     Scaffold(
@@ -205,12 +204,20 @@ fun SettingsScreen(shell: AppShell, host: ShellHost) {
                 if (category == null) {
                     SettingsMenu(shell, query, { query = it }) { chosen, setting -> show(chosen, setting) }
                 } else {
-                    CompositionLocalProvider(LocalSettingsTarget provides target) { CategorySections(category.slot, shell, host) }
+                    CompositionLocalProvider(LocalSettingsTarget provides Overlays.setting) { CategorySections(category.slot, shell, host) }
                 }
                 Spacer(Modifier.height(if (com.varuna.rustify.ui.isLandscape()) 24.dp else 110.dp))
             }
         }
     }
+}
+
+/** Every setting there is here, by the name it carries, and where it is. */
+@Composable
+internal fun settingNames(shell: AppShell): List<Pair<String, SettingsSlot>> {
+    val kind = LocalAppPlatform.current.kind
+    return SETTINGS_INDEX.filter { kind in it.kinds }.map { stringResource(it.name) to it.slot } + shell.settingsIndex() +
+        MENU.flatten().map { stringResource(it.name) to it.slot }
 }
 
 @Composable
@@ -240,10 +247,8 @@ private fun ColumnScope.SettingsMenu(shell: AppShell, query: String, onQuery: (S
         VersionLine(shell)
         return
     }
-    val kind = LocalAppPlatform.current.kind
     val categories = MENU.flatten().associateBy { it.slot }
-    val all = SETTINGS_INDEX.filter { kind in it.kinds }.map { stringResource(it.name) to it.slot } + shell.settingsIndex() +
-        categories.values.map { stringResource(it.name) to it.slot }
+    val all = settingNames(shell)
     val found = remember(query, all) {
         LocalSearch.index("settings", all.withIndex().toList(), { "${it.index}" }) { listOf(it.value.first) }
         LocalSearch.filter("settings", all.withIndex().toList(), query) { "${it.index}" }.map { it.value }.distinct()
@@ -343,9 +348,12 @@ private fun CategorySections(slot: SettingsSlot, shell: AppShell, host: ShellHos
 @Composable
 fun BetweenSongs(skipSilence: Boolean = true) {
     SettingsTitle(stringResource(Res.string.settings_between_songs))
-    FadeBetweenSongsSection()
+    SongJoinSection()
     PauseFadeSection()
-    if (skipSilence) SkipSilenceSection()
+    if (skipSilence) {
+        SkipSilenceSection()
+        SongInsightsSection()
+    }
     MusicOnlySection()
     PreviousButtonSection()
     ShuffleSection()

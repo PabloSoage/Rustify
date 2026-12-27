@@ -4,6 +4,7 @@ package com.varuna.rustify.player
 import com.varuna.rustify.bridge.NativeEngine
 import com.varuna.rustify.bridge.RustifyJson
 import com.varuna.rustify.engine.EffectsConfig
+import com.varuna.rustify.engine.SongJoin
 import com.varuna.rustify.engine.StandardEqualizer
 import com.varuna.rustify.engine.StereoConfig
 import com.varuna.rustify.platform.KeyValueStore
@@ -125,6 +126,15 @@ open class AudioSettings(val prefs: KeyValueStore) {
 
     fun setFadeSeconds(seconds: Int) {
         prefs.putInt(EffectsConfig.KEY_FADE_BETWEEN, seconds.coerceIn(0, EffectsConfig.MAX_FADE_BETWEEN_SECONDS))
+        effectsChanged()
+    }
+
+    fun songJoin(): SongJoin = SongJoin.of(prefs)
+
+    fun setSongJoin(join: SongJoin) {
+        SongJoin.set(prefs, join)
+        // One that lasts nothing would sound as if it were off.
+        if (join == SongJoin.FADE || join == SongJoin.OVERLAP) if (fadeSeconds() == 0) prefs.putInt(EffectsConfig.KEY_FADE_BETWEEN, 6)
         effectsChanged()
     }
 

@@ -1,41 +1,47 @@
 // shared/src/commonMain/kotlin/com/varuna/rustify/bridge/CoreDispatch.kt
 package com.varuna.rustify.bridge
 
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonUnquotedLiteral
 
 /**
- * What a [NativeEngine] over a JSON dispatcher — the C ABI's `rustify_call` on iOS, and the same
- * calls over HTTP later — needs to keep the JNI bridge's shape on both sides of the call.
- *
- * The dispatcher takes one JSON object of arguments and answers JSON. The JNI bridges take some
- * arguments as a *string* of JSON (an id list, a session, a config) and answer a few things that are
- * not JSON. `core_engine/include/rustify.h` says how each of those crosses; this is the other half.
+ * What the app's strings of JSON become on their way into the core's dispatcher, and the few answers that
+ * are not an object or a list on their way back.
  */
 internal object CoreDispatch {
     /**
      * A string of JSON as the value the dispatcher expects in its place.
      *
-     * Text that does not parse becomes `null`, which the core then refuses or defaults exactly where
-     * its JNI twin refuses or defaults a string that does not parse — a failure answer, not a throw.
+     * Text that does not parse becomes `null`, which the core then refuses or defaults: a failure
+     * answer, not a throw.
      */
     fun value(json: String): JsonElement =
         runCatching { Json.parseToJsonElement(json) }.getOrDefault(JsonNull)
 
     /**
-     * A bare string the JNI twin answers (`wrapLink`, `unwrapLink`, `resolveYouTubeId`,
-     * `getAlternativeTrack`), which the dispatcher answers as a JSON string. Anything else — a
-     * failure envelope included — reads as `""`, the twin's "nothing".
+     * The same for JSON this app has just written, put in as it is. A library is a megabyte of it, and
+     * [value] would read it all into a tree only to write it out again. Never for text from outside: what
+     * is not JSON here spoils the whole call.
+     */
+    @OptIn(ExperimentalSerializationApi::class)
+    fun ours(json: String): JsonElement = if (json.isBlank()) JsonNull else JsonUnquotedLiteral(json)
+
+    /**
+     * A bare string (`wrapLink`, `unwrapLink`, `resolveYouTubeId`,
+     * `getAlternativeTrack`), answered as a JSON string. Anything else — a
+     * failure envelope included — reads as `""`, nothing.
      */
     fun string(answer: String): String =
         runCatching { (Json.parseToJsonElement(answer) as? JsonPrimitive)?.takeIf { it.isString }?.content }
             .getOrNull() ?: ""
 
-    /** A `long` the JNI twin answers, which the dispatcher answers as a JSON number; [default] if not one. */
+    /** A JSON number; [default] if not one. */
     fun long(answer: String, default: Long): Long = answer.trim().toLongOrNull() ?: default
 
-    /** A `boolean` the JNI twin answers, which the dispatcher answers as `true` or `false`. */
+    /** `true` or `false`. */
     fun boolean(answer: String): Boolean = answer.trim() == "true"
 }

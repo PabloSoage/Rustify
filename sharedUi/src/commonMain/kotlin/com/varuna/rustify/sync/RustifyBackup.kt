@@ -1,5 +1,6 @@
 package com.varuna.rustify.sync
 
+import com.varuna.rustify.bridge.LocalLibrary
 import com.varuna.rustify.bridge.CoreRequests
 import com.varuna.rustify.bridge.NativeEngine
 import com.varuna.rustify.bridge.SpotifyRepository
@@ -96,7 +97,7 @@ object RustifyBackup {
     suspend fun build(platform: AppPlatform, device: Device): JsonObject {
         val dir = platform.filesDir
         // places: the core's block, with local songs described by their tags.
-        SpotifyRepository.registerLocalLibrary(dir)
+        LocalLibrary.registerLocalLibrary(dir)
         val places = runCatching { parseObject(NativeEngine.placesExport()) }.getOrDefault(JsonObject(emptyMap()))
         val metrics = runCatching { parseArray(ListeningTracker.loadEventsJson(platform)) }.getOrDefault(JsonArray(emptyList()))
         val feeds = runCatching { CoreRequests.feedsExport() }.getOrDefault(JsonObject(emptyMap()))
@@ -215,7 +216,7 @@ object RustifyBackup {
 
         // places — merged with this device's by the core, in this device's ids.
         (container["places"] as? JsonObject)?.let { places ->
-            SpotifyRepository.registerLocalLibrary(dir)
+            LocalLibrary.registerLocalLibrary(dir)
             runCatching { NativeEngine.placesApply(places.toString()) }
                 .onFailure { Log.w(TAG, "places not applied", it) }
         }

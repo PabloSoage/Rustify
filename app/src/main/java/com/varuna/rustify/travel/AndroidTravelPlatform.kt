@@ -215,7 +215,7 @@ class AndroidTravelPlatform(private val context: Context) : TravelPlatform {
         val ok = launch(Intent(Intent.ACTION_VIEW, uri).setPackage("com.google.android.apps.maps")) ||
             launch(Intent(Intent.ACTION_VIEW, uri)) ||
             launch(Intent(Intent.ACTION_VIEW, "google.navigation:q=$destLat,$destLon&mode=d".toUri()))
-        if (!ok) android.widget.Toast.makeText(context, "Google Maps no disponible", android.widget.Toast.LENGTH_SHORT).show()
+        if (!ok) android.widget.Toast.makeText(context, com.varuna.rustify.R.string.travel_no_maps_app, android.widget.Toast.LENGTH_SHORT).show()
     }
 
     companion object {

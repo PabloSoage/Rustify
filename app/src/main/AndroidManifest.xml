@@ -28,6 +28,8 @@
          casting on in Settings, which is off by default. -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:ignore="all" />
+    <!-- Downloads that go on with the app closed (6.0). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Required by ExoPlayer's C.WAKE_MODE_NETWORK and by the lock held across track resolution.
@@ -262,6 +264,11 @@
             android:name=".metrics.SpotifyPlaysJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
 
         <!-- Quick Settings tile: play/pause from the shade (4.9). -->
         <service

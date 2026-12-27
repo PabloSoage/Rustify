@@ -81,7 +81,7 @@ import com.varuna.rustify.bridge.SpotifyImage
 import com.varuna.rustify.bridge.SpotifyRepository
 import com.varuna.rustify.ui.components.EntityOptionsMenuBottomSheet
 import com.varuna.rustify.ui.components.LocalPlaylistCover
-import com.varuna.rustify.ui.components.TrackOptionsMenuBottomSheet
+import com.varuna.rustify.ui.components.SongMenu
 import com.varuna.rustify.ui.components.TrackRowItem
 import com.varuna.rustify.util.bouncingMarquee
 import kotlinx.coroutines.launch
@@ -125,18 +125,9 @@ fun PlaylistScreen(
     // A copy as the key: for a Spotify playlist `tracks` is the repo's live list, one object that
     // grows as pages arrive, so keying on it froze the index at the moment it was still empty.
     val trackSnapshot = tracks.toList()
-    val indexedTracks = remember(trackSnapshot) {
-        trackSnapshot.withIndex().toList().also { all ->
-            com.varuna.rustify.util.LocalSearch.index(
-                findIndex, all, { it.index.toString() },
-                { (_, t) -> listOf(t.name) + t.artists.map { a -> a.name } + listOf(t.album?.name.orEmpty()) }
-            )
-        }
-    }
-    val shownTracks = remember(indexedTracks, findQuery) {
-        com.varuna.rustify.util.LocalSearch.filter(
-            findIndex, indexedTracks, findQuery
-        ) { it.index.toString() }
+    val indexedTracks = remember(trackSnapshot) { trackSnapshot.withIndex().toList() }
+    val shownTracks = rememberFound(findIndex, indexedTracks, findQuery, { it.index.toString() }) { (_, t) ->
+        listOf(t.name) + t.artists.map { a -> a.name } + listOf(t.album?.name.orEmpty())
     }
     androidx.compose.runtime.DisposableEffect(playlistId) {
         onDispose { com.varuna.rustify.util.LocalSearch.forget(findIndex) }
@@ -167,6 +158,7 @@ fun PlaylistScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     val coroutineScope = rememberCoroutineScope()
+    val hearts = com.varuna.rustify.ui.components.rememberHearts()
     val lazyListState = androidx.compose.foundation.lazy.rememberLazyListState()
     // Spinner: for local playlists it is driven by isLoading; for Spotify by the repo's observable
     // flag (plus the initial isLoading to avoid flashing "no tracks" before loading starts).
@@ -263,7 +255,7 @@ fun PlaylistScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = errorMessage ?: "Unknown error", 
+                        text = errorMessage ?: stringResource(Res.string.ytm_load_error), 
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -353,7 +345,7 @@ fun PlaylistScreen(
                                     if (!primaryImageUrl.isNullOrEmpty()) {
                                         AsyncImage(
                                             model = primaryImageUrl,
-                                            contentDescription = "Cover Art",
+                                            contentDescription = null,
                                             modifier = Modifier.fillMaxSize(),
                                             contentScale = ContentScale.Crop
                                         )
@@ -477,7 +469,7 @@ fun PlaylistScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.PlayArrow,
-                                        contentDescription = "Play",
+                                        contentDescription = stringResource(Res.string.match_play),
                                         tint = Color.Black,
                                         modifier = Modifier.size(32.dp)
                                     )
@@ -550,11 +542,6 @@ fun PlaylistScreen(
                         items(shownTracks, key = { (index, track) -> track.id?.takeIf { it.isNotBlank() }?.let { "$it@$index" } ?: "local_${index}_${track.name.hashCode()}" }) { (index, track) ->
                             // No scroll pagination: the repo loads all pages in the background
                             // (loadFullPlaylist), so the list is already complete here.
-                            val trackId = track.id ?: ""
-                            // Local tracks use local favorites, not Spotify's "liked" state.
-                            var localFav by remember(trackId) { mutableStateOf(spotifyRepo.isLocalFavorite(trackId)) }
-                            val isLiked = if (isLocal) localFav else spotifyRepo.isTrackLiked(trackId)
-
                             val dismissState = rememberSwipeToDismissBoxState(
                                 positionalThreshold = { it * 0.4f }
                             )
@@ -580,7 +567,7 @@ fun PlaylistScreen(
                                         if (dismissState.targetValue == SwipeToDismissBoxValue.StartToEnd) {
                                             Icon(
                                                 imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
-                                                contentDescription = "Add to Queue",
+                                                contentDescription = stringResource(Res.string.track_menu_add_queue),
                                                 tint = Color.White
                                             )
                                         }
@@ -593,19 +580,10 @@ fun PlaylistScreen(
                                         track = track,
                                         fallbackCoverUrl = playlistImages.firstOrNull()?.url,
                                         onClick = { onTrackClick(tracks, index) },
-                                        isLiked = isLiked,
+                                        isLiked = hearts.isSaved(track),
                                         isCurrentTrack = track.id == currentTrackId,
                                         isListened = listened.getOrElse(index) { false },
-                                        onLikeToggle = {
-                                            if (isLocal) {
-                                                spotifyRepo.toggleLocalFavorite(trackId)
-                                                localFav = !localFav
-                                            } else {
-                                                coroutineScope.launch {
-                                                    spotifyRepo.toggleLikeTrack(track)
-                                                }
-                                            }
-                                        },
+                                        onLikeToggle = { hearts.toggle(track) },
                                         onMoreClick = { selectedTrackForMenu = track }
                                     )
                                 }
@@ -649,10 +627,10 @@ fun PlaylistScreen(
                                     track = track,
                                     fallbackCoverUrl = null,
                                     onClick = { onTrackClick(recommended, index) },
-                                    isLiked = spotifyRepo.isTrackLiked(track.id ?: ""),
+                                    isLiked = hearts.isSaved(track),
                                     isCurrentTrack = track.id == currentTrackId,
                                     isListened = false,
-                                    onLikeToggle = { coroutineScope.launch { spotifyRepo.toggleLikeTrack(track) } },
+                                    onLikeToggle = { hearts.toggle(track) },
                                     onMoreClick = { selectedTrackForMenu = track }
                                 )
                             }
@@ -717,7 +695,7 @@ fun PlaylistScreen(
                     // (null for local playlists), so they are hidden automatically.
                     if (!isLocal && meId != null && playlistDetails?.owner?.id == meId) {
                         IconButton(onClick = { showEditDialog = true }) {
-                            Icon(Icons.Default.Edit, contentDescription = "Edit playlist", tint = Color.White)
+                            Icon(Icons.Default.Edit, contentDescription = stringResource(Res.string.cd_edit_playlist), tint = Color.White)
                         }
                     }
                     playlistDetails?.let { pl ->
@@ -731,7 +709,7 @@ fun PlaylistScreen(
                         }) {
                             Icon(
                                 imageVector = if (followed) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                contentDescription = "Follow playlist",
+                                contentDescription = stringResource(Res.string.cd_follow_playlist),
                                 tint = if (followed) AccentColor else Color.White
                             )
                         }
@@ -819,7 +797,7 @@ fun PlaylistScreen(
         EntityOptionsMenuBottomSheet(
             entityType = "playlist",
             entityId = playlistId,
-            entityName = playlistName,
+            entityName = playlistName.ifBlank { playlistDetails?.name.orEmpty() },
             primaryArtistId = null,
             tracks = tracks,
             onDismiss = { showEntityMenu = false },
@@ -889,39 +867,15 @@ fun PlaylistScreen(
         )
     }
 
-    if (selectedTrackForMenu != null) {
-        TrackOptionsMenuBottomSheet(
-            track = selectedTrackForMenu!!,
-            spotifyRepo = spotifyRepo,
-            onDismiss = { selectedTrackForMenu = null },
-            onAddToQueue = {
-                onAddToQueue(selectedTrackForMenu!!)
-                selectedTrackForMenu = null
-            },
-            onGoToQueue = {
-                onGoToQueue()
-                selectedTrackForMenu = null
-            },
-            onGoToAlbum = { id, name, images ->
-                onAlbumClick(id, name, images)
-                selectedTrackForMenu = null
-            },
-            onGoToArtist = { id ->
-                onArtistClick(id)
-                selectedTrackForMenu = null
-            },
-            onGoToRadio = onGoToRadio?.let { cb -> {
-                val t = selectedTrackForMenu!!
-                cb(t.id ?: "", t.name)
-                selectedTrackForMenu = null
-            } },
+    selectedTrackForMenu?.let { track ->
+        SongMenu(
+            track, spotifyRepo, { selectedTrackForMenu = null }, onAddToQueue, onGoToQueue, onAlbumClick, onArtistClick, onGoToRadio,
             // Only for a row that is in the playlist, and only where removing can work: a local playlist
             // or one you own. It was offered everywhere — for Spotify's own playlists, signed out, and
             // for the recommended tracks below the list, which are not in it (seen in 4.6).
-            onRemoveFromPlaylist = if (selectedTrackForMenu in tracks && (isLocal || (meId != null && playlistDetails?.owner?.id == meId))) ({
-                val trackToRemove = selectedTrackForMenu!!
+            onRemove = if (track in tracks && (isLocal || (meId != null && playlistDetails?.owner?.id == meId))) ({
                 coroutineScope.launch {
-                    trackToRemove.id?.let { tid ->
+                    track.id?.let { tid ->
                         if (PlaylistRef.isLocal(playlistId)) {
                             spotifyRepo.removeFromLocalPlaylist(playlistId, tid)
                             localTracksState = spotifyRepo.localPlaylistTracks(playlistId)
@@ -931,8 +885,7 @@ fun PlaylistScreen(
                         }
                     }
                 }
-                selectedTrackForMenu = null
-            }) else null
+            }) else null,
         )
     }
 }

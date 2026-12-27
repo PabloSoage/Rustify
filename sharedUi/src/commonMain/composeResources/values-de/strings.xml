@@ -24,9 +24,9 @@
     <string name="backend_ytdlp">yt-dlp (YouTube)</string>
     <string name="backend_invidious">Invidious (YouTube)</string>
     <string name="backend_deezer">Deezer (HiFi / FLAC)</string>
-    <string name="backend_subsonic">Subsonic / Navidrome (eigener Server)</string>
-    <string name="settings_subsonic">Eigener Musikserver (Subsonic)</string>
-    <string name="settings_subsonic_desc">Navidrome, Gonic, Airsonic oder ein anderer Subsonic-kompatibler Server, zum Beispiel auf einem NAS. Einen Song, den der Server hat, spielt Rustify aus deiner eigenen Datei in deren Qualität; fehlt er, kommt die nächste Quelle dran. Aktiviere nach dem Verbinden „Subsonic“ in der Liste der Audioquellen.</string>
+    <string name="backend_subsonic">Navidrome / Jellyfin / Subsonic (eigener Server)</string>
+    <string name="settings_subsonic">Eigener Musikserver (Navidrome, Jellyfin, Subsonic)</string>
+    <string name="settings_subsonic_desc">Navidrome, Jellyfin, Gonic, Airsonic oder ein anderer Subsonic-kompatibler Server, zum Beispiel auf einem NAS. Einen Song, den der Server hat, spielt Rustify aus deiner eigenen Datei in deren Qualität; fehlt er, kommt die nächste Quelle dran. Aktiviere nach dem Verbinden „Subsonic“ in der Liste der Audioquellen.</string>
     <string name="settings_subsonic_server">Serveradresse (http://192.168.1.10:4533)</string>
     <string name="settings_subsonic_user">Benutzer</string>
     <string name="settings_subsonic_password">Passwort</string>
@@ -769,9 +769,6 @@
     <string name="settings_max_video_quality">Höchste Videoqualität</string>
     <string name="settings_max_video_quality_desc">Versucht 1080p oder mehr bei Musikvideos. Schalte es aus, wenn sie langsam laden.</string>
     <string name="settings_sound">Klang</string>
-    <string name="settings_fade_off">Überblenden zwischen Songs: aus</string>
-    <string name="settings_fade_seconds">Überblenden zwischen Songs: %1$d s</string>
-    <string name="settings_fade_desc">Das Ende eines Songs wird aus- und der nächste eingeblendet. Rustify spielt immer nur einen Song, deshalb überlappen sie nicht.</string>
     <string name="settings_offload">Über den Audiochip abspielen (spart Akku)</string>
     <string name="settings_offload_desc">Bei ausgeschaltetem Bildschirm dekodiert der Audio-DSP des Handys die Musik, und der Prozessor schläft minutenlang. Nur auf Handys, die das können. Standardmäßig aus: Auf manchen bricht es Songs ab oder springt an die falsche Stelle.</string>
     <string name="settings_offload_blocked_eq">Nicht aktiv, solange der Equalizer an ist: Er braucht den Prozessor.</string>

@@ -42,7 +42,7 @@ docker run -d --name rustify -p 8484:8484 -v rustify:/data ghcr.io/pablosoage/ru
 Rustify is a personal project, released as betas, and is not affiliated with any of the services it can
 play from.
 
-> **Current:** app `5.10.2b` · core `5.10.2` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV
+> **Current:** app `6.0.0b` · core `6.0.0` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV
 >
 > The Rust core is built from the same commit as every app and carries the same version number.
 
@@ -180,9 +180,13 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
   connects.
 - **Stereo tools** — Crossfeed for headphones, balance, mono for one earbud, and voice reduction for
   karaoke.
+- **Songs mixed on the beat** — Rustify listens to each song once, on the device, and learns its beats, bars,
+  key, chords and where it can be left. One song then goes into the next on the bar, as a DJ would do it,
+  with the tempos brought together. The same analysis draws the waveform you seek on.
+- **A room around the music** — Reverb, and moods in one tap: *slowed + reverb*, *nightcore*, *concert hall*.
 - **Bit-perfect USB** — On Android 14+, a USB DAC can take the file's own sample rate untouched,
   with nothing in the app in the way.
-- **Your own server** — A Subsonic / Navidrome / Gonic server is one more audio source: a song it has
+- **Your own server** — A Subsonic / Navidrome / Gonic or Jellyfin server is one more audio source: a song it has
   plays from your file at its own quality, one it lacks goes to the next source.
 - **Headphones that come back** — Playback pauses when the headphones or Bluetooth drop, and resumes
   if they reconnect within a minute (the car starting). A network drop no longer skips songs; a cut
@@ -207,7 +211,8 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 - **Media3 player** — ExoPlayer with a configurable disk cache and a foreground service, auto-retry
   with exponential backoff, and automatic re-resolution when a stream URL expires.
 - **Background downloads** — Tracks, albums and playlists for offline playback, plus a screen for
-  downloading arbitrary sources. The playlists and albums you have opened keep their list of songs
+  downloading arbitrary sources. They go on with the app closed, two at a time, can be stopped, and carry
+  the song's own tags. The playlists and albums you have opened keep their list of songs
   with no connection.
 - **Audio alternatives** — Pick a different source for any track. Manual choices persist, take
   priority over auto-matching, and have their own editor with search and filtering.
@@ -303,7 +308,17 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 - **Discord** — What you are playing on your profile, with its cover, from the desktop app. Off until
   you turn it on in Settings.
 - **Tempo** — The BPM of a local track, measured on the phone.
-- **Local library** — A folder view, M3U import and export, artist tags split on separators you
+- **Likes that wait** — A like, a saved album or a followed artist shows at once and is kept until Spotify
+  has it: with no connection, across restarts, or before you have connected an account at all.
+- **Find anything** — One box, from any screen, for songs, settings, screens and actions.
+- **Several songs at once** — Long-press one, tick the rest, and queue, like, download or add them together.
+- **Goes well with** — For any song, the ones of yours that follow it best by key, tempo and what you play
+  side by side; and *order so it flows* does it for the whole queue.
+- **Blend** — Two people's tastes as one playlist: each shares a line of text, with no server in between.
+- **Listening diary** — *You and this song* tells its story (first time, how often, its place among all of
+  yours), a day in the calendar opens as the songs it had, and Home has a mix for this hour of the day.
+- **Pinned to Home** — The albums, artists and playlists you choose, first thing on Home.
+- **Local library** — Albums in disc and track order, told apart when two share a title; a folder view, M3U import and export, artist tags split on separators you
   choose, lyrics read from the file itself, and saved queues you can switch between.
 - **Credits & recommendations** — Who wrote, played and produced a song; ten songs that fit any
   playlist, under it. Both from the public catalogue, no account needed.
@@ -397,7 +412,11 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 - **Spotify Canvas** — Short looping muted videos behind the cover art and controls; tap to hide the
   UI and watch full-screen. The protobuf is decoded by hand in Rust, with no extra dependency.
 - **Your colours** — The accent of your choice, the cover's or the system's, and a black background.
+- **Lyrics word by word** — Filled in as they are sung, on the whole screen, with a tap to jump to a line. They stay for
+  when there is no connection, a song can be found by a line of it, and you can write and time your own.
 - **Lyrics cards** — Choose some lines and share them as a picture.
+- **Visualiser** — Moves with the song's own beat and takes the colours of its chords and cover.
+- **Undo** — A song taken out of the queue comes back with one tap.
 
 </details>
 
@@ -438,8 +457,8 @@ the same app to Windows, Linux, macOS, iOS and the web:
 
 | Piece | What it is |
 | --- | --- |
-| `core_engine/` | The Rust core. JNI for Android and the desktop; a C ABI (`include/rustify.h`, one JSON dispatcher) for iOS and the server, answering exactly what the JNI bridge answers. |
-| `shared/` | Kotlin Multiplatform: models, the bridge to the core (`NativeEngine`, an `expect object`), the queue player for the platforms that use the core's audio engine. |
+| `core_engine/` | The Rust core. One JSON dispatcher, reached by JNI from Android and the desktop and by a C ABI (`include/rustify.h`) from iOS and the server. |
+| `shared/` | Kotlin Multiplatform: models, the bridge to the core (`NativeEngine`), the queue player for the platforms that use the core's audio engine. |
 | `sharedUi/` | Compose Multiplatform: the screens and `RustifyApp`, the root every platform draws. What only one platform can do goes behind four seams — `PlayerController`, `AppPlatform`, `AppServices`, `AppShell`. |
 | `app/` | Android: Media3, Android Auto, widgets, the DSP offload, Gemini Nano. |
 | `desktopApp/` | Windows, Linux and macOS: a JVM app with jpackage installers, and `login/`, the Spotify sign-in window over the system webview (wry + tao). |
@@ -473,8 +492,8 @@ the same app to Windows, Linux, macOS, iOS and the web:
 | `types/id.rs` | `TrackId` / `PlaylistId` — content identity as a type rather than a string. |
 | `errors.rs` | What kind of failure it was: `auth`, `rateLimited`, `transient`, `permanent`. |
 | `adblock_engine.rs` | Brave's adblock-rust, parsing EasyList / uBO syntax for the in-app web player. |
-| `lib.rs` | The JNI bridge — every Rust capability exposed to Kotlin over a JSON contract. |
-| `ffi.rs` | The same capabilities over a C ABI, for iOS and `rustify-server`. |
+| `dispatch.rs`, `request.rs` | The core's API: a method by name, its arguments and its answer as JSON, the same on every platform. |
+| `jni_bridge.rs`, `ffi.rs` | The ways into it: JNI for Android and the desktop, a C ABI for iOS and `rustify-server`. |
 | `engine/` | The audio engine for the platforms without Media3: decoding (Symphonia), output (cpal), and the effects. |
 
 Five things the core is built on, each of them the answer to a bug that shipped:
@@ -669,8 +688,8 @@ start:
 - **A screen is written once**, in `sharedUi/`. Nothing Android, JVM or `org.json` in `commonMain`;
   what only one platform can do goes behind one of the four seams, and a platform that lacks a
   feature says so (`can(...)`) rather than showing a button that does nothing.
-- **A new core capability is four places**: the JNI function, its `ffi::dispatch` arm (with
-  `METHODS` and `rustify.h`), the `expect` member in `NativeEngine`, and its C-ABI `actual`. A method
+- **A new core capability is two places**: an arm in `core_engine/src/request.rs` (with `METHODS` and
+  `rustify.h`) and a `suspend` function in `CoreRequests.kt`. Every platform has it then. A method
   that takes a path must also be refused from the browser in `server/` (`core::vet`).
 - Several contracts are deliberately stated in two languages — track ids, error kinds, the wire
   models, the Deezer stripe scheme — and each is pinned by tests covering the same cases on both

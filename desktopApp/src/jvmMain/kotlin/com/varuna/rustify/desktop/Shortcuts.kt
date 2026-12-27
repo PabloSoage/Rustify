@@ -10,10 +10,11 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import com.varuna.rustify.player.PlayerController
+import com.varuna.rustify.ui.screens.Overlays
 
 /**
  * The window's keys: Space, the arrows for five seconds, and with Ctrl (⌘) the previous and next song
- * and the volume. Asked last, for what nothing on screen wanted: a text field or a slider in focus
+ * and the volume, and Ctrl+K, which finds anything by its name. Asked last, for what nothing on screen wanted: a text field or a slider in focus
  * keeps its arrows.
  */
 class Shortcuts(private val player: PlayerController, private val volume: () -> Float, private val setVolume: (Float) -> Unit) {
@@ -34,6 +35,10 @@ class Shortcuts(private val player: PlayerController, private val volume: () -> 
         if (event.key == Key.Spacebar) {
             spaceDown = !ctrl
             return false
+        }
+        if (ctrl && event.key == Key.K) {
+            Overlays.palette = true
+            return true
         }
         val s = player.state.value
         if (s.currentTrack == null) return false

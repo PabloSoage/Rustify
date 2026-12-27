@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui
 
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.graphics.graphicsLayer
@@ -10,8 +12,6 @@ import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.platform.IO
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,24 +23,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
-import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -49,7 +40,6 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -68,23 +58,16 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import com.varuna.rustify.player.shownState
 import org.jetbrains.compose.resources.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
 import com.varuna.rustify.bridge.BrowseSection
 import com.varuna.rustify.bridge.BrowseSectionItem
 import com.varuna.rustify.bridge.SpotifyImage
 import com.varuna.rustify.bridge.SpotifyRepository
-import com.varuna.rustify.bridge.TrackFavorites
 import com.varuna.rustify.bridge.YtMusicRepository
-import com.varuna.rustify.bridge.effectiveCoverUrl
-import com.varuna.rustify.ui.components.SpotifyLikeButton
 import com.varuna.rustify.ui.screens.AlbumScreen
 import com.varuna.rustify.ui.screens.ArtistAllSongsScreen
 import com.varuna.rustify.ui.screens.ArtistScreen
@@ -101,11 +84,7 @@ import com.varuna.rustify.ui.screens.YtMusicArtistScreen
 import com.varuna.rustify.ui.screens.YtMusicLocalPlaylistScreen
 import com.varuna.rustify.ui.screens.YtMusicPlaylistScreen
 import com.varuna.rustify.ui.screens.YtMusicSearchScreen
-import com.varuna.rustify.ui.theme.RustifyTheme
 import com.varuna.rustify.util.LinkTarget
-import com.varuna.rustify.util.canonicalUrl
-import com.varuna.rustify.util.deepLinkToken
-import com.varuna.rustify.util.bouncingMarquee
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import com.varuna.rustify.Screen
@@ -173,7 +152,8 @@ fun RustifyApp(
         mutableStateOf<List<com.varuna.rustify.bridge.ListeningSession>>(emptyList())
     }
     var listenAgain by remember { mutableStateOf(com.varuna.rustify.bridge.ListenAgain()) }
-    LaunchedEffect(Unit) { com.varuna.rustify.bridge.SmartDownloads.start(platform, ytmRepo) }
+    LaunchedEffect(Unit) { services.resumeDownloads() }
+    LaunchedEffect(Unit) { com.varuna.rustify.bridge.SmartDownloads.start(platform, ytmRepo, services.lyrics) }
     LaunchedEffect(Unit) { com.varuna.rustify.bridge.YtmAccountSession.start(platform) }
     com.varuna.rustify.ui.screens.MyDevicesPresence(spotifyRepo, ytmRepo)
     /** The row being resumed, if any — it refetches the context, which is not instant. */
@@ -311,7 +291,7 @@ fun RustifyApp(
                             errorMessage = homeError(platform, e.message)
                         }
                     } else {
-                        errorMessage = "Authentication failed: ${result.error}"
+                        errorMessage = appString(Res.string.login_failed_fmt, result.error.orEmpty())
                         // A stale `sp_dc` that persists in the WebView (from closing the app mid-login)
                         // can auto-trigger this login and fail repeatedly. On failure, clear the cookies
                         // so the next attempt shows a clean form.
@@ -387,9 +367,13 @@ fun RustifyApp(
         }
     }
 
+    // After the one that goes back a screen, so it is asked first.
+    PlatformBackHandler(enabled = com.varuna.rustify.ui.components.TrackSelection.active) { com.varuna.rustify.ui.components.TrackSelection.clear() }
+
     val isLandscape = isLandscape()
     shell.SystemBars(isLandscape)
     com.varuna.rustify.ui.screens.CrashPrompt()
+    com.varuna.rustify.ui.screens.AppOverlays(shell, host)
 
 
     Scaffold(
@@ -401,6 +385,7 @@ fun RustifyApp(
                 OfflineBanner(platform)
                 com.varuna.rustify.ui.screens.PlayingElsewhereNotice()
                 ResumedNotice(audioPlayerService)
+                com.varuna.rustify.ui.components.SelectionBar(spotifyRepo, audioPlayerService)
                 if (currentTrack != null && currentScreen !is Screen.TrackDetail) {
                     val queueIndex = playerState.queue.indexOfFirst { it.id == currentTrack!!.id }
 // "Previous" is never disabled: on the first track it rewinds, which is what the notification has
@@ -475,7 +460,23 @@ fun RustifyApp(
                                     navigationStack.add(Screen.Search)
                                 }
                             },
-                            icon = { Icon(Icons.Default.Search, contentDescription = stringResource(Res.string.nav_search)) },
+                            // Held, it finds anything by its name (CommandPalette), as Ctrl+K does.
+                            icon = {
+                                Icon(
+                                    Icons.Default.Search, contentDescription = stringResource(Res.string.nav_search),
+                                    modifier = Modifier.pointerInput(Unit) {
+                                        detectTapGestures(
+                                            onLongPress = { com.varuna.rustify.ui.screens.Overlays.palette = true },
+                                            onTap = {
+                                                if (navigationStack.lastOrNull() != Screen.Search) {
+                                                    navigationStack.removeAll { bottomNavScreens.contains(it) }
+                                                    navigationStack.add(Screen.Search)
+                                                }
+                                            },
+                                        )
+                                    },
+                                )
+                            },
                             label = { Text(stringResource(Res.string.nav_search)) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = AccentColor,
@@ -540,6 +541,7 @@ fun RustifyApp(
             is Screen.AudioLab -> "AudioLab"
             is Screen.Metrics -> "Metrics"
             is Screen.SmartPlaylists -> "SmartPlaylists"
+            is Screen.Blend -> "Blend"
             is Screen.Stations -> "Stations"
             is Screen.Podcasts -> "Podcasts"
             is Screen.ImportPlaylist -> "ImportPlaylist"
@@ -570,6 +572,11 @@ fun RustifyApp(
                                 com.varuna.rustify.bridge.CoreRequests.listenAgain(com.varuna.rustify.util.deviceZoneOffsetsJson(), songs = 20, shortcuts = 8)
                             }.onSuccess { listenAgain = it }
                                 .onFailure { com.varuna.rustify.platform.Log.w("RustifyApp", "nothing to listen to again", it) }
+                        }
+                        remember { com.varuna.rustify.bridge.Pins.load(platform.prefs()) }
+                        LaunchedEffect(currentScreen) {
+                            runCatching { com.varuna.rustify.bridge.HomeMixes.refreshMoment() }
+                                .onFailure { com.varuna.rustify.platform.Log.w("RustifyApp", "nothing for this hour", it) }
                         }
                         // The day's mixes: the last ones at once, today's a while after, so that their
                         // requests do not compete with Home's own.
@@ -657,6 +664,10 @@ fun RustifyApp(
                                 onOpen = { s ->
                                     navigationStack.add(
                                         when {
+                                            s.kind == "playlist" && s.youtubeMusic -> Screen.YtmPlaylistDetail(s.id, s.name)
+                                            s.kind == "playlist" -> Screen.PlaylistDetail(
+                                                s.id, s.name, listOfNotNull(s.imageUrl.ifBlank { null }?.let { com.varuna.rustify.bridge.SpotifyImage(it, 640, 640) })
+                                            )
                                             s.kind == "album" && s.youtubeMusic -> Screen.YtmAlbumDetail(s.id, s.name)
                                             s.kind == "album" -> Screen.AlbumDetail(
                                                 s.id, s.name, listOfNotNull(s.imageUrl.ifBlank { null }?.let { com.varuna.rustify.bridge.SpotifyImage(it, 640, 640) })
@@ -768,12 +779,13 @@ fun RustifyApp(
                             },
                             onArtistClick = { id -> navigationStack.add(Screen.ArtistDetail(id)) },
                             onSmartPlaylists = { navigationStack.add(Screen.SmartPlaylists) },
+                            onBlend = { navigationStack.add(Screen.Blend) },
                             onStations = { navigationStack.add(Screen.Stations) },
                             onPodcasts = { navigationStack.add(Screen.Podcasts) },
                             onImport = { navigationStack.add(Screen.ImportPlaylist) },
                             onWhatSong = { navigationStack.add(Screen.WhatSong(listen = false)) },
                             onGoToRadio = { id, name -> navigationStack.add(Screen.RadioDetail(id, name)) },
-                            onOpenSettings = { navigationStack.add(Screen.Settings) },
+                            onOpenSettings = { settingsCategory = SettingsSlot.SOURCES.name; navigationStack.add(Screen.Settings) },
                             ytmRepo = ytmRepo,
                             onYtmOpenSearch = { navigationStack.add(Screen.YtmSearch) },
                             onYtmOpenAlbum = { id, title -> navigationStack.add(Screen.YtmAlbumDetail(id, title)) },
@@ -1046,7 +1058,7 @@ fun RustifyApp(
                         onPlayTracks = { tracks -> if (tracks.isNotEmpty()) audioPlayerService.loadPlaylist(tracks, 0) },
                         onEnqueueTracks = { tracks -> if (tracks.isNotEmpty()) audioPlayerService.enqueueAll(tracks) },
                         onBack = { host.back() },
-                        onOpenSettings = { navigationStack.add(Screen.Settings) }
+                        onOpenSettings = { settingsCategory = SettingsSlot.DJ.name; navigationStack.add(Screen.Settings) }
                     )
                 }
                 is Screen.Settings -> com.varuna.rustify.ui.screens.SettingsScreen(shell, host)
@@ -1108,6 +1120,11 @@ fun RustifyApp(
                     onBack = { host.back() },
                 )
                 is Screen.Guess -> com.varuna.rustify.ui.screens.GuessScreen(onBack = { host.back() })
+                is Screen.Blend -> com.varuna.rustify.ui.screens.BlendScreen(
+                    spotifyRepo = spotifyRepo,
+                    onPlay = { tracks, index -> audioPlayerService.loadPlaylist(tracks, index) },
+                    onBack = { host.back() },
+                )
                 is Screen.SmartPlaylists -> com.varuna.rustify.ui.screens.SmartPlaylistsScreen(
                     spotifyRepo = spotifyRepo,
                     onPlay = { tracks, index -> audioPlayerService.loadPlaylist(tracks, index) },

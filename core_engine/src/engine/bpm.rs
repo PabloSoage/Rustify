@@ -54,6 +54,17 @@ pub fn analyze<E: Env + 'static>(uri: &str) -> Result<Option<Estimate>, EngineEr
     Ok(tempo.estimate())
 }
 
+/// Listens to the whole of `uri` (a file or a URL): [`crate::insight`]. A second or two of one core.
+pub fn listen<E: Env + 'static>(uri: &str) -> Result<Option<crate::insight::Insight>, EngineError> {
+    let (source, hint) = source::open::<E>(uri)?;
+    let mut decoder = Decoder::open(source, hint.as_deref())?;
+    let mut listener: Option<crate::insight::Listener> = None;
+    while let Some(block) = decoder.next_block()? {
+        listener.get_or_insert_with(|| crate::insight::Listener::new(block.sample_rate, block.channels)).push(&block.samples);
+    }
+    Ok(listener.and_then(crate::insight::Listener::finish))
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
@@ -123,6 +134,10 @@ pub(crate) mod tests {
         let est = res.expect("produces an estimate");
         assert!((est.bpm - 120.0).abs() <= 1.0, "expected ~120 BPM, got {}", est.bpm);
         assert!(est.confidence >= 2.0, "confidence {} should be >= 2.0", est.confidence);
+
+        let whole = listen::<MockEnv>(path_str).unwrap().expect("fifteen seconds are enough");
+        assert_eq!(whole.duration_ms, 15_000);
+        assert!((whole.bpm.unwrap() - 120.0).abs() < 1.0, "{whole:?}");
 
         let _ = std::fs::remove_file(&path);
     }

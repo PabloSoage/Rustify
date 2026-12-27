@@ -220,4 +220,12 @@
     <string name="auto_section_recent">Ascoltati di recente</string>
     <string name="settings_headphones">Cuffie e auto</string>
     <string name="settings_video">Video</string>
+    <string name="downloads_channel">Download</string>
+    <string name="downloads_left">Download in corso: ne restano %1$d</string>
+    <string name="settings_silent_pause">Pausa con il volume a zero</string>
+    <string name="settings_silent_pause_desc">Riprende quando rialzi il volume.</string>
+    <string name="settings_home_icon">Icona nella schermata Home</string>
+    <string name="settings_home_icon_desc">Tocca un colore per aggiungere Rustify in quel colore. L’icona di sempre resta nell’elenco delle app.</string>
+    <string name="playback_retrying">Nuovo tentativo (%1$d/2)…</string>
+    <string name="travel_no_maps_app">Nessuna app ha potuto aprire il percorso</string>
 </resources>

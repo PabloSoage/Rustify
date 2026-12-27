@@ -1,7 +1,7 @@
 // shared/src/desktopMain/kotlin/com/varuna/rustify/platform/SecretStore.kt
 package com.varuna.rustify.platform
 
-import com.varuna.rustify.bridge.NativeLibrary
+import com.varuna.rustify.bridge.CoreCall
 import com.varuna.rustify.bridge.RustifyJson
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -15,10 +15,6 @@ import kotlinx.serialization.json.JsonPrimitive
  * the feature, a Linux session with no keyring running — so the caller can fall back knowingly.
  */
 object SecretStore {
-    private external fun getNative(key: String): String
-    private external fun setNative(key: String, value: String): String
-    private external fun removeNative(key: String): String
-
     /**
      * Credential Manager takes 2 560 bytes a value, 1 280 characters: a Google cookie is longer. A long
      * value goes in pieces under `key#0`, `key#1`…, and [key] says how many.
@@ -57,8 +53,7 @@ object SecretStore {
     private const val PIECES = "\u0001pieces:"
 
     private fun getOne(key: String): String? {
-        NativeLibrary.load()
-        return when (val answer = RustifyJson.parseToJsonElement(getNative(key))) {
+        return when (val answer = RustifyJson.parseToJsonElement(call("secretGet", "key" to key))) {
             JsonNull -> null
             is JsonPrimitive -> answer.content
             is JsonObject -> error(answer["error"]?.toString() ?: "credential store unavailable")
@@ -66,9 +61,12 @@ object SecretStore {
         }
     }
 
-    private fun setOne(key: String, value: String) = check(setNative(key, value))
+    private fun setOne(key: String, value: String) = check(call("secretSet", "key" to key, "value" to value))
 
-    private fun removeOne(key: String) = check(removeNative(key))
+    private fun removeOne(key: String) = check(call("secretRemove", "key" to key))
+
+    private fun call(method: String, vararg args: Pair<String, String>): String =
+        CoreCall.callBlocking(method, JsonObject(args.associate { (k, v) -> k to JsonPrimitive(v) }))
 
     private fun check(answer: String) {
         if (!answer.contains("\"success\":true")) error("credential store: $answer")
