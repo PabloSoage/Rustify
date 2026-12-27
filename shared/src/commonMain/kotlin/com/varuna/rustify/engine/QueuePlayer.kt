@@ -899,6 +899,13 @@ class QueuePlayer(
                 stopAtEnd = false
                 onTrackEnded?.invoke()
                 if (last) stopAfterTrack() else reduce(buildJsonObject { put("type", "track_ended") }, moving = true)
+                // Nothing came after it. The engine holds nothing now, so play has to load it again, from the top.
+                if (event.token == currentToken) {
+                    currentToken = 0
+                    state = state.copy(positionMs = 0)
+                    _ui.update { it.copy(playing = false, positionMs = 0) }
+                    save()
+                }
             }
             is EngineEvent.Error -> if (event.token == currentToken) {
                 finishListening(completed = false, errored = true)
