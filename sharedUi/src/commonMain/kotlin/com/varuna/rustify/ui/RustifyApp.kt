@@ -775,7 +775,7 @@ fun RustifyApp(
                             onImport = { navigationStack.add(Screen.ImportPlaylist) },
                             onWhatSong = { navigationStack.add(Screen.WhatSong(listen = false)) },
                             onGoToRadio = { id, name -> navigationStack.add(Screen.RadioDetail(id, name)) },
-                            onOpenSettings = { navigationStack.add(Screen.Settings) },
+                            onOpenSettings = { settingsCategory = SettingsSlot.SOURCES.name; navigationStack.add(Screen.Settings) },
                             ytmRepo = ytmRepo,
                             onYtmOpenSearch = { navigationStack.add(Screen.YtmSearch) },
                             onYtmOpenAlbum = { id, title -> navigationStack.add(Screen.YtmAlbumDetail(id, title)) },
@@ -1048,7 +1048,7 @@ fun RustifyApp(
                         onPlayTracks = { tracks -> if (tracks.isNotEmpty()) audioPlayerService.loadPlaylist(tracks, 0) },
                         onEnqueueTracks = { tracks -> if (tracks.isNotEmpty()) audioPlayerService.enqueueAll(tracks) },
                         onBack = { host.back() },
-                        onOpenSettings = { navigationStack.add(Screen.Settings) }
+                        onOpenSettings = { settingsCategory = SettingsSlot.DJ.name; navigationStack.add(Screen.Settings) }
                     )
                 }
                 is Screen.Settings -> com.varuna.rustify.ui.screens.SettingsScreen(shell, host)

@@ -15,6 +15,7 @@ use tokio::sync::{oneshot, Semaphore};
 /// Methods the browser may not call: the server calls the first three itself at start-up, and the
 /// rest take a path on this machine or open a port on its network. The phone passes its own files
 /// and its own address there; from a browser they would be any file and any address.
+#[cfg(test)]
 pub const RESERVED: &[&str] = &[
     "initCacheDir",
     "initSpotifyCacheDir",
@@ -38,6 +39,59 @@ pub const RESERVED: &[&str] = &[
     "chromecasts",
     "chromecast",
     "addressFacing",
+    // The engine and the keyring of whoever sits at the machine, and what keeps its processor busy.
+    "engineStart",
+    "engineSend",
+    "enginePoll",
+    "engineStop",
+    "engineOutputDevice",
+    "engineTap",
+    "secretGet",
+    "secretSet",
+    "secretRemove",
+    "dspBench",
+    "dspMatBench",
+];
+
+/// What the browser may call, and nothing else: a method that is in neither list is refused, and the tests below fail until
+/// somebody has decided which one it belongs in. None of these takes a path or opens a port. The few that go to an address
+/// they are given (one's own music server, an add-on, a podcast, a station) do it for whoever has signed in.
+#[rustfmt::skip]
+const OPEN: &[&str] = &[
+    "setLanguage", "parseLink", "wrapLink", "unwrapLink", "searchIndex", "searchQuery", "searchForget",
+    "indexLocalTracks", "findLocalMatch", "lyricsMatch", "playerReduce", "arrangeReleases", "recordListening",
+    "listContinueListening", "forgetListening", "recordTrackPlace", "trackPlace", "forgetTrackPlace",
+    "placesExport", "placesMerge", "placesApply", "markListened", "listenedState", "forgetListened",
+    "recordPlay", "importPlayHistory", "allPlays", "playStats", "topCsv", "exportData", "restoreData",
+    "listenBrainzSubmit", "listenBrainzPlayingNow", "listenBrainzValidate", "lastFmLogin", "lastFmSubmit",
+    "lastFmNowPlaying", "tempoOf", "autoEqSearch", "autoEqProfile", "autoEqBands", "subsonicPing",
+    "subsonicFind", "loginSpotify", "restoreSpotifySession", "refreshSpotifyToken", "isSpotifyAuthenticated",
+    "logoutSpotify", "warmupSpotifyHashes", "getSpotifyHashes", "getSpotifyMe", "getSpotifySavedTracks",
+    "getSpotifySavedAlbums", "getSpotifySavedPlaylists", "getSpotifyFollowedArtists", "searchSpotify",
+    "getSpotifyBrowse", "getSpotifyAlbum", "getSpotifyAlbumTracks", "getSpotifyNewReleases",
+    "saveSpotifyAlbums", "unsaveSpotifyAlbums", "getSpotifyArtist", "getSpotifyArtistTopTracks",
+    "getSpotifyArtistAlbums", "getSpotifyRelatedArtists", "followSpotifyArtists", "unfollowSpotifyArtists",
+    "getArtistAbout", "getSpotifyPlaylist", "getSpotifyPlaylistTracks", "createSpotifyPlaylist",
+    "updateSpotifyPlaylist", "addTracksToPlaylist", "removeTracksFromPlaylist", "followPlaylist",
+    "unfollowPlaylist", "extendPlaylist", "getSpotifyTrack", "saveSpotifyTracks", "unsaveSpotifyTracks",
+    "getSpotifyTrackRadio", "getSpotifyLyrics", "getTrackCredits", "getSpotifyCanvas", "answer",
+    "searchYtMusic", "getYtmAlbum", "getYtmArtist", "getYtmPlaylist", "getYtmHome", "getYtmGenre",
+    "searchYouTube", "resolveInnertubeAudio", "resolveInnertubeVideo", "setInnertubeClients",
+    "forgetInnertubeVisitor", "registerTrackMetadata", "resolveYouTubeId", "setAlternativeTrack",
+    "getAlternativeTrack", "updateQueue", "installAddon", "listAddons", "uninstallAddon", "setAddonEnabled",
+    "reorderAddons", "resolveViaAddon", "jamNewCode", "jamJoin", "jamPoll", "jamPublishState", "jamSend",
+    "jamKick", "jamLeave", "registerLocalStream", "forgetLocalStream", "streamCacheSize", "clearStreamCache",
+    "castUrlFor", "castSession", "romanize", "listenAgain", "spotifyRecentPlays", "topGenres", "backupKey",
+    "backupSeal", "backupOpen", "devicesNewKey", "devicesJoin", "devicesPoll", "devicesPublish",
+    "devicesSend", "devicesLeave", "ytmTrack", "ytmRadio", "ytmSignIn", "ytmSignOut", "ytmLibrary",
+    "ytmPlaylist", "ytmLike", "ytmCreatePlaylist", "ytmAddToPlaylist", "nonMusic", "memories",
+    "repeatedSongs", "smartPlaylist", "listeningCalendar", "guessGame", "tundle", "tundlePlay",
+    "tundleSuggest", "tundleOwn", "tundleOwnPlay", "accentOf", "alarmNext", "playlistRead", "playlistFind",
+    "playlistCsv", "openStream", "recognize", "recognized", "forgetSong", "radioStations", "radioTitle",
+    "podcastSearch", "podcastTop", "podcastShow", "podcastLatest", "follows", "follow", "episodeHeard",
+    "opmlExport", "opmlImport", "feedsExport", "feedsApply", "feedsMerge", "songInsight", "songMix",
+    "songsFlow", "songGoesWith", "lyricsKeep", "lyricsKept", "lyricsFind", "tasteWrite", "tasteBlend",
+    "tundleExport", "tundleApply", "tundleMerge", "dspInfo", "dspAnalyze", "dspTonal",
 ];
 
 /// The methods that read a file and write nothing, which may reach the music the server offers.
@@ -70,7 +124,7 @@ pub fn into_music(method: &str, args: &str, roots: &crate::files::Roots) -> Opti
 /// Checks a browser's call before the core sees it. The stream cache's methods take the folder to
 /// work in, and that folder is the server's: whatever the browser named is replaced by it.
 pub fn vet(method: &str, args: String, stream_cache: &str) -> Result<String, &'static str> {
-    if RESERVED.contains(&method) {
+    if !OPEN.contains(&method) {
         return Err("the server calls this one itself, or it reaches outside the server's folders");
     }
     let pointer = match method {
@@ -234,5 +288,23 @@ mod tests {
         assert_eq!(value["request"]["cacheRoot"], "/srv/cache");
 
         assert!(vet("streamCacheSize", "[]".into(), "/srv/cache").is_err());
+    }
+
+    #[test]
+    fn every_method_of_the_core_has_been_judged() {
+        let header = include_str!("../../core_engine/include/rustify.h");
+        let list = header.split("Every answer is JSON").next().unwrap();
+        let words: Vec<&str> = list.split_whitespace().collect();
+        let methods = words.windows(2).filter(|w| w[1].starts_with('{') && w[0].chars().all(char::is_alphanumeric)).map(|w| w[0]);
+        for method in methods.filter(|m| *m != "as") {
+            assert!(
+                OPEN.contains(&method) != RESERVED.contains(&method),
+                "{method}: say in OPEN or in RESERVED whether a browser may call it"
+            );
+        }
+        for method in OPEN {
+            assert!(list.contains(&format!(" {method} {{")), "{method} is not a method of the core any more");
+        }
+        assert!(vet("aMethodOfTomorrow", "{}".into(), "/srv/cache").is_err());
     }
 }

@@ -10,7 +10,7 @@ use md5::{Digest, Md5};
 
 use serde::Deserialize;
 use std::collections::HashMap;
-use std::sync::{LazyLock, Mutex, MutexGuard};
+use std::sync::{LazyLock, Mutex};
 
 /// What is known of each server address: `None` when it answered that it is not a Jellyfin.
 static KNOWN: LazyLock<Mutex<HashMap<String, Option<String>>>> = LazyLock::new(Mutex::default);
@@ -21,11 +21,6 @@ static SESSIONS: LazyLock<Mutex<HashMap<String, Session>>> = LazyLock::new(Mutex
 struct Session {
     token: String,
     user_id: String,
-}
-
-/// A map is whole whatever happened to who held it last.
-fn locked<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
-    m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 fn base(cfg: &Config) -> &str {
@@ -47,7 +42,7 @@ pub(super) async fn is_one<E: Env>(cfg: &Config) -> Option<String> {
         #[serde(default)]
         version: String,
     }
-    if let Some(known) = locked(&KNOWN).get(base(cfg)) {
+    if let Some(known) = crate::locked(&KNOWN).get(base(cfg)) {
         return known.clone();
     }
     let response = E::fetch(HttpRequest::get(format!("{}/System/Info/Public", base(cfg))).timeout_ms(TIMEOUT_MS)).await.ok()?;
@@ -55,7 +50,7 @@ pub(super) async fn is_one<E: Env>(cfg: &Config) -> Option<String> {
     let name = name.filter(|i| i.product_name.contains("Jellyfin")).map(|i| format!("{} {}", i.product_name, i.version).trim().to_string());
     // A 5xx may be a server starting up behind its proxy.
     if response.status < 500 {
-        locked(&KNOWN).insert(base(cfg).to_string(), name.clone());
+        crate::locked(&KNOWN).insert(base(cfg).to_string(), name.clone());
     }
     name
 }
@@ -79,7 +74,7 @@ async fn session<E: Env>(cfg: &Config) -> Result<Session, EnvError> {
         access_token: String,
         user: User,
     }
-    if let Some(s) = locked(&SESSIONS).get(&account(cfg)) {
+    if let Some(s) = crate::locked(&SESSIONS).get(&account(cfg)) {
         return Ok(s.clone());
     }
     let request = HttpRequest::post(format!("{}/Users/AuthenticateByName", base(cfg)))
@@ -95,13 +90,13 @@ async fn session<E: Env>(cfg: &Config) -> Result<Session, EnvError> {
     }
     let answer: Answer = response.json()?;
     let session = Session { token: answer.access_token, user_id: answer.user.id };
-    locked(&SESSIONS).insert(account(cfg), session.clone());
+    crate::locked(&SESSIONS).insert(account(cfg), session.clone());
     Ok(session)
 }
 
 /// Checks the account; the name and version come from [`is_one`].
 pub(super) async fn sign_in<E: Env>(cfg: &Config) -> Result<(), EnvError> {
-    locked(&SESSIONS).remove(&account(cfg));
+    crate::locked(&SESSIONS).remove(&account(cfg));
     session::<E>(cfg).await.map(|_| ())
 }
 
@@ -141,7 +136,7 @@ pub(super) async fn find<E: Env>(cfg: &Config, title: &str, is_it: impl Fn(&Song
         let response =
             E::fetch(HttpRequest::get(url).timeout_ms(TIMEOUT_MS).header("Authorization", authorization(cfg, Some(&s.token)))).await?;
         if response.status == 401 && !again {
-            locked(&SESSIONS).remove(&account(cfg));
+            crate::locked(&SESSIONS).remove(&account(cfg));
             continue;
         }
         if !response.is_success() {

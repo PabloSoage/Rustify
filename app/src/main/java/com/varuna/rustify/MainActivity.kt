@@ -269,6 +269,13 @@ class MainActivity : ComponentActivity() {
         return null
     }
 
+    /** Ctrl+K with a keyboard, a tablet's or a Chromebook's: the palette the desktop opens the same way. */
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (event.keyCode != android.view.KeyEvent.KEYCODE_K || !event.isCtrlPressed) return super.dispatchKeyEvent(event)
+        if (event.action == android.view.KeyEvent.ACTION_DOWN) com.varuna.rustify.ui.screens.Overlays.palette = true
+        return true
+    }
+
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -355,7 +362,9 @@ class MainActivity : ComponentActivity() {
         // Coil's loader (the disk cache, its size from cache_max_mb) is RustifyApplication's: built by
         // the first get() in the process, whoever makes it.
 
-        enableEdgeToEdge()
+        // The app is dark whatever the phone is: with the default a phone in light mode drew a black clock on black.
+        val bars = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        enableEdgeToEdge(bars, bars)
         setContent {
             val localNetworkLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
                 androidx.activity.result.contract.ActivityResultContracts.RequestPermission()

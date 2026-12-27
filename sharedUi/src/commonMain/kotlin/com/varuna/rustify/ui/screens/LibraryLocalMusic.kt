@@ -65,7 +65,7 @@ import com.varuna.rustify.bridge.LocalPlaylist
 import com.varuna.rustify.bridge.M3u
 import com.varuna.rustify.bridge.SpotifyImage
 import com.varuna.rustify.bridge.SpotifyRepository
-import com.varuna.rustify.ui.components.TrackOptionsMenuBottomSheet
+import com.varuna.rustify.ui.components.SongMenu
 import com.varuna.rustify.ui.components.TrackRowItem
 
 @Composable
@@ -556,29 +556,8 @@ fun LibraryLocalMusic(
     }
 
     // Bottom sheet accessible from both drill-down and main views
-    if (selectedTrackForMenu != null) {
-        TrackOptionsMenuBottomSheet(
-            track = selectedTrackForMenu!!,
-            spotifyRepo = spotifyRepo,
-            onDismiss = { selectedTrackForMenu = null },
-            onAddToQueue = {
-                onAddToQueue(selectedTrackForMenu!!)
-                selectedTrackForMenu = null
-            },
-            onGoToQueue = {
-                onGoToQueue()
-                selectedTrackForMenu = null
-            },
-            onGoToAlbum = { id, name, images ->
-                onAlbumClick(id, name, images)
-                selectedTrackForMenu = null
-            },
-            onGoToArtist = { id ->
-                onArtistClick(id)
-                selectedTrackForMenu = null
-            },
-            onRemoveFromPlaylist = null
-        )
+    selectedTrackForMenu?.let { track ->
+        SongMenu(track, spotifyRepo, { selectedTrackForMenu = null }, onAddToQueue, onGoToQueue, onAlbumClick, onArtistClick)
     }
 }
 

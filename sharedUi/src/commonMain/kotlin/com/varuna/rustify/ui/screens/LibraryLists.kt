@@ -57,7 +57,7 @@ import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.SpotifyImage
 import com.varuna.rustify.bridge.SpotifyRepository
 import com.varuna.rustify.player.LibraryOrder
-import com.varuna.rustify.ui.components.TrackOptionsMenuBottomSheet
+import com.varuna.rustify.ui.components.SongMenu
 import com.varuna.rustify.ui.components.TrackRowItem
 import kotlinx.coroutines.launch
 
@@ -424,34 +424,8 @@ fun LibraryTracks(
         }
     }
 
-    if (selectedTrackForMenu != null) {
-        TrackOptionsMenuBottomSheet(
-            track = selectedTrackForMenu!!,
-            spotifyRepo = spotifyRepo,
-            onDismiss = { selectedTrackForMenu = null },
-            onAddToQueue = {
-                onAddToQueue(selectedTrackForMenu!!)
-                selectedTrackForMenu = null
-            },
-            onGoToQueue = {
-                onGoToQueue()
-                selectedTrackForMenu = null
-            },
-            onGoToAlbum = { id, name, images ->
-                onAlbumClick(id, name, images)
-                selectedTrackForMenu = null
-            },
-            onGoToArtist = { id ->
-                onArtistClick(id)
-                selectedTrackForMenu = null
-            },
-            onGoToRadio = onGoToRadio?.let { cb -> {
-                val t = selectedTrackForMenu!!
-                cb(t.id ?: "", t.name)
-                selectedTrackForMenu = null
-            } },
-            onRemoveFromPlaylist = null
-        )
+    selectedTrackForMenu?.let { track ->
+        SongMenu(track, spotifyRepo, { selectedTrackForMenu = null }, onAddToQueue, onGoToQueue, onAlbumClick, onArtistClick, onGoToRadio)
     }
 }
 

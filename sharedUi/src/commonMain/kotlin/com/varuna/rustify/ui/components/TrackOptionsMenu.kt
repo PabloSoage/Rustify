@@ -587,3 +587,30 @@ private fun MenuOptionItem(
         }
     }
 }
+
+/**
+ * The menu of a song in a list: whatever is chosen closes it. Six screens had it written out, each reading the chosen song
+ * again when the tap came, and a second tap found it gone.
+ */
+@Composable
+fun SongMenu(
+    track: FullTrack,
+    spotifyRepo: SpotifyRepository,
+    onClose: () -> Unit,
+    onAddToQueue: (FullTrack) -> Unit,
+    onGoToQueue: () -> Unit,
+    onGoToAlbum: (String, String, List<SpotifyImage>) -> Unit,
+    onGoToArtist: (String) -> Unit,
+    onGoToRadio: ((String, String) -> Unit)? = null,
+    onRemove: (() -> Unit)? = null,
+) = TrackOptionsMenuBottomSheet(
+    track = track,
+    spotifyRepo = spotifyRepo,
+    onDismiss = onClose,
+    onAddToQueue = { onAddToQueue(track); onClose() },
+    onGoToQueue = { onGoToQueue(); onClose() },
+    onGoToAlbum = { id, name, images -> onGoToAlbum(id, name, images); onClose() },
+    onGoToArtist = { onGoToArtist(it); onClose() },
+    onGoToRadio = onGoToRadio?.let { go -> { go(track.id.orEmpty(), track.name); onClose() } },
+    onRemoveFromPlaylist = onRemove?.let { remove -> { remove(); onClose() } },
+)

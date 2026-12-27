@@ -141,6 +141,12 @@ fn serialize_result<T: serde::Serialize, E: std::fmt::Display + errors::Classify
     }
 }
 
+/// A lock that a panic cannot take away: every bridge catches the panic, so with `unwrap` one while a Jam's list was
+/// held left the Jam dead until the app was opened again. What it guards here is whole after every statement.
+pub(crate) fn locked<T: ?Sized>(m: &std::sync::Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 /// What a bridge answers when its body panicked or a JNI call inside it failed.
 ///
 /// `with_env` already catches the panic — jni 0.22 wraps the closure in `catch_unwind` — so the

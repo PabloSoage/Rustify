@@ -81,7 +81,7 @@ import com.varuna.rustify.bridge.SpotifyImage
 import com.varuna.rustify.bridge.SpotifyRepository
 import com.varuna.rustify.ui.components.EntityOptionsMenuBottomSheet
 import com.varuna.rustify.ui.components.LocalPlaylistCover
-import com.varuna.rustify.ui.components.TrackOptionsMenuBottomSheet
+import com.varuna.rustify.ui.components.SongMenu
 import com.varuna.rustify.ui.components.TrackRowItem
 import com.varuna.rustify.util.bouncingMarquee
 import kotlinx.coroutines.launch
@@ -889,39 +889,15 @@ fun PlaylistScreen(
         )
     }
 
-    if (selectedTrackForMenu != null) {
-        TrackOptionsMenuBottomSheet(
-            track = selectedTrackForMenu!!,
-            spotifyRepo = spotifyRepo,
-            onDismiss = { selectedTrackForMenu = null },
-            onAddToQueue = {
-                onAddToQueue(selectedTrackForMenu!!)
-                selectedTrackForMenu = null
-            },
-            onGoToQueue = {
-                onGoToQueue()
-                selectedTrackForMenu = null
-            },
-            onGoToAlbum = { id, name, images ->
-                onAlbumClick(id, name, images)
-                selectedTrackForMenu = null
-            },
-            onGoToArtist = { id ->
-                onArtistClick(id)
-                selectedTrackForMenu = null
-            },
-            onGoToRadio = onGoToRadio?.let { cb -> {
-                val t = selectedTrackForMenu!!
-                cb(t.id ?: "", t.name)
-                selectedTrackForMenu = null
-            } },
+    selectedTrackForMenu?.let { track ->
+        SongMenu(
+            track, spotifyRepo, { selectedTrackForMenu = null }, onAddToQueue, onGoToQueue, onAlbumClick, onArtistClick, onGoToRadio,
             // Only for a row that is in the playlist, and only where removing can work: a local playlist
             // or one you own. It was offered everywhere — for Spotify's own playlists, signed out, and
             // for the recommended tracks below the list, which are not in it (seen in 4.6).
-            onRemoveFromPlaylist = if (selectedTrackForMenu in tracks && (isLocal || (meId != null && playlistDetails?.owner?.id == meId))) ({
-                val trackToRemove = selectedTrackForMenu!!
+            onRemove = if (track in tracks && (isLocal || (meId != null && playlistDetails?.owner?.id == meId))) ({
                 coroutineScope.launch {
-                    trackToRemove.id?.let { tid ->
+                    track.id?.let { tid ->
                         if (PlaylistRef.isLocal(playlistId)) {
                             spotifyRepo.removeFromLocalPlaylist(playlistId, tid)
                             localTracksState = spotifyRepo.localPlaylistTracks(playlistId)
@@ -931,8 +907,7 @@ fun PlaylistScreen(
                         }
                     }
                 }
-                selectedTrackForMenu = null
-            }) else null
+            }) else null,
         )
     }
 }

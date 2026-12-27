@@ -178,12 +178,14 @@ private fun commandsOf(shell: AppShell, host: ShellHost): List<Command> {
     val settings = stringResource(Res.string.settings_title)
     val flow = rememberFlowOrder(player)
     val names = settingNames(shell)
-    val playing = listOf(
+    // Nothing listens to the song in a browser.
+    val listens = platform.kind != com.varuna.rustify.ui.AppPlatform.Kind.WEB
+    val playing = listOfNotNull(
         Command(stringResource(Res.string.palette_play_pause), "", Icons.Default.PlayArrow) { player.togglePlayPause() },
         Command(stringResource(Res.string.settings_headset_next), "", Icons.Default.PlayArrow) { player.skipToNext() },
         Command(stringResource(Res.string.settings_headset_previous), "", Icons.Default.PlayArrow) { player.skipToPrevious() },
-        Command(stringResource(Res.string.visualizer), "", Icons.Default.GraphicEq) { Overlays.visualizer = true },
-        Command(stringResource(Res.string.queue_flow), stringResource(Res.string.queue_title), Icons.AutoMirrored.Filled.QueueMusic) { scope.launch { flow() } },
+        Command(stringResource(Res.string.visualizer), "", Icons.Default.GraphicEq) { Overlays.visualizer = true }.takeIf { listens },
+        Command(stringResource(Res.string.queue_flow), stringResource(Res.string.queue_title), Icons.AutoMirrored.Filled.QueueMusic) { scope.launch { flow() } }.takeIf { listens },
     )
     val screens = listOf(
         Res.string.nav_home to Screen.Home, Res.string.nav_library to Screen.Library, Res.string.nav_search to Screen.Search,
