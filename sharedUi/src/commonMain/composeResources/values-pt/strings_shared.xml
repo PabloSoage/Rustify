@@ -379,4 +379,6 @@ Ctrl + ↑ ↓: volume</string>
     <string name="save_canvas">Salvar o Canvas</string>
     <string name="settings_sources_play">Reprodução</string>
     <string name="settings_sources_download">Download</string>
+    <string name="lyrics_full_screen">Letra em tela cheia</string>
+    <string name="lyrics_close">Fechar a letra</string>
 </resources>

@@ -1,0 +1,426 @@
+package com.varuna.rustify.ui.screens
+
+import com.varuna.rustify.ui.theme.AccentColor
+import androidx.compose.runtime.rememberUpdatedState
+import com.varuna.rustify.player.QueueRowKeys
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Devices
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.material.icons.filled.DragHandle
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
+import com.varuna.rustify.ui.resources.*
+import com.varuna.rustify.player.SavedQueues
+import com.varuna.rustify.player.PlayerController
+import com.varuna.rustify.ui.LocalAppServices
+import com.varuna.rustify.player.AudioPlayerState
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun QueueBottomSheet(
+    playerState: AudioPlayerState,
+    audioPlayerService: PlayerController,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = Color(0xFF1E1E1E),
+        contentColor = Color.White
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+        ) {
+            // Saved queues (4.10): save this one under a name, or switch to another.
+            val savedQueues by audioPlayerService.savedQueues.collectAsState()
+            val activeQueue by audioPlayerService.activeSavedQueue.collectAsState()
+            var showSaveQueue by remember { mutableStateOf(false) }
+            var showSavedQueues by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) { audioPlayerService.refreshSavedQueues() }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(Res.string.queue_title),
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                    )
+                    activeQueue?.let { Text(it, color = AccentColor, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                }
+                IconButton(onClick = { showSaveQueue = true }, enabled = playerState.queue.isNotEmpty()) {
+                    Icon(Icons.Default.Save, contentDescription = stringResource(Res.string.queue_save_as), tint = Color.White)
+                }
+                IconButton(onClick = { showSavedQueues = true }) {
+                    Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = stringResource(Res.string.queue_saved), tint = Color.White)
+                }
+                val devices by com.varuna.rustify.devices.MyDevices.ui.collectAsState()
+                if (devices.on) {
+                    var showDevices by remember { mutableStateOf(false) }
+                    IconButton(onClick = { showDevices = true }) {
+                        Icon(
+                            Icons.Default.Devices,
+                            contentDescription = stringResource(Res.string.my_devices),
+                            tint = if (devices.others.isNotEmpty()) AccentColor else Color.White
+                        )
+                    }
+                    if (showDevices) MyDevicesDialog(onDismiss = { showDevices = false })
+                }
+                // Jam (`23` §4): green while in one.
+                var showJam by remember { mutableStateOf(false) }
+                IconButton(onClick = { showJam = true }) {
+                    Icon(
+                        Icons.Default.Groups,
+                        contentDescription = stringResource(Res.string.jam_title),
+                        tint = if (LocalAppServices.current.inJam()) AccentColor else Color.White
+                    )
+                }
+                if (showJam) LocalAppServices.current.JamDialog(onDismiss = { showJam = false })
+            }
+            if (showSaveQueue) {
+                val defaultPrefix = stringResource(Res.string.queue_default_name)
+                var name by remember { mutableStateOf(activeQueue.orEmpty()) }
+                AlertDialog(
+                    onDismissRequest = { showSaveQueue = false },
+                    title = { Text(stringResource(Res.string.queue_save_as)) },
+                    text = {
+                        OutlinedTextField(
+                            value = name,
+                            onValueChange = { name = it },
+                            singleLine = true,
+                            placeholder = { Text(SavedQueues.defaultName(savedQueues, defaultPrefix)) }
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            audioPlayerService.saveQueueAs(name, defaultPrefix)
+                            showSaveQueue = false
+                        }) { Text(stringResource(Res.string.queue_save)) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showSaveQueue = false }) { Text(stringResource(Res.string.cancel)) }
+                    }
+                )
+            }
+            if (showSavedQueues) {
+                AlertDialog(
+                    onDismissRequest = { showSavedQueues = false },
+                    title = { Text(stringResource(Res.string.queue_saved)) },
+                    text = {
+                        if (savedQueues.isEmpty()) {
+                            Text(stringResource(Res.string.queue_saved_empty), color = Color.Gray)
+                        } else {
+                            LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                                items(savedQueues.size, key = { savedQueues[it].name }) { i ->
+                                    val q = savedQueues[i]
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                audioPlayerService.switchToSavedQueue(q.name)
+                                                showSavedQueues = false
+                                            }
+                                            .padding(vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text(
+                                                q.name,
+                                                color = if (q.name == activeQueue) AccentColor else Color.White,
+                                                maxLines = 1, overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                pluralStringResource(Res.plurals.track_count, q.tracks.size, q.tracks.size),
+                                                color = Color.Gray, fontSize = 12.sp
+                                            )
+                                        }
+                                        IconButton(onClick = { audioPlayerService.deleteSavedQueue(q.name) }) {
+                                            Icon(Icons.Default.Delete, contentDescription = stringResource(Res.string.queue_saved_delete), tint = Color.Gray)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { showSavedQueues = false }) { Text(stringResource(Res.string.ok)) }
+                    }
+                )
+            }
+
+            // Current Track Section
+            Text(
+                text = stringResource(Res.string.queue_now_playing),
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                color = Color.Gray,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
+            playerState.currentTrack?.let { current ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val imgUrl = current.album?.images?.minByOrNull { it.width ?: 999 }?.url
+                    Surface(
+                        modifier = Modifier.size(44.dp).clip(RoundedCornerShape(4.dp)),
+                        color = Color.DarkGray
+                    ) {
+                        if (!imgUrl.isNullOrEmpty()) {
+                            AsyncImage(
+                                model = imgUrl,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(current.name, fontWeight = FontWeight.SemiBold, color = AccentColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(current.artists.joinToString(", ") { it.name }, color = Color.LightGray, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Next Up Section
+            Text(
+                text = stringResource(Res.string.queue_next_up),
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                color = Color.Gray,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
+
+            val queue = playerState.queue
+            // Real position, not the first id match — a repeated song would otherwise make "Next Up"
+            // list tracks that already played.
+            val currentIdx = audioPlayerService.currentQueuePosition(playerState)
+            val nextUpTracks = if (currentIdx != -1) queue.drop(currentIdx + 1) else queue
+            val nextUpStartIndex = if (currentIdx != -1) currentIdx + 1 else 0
+
+            if (nextUpTracks.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxWidth().height(100.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(stringResource(Res.string.queue_empty), color = Color.Gray)
+                }
+            } else {
+                // Drag-to-reorder (4.7), on sh.calvin.reorderable. The hand-written version lived in
+                // each row's pointerInput: when the edge auto-scroll carried the dragged row out of the
+                // viewport the LazyColumn disposed it, the gesture was cancelled without committing,
+                // and the list jumped back to an order the queue never had; dragging the first visible
+                // row also moved the list's scroll anchor. The library keeps the dragged item alive,
+                // scrolls at the edges and animates the others out of the way.
+                //
+                // Each row keeps its key while it is the same entry (QueueRowKeys), so a song queued
+                // twice still has two keys, removing one row never hands its state to another, and
+                // re-seeding after a drop gives every row the key it already had — nothing animates
+                // back. The move is committed once, on drop.
+                var nextRowKey by remember { mutableIntStateOf(0) }
+                val freshKey = { "row${nextRowKey++}" }
+                var localOrder by remember { mutableStateOf(QueueRowKeys.reassign(emptyList(), nextUpTracks, freshKey)) }
+                var draggingKey by remember { mutableStateOf<String?>(null) }
+                var dragStartIndex by remember { mutableIntStateOf(-1) }
+                LaunchedEffect(nextUpTracks) {
+                    if (draggingKey == null) localOrder = QueueRowKeys.reassign(localOrder, nextUpTracks, freshKey)
+                }
+                val liveOrder by rememberUpdatedState(localOrder)
+                val liveQueue by rememberUpdatedState(queue)
+                val liveStart by rememberUpdatedState(nextUpStartIndex)
+
+                val queueListState = rememberLazyListState()
+                val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+                val reorderState = rememberReorderableLazyListState(queueListState) { from, to ->
+                    localOrder = localOrder.toMutableList().apply { add(to.index, removeAt(from.index)) }
+                }
+
+                LazyColumn(
+                    state = queueListState,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                ) {
+                    itemsIndexed(localOrder, key = { _, item -> item.first }) { idx, item ->
+                        val rowKey = item.first
+                        val track = item.second
+                        val originalIndex = nextUpStartIndex + idx
+
+                        val dismissState = rememberSwipeToDismissBoxState(
+                            positionalThreshold = { it * 0.4f }
+                        )
+
+                        LaunchedEffect(dismissState.currentValue) {
+                            if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart || dismissState.currentValue == SwipeToDismissBoxValue.StartToEnd) {
+                                // Where this row is now, not where it was when the effect started, and
+                                // only if that position still holds this row's song.
+                                val at = liveOrder.indexOfFirst { it.first == rowKey }
+                                val index = if (at >= 0) liveStart + at else -1
+                                if (index in liveQueue.indices && liveQueue[index].id == track.id) {
+                                    audioPlayerService.removeFromQueue(index)
+                                }
+                                dismissState.snapTo(SwipeToDismissBoxValue.Settled)
+                            }
+                        }
+
+                        ReorderableItem(reorderState, key = rowKey) { isDragging ->
+                            SwipeToDismissBox(
+                                state = dismissState,
+                                enableDismissFromStartToEnd = !isDragging,
+                                enableDismissFromEndToStart = !isDragging,
+                                backgroundContent = {
+                                    val direction = dismissState.dismissDirection
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .background(Color(0xFFCC2200))
+                                            .padding(horizontal = 20.dp),
+                                        contentAlignment = if (direction == SwipeToDismissBoxValue.StartToEnd) Alignment.CenterStart else Alignment.CenterEnd
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Delete,
+                                            contentDescription = "Delete",
+                                            tint = Color.White
+                                        )
+                                    }
+                                },
+                                content = {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .background(if (isDragging) Color(0xFF2A2A2A) else Color(0xFF1E1E1E))
+                                            .clickable {
+                                                track.id?.let { id ->
+                                                    // Pass the row's real position so tapping a repeated
+                                                    // song plays that copy, not the first occurrence.
+                                                    audioPlayerService.playSpecificTrackInQueue(
+                                                        id, queueIndex = originalIndex
+                                                    )
+                                                }
+                                            }
+                                            .padding(vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.DragHandle,
+                                            contentDescription = "Drag to reorder",
+                                            tint = if (isDragging) AccentColor else Color.Gray,
+                                            modifier = Modifier
+                                                .padding(end = 12.dp)
+                                                .draggableHandle(
+                                                    onDragStarted = {
+                                                        draggingKey = rowKey
+                                                        dragStartIndex = localOrder.indexOfFirst { it.first == rowKey }
+                                                        haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                                    },
+                                                    onDragStopped = {
+                                                        val from = dragStartIndex
+                                                        val to = localOrder.indexOfFirst { it.first == rowKey }
+                                                        draggingKey = null
+                                                        dragStartIndex = -1
+                                                        if (from >= 0 && to >= 0 && from != to) {
+                                                            audioPlayerService.moveQueueItem(nextUpStartIndex + from, nextUpStartIndex + to)
+                                                        }
+                                                    }
+                                                )
+                                        )
+
+                                        val imgUrl = track.album?.images?.minByOrNull { it.width ?: 999 }?.url
+                                        Surface(
+                                            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(4.dp)),
+                                            color = Color.DarkGray
+                                        ) {
+                                            if (!imgUrl.isNullOrEmpty()) {
+                                                AsyncImage(
+                                                    model = imgUrl,
+                                                    contentDescription = null,
+                                                    contentScale = ContentScale.Crop
+                                                )
+                                            }
+                                        }
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(track.name, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text(track.artists.joinToString(", ") { it.name }, color = Color.LightGray, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        }
+                                        // A remote cannot swipe: on a television the row has a button for it.
+                                        if (com.varuna.rustify.ui.LocalAppPlatform.current.isTelevision) {
+                                            IconButton(onClick = {
+                                                val at = liveOrder.indexOfFirst { it.first == rowKey }
+                                                val index = if (at >= 0) liveStart + at else -1
+                                                if (index in liveQueue.indices && liveQueue[index].id == track.id) {
+                                                    audioPlayerService.removeFromQueue(index)
+                                                }
+                                            }) {
+                                                Icon(Icons.Default.Delete, contentDescription = "Remove", tint = Color.Gray)
+                                            }
+                                        }
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

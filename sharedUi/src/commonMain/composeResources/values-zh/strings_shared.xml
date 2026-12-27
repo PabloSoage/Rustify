@@ -379,4 +379,6 @@ Ctrl + ↑ ↓：音量</string>
     <string name="save_canvas">保存 Canvas</string>
     <string name="settings_sources_play">播放</string>
     <string name="settings_sources_download">下载</string>
+    <string name="lyrics_full_screen">全屏显示歌词</string>
+    <string name="lyrics_close">关闭歌词</string>
 </resources>

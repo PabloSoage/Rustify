@@ -379,4 +379,6 @@ Ctrl + ↑ ↓: громкость</string>
     <string name="save_canvas">Сохранить Canvas</string>
     <string name="settings_sources_play">Прослушивание</string>
     <string name="settings_sources_download">Загрузка</string>
+    <string name="lyrics_full_screen">Текст на весь экран</string>
+    <string name="lyrics_close">Закрыть текст</string>
 </resources>

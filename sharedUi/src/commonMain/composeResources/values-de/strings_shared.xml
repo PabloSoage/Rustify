@@ -379,4 +379,6 @@ Strg + ↑ ↓: Lautstärke</string>
     <string name="save_canvas">Canvas speichern</string>
     <string name="settings_sources_play">Wiedergabe</string>
     <string name="settings_sources_download">Download</string>
+    <string name="lyrics_full_screen">Songtext im Vollbild</string>
+    <string name="lyrics_close">Songtext schließen</string>
 </resources>

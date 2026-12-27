@@ -377,4 +377,6 @@ Ctrl + ↑ ↓：音量</string>
     <string name="save_canvas">Canvas を保存</string>
     <string name="settings_sources_play">再生</string>
     <string name="settings_sources_download">ダウンロード</string>
+    <string name="lyrics_full_screen">歌詞を全画面で表示</string>
+    <string name="lyrics_close">歌詞を閉じる</string>
 </resources>

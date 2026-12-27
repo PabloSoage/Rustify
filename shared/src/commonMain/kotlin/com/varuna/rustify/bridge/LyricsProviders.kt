@@ -18,6 +18,7 @@ import io.ktor.http.content.TextContent
 import kotlinx.coroutines.Dispatchers
 import com.varuna.rustify.platform.IO
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -160,6 +161,10 @@ data class SpotifyLyricLine(val startMs: Long = 0, val words: String = "")
 
 object LrcLibProvider : LyricsProvider {
     override val id = "lrclib"
+
+    /** How far apart the same line may start in two copies of one recording's lyrics. */
+    private const val SAME_RECORDING_MS = 1_000L
+
     override suspend fun fetch(artist: String, title: String, durationSec: Int): LyricsResult? = withContext(Dispatchers.IO) {
         val a = formUrlEncode(artist); val t = formUrlEncode(title)
         fun isIt(j: JsonElement) = LyricsMatch.accepts(
@@ -169,19 +174,41 @@ object LrcLibProvider : LyricsProvider {
             foundDurationSec = j.str("duration")?.toDoubleOrNull()?.toInt() ?: 0,
         )
         suspend fun byGet(url: String) = LyricsHttp.get(url)?.let { parse(it) }?.takeIf { isIt(it) }?.let { answer(it) }
-        (if (durationSec > 0) byGet("https://lrclib.net/api/get?artist_name=$a&track_name=$t&duration=$durationSec") else null)
+        // A search answers whatever is closest, so the first hit is not the song: the first
+        // hit that IS the song is, and none is better than another song's lyrics.
+        suspend fun search(query: String) =
+            (LyricsHttp.get("https://lrclib.net/api/search?$query")?.let { parse(it) } as? JsonArray)?.filter { isIt(it) }.orEmpty()
+
+        val found = (if (durationSec > 0) byGet("https://lrclib.net/api/get?artist_name=$a&track_name=$t&duration=$durationSec") else null)
             ?: byGet("https://lrclib.net/api/get?artist_name=$a&track_name=$t")
-            ?: run {
-                // A search answers whatever is closest, so the first hit is not the song: the first
-                // hit that IS the song is, and none is better than another song's lyrics.
-                val body = LyricsHttp.get("https://lrclib.net/api/search?q=" + formUrlEncode("$artist $title")) ?: return@run null
-                (parse(body) as? JsonArray)?.firstOrNull { isIt(it) }?.let { answer(it) }
+            ?: return@withContext search("q=" + formUrlEncode("$artist $title")).let { hits ->
+                (hits.firstOrNull { it.str("hasWordSync") == "true" } ?: hits.firstOrNull())?.let { answer(it) }
             }
+        if (found.synced.isEmpty() || found.synced.any { it.words.isNotEmpty() }) return@withContext found
+        // The copy that answers first is often not the one somebody timed word by word (one in three, in a look at
+        // ten songs): that one is worth a second request, and used only if its lines start when these do.
+        search("artist_name=$a&track_name=$t").filter { it.str("hasWordSync") == "true" }
+            .firstNotNullOfOrNull { hit -> answer(hit)?.takeIf { sameTimes(found.synced, it.synced) } }
+            ?: found
     }
+
+    /** Whether [timed] is the same recording as [ours]: the first line both have starts at the same time. */
+    internal fun sameTimes(ours: List<LyricLine>, timed: List<LyricLine>): Boolean {
+        fun key(line: LyricLine) = line.text.lowercase().filter { it.isLetterOrDigit() }
+        for (line in timed) {
+            val k = key(line)
+            if (k.isEmpty()) continue
+            val same = ours.filter { key(it) == k }.ifEmpty { null } ?: continue
+            return same.any { kotlin.math.abs(it.timeMs - line.timeMs) <= SAME_RECORDING_MS }
+        }
+        return false
+    }
+
     private fun answer(j: JsonElement): LyricsResult? {
         // LRCLIB says when a song has no words; an instrumental is not a song whose lyrics are missing.
         if (j.str("instrumental") == "true") return null
-        val synced = j.str("syncedLyrics").orEmpty().let { if (it.isNotBlank()) parseLrcText(it) else emptyList() }
+        val timed = if (j.str("hasWordSync") == "true") j.str("lyricsfile")?.let { parseLyricsfile(it) }.orEmpty() else emptyList()
+        val synced = timed.ifEmpty { j.str("syncedLyrics").orEmpty().let { if (it.isNotBlank()) parseLrcText(it) else emptyList() } }
         val plain = j.str("plainLyrics")?.takeIf { it.isNotBlank() }
         return if (synced.isEmpty() && plain == null) null else LyricsResult(synced, plain)
     }
@@ -338,6 +365,9 @@ class LyricsChain(
         /** How far past the song's end a line may start before the timings are taken to be another recording's. */
         private const val LATE_LINE_MS = 5_000L
 
+        /** How long lyrics that are already here wait for the same ones with their words timed. */
+        private const val WORDS_WAIT_MS = 2_500L
+
         /**
          * Whether [res] carries timings that fit this song. Lines that start after the song is over
          * belong to a longer recording (the original of a sped-up version), and would drift further
@@ -420,14 +450,26 @@ class LyricsChain(
         for (id in listOfNotNull(chosen) + order.filter { it != chosen }) {
             val res = fetchFrom(trackId, id, artist, title, durationSec) ?: continue
             if (id == chosen || syncedFor(res, durationSec)) {
-                cache.update { it + (trackId to res) }
-                return res
+                val best = if (id == chosen) res else withWords(res, trackId, order, artist, title, durationSec)
+                cache.update { it + (trackId to best) }
+                return best
             }
             // Timings from another recording are shown as text rather than highlighted out of step.
             if (firstPlain == null) firstPlain = if (res.synced.isEmpty()) res else
                 res.copy(synced = emptyList(), plain = res.plain ?: res.synced.joinToString("\n") { it.text })
         }
         return firstPlain?.also { res -> cache.update { it + (trackId to res) } }
+    }
+
+    /**
+     * [res], or LRCLIB's copy of the same lines when somebody timed its words: the provider that answers first
+     * (Spotify's, for who has an account) times only lines. Not asked where the user switched LRCLIB off, and
+     * not waited for long: the lyrics are already here.
+     */
+    private suspend fun withWords(res: LyricsResult, trackId: String, order: List<String>, artist: String, title: String, durationSec: Int): LyricsResult {
+        if (res.providerId == LrcLibProvider.id || LrcLibProvider.id !in order || res.synced.any { it.words.isNotEmpty() }) return res
+        val timed = withTimeoutOrNull(WORDS_WAIT_MS) { fetchFrom(trackId, LrcLibProvider.id, artist, title, durationSec) } ?: return res
+        return if (timed.synced.any { it.words.isNotEmpty() } && LrcLibProvider.sameTimes(res.synced, timed.synced)) timed else res
     }
 
     fun invalidateLyrics(trackId: String) {
