@@ -28,6 +28,21 @@ env:
   # those builds ship with no Drive, as 5.0.0's APKs did.
   DRIVE_APPAUTH_CLIENT_ID: ${{ secrets.DRIVE_APPAUTH_CLIENT_ID }}
   DRIVE_APPAUTH_CLIENT_SECRET: ${{ secrets.DRIVE_APPAUTH_CLIENT_SECRET }}
+  # Fails when a Linux binary asks for a newer glibc than Ubuntu 22.04's. 5.10.1's desktop and ARMv7
+  # packages, built on `ubuntu-latest`, asked for 2.43 and started almost nowhere. Kept here and not in
+  # tools/, as the jobs check out the tag, which may be older than this.
+  CHECK_GLIBC: |
+    set -euo pipefail
+    max=2.35
+    [ $# -gt 0 ] || { echo "nothing to check" >&2; exit 2; }
+    for file in "$@"; do
+      needs="$(grep -aoE 'GLIBC_2\.[0-9]+' "$file" | sed 's/GLIBC_//' | sort -uV | tail -n 1 || true)"
+      echo "$file: glibc ${needs:-none}"
+      if [ -n "$needs" ] && [ "$(printf '%s\n' "$needs" "$max" | sort -V | tail -n 1)" != "$max" ]; then
+        echo "::error::$file needs glibc $needs, newer than $max"
+        exit 1
+      fi
+    done
 
 jobs:
   # Windows: .msi, setup .exe, portable .zip. Linux: .deb, .rpm, .AppImage, portable .tar.gz.
@@ -37,8 +52,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, name: linux-x86_64 }
-          - { os: ubuntu-24.04-arm, name: linux-aarch64 }
+          # The oldest Ubuntu there is: what is built here asks for this glibc or newer (CHECK_GLIBC).
+          - { os: ubuntu-22.04, name: linux-x86_64 }
+          - { os: ubuntu-22.04-arm, name: linux-aarch64 }
           - { os: windows-latest, name: windows-x86_64 }
           - { os: macos-latest, name: macos-arm64 }
           - { os: macos-15-intel, name: macos-x86_64 }
@@ -54,13 +70,14 @@ jobs:
             core_engine -> target/desktop
             desktopApp/login -> ../build/login-target
           # main's cache, read only: what a tag saves no other ref can read, and it was 2.5 GB of the 10.
-          key: desktop
+          # Not on Linux: main builds on a newer Ubuntu, and its build scripts do not start on this one.
+          key: ${{ runner.os == 'Linux' && 'desktop-22.04' || 'desktop' }}
           save-if: false
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           # The other runners have Temurin in the image; ARM has to download it, and Adoptium's API
           # answered 403 for a whole evening (2026-12-24).
-          distribution: ${{ matrix.os == 'ubuntu-24.04-arm' && 'corretto' || 'temurin' }}
+          distribution: ${{ endsWith(matrix.os, '-arm') && 'corretto' || 'temurin' }}
           java-version: '21'
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
       - if: runner.os == 'Linux'
@@ -72,6 +89,13 @@ jobs:
       - name: Check that the packages carry the core
         shell: bash
         run: tools/desktop/check-packages.sh
+      - if: runner.os == 'Linux'
+        name: Check that they start on older systems
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t files < <(find desktopApp/build/compose/binaries/main/app -name libcore_engine.so -o -name rustify-login)
+          bash -c "$CHECK_GLIBC" check "${files[@]}"
       - name: Collect the packages
         shell: bash
         run: |
@@ -188,7 +212,7 @@ jobs:
         include:
           - { os: ubuntu-latest, arch: x86_64, target: x86_64-unknown-linux-musl }
           - { os: ubuntu-24.04-arm, arch: aarch64, target: aarch64-unknown-linux-musl }
-          - { os: ubuntu-latest, arch: armv7, target: armv7-unknown-linux-gnueabihf }
+          - { os: ubuntu-22.04, arch: armv7, target: armv7-unknown-linux-gnueabihf }
     runs-on: ${{ matrix.os }}
     # armv7 is cross-compiled with the core's C code (QuickJS) in it: new, so it may not hold yet.
     continue-on-error: ${{ matrix.arch == 'armv7' }}
@@ -220,6 +244,7 @@ jobs:
             export "CARGO_TARGET_$(echo "${target//-/_}" | tr a-z A-Z)_LINKER=musl-gcc"
           fi
           cargo build --release --target "$target"
+          bash -c "$CHECK_GLIBC" check "target/$target/release/rustify-server"
           echo "BIN=server/target/$target/release/rustify-server" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
