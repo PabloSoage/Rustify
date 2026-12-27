@@ -213,15 +213,8 @@ fun TrackScreenControls(
                     }
                 )
             } else {
-            val isLiked = track.id?.let { spotifyRepo.isTrackLiked(it) } ?: false
-            SpotifyLikeButton(
-                isLiked = isLiked,
-                onClick = {
-                    coroutineScope.launch {
-                        spotifyRepo.toggleLikeTrack(track)
-                    }
-                }
-            )
+            val hearts = com.varuna.rustify.ui.components.rememberHearts()
+            if (hearts.canSave(track)) SpotifyLikeButton(isLiked = hearts.isSaved(track), onClick = { hearts.toggle(track) })
             }
         }
 

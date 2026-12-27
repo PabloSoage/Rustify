@@ -250,14 +250,13 @@ fun TrackOptionsMenuBottomSheet(
                 // Local favorite (only for "local:" tracks).
                 if (isLocalTrack) {
                     val tid = track.id ?: ""
-                    var isFav by remember { mutableStateOf(spotifyRepo.isLocalFavorite(tid)) }
+                    val isFav = spotifyRepo.isLocalFavorite(tid)
                     MenuOptionItem(
                         icon = if (isFav) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                         label = stringResource(if (isFav) Res.string.track_menu_unfavorite else Res.string.track_menu_favorite),
                         iconColor = if (isFav) AccentColor else Color.White,
                         onClick = {
                             spotifyRepo.toggleLocalFavorite(tid)
-                            isFav = !isFav
                         }
                     )
 

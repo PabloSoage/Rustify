@@ -129,6 +129,7 @@ fun AlbumScreen(
     var isLoadingMore by remember { mutableStateOf(false) }
 
     val coroutineScope = rememberCoroutineScope()
+    val hearts = com.varuna.rustify.ui.components.rememberHearts()
     val platform = com.varuna.rustify.ui.LocalAppPlatform.current
 
     LaunchedEffect(albumId) {
@@ -263,7 +264,7 @@ fun AlbumScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = errorMessage ?: "Unknown error", 
+                        text = errorMessage ?: stringResource(Res.string.ytm_load_error), 
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -535,8 +536,6 @@ fun AlbumScreen(
                                     dismissState.snapTo(SwipeToDismissBoxValue.Settled)
                                 }
                             }
-                            val trackId = track.id ?: ""
-                            val isLiked = spotifyRepo.isTrackLiked(trackId)
                             
                             SwipeToDismissBox(
                                 state = dismissState,
@@ -569,14 +568,10 @@ fun AlbumScreen(
                                         track = track,
                                         fallbackCoverUrl = primaryImageUrl,
                                         onClick = { onTrackClick(tracks, index) },
-                                        isLiked = if (albumId.startsWith("local_album:")) spotifyRepo.isLocalFavorite(track.id.orEmpty()) else isLiked,
+                                        isLiked = hearts.isSaved(track),
                                         isCurrentTrack = track.id == currentTrackId,
                                         isListened = listened.getOrElse(index) { false },
-                                        onLikeToggle = if (albumId.startsWith("local_album:")) ({ track.id?.let(spotifyRepo::toggleLocalFavorite) }) else { {
-                                            coroutineScope.launch {
-                                                spotifyRepo.toggleLikeTrack(track)
-                                            }
-                                        } },
+                                        onLikeToggle = { hearts.toggle(track) },
                                         onMoreClick = { selectedTrackForMenu = track }
                                     )
                                 }

@@ -102,6 +102,7 @@ fun ArtistScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     val coroutineScope = rememberCoroutineScope()
+    val hearts = com.varuna.rustify.ui.components.rememberHearts()
     val platform = com.varuna.rustify.ui.LocalAppPlatform.current
 
     fun loadData() {
@@ -320,8 +321,6 @@ fun ArtistScreen(
                             }
                         }
                         items(topTracks.withIndex().toList(), key = { (_, track) -> track.id ?: "local_${track.name.hashCode()}" }) { (index, track) ->
-                            val trackId = track.id ?: ""
-                            val isLiked = spotifyRepo.isTrackLiked(trackId)
                             val coverUrl = artist.images.minByOrNull { it.width ?: 999 }?.url
                             
                             val dismissState = rememberSwipeToDismissBoxState(
@@ -367,15 +366,9 @@ fun ArtistScreen(
                                         track = track,
                                         fallbackCoverUrl = coverUrl,
                                         onClick = { onTrackClick(topTracks, index) },
-                                        isLiked = if (artistId.startsWith("local_artist:")) spotifyRepo.isLocalFavorite(track.id.orEmpty()) else isLiked,
+                                        isLiked = hearts.isSaved(track),
                                         isCurrentTrack = track.id == currentTrackId,
-                                        onLikeToggle = if (artistId.startsWith("local_artist:")) ({ track.id?.let(spotifyRepo::toggleLocalFavorite) }) else {
-                                            {
-                                                coroutineScope.launch {
-                                                    spotifyRepo.toggleLikeTrack(track)
-                                                }
-                                            }
-                                        },
+                                        onLikeToggle = { hearts.toggle(track) },
                                         onMoreClick = { selectedTrackForMenu = track }
                                     )
                                 }

@@ -158,6 +158,7 @@ fun PlaylistScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     val coroutineScope = rememberCoroutineScope()
+    val hearts = com.varuna.rustify.ui.components.rememberHearts()
     val lazyListState = androidx.compose.foundation.lazy.rememberLazyListState()
     // Spinner: for local playlists it is driven by isLoading; for Spotify by the repo's observable
     // flag (plus the initial isLoading to avoid flashing "no tracks" before loading starts).
@@ -254,7 +255,7 @@ fun PlaylistScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = errorMessage ?: "Unknown error", 
+                        text = errorMessage ?: stringResource(Res.string.ytm_load_error), 
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -541,11 +542,6 @@ fun PlaylistScreen(
                         items(shownTracks, key = { (index, track) -> track.id?.takeIf { it.isNotBlank() }?.let { "$it@$index" } ?: "local_${index}_${track.name.hashCode()}" }) { (index, track) ->
                             // No scroll pagination: the repo loads all pages in the background
                             // (loadFullPlaylist), so the list is already complete here.
-                            val trackId = track.id ?: ""
-                            // Local tracks use local favorites, not Spotify's "liked" state.
-                            var localFav by remember(trackId) { mutableStateOf(spotifyRepo.isLocalFavorite(trackId)) }
-                            val isLiked = if (isLocal) localFav else spotifyRepo.isTrackLiked(trackId)
-
                             val dismissState = rememberSwipeToDismissBoxState(
                                 positionalThreshold = { it * 0.4f }
                             )
@@ -584,19 +580,10 @@ fun PlaylistScreen(
                                         track = track,
                                         fallbackCoverUrl = playlistImages.firstOrNull()?.url,
                                         onClick = { onTrackClick(tracks, index) },
-                                        isLiked = isLiked,
+                                        isLiked = hearts.isSaved(track),
                                         isCurrentTrack = track.id == currentTrackId,
                                         isListened = listened.getOrElse(index) { false },
-                                        onLikeToggle = {
-                                            if (isLocal) {
-                                                spotifyRepo.toggleLocalFavorite(trackId)
-                                                localFav = !localFav
-                                            } else {
-                                                coroutineScope.launch {
-                                                    spotifyRepo.toggleLikeTrack(track)
-                                                }
-                                            }
-                                        },
+                                        onLikeToggle = { hearts.toggle(track) },
                                         onMoreClick = { selectedTrackForMenu = track }
                                     )
                                 }
@@ -640,10 +627,10 @@ fun PlaylistScreen(
                                     track = track,
                                     fallbackCoverUrl = null,
                                     onClick = { onTrackClick(recommended, index) },
-                                    isLiked = spotifyRepo.isTrackLiked(track.id ?: ""),
+                                    isLiked = hearts.isSaved(track),
                                     isCurrentTrack = track.id == currentTrackId,
                                     isListened = false,
-                                    onLikeToggle = { coroutineScope.launch { spotifyRepo.toggleLikeTrack(track) } },
+                                    onLikeToggle = { hearts.toggle(track) },
                                     onMoreClick = { selectedTrackForMenu = track }
                                 )
                             }

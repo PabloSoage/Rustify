@@ -98,7 +98,7 @@ fun LibraryPlaylists(
         itemContent = { _, playlist ->
             SearchResultRow(
                 title = playlist.name,
-                subtitle = playlist.owner?.name ?: "Unknown",
+                subtitle = playlist.owner?.name .orEmpty(),
                 imageUrl = playlist.images.firstOrNull()?.url,
                 onClick = { onPlaylistClick(playlist.id, playlist.name, playlist.images) }
             )
