@@ -295,7 +295,7 @@ class SpotifyRepository(platform: AppPlatform, scanner: LocalMusicScanner) : Loc
                     }
                 }
             } catch (e: Exception) {
-                e.printStackTrace()
+                Log.w("SpotifyRepository", "the kept liked songs", e)
             }
         }
     }
@@ -414,7 +414,7 @@ class SpotifyRepository(platform: AppPlatform, scanner: LocalMusicScanner) : Loc
                 }
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            Log.w("SpotifyRepository", "the liked songs could not be read", e)
         } finally {
             withContext(Dispatchers.Main) {
                 isSyncingLikedTracks = false
@@ -479,7 +479,7 @@ class SpotifyRepository(platform: AppPlatform, scanner: LocalMusicScanner) : Loc
                 stateList.clear()
                 stateList.addAll(items)
             }
-        } catch (e: Exception) { e.printStackTrace() }
+        } catch (e: Exception) { Log.w("SpotifyRepository", "a kept list", e) }
     }
 
     private suspend fun <T> syncLibraryItems(

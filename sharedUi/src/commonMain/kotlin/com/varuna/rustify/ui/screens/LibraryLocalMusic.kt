@@ -279,9 +279,8 @@ fun LibraryLocalMusic(
             // Local playlists: create, list, and navigate to the detail view.
             "Playlists" -> {
                 val playlistsLazyListState = androidx.compose.foundation.lazy.rememberLazyListState()
-                // No remember: reading the SnapshotStateList during composition recomposes on add/remove.
-                val playlists = spotifyRepo.localPlaylists.filter {
-                    searchQuery.isBlank() || it.name.contains(searchQuery, ignoreCase = true)
+                val playlists = rememberFound(com.varuna.rustify.util.LocalSearch.LOCAL_PLAYLISTS, spotifyRepo.localPlaylists, searchQuery, { it.id }) {
+                    listOf(it.name)
                 }
                 var showCreateDialog by remember { mutableStateOf(false) }
                 var newPlaylistName by remember { mutableStateOf("") }
@@ -506,8 +505,8 @@ fun LibraryLocalMusic(
             "Favorites" -> {
                 val favsLazyListState = androidx.compose.foundation.lazy.rememberLazyListState()
                 // No remember: localFavoriteTracks() reads the observable localTracks and localFavoriteIds.
-                val favs = spotifyRepo.localFavoriteTracks().filter {
-                    searchQuery.isBlank() || it.name.contains(searchQuery, ignoreCase = true)
+                val favs = rememberFound(com.varuna.rustify.util.LocalSearch.LOCAL_FAVORITES, spotifyRepo.localFavoriteTracks(), searchQuery, { it.id }) {
+                    listOf(it.name) + it.artists.map { a -> a.name } + listOf(it.album?.name.orEmpty())
                 }
                 Box(modifier = Modifier.fillMaxSize()) {
                     LazyColumn(

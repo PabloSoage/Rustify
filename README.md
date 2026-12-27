@@ -180,9 +180,13 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
   connects.
 - **Stereo tools** — Crossfeed for headphones, balance, mono for one earbud, and voice reduction for
   karaoke.
+- **Songs mixed on the beat** — Rustify listens to each song once, on the device, and learns its beats, bars,
+  key, chords and where it can be left. One song then goes into the next on the bar, as a DJ would do it,
+  with the tempos brought together. The same analysis draws the waveform you seek on.
+- **A room around the music** — Reverb, and moods in one tap: *slowed + reverb*, *nightcore*, *concert hall*.
 - **Bit-perfect USB** — On Android 14+, a USB DAC can take the file's own sample rate untouched,
   with nothing in the app in the way.
-- **Your own server** — A Subsonic / Navidrome / Gonic server is one more audio source: a song it has
+- **Your own server** — A Subsonic / Navidrome / Gonic or Jellyfin server is one more audio source: a song it has
   plays from your file at its own quality, one it lacks goes to the next source.
 - **Headphones that come back** — Playback pauses when the headphones or Bluetooth drop, and resumes
   if they reconnect within a minute (the car starting). A network drop no longer skips songs; a cut
@@ -207,7 +211,8 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 - **Media3 player** — ExoPlayer with a configurable disk cache and a foreground service, auto-retry
   with exponential backoff, and automatic re-resolution when a stream URL expires.
 - **Background downloads** — Tracks, albums and playlists for offline playback, plus a screen for
-  downloading arbitrary sources. The playlists and albums you have opened keep their list of songs
+  downloading arbitrary sources. They go on with the app closed, two at a time, can be stopped, and carry
+  the song's own tags. The playlists and albums you have opened keep their list of songs
   with no connection.
 - **Audio alternatives** — Pick a different source for any track. Manual choices persist, take
   priority over auto-matching, and have their own editor with search and filtering.
@@ -303,7 +308,17 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 - **Discord** — What you are playing on your profile, with its cover, from the desktop app. Off until
   you turn it on in Settings.
 - **Tempo** — The BPM of a local track, measured on the phone.
-- **Local library** — A folder view, M3U import and export, artist tags split on separators you
+- **Likes that wait** — A like, a saved album or a followed artist shows at once and is kept until Spotify
+  has it: with no connection, across restarts, or before you have connected an account at all.
+- **Find anything** — One box, from any screen, for songs, settings, screens and actions.
+- **Several songs at once** — Long-press one, tick the rest, and queue, like, download or add them together.
+- **Goes well with** — For any song, the ones of yours that follow it best by key, tempo and what you play
+  side by side; and *order so it flows* does it for the whole queue.
+- **Blend** — Two people's tastes as one playlist: each shares a line of text, with no server in between.
+- **Listening diary** — *You and this song* tells its story (first time, how often, its place among all of
+  yours), a day in the calendar opens as the songs it had, and Home has a mix for this hour of the day.
+- **Pinned to Home** — The albums, artists and playlists you choose, first thing on Home.
+- **Local library** — Albums in disc and track order, told apart when two share a title; a folder view, M3U import and export, artist tags split on separators you
   choose, lyrics read from the file itself, and saved queues you can switch between.
 - **Credits & recommendations** — Who wrote, played and produced a song; ten songs that fit any
   playlist, under it. Both from the public catalogue, no account needed.
@@ -397,7 +412,11 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 - **Spotify Canvas** — Short looping muted videos behind the cover art and controls; tap to hide the
   UI and watch full-screen. The protobuf is decoded by hand in Rust, with no extra dependency.
 - **Your colours** — The accent of your choice, the cover's or the system's, and a black background.
+- **Lyrics word by word** — Filled in as they are sung, on the whole screen, with a tap to jump to a line. They stay for
+  when there is no connection, a song can be found by a line of it, and you can write and time your own.
 - **Lyrics cards** — Choose some lines and share them as a picture.
+- **Visualiser** — Moves with the song's own beat and takes the colours of its chords and cover.
+- **Undo** — A song taken out of the queue comes back with one tap.
 
 </details>
 

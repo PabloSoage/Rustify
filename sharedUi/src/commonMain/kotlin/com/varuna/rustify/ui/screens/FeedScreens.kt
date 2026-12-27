@@ -276,7 +276,7 @@ fun PodcastScreen(item: FeedItem, onPlay: (List<FullTrack>, Int) -> Unit, onBack
     // As the feed names it, which fills in what an OPML left out.
     val named = show?.item?.let { if (it.image.isBlank()) it.copy(image = item.image) else it } ?: item
     LaunchedEffect(named) { if (named != item && Feeds.follows(item.id)) runCatching { CoreRequests.follow(named, on = true); Feeds.load() } }
-    val episodes = show?.episodes.orEmpty().filter { find.isBlank() || it.title.contains(find, ignoreCase = true) || it.about.contains(find, ignoreCase = true) }
+    val episodes = rememberFound(com.varuna.rustify.util.LocalSearch.EPISODES, show?.episodes.orEmpty(), find, { it.id }) { listOf(it.title, it.about) }
     FeedScaffold(named.title, onBack) { modifier ->
         LazyColumn(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
             item { ItemRow(named) {} }
