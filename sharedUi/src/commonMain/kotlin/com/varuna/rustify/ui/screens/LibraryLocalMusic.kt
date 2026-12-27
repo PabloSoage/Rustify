@@ -342,7 +342,7 @@ fun LibraryLocalMusic(
                             val pl = playlists[i]
                             LocalPlaylistRow(
                                 playlist = pl,
-                                resolvedTracks = remember(pl.id, pl.trackIds.size) {
+                                resolvedTracks = remember(pl.id, pl.trackIds, spotifyRepo.localTracks.size) {
                                     spotifyRepo.localPlaylistTracks(pl.id)
                                 },
                                 onClick = {

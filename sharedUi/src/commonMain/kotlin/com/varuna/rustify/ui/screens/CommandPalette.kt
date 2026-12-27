@@ -110,7 +110,8 @@ private fun CommandPalette(shell: AppShell, host: ShellHost, onDismiss: () -> Un
     val list = rememberLazyListState()
     val focus = remember { FocusRequester() }
     val searchFor = stringResource(Res.string.palette_search_for, query.trim())
-    val found = remember(query, commands.size) {
+    // By their names, not how many: on the web the texts arrive a moment after the first draw.
+    val found = remember(query, commands.map { it.name }) {
         if (query.isBlank()) return@remember commands.take(START)
         val all = commands.withIndex().toList()
         LocalSearch.index(INDEX, all, { "${it.index}" }) { listOf(it.value.name, it.value.detail) }
