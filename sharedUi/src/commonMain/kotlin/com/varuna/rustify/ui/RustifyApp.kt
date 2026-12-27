@@ -152,6 +152,7 @@ fun RustifyApp(
         mutableStateOf<List<com.varuna.rustify.bridge.ListeningSession>>(emptyList())
     }
     var listenAgain by remember { mutableStateOf(com.varuna.rustify.bridge.ListenAgain()) }
+    LaunchedEffect(Unit) { services.resumeDownloads() }
     LaunchedEffect(Unit) { com.varuna.rustify.bridge.SmartDownloads.start(platform, ytmRepo, services.lyrics) }
     LaunchedEffect(Unit) { com.varuna.rustify.bridge.YtmAccountSession.start(platform) }
     com.varuna.rustify.ui.screens.MyDevicesPresence(spotifyRepo, ytmRepo)

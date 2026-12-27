@@ -68,20 +68,15 @@ class AndroidAppServices(context: Context) : AppServices {
     override suspend fun bpmAnalyze(trackId: String, durationMs: Long): Float? =
         BpmAnalyzer.analyze(app, trackId, durationMs)
 
-    override val downloads: StateFlow<List<DownloadTask>> get() = DownloadManager.downloads
-    override val activeDownloadCount: StateFlow<Int> get() = DownloadManager.activeDownloadCount
+    override val downloads: StateFlow<List<DownloadTask>> get() = DownloadManager.downloads(app)
+    override val activeDownloadCount: StateFlow<Int> get() = DownloadManager.active(app)
 
     override fun enqueueDownload(trackId: String, trackName: String, trackArtist: String, downloadUriStr: String, track: FullTrack?) =
-        DownloadManager.enqueueDownload(
-            context = app,
-            trackId = trackId,
-            trackName = trackName,
-            trackArtist = trackArtist,
-            downloadUriStr = downloadUriStr,
-            track = track,
-        )
+        DownloadManager.enqueue(app, com.varuna.rustify.bridge.DownloadOrder(trackId, trackName, trackArtist, downloadUriStr, track))
 
-    override fun clearCompleted() = DownloadManager.clearCompleted()
+    override fun clearCompleted() = DownloadManager.clearEnded(app)
+    override fun cancelDownload(trackId: String) = DownloadManager.cancel(app, trackId)
+    override fun resumeDownloads() = DownloadManager.resume(app)
 
     override val lyrics: LyricsChain get() = LyricsRepository.chain(app)
 

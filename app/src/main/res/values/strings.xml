@@ -220,4 +220,6 @@
     <string name="auto_section_recent">Recently played</string>
     <string name="settings_headphones">Headphones and car</string>
     <string name="settings_video">Video</string>
+    <string name="downloads_channel">Downloads</string>
+    <string name="downloads_left">Downloading: %1$d left</string>
 </resources>

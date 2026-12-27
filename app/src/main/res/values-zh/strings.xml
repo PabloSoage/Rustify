@@ -220,4 +220,6 @@
     <string name="auto_section_recent">最近播放</string>
     <string name="settings_headphones">耳机和汽车</string>
     <string name="settings_video">视频</string>
+    <string name="downloads_channel">下载</string>
+    <string name="downloads_left">正在下载：还剩 %1$d 首</string>
 </resources>

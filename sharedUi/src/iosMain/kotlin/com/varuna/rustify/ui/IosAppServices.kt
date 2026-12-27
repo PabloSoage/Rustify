@@ -94,6 +94,8 @@ class IosAppServices(
         downloader.enqueue(trackId, trackName, trackArtist, downloadUriStr, track)
 
     override fun clearCompleted() = downloader.clearCompleted()
+    override fun cancelDownload(trackId: String) = downloader.cancel(trackId)
+    override fun resumeDownloads() { downloader.resume() }
 
     // Defaults of its own: the per-song choice is a map that grows with the library.
     override val lyrics: LyricsChain by lazy {

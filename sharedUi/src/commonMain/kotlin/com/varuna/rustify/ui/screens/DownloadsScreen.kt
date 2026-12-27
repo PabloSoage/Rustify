@@ -34,6 +34,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AddLink
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -118,7 +119,7 @@ fun DownloadsScreen(
                     val again = task.track?.let { track ->
                         folder?.let { { services.enqueueDownload(task.id, task.title, task.artist, it, track = track) } }
                     }
-                    DownloadRow(task, Modifier.animateItem(), again) { task.track?.let { onPlay(listOf(it), 0) } }
+                    DownloadRow(task, Modifier.animateItem(), again, { services.cancelDownload(task.id) }) { task.track?.let { onPlay(listOf(it), 0) } }
                 }
                 if (kept.isNotEmpty()) item(key = "recent") {
                     Text(
@@ -138,7 +139,7 @@ fun DownloadsScreen(
 }
 
 @Composable
-private fun DownloadRow(task: DownloadTask, modifier: Modifier, onRetry: (() -> Unit)?, onClick: () -> Unit) {
+private fun DownloadRow(task: DownloadTask, modifier: Modifier, onRetry: (() -> Unit)?, onCancel: () -> Unit, onClick: () -> Unit) {
     Row(
         modifier.fillMaxWidth().clickable(enabled = task.track != null, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -209,6 +210,10 @@ private fun DownloadRow(task: DownloadTask, modifier: Modifier, onRetry: (() -> 
         }
         if (task.status == DownloadStatus.ERROR && onRetry != null) IconButton(onClick = onRetry) {
             Icon(Icons.Default.Refresh, contentDescription = stringResource(Res.string.general_retry), tint = Color.White)
+        }
+        // Stops one that is going, and takes a failed one off the list.
+        if (task.status != DownloadStatus.COMPLETE) IconButton(onClick = onCancel) {
+            Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.cancel), tint = Color.LightGray)
         }
     }
 }

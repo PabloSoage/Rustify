@@ -220,4 +220,6 @@
     <string name="auto_section_recent">Ascoltati di recente</string>
     <string name="settings_headphones">Cuffie e auto</string>
     <string name="settings_video">Video</string>
+    <string name="downloads_channel">Download</string>
+    <string name="downloads_left">Download in corso: ne restano %1$d</string>
 </resources>

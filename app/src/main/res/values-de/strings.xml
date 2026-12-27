@@ -220,4 +220,6 @@
     <string name="auto_section_recent">Kürzlich gespielt</string>
     <string name="settings_headphones">Kopfhörer und Auto</string>
     <string name="settings_video">Video</string>
+    <string name="downloads_channel">Downloads</string>
+    <string name="downloads_left">Wird heruntergeladen: noch %1$d</string>
 </resources>

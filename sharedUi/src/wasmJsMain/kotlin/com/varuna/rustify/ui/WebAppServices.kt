@@ -95,6 +95,7 @@ class WebAppServices(
     }
 
     override fun clearCompleted() = downloader.clearCompleted()
+    override fun cancelDownload(trackId: String) = downloader.cancel(trackId)
 
     override val lyrics: LyricsChain by lazy { LyricsChain(platform.prefs("lyrics"), readLocal = { null }) }
 
