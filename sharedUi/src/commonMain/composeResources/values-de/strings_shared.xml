@@ -381,4 +381,16 @@ Strg + ↑ ↓: Lautstärke</string>
     <string name="settings_sources_download">Download</string>
     <string name="lyrics_full_screen">Songtext im Vollbild</string>
     <string name="lyrics_close">Songtext schließen</string>
+    <string name="song_join">Übergang zwischen Songs</string>
+    <string name="song_join_gapless">Direkt</string>
+    <string name="song_join_fade">Ausblenden</string>
+    <string name="song_join_overlap">Überlappen</string>
+    <string name="song_join_mix">Im Takt gemischt</string>
+    <string name="song_join_gapless_desc">Der nächste Song beginnt genau dort, wo der letzte endet.</string>
+    <string name="song_join_fade_desc">Das Ende eines Songs wird ausgeblendet, dann der nächste eingeblendet.</string>
+    <string name="song_join_overlap_desc">Das Ende eines Songs klingt über dem Anfang des nächsten.</string>
+    <string name="song_join_mix_desc">Songs gehen ineinander über wie bei einem DJ: im Takt und im gleichen Tempo. Songs eines Albums folgen so, wie sie gemacht wurden. Beide müssen schon einmal angehört worden sein.</string>
+    <string name="song_insights">Songs analysieren</string>
+    <string name="song_insights_desc">Ermittelt Tempo, Tonart, Akkorde und Wellenform jedes Songs einmal, auf diesem Gerät, während er läuft.</string>
+    <string name="chord_next">Danach</string>
 </resources>

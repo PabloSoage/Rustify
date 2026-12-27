@@ -52,6 +52,11 @@ sealed class EngineCommand {
         val albumRun: Boolean? = null,
     ) : EngineCommand()
 
+    /** How the current track goes into the preloaded [token]; null takes it back. Before or after it is open. */
+    @Serializable
+    @SerialName("setMix")
+    data class SetMix(val token: Long, val mix: com.varuna.rustify.bridge.SongMix? = null) : EngineCommand()
+
     @Serializable
     @SerialName("clearNext")
     data object ClearNext : EngineCommand()

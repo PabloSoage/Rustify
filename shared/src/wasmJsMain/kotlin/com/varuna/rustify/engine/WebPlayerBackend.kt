@@ -182,6 +182,8 @@ object WebPlayerBackend : PlayerBackend {
                 }
             }
             EngineCommand.ClearNext -> next = null
+            // Two <audio> elements cannot be kept on one beat, and nothing here listens to songs.
+            is EngineCommand.SetMix -> Unit
             EngineCommand.Play -> play()
             EngineCommand.Pause -> {
                 wanted = false

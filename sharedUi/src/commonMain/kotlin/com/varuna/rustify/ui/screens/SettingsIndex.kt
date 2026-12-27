@@ -19,6 +19,8 @@ internal val SETTINGS_INDEX = listOf(
     Indexed(Res.string.appearance, SettingsSlot.LOOK, ALL),
     Indexed(Res.string.lights, SettingsSlot.LOOK, HERE),
     Indexed(Res.string.settings_autoplay_radio, SettingsSlot.PLAYBACK, ALL),
+    Indexed(Res.string.song_join, SettingsSlot.PLAYBACK, ALL),
+    Indexed(Res.string.song_insights, SettingsSlot.PLAYBACK, HERE),
     Indexed(Res.string.settings_pause_fade, SettingsSlot.PLAYBACK, ALL),
     Indexed(Res.string.settings_skip_silence, SettingsSlot.PLAYBACK, HERE),
     Indexed(Res.string.settings_music_only, SettingsSlot.PLAYBACK, ALL),

@@ -12,7 +12,7 @@
 // `RESERVED` — none of these does.
 
 use crate::env::android::AndroidEnv as Real;
-use crate::{alarm, backup, color, lights, devices, feeds, games, get_runtime, matcher, metrics, open_sources, playlists, chromecast, recognize, romanize, serialize_result, youtube};
+use crate::{alarm, backup, color, lights, devices, feeds, games, get_runtime, insight, matcher, metrics, open_sources, playlists, chromecast, recognize, romanize, serialize_result, youtube};
 use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 
@@ -84,6 +84,10 @@ pub const METHODS: &[&str] = &[
     "tundleExport",
     "tundleApply",
     "tundleMerge",
+    "songInsight",
+    "songListen",
+    "songMix",
+    "songsFlow",
 ];
 
 fn arg<T: DeserializeOwned>(args: &Value, key: &str) -> Result<T, String> {
@@ -114,9 +118,50 @@ pub fn answer(method: &str, args: &Value) -> Option<String> {
     })
 }
 
+/// Listens to `path` once and keeps what was heard; the next time it only reads it.
+#[cfg(feature = "engine")]
+fn listen(track_id: &str, path: &str) -> Result<Option<insight::Insight>, crate::engine::EngineError> {
+    let rt = get_runtime();
+    if let Some(known) = rt.block_on(insight::known::<Real>(track_id)) {
+        return Ok(Some(known));
+    }
+    let heard = crate::engine::bpm::listen::<Real>(path)?;
+    if let Some(heard) = &heard {
+        // Not kept, it is listened to again another time.
+        let _ = rt.block_on(insight::keep::<Real>(track_id, heard));
+    }
+    Ok(heard)
+}
+
 fn run(method: &str, args: &Value) -> Result<String, String> {
     let rt = get_runtime();
     Ok(match method {
+        // {trackId} → insight::Insight, or null for a song not listened to yet
+        "songInsight" => serialize_result::<_, String>(Ok(rt.block_on(insight::known::<Real>(&arg::<String>(args, "trackId")?)))),
+        // {trackId, path} → the same, listening to the file (or URL) when it had not been; needs the engine
+        #[cfg(feature = "engine")]
+        "songListen" => serialize_result(listen(&arg::<String>(args, "trackId")?, &arg::<String>(args, "path")?)),
+        #[cfg(not(feature = "engine"))]
+        "songListen" => serialize_result::<Option<insight::Insight>, _>(Err("this build has no audio engine (feature engine)")),
+        // {from, to} (track ids) → insight::Mix, or null where one of them has not been listened to
+        "songMix" => {
+            let from = rt.block_on(insight::known::<Real>(&arg::<String>(args, "from")?));
+            let to = rt.block_on(insight::known::<Real>(&arg::<String>(args, "to")?));
+            serialize_result::<_, String>(Ok(from.zip(to).and_then(|(from, to)| insight::mix(&from, &to))))
+        }
+        // {trackIds} → {order: [index], heard: how many could be placed}
+        "songsFlow" => {
+            let ids: Vec<String> = arg(args, "trackIds")?;
+            let songs = rt.block_on(async {
+                let mut songs = Vec::with_capacity(ids.len());
+                for id in &ids {
+                    songs.push(insight::known::<Real>(id).await);
+                }
+                songs
+            });
+            let heard = songs.iter().flatten().count();
+            serialize_result::<_, String>(Ok(json!({ "order": insight::flowing_order(&songs), "heard": heard })))
+        }
         // {lines: [string]} → [string|null]
         "romanize" => serialize_result::<_, String>(Ok(romanize::lines(&arg::<Vec<String>>(args, "lines")?))),
         // {zone, songs, shortcuts} → {songs: [event], shortcuts: [{kind,id,name,subtitle,imageUrl}]}

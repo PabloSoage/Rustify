@@ -769,9 +769,6 @@
     <string name="settings_max_video_quality">Qualidade máxima de vídeo</string>
     <string name="settings_max_video_quality_desc">Tenta 1080p ou mais nos clipes. Desative se demorarem a carregar.</string>
     <string name="settings_sound">Som</string>
-    <string name="settings_fade_off">Fade entre músicas: desativado</string>
-    <string name="settings_fade_seconds">Fade entre músicas: %1$d s</string>
-    <string name="settings_fade_desc">O fim de uma música some aos poucos e a próxima entra aos poucos. O Rustify toca uma música por vez, então elas não se sobrepõem.</string>
     <string name="settings_offload">Tocar pelo chip de áudio (economiza bateria)</string>
     <string name="settings_offload_desc">Com a tela apagada, o DSP de áudio do celular decodifica a música e o processador dorme por minutos seguidos. Só em celulares compatíveis. Desativado por padrão: em alguns, corta as músicas ou erra a posição.</string>
     <string name="settings_offload_blocked_eq">Não é usado com o equalizador ativo: ele precisa do processador.</string>

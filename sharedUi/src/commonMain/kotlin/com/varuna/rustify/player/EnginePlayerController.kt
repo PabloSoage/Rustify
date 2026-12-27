@@ -466,6 +466,7 @@ class EnginePlayerController(
         // compared here.
         player.localCopy = { track -> localCopyOf(platform, track) }
         player.keptCopy = { track -> SmartDownloads.streamFor(platform, track) }
+        player.ear = EngineSongEar(settings)
         // The phone's audio sources, in the order and with the settings chosen in Settings.
         player.sources = sources
         scope.launch { MusicOnly.follow(this@EnginePlayerController, platform.prefs()) }

@@ -381,4 +381,16 @@ Ctrl + ↑ ↓: volume</string>
     <string name="settings_sources_download">Download</string>
     <string name="lyrics_full_screen">Letra em tela cheia</string>
     <string name="lyrics_close">Fechar a letra</string>
+    <string name="song_join">Como as músicas se unem</string>
+    <string name="song_join_gapless">Direto</string>
+    <string name="song_join_fade">Fade</string>
+    <string name="song_join_overlap">Sobrepostas</string>
+    <string name="song_join_mix">Mixadas na batida</string>
+    <string name="song_join_gapless_desc">A próxima começa onde a anterior termina, sem nada no meio.</string>
+    <string name="song_join_fade_desc">O fim de uma música some aos poucos e depois entra a próxima.</string>
+    <string name="song_join_overlap_desc">O fim de uma música toca sobre o começo da próxima.</string>
+    <string name="song_join_mix_desc">As músicas se ligam como um DJ faria: na batida e no mesmo andamento. As de um mesmo álbum seguem como foram feitas. As duas precisam já ter sido analisadas.</string>
+    <string name="song_insights">Analisar as músicas</string>
+    <string name="song_insights_desc">Descobre uma vez o andamento, o tom, os acordes e a forma de onda de cada música, neste dispositivo, enquanto toca.</string>
+    <string name="chord_next">Depois</string>
 </resources>

@@ -31,11 +31,13 @@ import androidx.compose.ui.unit.sp
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.engine.EffectsConfig
 import com.varuna.rustify.engine.ReplayGainMode
+import com.varuna.rustify.engine.SongJoin
 import com.varuna.rustify.engine.StereoConfig
 import com.varuna.rustify.player.AlbumShuffle
 import com.varuna.rustify.player.AutoEqEntry
 import com.varuna.rustify.player.AutoEqProfiles
 import com.varuna.rustify.player.Blocklist
+import com.varuna.rustify.player.SongInsights
 import com.varuna.rustify.ui.LocalAppPlatform
 import com.varuna.rustify.ui.LocalAppServices
 import com.varuna.rustify.ui.resources.*
@@ -175,26 +177,56 @@ fun EqualizerSection() {
     }
 }
 
-/** Fading between songs (4.7): the end of one fades out and the start of the next fades in. */
+/** How one song goes into the next, and how long it takes. */
 @Composable
-fun FadeBetweenSongsSection() {
+fun SongJoinSection() {
     val audio = LocalAppServices.current.audioSettings
+    val web = LocalAppPlatform.current.kind == com.varuna.rustify.ui.AppPlatform.Kind.WEB
+    var join by remember { mutableStateOf(audio.songJoin()) }
     var seconds by remember { mutableIntStateOf(audio.fadeSeconds()) }
+    val names = listOf(
+        SongJoin.GAPLESS to stringResource(Res.string.song_join_gapless),
+        SongJoin.FADE to stringResource(Res.string.song_join_fade),
+        SongJoin.OVERLAP to stringResource(Res.string.song_join_overlap),
+        SongJoin.MIX to stringResource(Res.string.song_join_mix),
+    ).filter { !web || it.first == SongJoin.GAPLESS || it.first == SongJoin.FADE }
     SettingsCard {
-        Text(
-            if (seconds == 0) stringResource(Res.string.settings_fade_off)
-            else stringResource(Res.string.settings_fade_seconds, seconds),
-            color = Color.White, fontSize = 16.sp
-        )
-        Slider(
-            value = seconds.toFloat(),
-            onValueChange = { seconds = it.toInt() },
-            onValueChangeFinished = { audio.setFadeSeconds(seconds) },
-            valueRange = 0f..EffectsConfig.MAX_FADE_BETWEEN_SECONDS.toFloat(),
-            steps = EffectsConfig.MAX_FADE_BETWEEN_SECONDS - 1,
-            colors = SliderDefaults.colors(thumbColor = AccentColor, activeTrackColor = AccentColor)
-        )
-        Hint(stringResource(Res.string.settings_fade_desc))
+        SettingChoice(stringResource(Res.string.song_join), names, join) {
+            join = it
+            audio.setSongJoin(it)
+            seconds = audio.fadeSeconds()
+        }
+        if (join == SongJoin.FADE || join == SongJoin.OVERLAP) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Slider(
+                    value = seconds.toFloat(),
+                    onValueChange = { seconds = it.toInt() },
+                    onValueChangeFinished = { audio.setFadeSeconds(seconds) },
+                    valueRange = 1f..EffectsConfig.MAX_FADE_BETWEEN_SECONDS.toFloat(),
+                    steps = EffectsConfig.MAX_FADE_BETWEEN_SECONDS - 2,
+                    colors = SliderDefaults.colors(thumbColor = AccentColor, activeTrackColor = AccentColor),
+                    modifier = Modifier.weight(1f),
+                )
+                Text("$seconds s", color = Color.Gray, fontSize = 13.sp, modifier = Modifier.padding(start = 10.dp))
+            }
+        }
+        Hint(stringResource(when (join) {
+            SongJoin.GAPLESS -> Res.string.song_join_gapless_desc
+            SongJoin.FADE -> Res.string.song_join_fade_desc
+            SongJoin.OVERLAP -> Res.string.song_join_overlap_desc
+            SongJoin.MIX -> Res.string.song_join_mix_desc
+        }))
+    }
+}
+
+/** Listening to each song once, for its tempo, key, chords and waveform. */
+@Composable
+fun SongInsightsSection() {
+    val prefs = LocalAppPlatform.current.prefs()
+    var on by remember { mutableStateOf(SongInsights.enabled(prefs)) }
+    AudioSwitchCard(Res.string.song_insights, Res.string.song_insights_desc, on) {
+        on = it
+        SongInsights.setEnabled(prefs, it)
     }
 }
 

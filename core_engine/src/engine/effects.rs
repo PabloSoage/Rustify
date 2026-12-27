@@ -900,6 +900,8 @@ pub struct Stretch {
     mid: Vec<f32>,
     /// Where in `input` the frame after `mid` is.
     mid_end: usize,
+    /// The first piece starts as the input does instead of fading in: what comes before it is being heard.
+    continuing: bool,
 }
 
 impl Stretch {
@@ -918,7 +920,13 @@ impl Stretch {
             pos: 0.0,
             mid: vec![0.0; overlap * channels],
             mid_end: 0,
+            continuing: false,
         }
+    }
+
+    /// One that takes over from the same audio unstretched, without a seam.
+    pub fn continuing(rate: u32, channels: usize, tempo: f64) -> Self {
+        Stretch { continuing: true, ..Stretch::new(rate, channels, tempo) }
     }
 
     pub fn tempo(&self) -> f64 {
@@ -942,6 +950,9 @@ impl Stretch {
             let base = self.pos as usize;
             if base + self.seek + self.seq > self.input.len() / ch {
                 break;
+            }
+            if std::mem::take(&mut self.continuing) {
+                self.mid.copy_from_slice(&self.input[..ov * ch]);
             }
             let start = base + self.best_offset(base);
             for i in 0..ov {
@@ -1111,7 +1122,13 @@ pub struct Crossfader {
     len: usize,
     done: usize,
     channels: usize,
+    /// Set for a mix on the beat: the bass of each song so far, by channel (outgoing, incoming), and how
+    /// quickly it follows.
+    bass: Option<(Vec<(f32, f32)>, f32)>,
 }
+
+/// Under this is the bass, of which a mix on the beat lets only one song's through at a time.
+const BASS_HZ: f64 = 180.0;
 
 impl Crossfader {
     pub fn new(len_frames: usize, channels: usize) -> Self {
@@ -1119,13 +1136,39 @@ impl Crossfader {
             len: len_frames.max(1),
             done: 0,
             channels: channels.max(1),
+            bass: None,
         }
+    }
+
+    /// As a DJ does it: both songs at full level through the middle, and the bass handed over there. Two
+    /// kicks and two bass lines at once are what makes a plain crossfade of two rhythms muddy.
+    pub fn on_the_beat(len_frames: usize, channels: usize, rate: u32) -> Self {
+        let plain = Crossfader::new(len_frames, channels);
+        Crossfader { bass: Some((vec![(0.0, 0.0); plain.channels], 1.0 - one_pole(BASS_HZ, rate))), ..plain }
     }
 
     /// Mixes `outgoing` into `incoming` in place, frame by frame from where the last call stopped.
     /// Where `outgoing` is shorter (the old track ended early), it is silence.
     pub fn mix(&mut self, outgoing: &[f32], incoming: &mut [f32]) {
         let ch = self.channels;
+        if let Some((bass, follow)) = &mut self.bass {
+            for (i, frame) in incoming.chunks_exact_mut(ch).enumerate() {
+                let p = ((self.done as f64 + 0.5) / self.len as f64).min(1.0);
+                let part = |from: f64, to: f64| ((p - from) / (to - from)).clamp(0.0, 1.0);
+                let fade_in = (part(0.0, 0.4) * FRAC_PI_2).sin() as f32;
+                let fade_out = (part(0.6, 1.0) * FRAC_PI_2).cos() as f32;
+                let handed = part(0.45, 0.55) as f32;
+                for (c, x) in frame.iter_mut().enumerate() {
+                    let old = outgoing.get(i * ch + c).copied().unwrap_or(0.0);
+                    let (low_old, low_new) = &mut bass[c];
+                    *low_old += (old - *low_old) * *follow;
+                    *low_new += (*x - *low_new) * *follow;
+                    *x = (*x - *low_new * (1.0 - handed)) * fade_in + (old - *low_old * handed) * fade_out;
+                }
+                self.done += 1;
+            }
+            return;
+        }
         for (i, frame) in incoming.chunks_exact_mut(ch).enumerate() {
             let p = ((self.done as f64 + 0.5) / self.len as f64).min(1.0) * FRAC_PI_2;
             let (fade_out, fade_in) = (p.cos() as f32, p.sin() as f32);
@@ -1614,5 +1657,43 @@ mod tests {
         assert_eq!(cfg.stereo.width, 0.0);
         assert_eq!(cfg.eq.preamp_db, 0.0);
         assert_eq!(cfg.eq.bands[0].gain_db, 24.0);
+    }
+
+    /// How much of `hz` each song has in a mix on the beat, at 30 % and at 70 % of it.
+    fn heard_in_a_mix(hz: f64) -> [(f32, f32); 2] {
+        let rate = 48_000u32;
+        let n = rate as usize * 2;
+        let tone: Vec<f32> = (0..n).map(|i| (std::f64::consts::TAU * hz * i as f64 / f64::from(rate)).sin() as f32).collect();
+        let silence = vec![0f32; n];
+        let level = |outgoing: &[f32], incoming: &[f32]| {
+            let mut mixed = incoming.to_vec();
+            let mut mixer = Crossfader::on_the_beat(n, 1, rate);
+            mixed.chunks_mut(1_000).zip(outgoing.chunks(1_000)).for_each(|(i, o)| mixer.mix(o, i));
+            assert!(mixer.is_done());
+            [0.3, 0.7].map(|at| {
+                let from = (n as f64 * at) as usize;
+                mixed[from..from + 4_800].iter().fold(0f32, |a, x| a.max(x.abs()))
+            })
+        };
+        let (old, new) = (level(&tone, &silence), level(&silence, &tone));
+        [(old[0], new[0]), (old[1], new[1])]
+    }
+
+    #[test]
+    fn a_mix_on_the_beat_hands_the_bass_over() {
+        let [(old, new), (old_after, new_after)] = heard_in_a_mix(40.0);
+        assert!(old > 0.95 && new < 0.4, "before: {old} and {new}");
+        assert!(new_after > 0.95 && old_after < 0.4, "after: {old_after} and {new_after}");
+        // What is not bass sounds from both.
+        let [(old, new), (old_after, new_after)] = heard_in_a_mix(2_000.0);
+        assert!(old > 0.95 && new > 0.85 && old_after > 0.85 && new_after > 0.95);
+    }
+
+    #[test]
+    fn a_continuing_stretch_starts_as_its_input_does() {
+        let tone: Vec<f32> = (0..48_000).map(|i| (i as f32 * 0.05).cos()).collect();
+        let mut out = Vec::new();
+        Stretch::continuing(48_000, 1, 1.05).process(&tone, &mut out);
+        assert!(out[..480].iter().zip(&tone).all(|(a, b)| (a - b).abs() < 1e-3));
     }
 }

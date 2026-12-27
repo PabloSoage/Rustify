@@ -86,6 +86,17 @@ impl Tempo {
         self.onsets.len() as f32 * self.hop as f32 / self.rate as f32
     }
 
+    /// The onset curve with its local mean taken away, and how many of its values make a second.
+    pub(crate) fn onset_curve(&self) -> (Vec<f32>, f32) {
+        (normalise(&self.onsets), self.rate as f32 / self.hop as f32)
+    }
+
+    /// When what the `i`th value of the curve hears happens: past the middle of its window, where the
+    /// sound that was not in the previous one is.
+    pub(crate) fn onset_ms(&self, i: usize) -> u32 {
+        ((i * self.hop + self.window * 3 / 4) as u64 * 1000 / u64::from(self.rate)) as u32
+    }
+
     /// The tempo, or `None` with under 6 s of audio (too few beats to measure a period).
     pub fn estimate(&self) -> Option<Estimate> {
         let fps = self.rate as f32 / self.hop as f32;

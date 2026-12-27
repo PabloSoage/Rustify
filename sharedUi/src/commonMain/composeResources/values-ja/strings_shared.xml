@@ -379,4 +379,16 @@ Ctrl + ↑ ↓：音量</string>
     <string name="settings_sources_download">ダウンロード</string>
     <string name="lyrics_full_screen">歌詞を全画面で表示</string>
     <string name="lyrics_close">歌詞を閉じる</string>
+    <string name="song_join">曲のつなぎ方</string>
+    <string name="song_join_gapless">そのまま</string>
+    <string name="song_join_fade">フェード</string>
+    <string name="song_join_overlap">重ねる</string>
+    <string name="song_join_mix">ビートに合わせてミックス</string>
+    <string name="song_join_gapless_desc">前の曲が終わったところから、間を空けずに次の曲が始まります。</string>
+    <string name="song_join_fade_desc">曲の終わりがフェードアウトしてから、次の曲がフェードインします。</string>
+    <string name="song_join_overlap_desc">曲の終わりが次の曲の始まりに重なります。</string>
+    <string name="song_join_mix_desc">DJのように、ビートとテンポを合わせて曲をつなぎます。同じアルバムの曲は元のまま続きます。両方の曲が解析済みである必要があります。</string>
+    <string name="song_insights">曲を解析する</string>
+    <string name="song_insights_desc">各曲のテンポ、キー、コード、波形を、再生中にこの端末で一度だけ調べます。</string>
+    <string name="chord_next">次</string>
 </resources>

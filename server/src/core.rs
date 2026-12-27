@@ -27,6 +27,7 @@ pub const RESERVED: &[&str] = &[
     "openCastListener",
     "closeCastListener",
     "bpmAnalyze",
+    "songListen",
     "registerLocalFile",
     "decodeToWav",
     // The server's desk, not the browser's; and a connection to whatever address it is told.
@@ -40,7 +41,7 @@ pub const RESERVED: &[&str] = &[
 ];
 
 /// The methods that read a file and write nothing, which may reach the music the server offers.
-const READS_A_FILE: &[&str] = &["readTags", "readCover", "readReplayGain", "readEmbeddedLyrics", "bpmAnalyze"];
+const READS_A_FILE: &[&str] = &["readTags", "readCover", "readReplayGain", "readEmbeddedLyrics", "bpmAnalyze", "songListen"];
 
 /// Writes a file's tags: let through only into the downloads' folder, which is the server's to change.
 const WRITES_TAGS: &[&str] = &["writeTags"];

@@ -769,9 +769,6 @@
     <string name="settings_max_video_quality">最高视频画质</string>
     <string name="settings_max_video_quality_desc">尝试以 1080p 或更高画质播放音乐视频。如果加载缓慢，请关闭。</string>
     <string name="settings_sound">声音</string>
-    <string name="settings_fade_off">歌曲间淡入淡出：关闭</string>
-    <string name="settings_fade_seconds">歌曲间淡入淡出：%1$d 秒</string>
-    <string name="settings_fade_desc">歌曲结尾淡出，下一首淡入。Rustify 一次只播放一首歌，因此两者不会重叠。</string>
     <string name="settings_offload">通过音频芯片播放（省电）</string>
     <string name="settings_offload_desc">屏幕关闭时，由手机的音频 DSP 解码音乐，处理器可一次休眠数分钟。仅限支持的手机。默认关闭：在某些手机上会截断歌曲或跳到错误的位置。</string>
     <string name="settings_offload_blocked_eq">均衡器开启时不使用：均衡器需要处理器。</string>

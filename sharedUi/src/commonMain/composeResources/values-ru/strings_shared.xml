@@ -381,4 +381,16 @@ Ctrl + ↑ ↓: громкость</string>
     <string name="settings_sources_download">Загрузка</string>
     <string name="lyrics_full_screen">Текст на весь экран</string>
     <string name="lyrics_close">Закрыть текст</string>
+    <string name="song_join">Переход между треками</string>
+    <string name="song_join_gapless">Без паузы</string>
+    <string name="song_join_fade">Затухание</string>
+    <string name="song_join_overlap">Наложение</string>
+    <string name="song_join_mix">Сведение в такт</string>
+    <string name="song_join_gapless_desc">Следующий трек начинается там, где закончился предыдущий.</string>
+    <string name="song_join_fade_desc">Конец трека затихает, затем нарастает следующий.</string>
+    <string name="song_join_overlap_desc">Конец трека звучит поверх начала следующего.</string>
+    <string name="song_join_mix_desc">Треки переходят друг в друга, как у диджея: в такт и в одном темпе. Треки одного альбома идут так, как были записаны. Оба трека должны быть уже проанализированы.</string>
+    <string name="song_insights">Анализировать треки</string>
+    <string name="song_insights_desc">Один раз определяет темп, тональность, аккорды и форму волны каждого трека — на этом устройстве, во время воспроизведения.</string>
+    <string name="chord_next">Далее</string>
 </resources>

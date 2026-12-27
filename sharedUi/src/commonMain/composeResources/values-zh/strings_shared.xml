@@ -381,4 +381,16 @@ Ctrl + ↑ ↓：音量</string>
     <string name="settings_sources_download">下载</string>
     <string name="lyrics_full_screen">全屏显示歌词</string>
     <string name="lyrics_close">关闭歌词</string>
+    <string name="song_join">歌曲衔接方式</string>
+    <string name="song_join_gapless">直接衔接</string>
+    <string name="song_join_fade">淡入淡出</string>
+    <string name="song_join_overlap">重叠</string>
+    <string name="song_join_mix">按节拍混音</string>
+    <string name="song_join_gapless_desc">下一首从上一首结束处开始，中间没有间隔。</string>
+    <string name="song_join_fade_desc">上一首淡出后，下一首再淡入。</string>
+    <string name="song_join_overlap_desc">上一首的结尾与下一首的开头重叠播放。</string>
+    <string name="song_join_mix_desc">像 DJ 一样衔接歌曲：对准节拍、统一速度。同一专辑的歌曲保持原样连续播放。两首歌都需要先分析过。</string>
+    <string name="song_insights">分析歌曲</string>
+    <string name="song_insights_desc">在播放时于本机分析每首歌一次，得出速度、调性、和弦和波形。</string>
+    <string name="chord_next">接下来</string>
 </resources>

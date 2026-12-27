@@ -29,6 +29,7 @@ pub mod media_controls;
 pub mod window_style;
 #[cfg(feature = "secure-store")]
 pub mod secrets;
+pub mod insight;
 pub mod tempo;
 pub mod tonal;
 pub mod calendar;

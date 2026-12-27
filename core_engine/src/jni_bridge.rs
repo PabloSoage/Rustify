@@ -14,7 +14,7 @@ use jni::objects::{JClass, JString};
 use jni::sys::{jboolean, jint, jstring, JNI_FALSE, JNI_TRUE};
 use jni::{EnvUnowned, Outcome};
 
-use crate::{adblock_engine, audio, dispatch, env, serialize_result, tempo, BRIDGE_FAILURE_JSON};
+use crate::{adblock_engine, dispatch, env, insight, serialize_result, tempo, BRIDGE_FAILURE_JSON};
 #[cfg(feature = "media-controls")]
 use crate::spotify;
 #[cfg(feature = "media-controls")]
@@ -89,27 +89,27 @@ pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_tempoOfNative<'loc
 
 /// The songs Android is decoding to measure, by the id it holds. A map and not a pointer handed to
 /// Kotlin: an id used after its end finds nothing.
-static LOUDNESS_METERS: std::sync::Mutex<std::collections::BTreeMap<i32, audio::loudness::Meter>> =
+static HEARINGS: std::sync::Mutex<std::collections::BTreeMap<i32, insight::Hearing>> =
     std::sync::Mutex::new(std::collections::BTreeMap::new());
 
-/// JNI Bridge: starts measuring a song's loudness; answers the id for the next two. Memory only.
+/// JNI Bridge: starts hearing a song; answers the id for the next two. Memory only.
 #[no_mangle]
-pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_loudnessStartNative<'local>(
+pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_hearingStartNative<'local>(
     _env: EnvUnowned<'local>,
     _class: JClass<'local>,
     sample_rate: jint,
     channels: jint,
 ) -> jint {
-    let meter = audio::loudness::Meter::new(sample_rate.max(1) as u32, channels.clamp(1, 16) as usize);
-    let mut meters = LOUDNESS_METERS.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    let id = meters.last_key_value().map_or(1, |(last, _)| last.wrapping_add(1).max(1));
-    meters.insert(id, meter);
+    let hearing = insight::Hearing::new(sample_rate.max(1) as u32, channels.clamp(1, 16) as usize);
+    let mut hearings = HEARINGS.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let id = hearings.last_key_value().map_or(1, |(last, _)| last.wrapping_add(1).max(1));
+    hearings.insert(id, hearing);
     id
 }
 
 /// JNI Bridge: the next `n` samples of the song, interleaved PCM (-1..1). CPU only.
 #[no_mangle]
-pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_loudnessPushNative<'local>(
+pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_hearingPushNative<'local>(
     mut env_unowned: EnvUnowned<'local>,
     _class: JClass<'local>,
     id: jint,
@@ -120,25 +120,34 @@ pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_loudnessPushNative
         .with_env(|env| -> jni::errors::Result<()> {
             let mut buf = vec![0f32; (n.max(0) as usize).min(samples.len(env)?)];
             samples.get_region(env, 0, &mut buf)?;
-            if let Some(meter) = LOUDNESS_METERS.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get_mut(&id) {
-                meter.push(&buf);
+            if let Some(hearing) = HEARINGS.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get_mut(&id) {
+                hearing.push(&buf);
             }
             Ok(())
         })
         .into_outcome();
 }
 
-/// JNI Bridge: the end of the song: its `loudness::Measured` as JSON, or `null` for silence, for under
-/// 400 ms, and for a song given up on.
+/// JNI Bridge: the end of the song `track_id`: its `loudness::Measured` as JSON, or `null` for silence and
+/// for under 400 ms. What it is made of (`insight`) is kept for `songInsight`; an empty id is a song given
+/// up on, and keeps nothing. Writes a file.
 #[no_mangle]
-pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_loudnessEndNative<'local>(
+pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_hearingEndNative<'local>(
     mut env_unowned: EnvUnowned<'local>,
     _class: JClass<'local>,
     id: jint,
+    track_id: JString<'local>,
 ) -> jstring {
-    jni_bridge!(env_unowned, |_env| {
-        let meter = LOUDNESS_METERS.lock().unwrap_or_else(std::sync::PoisonError::into_inner).remove(&id);
-        serialize_result::<_, String>(Ok(meter.and_then(|m| m.measured())))
+    jni_bridge!(env_unowned, |env| {
+        let track_id = track_id.mutf8_chars(env)?.to_string();
+        let hearing = HEARINGS.lock().unwrap_or_else(std::sync::PoisonError::into_inner).remove(&id).filter(|_| !track_id.is_empty());
+        serialize_result::<_, String>(Ok(hearing.and_then(|h| {
+            if let Some(heard) = h.listener.finish() {
+                // Not kept, it is heard again another time.
+                let _ = crate::get_runtime().block_on(insight::keep::<env::android::AndroidEnv>(&track_id, &heard));
+            }
+            h.meter.measured()
+        })))
     })
 }
 

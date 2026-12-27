@@ -7,8 +7,12 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
 import android.os.PowerManager
+import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.JniCore
 import com.varuna.rustify.bridge.RustifyJson
+import com.varuna.rustify.bridge.TrackRef
+import com.varuna.rustify.player.SongInsights
+import com.varuna.rustify.ui.AndroidAppPlatform
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -24,9 +28,9 @@ import java.util.concurrent.Executors
 import kotlin.coroutines.coroutineContext
 
 /**
- * The loudness of local files no tagger measured, so [LocalReplayGain] can level them too: decoded here
- * with MediaCodec, measured by the core (`audio::loudness`) and kept, so a song is decoded for this
- * once. The whole song has to be, a few seconds of one core: it is done for the song that plays and the
+ * The songs listened to on this phone: decoded here with MediaCodec and heard by the core, once each. Two
+ * things come out of it and are kept: the loudness (`audio::loudness`) of local files no tagger measured, so
+ * [LocalReplayGain] can level them too, and what the song is made of ([SongInsights]). The whole song has to be, a few seconds of one core: it is done for the song that plays and the
  * one after it, one at a time at background priority, not while saving battery, and only once a song has
  * been left to play: skipping through a list started a measure per song and finished none.
  */
@@ -53,27 +57,46 @@ object LocalLoudness {
         return measured[trackId]
     }
 
-    /** Measures those of [trackIds] (`local:` ones) that have neither tags nor a measure, in order. */
-    fun prepare(context: Context, scope: CoroutineScope, trackIds: List<String>) {
+    /** Listens to those of [tracks] nothing is known of, in order; a streamed one, once it is in the cache. */
+    fun prepare(context: Context, scope: CoroutineScope, tracks: List<FullTrack>) {
         job?.cancel()
+        val prefs = AndroidAppPlatform(context).prefs()
         job = scope.launch(worker) {
             delay(SETTLED_MS)
-            for (id in trackIds) {
+            for (track in tracks) {
+                val id = track.id ?: continue
                 if (context.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true) return@launch
-                if (cached(context, id) != null || LocalReplayGain.hasTags(context, id)) continue
+                val local = TrackRef.isLocal(id)
+                val level = local && LocalReplayGain.mode(context) != LocalReplayGain.Mode.OFF &&
+                    cached(context, id) == null && !LocalReplayGain.hasTags(context, id)
+                val listen = SongInsights.enabled(prefs) && SongInsights.worthIt(track) && SongInsights.of(id) == null
+                if (!level && !listen) continue
+                val uri = (if (local) Uri.parse(TrackRef.localUriOf(id)) else kept(context, id)) ?: continue
                 val started = android.os.SystemClock.elapsedRealtime()
-                val tags = measure(context, Uri.parse(id.removePrefix("local:"))) ?: continue
+                val tags = measure(context, id, uri) ?: continue
                 android.util.Log.i(TAG, "$tags in ${android.os.SystemClock.elapsedRealtime() - started} ms")
-                put(context, id, tags)
+                if (level) put(context, id, tags)
+                if (listen) SongInsights.tell()
             }
         }
     }
 
+    /** The stream cache's file of [trackId], waited for while it is filled. */
+    private suspend fun kept(context: Context, trackId: String): Uri? {
+        if (!StreamRouting.isEnabled(context)) return null
+        val file = File(StreamRouting.cacheRoot(context), StreamRouting.sanitise(StreamRouting.keyFor(context, trackId)))
+        repeat(12) {
+            if (file.isFile) return Uri.fromFile(file)
+            delay(5_000)
+        }
+        return null
+    }
+
     /** Null when the file could not be read to its end: tried again another time. */
-    private suspend fun measure(context: Context, uri: Uri): LocalReplayGain.Tags? {
+    private suspend fun measure(context: Context, trackId: String, uri: Uri): LocalReplayGain.Tags? {
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
-        var meter: JniCore.LoudnessMeter? = null
+        var meter: JniCore.Hearing? = null
         try {
             extractor.setDataSource(context, uri, null)
             val track = (0 until extractor.trackCount).firstOrNull {
@@ -106,7 +129,7 @@ object LocalLoudness {
                 val o = codec.dequeueOutputBuffer(info, 10_000)
                 if (o < 0) continue
                 val out = codec.outputFormat
-                val to = meter ?: JniCore.LoudnessMeter(
+                val to = meter ?: JniCore.Hearing(
                     out.getInteger(MediaFormat.KEY_SAMPLE_RATE), out.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
                 ).also {
                     meter = it
@@ -132,7 +155,7 @@ object LocalLoudness {
                 to.push(pcm, n)
                 if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break
             }
-            val json = meter?.end() ?: return null
+            val json = meter?.end(trackId) ?: return null
             meter = null
             return RustifyJson.decodeFromString(LocalReplayGain.Tags.serializer().nullable, json) ?: LocalReplayGain.Tags()
         } catch (e: kotlinx.coroutines.CancellationException) {
@@ -141,7 +164,7 @@ object LocalLoudness {
             android.util.Log.w(TAG, "could not measure a file: ${e.message}")
             return null
         } finally {
-            meter?.end()
+            meter?.end(null)
             runCatching { codec?.stop() }
             runCatching { codec?.release() }
             extractor.release()

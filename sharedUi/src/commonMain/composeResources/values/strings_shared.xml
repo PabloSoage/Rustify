@@ -381,4 +381,16 @@ Ctrl + ↑ ↓: volume</string>
     <string name="settings_sources_download">Downloading</string>
     <string name="lyrics_full_screen">Lyrics on the whole screen</string>
     <string name="lyrics_close">Close the lyrics</string>
+    <string name="song_join">How songs join</string>
+    <string name="song_join_gapless">Straight on</string>
+    <string name="song_join_fade">Fade</string>
+    <string name="song_join_overlap">Overlap</string>
+    <string name="song_join_mix">Mix on the beat</string>
+    <string name="song_join_gapless_desc">The next song starts where the last one ends, with nothing between them.</string>
+    <string name="song_join_fade_desc">The end of a song fades out and then the next one fades in.</string>
+    <string name="song_join_overlap_desc">The end of a song sounds over the start of the next.</string>
+    <string name="song_join_mix_desc">Songs run into each other as a DJ would play them: on the beat, at the same tempo. Songs from one album follow each other as they were made. Both have to have been listened to.</string>
+    <string name="song_insights">Listen to the songs</string>
+    <string name="song_insights_desc">Works out the tempo, key, chords and waveform of each song once, on this device, while it plays.</string>
+    <string name="chord_next">Next</string>
 </resources>

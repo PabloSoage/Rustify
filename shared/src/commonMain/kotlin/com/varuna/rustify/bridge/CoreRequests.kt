@@ -410,6 +410,20 @@ object CoreRequests {
     suspend fun ytmLike(videoId: String, liked: Boolean) = done("ytmLike") { put("videoId", videoId); put("liked", liked) }
     suspend fun ytmCreatePlaylist(title: String, videoIds: List<String>): String =
         decodeCheckedWire<Id>(ask("ytmCreatePlaylist") { put("title", title); put("videoIds", strings(videoIds)) }).id
+    /** What [trackId] is made of; null until it has been listened to. */
+    suspend fun songInsight(trackId: String): SongInsight? = decodeCheckedWire(ask("songInsight") { put("trackId", trackId) })
+
+    /** The same, listening to [path] (a file or a URL) when it had not been: seconds of CPU. Where the core has its engine. */
+    suspend fun songListen(trackId: String, path: String): SongInsight? =
+        decodeCheckedWire(ask("songListen") { put("trackId", trackId); put("path", path) })
+
+    /** How to mix [from] into [to]; null unless both have been listened to. */
+    suspend fun songMix(from: String, to: String): SongMix? = decodeCheckedWire(ask("songMix") { put("from", from); put("to", to) })
+
+    /** The order in which those songs follow each other best. */
+    suspend fun songsFlow(trackIds: List<String>): SongsFlow =
+        decodeCheckedWire(ask("songsFlow") { put("trackIds", strings(trackIds)) })
+
     suspend fun ytmAddToPlaylist(id: String, videoIds: List<String>) =
         done("ytmAddToPlaylist") { put("id", id); put("videoIds", strings(videoIds)) }
 }

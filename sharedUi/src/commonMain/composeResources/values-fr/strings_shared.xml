@@ -381,4 +381,16 @@ Ctrl + ↑ ↓ : volume</string>
     <string name="settings_sources_download">Téléchargement</string>
     <string name="lyrics_full_screen">Paroles en plein écran</string>
     <string name="lyrics_close">Fermer les paroles</string>
+    <string name="song_join">Enchaînement des titres</string>
+    <string name="song_join_gapless">Sans pause</string>
+    <string name="song_join_fade">Fondu</string>
+    <string name="song_join_overlap">Superposés</string>
+    <string name="song_join_mix">Mixés en rythme</string>
+    <string name="song_join_gapless_desc">Le titre suivant commence là où finit le précédent, sans rien entre les deux.</string>
+    <string name="song_join_fade_desc">La fin d’un titre s’estompe, puis le suivant monte.</string>
+    <string name="song_join_overlap_desc">La fin d’un titre se joue sur le début du suivant.</string>
+    <string name="song_join_mix_desc">Les titres s’enchaînent comme avec un DJ : en rythme et au même tempo. Ceux d’un même album se suivent tels qu’ils ont été faits. Les deux doivent avoir déjà été analysés.</string>
+    <string name="song_insights">Analyser les titres</string>
+    <string name="song_insights_desc">Détermine une fois le tempo, la tonalité, les accords et la forme d’onde de chaque titre, sur cet appareil, pendant la lecture.</string>
+    <string name="chord_next">Ensuite</string>
 </resources>

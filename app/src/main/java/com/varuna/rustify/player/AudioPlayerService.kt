@@ -913,6 +913,8 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
+                // Between two songs being joined the music goes on, from the other player.
+                if (!isPlaying && joiner.holding) return
                 _state.value = _state.value.copy(isPlaying = isPlaying)
                 // PositionSanity: paused, the position must stay where it is; the clock restarts on
                 // resume, so the first tick after it measures against the pause.
@@ -1016,7 +1018,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                         // Safety net against silent playback: once the audio is ready, restore full
                         // volume unless the DJ is actively ducking. Prevents a stuck ducking/zero volume
                         // from leaving the track playing muted.
-                        if (!isDucking) runCatching { exoPlayer.volume = baseVolume }
+                        if (!isDucking && !joiner.mixing) runCatching { exoPlayer.volume = baseVolume }
                         requestSave()
                     }
                     Player.STATE_ENDED -> {
@@ -1177,7 +1179,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         mainScope.launch {
             var applied = 1f
             while (true) {
-                val fadeMs = TransitionFade.seconds(context) * 1000L
+                val fadeMs = TransitionFade.fadeMs(context)
                 val holdsCurrentTrack = preparedTrackId != null && preparedTrackId == _state.value.currentTrack?.id
                 val gain = if (fadeMs > 0 && holdsCurrentTrack && !isResolving && !isCasting) {
                     val duration = if (exoPlayer.duration > 0) exoPlayer.duration else _state.value.durationMs
@@ -1649,39 +1651,17 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                     putCachedStreamUrl(trackId, persistable)
                 }
 
-                val mediaSource = when {
-                    isLocalStream -> {
-                        android.util.Log.d("AudioPlayerService", "Creating DefaultMediaSource for local track")
-                        DefaultMediaSourceFactory(androidx.media3.datasource.DefaultDataSource.Factory(context))
-                            .createMediaSource(mediaItem)
-                    }
-                    // Not through the cache: a station has no end, and an episode is kept when asked for.
-                    TrackRef.isStream(trackId) -> DefaultMediaSourceFactory(
-                        androidx.media3.datasource.DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
-                    ).createMediaSource(mediaItem)
-                    playbackUrl.startsWith(LOOPBACK_PREFIX) -> {
-                        // Straight off the loopback server — either from the stream cache, or the
-                        // Deezer proxy decrypting as it goes. Checked on the URL rather than on
-                        // `routedUrl`, because since 3.2 a backend can hand one back directly.
-                        //
-                        // Deliberately not through `cacheDataSourceFactory`: cached bytes are
-                        // already on this device, and Media3's own cache in front of them would
-                        // store a second copy of a file we already have.
-                        android.util.Log.d("AudioPlayerService", "Serving $trackId from the local server")
-                        DefaultMediaSourceFactory(androidx.media3.datasource.DefaultHttpDataSource.Factory())
-                            .createMediaSource(mediaItem)
-                    }
-                    else -> {
-                        android.util.Log.d("AudioPlayerService", "yt-dlp Extracted direct stream: ${playbackUrl.take(80)}...")
-                        DefaultMediaSourceFactory(cacheDataSourceFactory)
-                            .createMediaSource(mediaItem)
-                    }
-                }
+                val mediaSource = mediaSourceFor(trackId, mediaItem)
 
                 // Bind the foreground service HERE — one frame before playback — so the OS's
                 // startForeground() 5s window opens only when we're about to play. Binding it eagerly
                 // (before a slow resolution) caused a foreground-service ANR with Invidious/Deezer.
                 ensureForegroundServiceBound()
+
+                // For this one's next time, and for the one after it before it starts.
+                if (!isPreview) com.varuna.rustify.audio.LocalLoudness.prepare(
+                    context, mainScope, listOfNotNull(track, _state.value.let { it.queue.getOrNull(currentQueuePosition(it) + 1) })
+                )
 
                 // Loudness normalisation (4.2); local files by their own ReplayGain tags (4.10).
                 // Bit-perfect to a USB DAC (`22`): no gain, or the samples are no longer the file's.
@@ -1692,11 +1672,6 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                         val at = currentQueuePosition(st)
                         val albumOf = { i: Int -> st.queue.getOrNull(i)?.album?.id }
                         val run = at >= 0 && inAlbumRun(albumOf(at - 1), albumOf(at), albumOf(at + 1))
-                        // For this one's next time, and for the one after it before it starts.
-                        if (mode(context) != com.varuna.rustify.audio.LocalReplayGain.Mode.OFF) {
-                            val next = st.queue.getOrNull(at + 1)?.id?.takeIf { TrackRef.isLocal(it) }
-                            com.varuna.rustify.audio.LocalLoudness.prepare(context, mainScope, listOfNotNull(trackId, next))
-                        }
                         volumeFor(read(context, trackId), mode(context), preampDb(context), run)
                     }
                     else if (!com.varuna.rustify.audio.LoudnessStore.isEnabled(context)) 1f
@@ -1708,6 +1683,9 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                 // A new song is prepared audio-only; the Video tab asks for video again if it is on.
                 AudioOffload.videoMode = false
                 applyAudioOffload()
+                val arrival = joiner.arriving(trackId)
+                // Ready, and still until its beat.
+                if (arrival != null) exoPlayer.playWhenReady = false
                 exoPlayer.setMediaSource(mediaSource)
                 exoPlayer.prepare()
                 // From here on the player really holds THIS track, so its live position is meaningful.
@@ -1723,15 +1701,17 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                         _resumedAt.value = trackId to place
                     }
                 }
+                if (startAt == 0L && arrival != null) startAt = arrival.startMs
                 if (startAt > 0L) {
                     exoPlayer.seekTo(startAt)
                 }
                 // Never inherit a leftover DJ-duck volume onto a fresh track (a stuck 0.22 is inaudible).
                 if (!isDucking) runCatching { exoPlayer.volume = baseVolume }
+                val calledOff = arrival?.moment() == false
                 // If a call is active/ringing, DON'T start audio — otherwise the song would play over a
                 // hands-free call when a track change coincides with an incoming call. Stay paused; the
                 // player is prepared and seeked, so the user (or the media button) resumes instantly.
-                if (isInCall()) {
+                if (calledOff || isInCall()) {
                     exoPlayer.playWhenReady = false
                     _state.value = _state.value.copy(isPlaying = false, isBuffering = false)
                     android.util.Log.d("AudioPlayerService", "In call — deferring playback of ${track.name}")
@@ -2047,6 +2027,48 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
             }
         }
     }
+
+    /** How [item]'s bytes are read, by where they are. */
+    private fun mediaSourceFor(trackId: String, item: MediaItem): androidx.media3.exoplayer.source.MediaSource {
+        val url = item.localConfiguration?.uri.toString()
+        val factory: androidx.media3.datasource.DataSource.Factory = when {
+            TrackRef.isLocal(trackId) || url.startsWith("content://") || url.startsWith("file://") ->
+                androidx.media3.datasource.DefaultDataSource.Factory(context)
+            // Not through the cache: a station has no end, and an episode is kept when asked for.
+            TrackRef.isStream(trackId) -> androidx.media3.datasource.DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
+            // The loopback server (the stream cache, or the Deezer proxy decrypting as it goes). Checked on the
+            // URL, because a backend can hand one back directly. Not through our cache: those bytes are already
+            // on this device, and it would keep a second copy.
+            url.startsWith(LOOPBACK_PREFIX) -> androidx.media3.datasource.DefaultHttpDataSource.Factory()
+            else -> cacheDataSourceFactory
+        }
+        return DefaultMediaSourceFactory(factory).createMediaSource(item)
+    }
+
+    /** One song over the next. Not while anything else decides how this one ends. */
+    private val joiner = SongJoiner(context, mainScope, exoPlayer, platform.prefs(), object : SongJoiner.Host {
+        override fun ending(): SongJoiner.Ending? {
+            val st = _state.value
+            val track = st.currentTrack ?: return null
+            val id = track.id ?: return null
+            if (isCasting || isWebServing || isResolving || preparedTrackId != id || st.isRepeat || isInCall()) return null
+            if (_sleepTimer.value != null || _abRepeat.value.isLooping || AudioOffload.videoMode || BitPerfect.active(context)) return null
+            if (!PlaybackSpeed.isDefault(platform.prefs()) || isLong(track) || TrackRef.isStream(id)) return null
+            val next = st.queue.getOrNull(currentIndexIn(st) + 1) ?: return null
+            if (next.id == null || isLong(next) || TrackRef.isStream(next.id) || Blocklist.current(platform.prefs()).blocks(next)) return null
+            val item = exoPlayer.currentMediaItem ?: return null
+            val duration = exoPlayer.duration.takeIf { it > 0 } ?: return null
+            return SongJoiner.Ending(track, next, duration) { mediaSourceFor(id, item) }
+        }
+
+        override fun moveOn() {
+            listenerTracker.onEnded()
+            onTrackEnded()
+        }
+
+        override val loaded get() = preparedTrackId
+        override val volume get() = if (isDucking) 0.22f * baseVolume else baseVolume
+    }).also { it.start() }
 
     /** How many upcoming tracks are resolved ahead of time. */
     private val PREFETCH_AHEAD = 2
@@ -3104,6 +3126,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
 
     private fun pauseExo(immediate: Boolean = false) {
         pauseFadeJob?.cancel()
+        joiner.callOff()
         fadeDirectionOut = true
         if (immediate || isDucking || !exoPlayer.isPlaying || !PauseFade.enabled(context)) {
             exoPlayer.pause()
@@ -3225,7 +3248,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         currentQueueIndex = index
         _state.value = _state.value.copy(
             currentTrack = target,
-            isPlaying = false,
+            isPlaying = joiner.holding,
             positionMs = decision.positionMs,
             durationMs = target.durationMs.toLong()
         )

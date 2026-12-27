@@ -561,6 +561,51 @@ fn a_crossfade_moves_to_the_next_track_without_an_end_in_between() {
 }
 
 #[test]
+fn a_mix_starts_where_it_says_in_both_songs() {
+    let first = TempWav::new(44_100, 2, 3.0);
+    let second = TempWav::new(48_000, 2, 3.0);
+    let engine = engine(NullOutput::new(Pace::RealTime { speed: 4.0 }));
+    engine.send(load(1, first.uri(), true));
+    engine.send(Command::Preload { token: 2, uri: second.uri(), gain_db: 0.0, replay_gain: None, album_run: false });
+    // As the app sends it, before or after the track is open.
+    let mix = r#"{"type":"setMix","token":2,"mix":{"outMs":1500,"inMs":800,"lengthMs":600,"rate":1.05}}"#;
+    engine.send(serde_json::from_str(mix).unwrap());
+    let events = collect_until(&engine, |e| matches!(e, Event::Ended { token: 2 }));
+    assert!(events.contains(&Event::Transitioned { from: 1, to: 2 }), "{events:?}");
+    let at = |token| events.iter().filter_map(move |e| match e {
+        Event::Position { token: t, position_ms } if *t == token => Some(*position_ms),
+        _ => None,
+    });
+    assert!(at(1).max().unwrap() < 1_700, "{events:?}");
+    assert!(at(2).min().unwrap() >= 800, "{events:?}");
+    assert!(!events.iter().any(|e| matches!(e, Event::Error { .. })), "{events:?}");
+}
+
+#[test]
+fn a_mix_taken_back_or_missed_plays_the_next_song_from_its_start() {
+    let first = TempWav::new(44_100, 2, 1.0);
+    let second = TempWav::new(44_100, 2, 2.0);
+    for taken_back in [true, false] {
+        let engine = engine(NullOutput::new(Pace::RealTime { speed: 4.0 }));
+        engine.send(load(1, first.uri(), true));
+        engine.send(Command::Preload { token: 2, uri: second.uri(), gain_db: 0.0, replay_gain: None, album_run: false });
+        // Past the end of the first: its moment never comes.
+        let mix = crate::insight::Mix { out_ms: 60_000, in_ms: 900, length_ms: 500, rate: 1.0 };
+        engine.send(Command::SetMix { token: 2, mix: Some(mix) });
+        if taken_back {
+            engine.send(Command::SetMix { token: 2, mix: None });
+        }
+        let events = collect_until(&engine, |e| matches!(e, Event::Ended { token: 2 }));
+        let earliest = events.iter().filter_map(|e| match e {
+            Event::Position { token: 2, position_ms } => Some(*position_ms),
+            _ => None,
+        });
+        // Reported once a second of it: from 900 on, the first would be past 1800.
+        assert!(earliest.min().unwrap() < 1_400, "{events:?}");
+    }
+}
+
+#[test]
 fn a_speed_change_mid_track_keeps_the_place_and_still_ends() {
     let track = TempWav::new(48_000, 2, 3.0);
     let engine = engine(NullOutput::new(Pace::RealTime { speed: 4.0 }));

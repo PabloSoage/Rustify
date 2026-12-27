@@ -53,20 +53,23 @@ object JniCore {
     /** Releases the compiled engine (frees its memory when the web player closes). */
     external fun adblockClearNative()
 
-    // --- A song's loudness, decoded by Android and measured by the core. Memory and CPU: off the main thread. ---
+    // --- A song decoded by Android and heard by the core. Memory and CPU: off the main thread. ---
 
-    private external fun loudnessStartNative(sampleRate: Int, channels: Int): Int
-    private external fun loudnessPushNative(id: Int, samples: FloatArray, n: Int)
-    private external fun loudnessEndNative(id: Int): String
+    private external fun hearingStartNative(sampleRate: Int, channels: Int): Int
+    private external fun hearingPushNative(id: Int, samples: FloatArray, n: Int)
+    private external fun hearingEndNative(id: Int, trackId: String): String
 
-    /** One song being measured (`audio::loudness`). [end] always, or the core keeps it. */
-    class LoudnessMeter(sampleRate: Int, channels: Int) {
-        private val id = loudnessStartNative(sampleRate, channels)
+    /** One song being heard: its loudness (`audio::loudness`) and what it is made of (`insight`). [end] always, or the core keeps it. */
+    class Hearing(sampleRate: Int, channels: Int) {
+        private val id = hearingStartNative(sampleRate, channels)
 
         /** The first [n] of [samples], interleaved, -1..1. */
-        fun push(samples: FloatArray, n: Int) = loudnessPushNative(id, samples, n)
+        fun push(samples: FloatArray, n: Int) = hearingPushNative(id, samples, n)
 
-        /** `{"trackGainDb":…,"trackPeak":…}`, or `null` for silence. */
-        fun end(): String = loudnessEndNative(id)
+        /**
+         * `{"trackGainDb":…,"trackPeak":…}`, or `null` for silence; what the song is made of is kept under
+         * [trackId] ([CoreRequests.songInsight]). Null gives the song up.
+         */
+        fun end(trackId: String?): String = hearingEndNative(id, trackId.orEmpty())
     }
 }

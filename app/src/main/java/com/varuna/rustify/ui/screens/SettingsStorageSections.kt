@@ -126,7 +126,7 @@ internal fun AudioOffloadSection(context: Context) {
     val blocker = com.varuna.rustify.player.AudioOffload.blocker(
         enabled,
         com.varuna.rustify.player.EqualizerController.isEnabled(context),
-        com.varuna.rustify.player.TransitionFade.seconds(context),
+        if (com.varuna.rustify.player.TransitionFade.active(context)) 1 else 0,
         speedChanged = !com.varuna.rustify.player.PlaybackSpeed.isDefault(com.varuna.rustify.ui.AndroidAppPlatform(context).prefs()),
         skipSilence = com.varuna.rustify.player.SkipSilence.enabled(context),
         autoEq = com.varuna.rustify.player.AutoEqController.isActive(),

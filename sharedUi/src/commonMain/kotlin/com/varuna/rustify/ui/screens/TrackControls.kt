@@ -36,8 +36,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -66,6 +64,7 @@ import coil3.compose.AsyncImage
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.LyricsResult
+import com.varuna.rustify.player.rememberSongInsight
 import com.varuna.rustify.bridge.SpotifyImage
 import com.varuna.rustify.bridge.SpotifyRepository
 import com.varuna.rustify.player.PlayerController
@@ -245,41 +244,8 @@ fun TrackScreenControls(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Premium Seek Slider
-        var sliderPosition by remember { mutableStateOf<Float?>(null) }
-        val displayPosition = sliderPosition ?: currentPosition.toFloat()
-
-        Slider(
-            value = displayPosition.coerceIn(0f, totalDuration.toFloat().coerceAtLeast(1f)),
-            onValueChange = { sliderPosition = it },
-            onValueChangeFinished = {
-                sliderPosition?.let {
-                    if (isCurrentTrack) {
-                        audioPlayerService.seekTo(it.toLong())
-                    }
-                }
-                sliderPosition = null
-            },
-            valueRange = 0f..totalDuration.toFloat().coerceAtLeast(1f),
-            colors = SliderDefaults.colors(
-                thumbColor = Color.White,
-                activeTrackColor = AccentColor,
-                inactiveTrackColor = Color.Gray.copy(alpha = 0.5f)
-            ),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            val formatTime = { millis: Long ->
-                val totalSecs = millis / 1000
-                val minutes = totalSecs / 60
-                val seconds = totalSecs % 60
-                formatMinSecUs(minutes, seconds)
-            }
-            Text(formatTime(displayPosition.toLong()), color = Color.LightGray, fontSize = 12.sp)
-            Text(formatTime(totalDuration), color = Color.LightGray, fontSize = 12.sp)
+        TrackSeekBar(currentPosition, totalDuration, rememberSongInsight(track.id)) {
+            if (isCurrentTrack) audioPlayerService.seekTo(it)
         }
 
         Spacer(modifier = Modifier.height(16.dp))

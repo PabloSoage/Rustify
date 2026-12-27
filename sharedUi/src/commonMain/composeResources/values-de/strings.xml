@@ -769,9 +769,6 @@
     <string name="settings_max_video_quality">Höchste Videoqualität</string>
     <string name="settings_max_video_quality_desc">Versucht 1080p oder mehr bei Musikvideos. Schalte es aus, wenn sie langsam laden.</string>
     <string name="settings_sound">Klang</string>
-    <string name="settings_fade_off">Überblenden zwischen Songs: aus</string>
-    <string name="settings_fade_seconds">Überblenden zwischen Songs: %1$d s</string>
-    <string name="settings_fade_desc">Das Ende eines Songs wird aus- und der nächste eingeblendet. Rustify spielt immer nur einen Song, deshalb überlappen sie nicht.</string>
     <string name="settings_offload">Über den Audiochip abspielen (spart Akku)</string>
     <string name="settings_offload_desc">Bei ausgeschaltetem Bildschirm dekodiert der Audio-DSP des Handys die Musik, und der Prozessor schläft minutenlang. Nur auf Handys, die das können. Standardmäßig aus: Auf manchen bricht es Songs ab oder springt an die falsche Stelle.</string>
     <string name="settings_offload_blocked_eq">Nicht aktiv, solange der Equalizer an ist: Er braucht den Prozessor.</string>

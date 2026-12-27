@@ -343,9 +343,12 @@ private fun CategorySections(slot: SettingsSlot, shell: AppShell, host: ShellHos
 @Composable
 fun BetweenSongs(skipSilence: Boolean = true) {
     SettingsTitle(stringResource(Res.string.settings_between_songs))
-    FadeBetweenSongsSection()
+    SongJoinSection()
     PauseFadeSection()
-    if (skipSilence) SkipSilenceSection()
+    if (skipSilence) {
+        SkipSilenceSection()
+        SongInsightsSection()
+    }
     MusicOnlySection()
     PreviousButtonSection()
     ShuffleSection()
