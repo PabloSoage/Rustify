@@ -44,16 +44,19 @@ class AndroidLocalMusicScanner(context: Context) : LocalMusicScanner {
             val retriever = android.media.MediaMetadataRetriever()
             return try {
                 retriever.setDataSource(appCtx, file.uri)
-                val title = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_TITLE) ?: file.name
+                val title = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_TITLE) ?: LocalAlbums.titleOf(file.name)
                 val artist = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ARTIST) ?: "Unknown Artist"
-                val album = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ALBUM) ?: "Unknown Album"
+                val album = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ALBUM) ?: LocalAlbums.UNKNOWN
+                fun number(key: Int) = LocalAlbums.number(retriever.extractMetadata(key))
+                val albumArtist = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST)?.takeIf { it.isNotBlank() }
+                val year = number(android.media.MediaMetadataRetriever.METADATA_KEY_YEAR)?.toString()
                 val durationStr = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)
                 val durationMs = durationStr?.toLongOrNull() ?: 0L
 
                 // Cover art: ONE file per ALBUM (deduplicated) + downscaled/recompressed, so a
                 // large local library doesn't bloat User Data. Key by album+artist so all tracks
                 // of an album share a single ~512px JPEG instead of each storing full-res art.
-                val coverKey = "$album|$artist".lowercase().hashCode()
+                val coverKey = "$album|${albumArtist ?: artist}".lowercase().hashCode()
                 val coverFile = java.io.File(coversDir, "$coverKey.jpg")
                 var coverUri = if (coverFile.exists()) "file://${coverFile.absolutePath}" else ""
                 if (coverUri.isBlank()) {
@@ -92,15 +95,16 @@ class AndroidLocalMusicScanner(context: Context) : LocalMusicScanner {
                     artists = ArtistSeparators.split(artist, separators).ifEmpty { listOf(artist) }
                         .map { SimpleArtist("local_artist:$it", it, "", emptyList()) },
                     album = SimpleAlbum(
-                        "local_album:$album", album, "", null, null,
+                        "local_album:$album", album, "", year, year?.let { "year" },
                         if (coverUri.isNotBlank()) listOf(SpotifyImage(coverUri, null, null)) else emptyList(),
-                        emptyList(), null
+                        listOfNotNull(albumArtist?.let { SimpleArtist("local_artist:$it", it, "", emptyList()) }), null
                     ),
                     durationMs = durationMs.toInt(),
                     explicit = false,
                     isrc = "",
                     addedAt = lastModifiedStr,
-                    externalUri = coverUri
+                    externalUri = coverUri,
+                    albumPlace = LocalAlbums.placeOf(number(android.media.MediaMetadataRetriever.METADATA_KEY_DISC_NUMBER), number(android.media.MediaMetadataRetriever.METADATA_KEY_CD_TRACK_NUMBER)),
                 )
             } catch (e: Exception) {
                 null

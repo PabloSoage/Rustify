@@ -42,6 +42,7 @@ abstract class LocalLibrary(protected val platform: AppPlatform, private val sca
         const val LOCAL_MIN_DURATION_S = "local_min_duration_s"
         /** In `rustify_settings`: the artist separators the cached local tracks were split with. */
         private const val SEPARATORS_APPLIED = "local_artist_separators_applied"
+        private const val TAGS_READING = "local_tags_reading"
 
         // `normalizeName` and `isLocalMatch` used to live here. They are now
         // `core_engine/src/matcher/local.rs`, reached through [LocalMatcher] — one rule about what
@@ -363,14 +364,15 @@ abstract class LocalLibrary(protected val platform: AppPlatform, private val sca
                         existing = localTracks.associateBy { it.id },
                         excludedFolders = settingsPrefs.getStringSet(LOCAL_EXCLUDED_FOLDERS, emptySet()),
                         separators = separators,
-                        resplit = settingsPrefs.getString(SEPARATORS_APPLIED) != separators,
+                        resplit = settingsPrefs.getString(SEPARATORS_APPLIED) != separators ||
+                            settingsPrefs.getInt(TAGS_READING, 0) != LocalAlbums.READING,
                         coversDir = coversDir,
                         coversFullRes = coversFullRes,
                     )
                 )
                 Log.i("LocalMusic", "${scanned.size} local tracks read in ${started.elapsedNow().inWholeMilliseconds} ms")
                 // A duration of 0 is unknown, not short: keep it.
-                val newLocalTracks = scanned.filter { it.durationMs <= 0 || it.durationMs >= minDurationMs }
+                val newLocalTracks = LocalAlbums.settled(scanned.filter { it.durationMs <= 0 || it.durationMs >= minDurationMs })
 
                 // Reclaim orphaned covers (albums/tracks no longer present in the library).
                 runCatching {
@@ -386,6 +388,7 @@ abstract class LocalLibrary(protected val platform: AppPlatform, private val sca
                 }
                 saveLocalTracksToCache(newLocalTracks)
                 settingsPrefs.putString(SEPARATORS_APPLIED, separators)
+                settingsPrefs.putInt(TAGS_READING, LocalAlbums.READING)
 
             } catch (e: Exception) {
                 Log.w("LocalMusic", "the kept library", e)

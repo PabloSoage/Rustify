@@ -125,18 +125,9 @@ fun PlaylistScreen(
     // A copy as the key: for a Spotify playlist `tracks` is the repo's live list, one object that
     // grows as pages arrive, so keying on it froze the index at the moment it was still empty.
     val trackSnapshot = tracks.toList()
-    val indexedTracks = remember(trackSnapshot) {
-        trackSnapshot.withIndex().toList().also { all ->
-            com.varuna.rustify.util.LocalSearch.index(
-                findIndex, all, { it.index.toString() },
-                { (_, t) -> listOf(t.name) + t.artists.map { a -> a.name } + listOf(t.album?.name.orEmpty()) }
-            )
-        }
-    }
-    val shownTracks = remember(indexedTracks, findQuery) {
-        com.varuna.rustify.util.LocalSearch.filter(
-            findIndex, indexedTracks, findQuery
-        ) { it.index.toString() }
+    val indexedTracks = remember(trackSnapshot) { trackSnapshot.withIndex().toList() }
+    val shownTracks = rememberFound(findIndex, indexedTracks, findQuery, { it.index.toString() }) { (_, t) ->
+        listOf(t.name) + t.artists.map { a -> a.name } + listOf(t.album?.name.orEmpty())
     }
     androidx.compose.runtime.DisposableEffect(playlistId) {
         onDispose { com.varuna.rustify.util.LocalSearch.forget(findIndex) }

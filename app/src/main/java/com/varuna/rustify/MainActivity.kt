@@ -2,6 +2,7 @@
 
 package com.varuna.rustify
 
+import kotlinx.coroutines.flow.receiveAsFlow
 import com.varuna.rustify.ui.theme.AppBackground
 import android.annotation.SuppressLint
 import android.content.res.Configuration
@@ -200,7 +201,9 @@ class MainActivity : ComponentActivity() {
         // If denied, the player notification will not be shown on Android 13+.
     }
 
-    private val intentFlow = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 1)
+    /** Kept until the interface listens: a link that came while it was still starting was lost. */
+    private val links = kotlinx.coroutines.channels.Channel<String>(kotlinx.coroutines.channels.Channel.CONFLATED)
+    private val intentFlow = links.receiveAsFlow()
 
     private fun extractDeepLink(intent: android.content.Intent?): String? {
         if (intent?.action == android.content.Intent.ACTION_VIEW) {
@@ -279,7 +282,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        extractDeepLink(intent)?.let { intentFlow.tryEmit(it) }
+        extractDeepLink(intent)?.let { links.trySend(it) }
     }
 
     /**
@@ -319,7 +322,9 @@ class MainActivity : ComponentActivity() {
             requestPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         }
         
-        initialDeepLink = extractDeepLink(intent)
+        // A link is followed once: turning the phone, or coming back from the recent apps, brings the same intent again.
+        val again = savedInstanceState != null || intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        initialDeepLink = if (again) null else extractDeepLink(intent)
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) { com.varuna.rustify.util.AppShortcuts.publish(application) }
 
         

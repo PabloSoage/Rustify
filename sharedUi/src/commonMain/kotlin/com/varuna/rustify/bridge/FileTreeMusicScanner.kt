@@ -120,18 +120,19 @@ class FileTreeMusicScanner(
         val year = tags.year?.takeIf { it > 0 }?.toString()
         return FullTrack(
             id = trackId,
-            name = tags.title ?: file.fileName,
+            name = tags.title ?: LocalAlbums.titleOf(file.fileName),
             artists = artists.map { SimpleArtist("local_artist:$it", it, "", emptyList()) },
             album = SimpleAlbum(
                 "local_album:$album", album, "", year, year?.let { "year" },
                 if (coverUri.isNotBlank()) listOf(SpotifyImage(coverUri, null, null)) else emptyList(),
-                emptyList(), null
+                listOfNotNull(tags.albumArtist?.takeIf { it.isNotBlank() }?.let { SimpleArtist("local_artist:$it", it, "", emptyList()) }), null
             ),
             durationMs = tags.durationMs.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
             explicit = false,
             isrc = tags.isrc.orEmpty(),
             addedAt = lastModified,
             externalUri = coverUri,
+            albumPlace = LocalAlbums.placeOf(tags.discNumber, tags.trackNumber),
         )
     }
 

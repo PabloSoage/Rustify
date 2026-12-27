@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.bridge.LocalAlbums
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.ui.toast
@@ -99,16 +100,9 @@ fun AlbumScreen(
     // from that song, and the index has its own name per screen.
     var findQuery by remember(albumId) { mutableStateOf("") }
     val findIndex = remember(albumId) { "${com.varuna.rustify.util.LocalSearch.ALBUM}:${kotlin.uuid.Uuid.random()}" }
-    val indexedTracks = remember(tracks) {
-        tracks.withIndex().toList().also { all ->
-            com.varuna.rustify.util.LocalSearch.index(
-                findIndex, all, { it.index.toString() },
-                { (_, t) -> listOf(t.name) + t.artists.map { a -> a.name } }
-            )
-        }
-    }
-    val shownTracks = remember(indexedTracks, findQuery) {
-        com.varuna.rustify.util.LocalSearch.filter(findIndex, indexedTracks, findQuery) { it.index.toString() }
+    val indexedTracks = remember(tracks) { tracks.withIndex().toList() }
+    val shownTracks = rememberFound(findIndex, indexedTracks, findQuery, { it.index.toString() }) { (_, t) ->
+        listOf(t.name) + t.artists.map { a -> a.name }
     }
     androidx.compose.runtime.DisposableEffect(albumId) {
         onDispose { com.varuna.rustify.util.LocalSearch.forget(findIndex) }
@@ -143,26 +137,9 @@ fun AlbumScreen(
         try {
             // Support local albums (navigated from LibraryLocalMusic)
             if (albumId.startsWith("local_album:")) {
-                var localTracks = SpotifyRepository.localAlbumTracks[albumId]
-                if (localTracks.isNullOrEmpty()) {
-                    localTracks = spotifyRepo.localTracks.filter { it.album?.name == albumName }
-                    SpotifyRepository.localAlbumTracks[albumId] = localTracks
-                }
-                val coverUri = localTracks.firstOrNull()?.externalUri
-                val images = if (coverUri.isNullOrBlank()) emptyList() else listOf(SpotifyImage(coverUri, null, null))
-                albumDetails = FullAlbum(
-                    id = albumId,
-                    name = albumName,
-                    externalUri = "",
-                    releaseDate = null,
-                    releaseDatePrecision = null,
-                    images = images,
-                    artists = localTracks.firstOrNull()?.artists ?: emptyList(),
-                    albumType = "album",
-                    totalTracks = localTracks.size,
-                    recordLabel = null,
-                    genres = emptyList()
-                )
+                val localTracks = SpotifyRepository.localAlbumTracks[albumId]?.takeIf { it.isNotEmpty() }
+                    ?: LocalAlbums.songs(spotifyRepo.localTracks.toList(), albumId)
+                albumDetails = LocalAlbums.albumOf(albumId, localTracks)
                 tracks = localTracks
                 hasMore = false
                 offset = localTracks.size
@@ -298,24 +275,8 @@ fun AlbumScreen(
                                 errorMessage = null
                                 try {
                                     if (albumId.startsWith("local_album:")) {
-                                        var localTracks = SpotifyRepository.localAlbumTracks[albumId]
-                                        if (localTracks.isNullOrEmpty()) {
-                                            localTracks = spotifyRepo.localTracks.filter { it.album?.name == albumName }
-                                            SpotifyRepository.localAlbumTracks[albumId] = localTracks
-                                        }
-                                        albumDetails = FullAlbum(
-                                            id = albumId,
-                                            name = albumName,
-                                            externalUri = "",
-                                            releaseDate = null,
-                                            releaseDatePrecision = null,
-                                            images = emptyList(),
-                                            artists = localTracks.firstOrNull()?.artists ?: emptyList(),
-                                            albumType = "album",
-                                            totalTracks = localTracks.size,
-                                            recordLabel = null,
-                                            genres = emptyList()
-                                        )
+                                        val localTracks = LocalAlbums.songs(spotifyRepo.localTracks.toList(), albumId)
+                                        albumDetails = LocalAlbums.albumOf(albumId, localTracks)
                                         tracks = localTracks
                                         hasMore = false
                                         offset = localTracks.size

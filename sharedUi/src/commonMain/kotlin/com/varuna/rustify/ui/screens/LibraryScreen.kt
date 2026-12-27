@@ -213,9 +213,15 @@ fun LibraryScreen(
                 .fillMaxSize()
                 .padding(top = visibleHeaderHeightDp)
         ) {
-            val needsSpotify = selectedTab == LibraryTab.PLAYLISTS || selectedTab == LibraryTab.ALBUMS ||
-                selectedTab == LibraryTab.ARTISTS || selectedTab == LibraryTab.TRACKS
-            if (needsSpotify && !isSignedIn) {
+            // What was liked or saved without an account is here all the same, and goes to it at the sign-in.
+            val nothingWithoutAccount = when (selectedTab) {
+                LibraryTab.PLAYLISTS -> spotifyRepo.savedPlaylists.isEmpty()
+                LibraryTab.ALBUMS -> spotifyRepo.savedAlbums.isEmpty()
+                LibraryTab.ARTISTS -> spotifyRepo.followedArtists.isEmpty()
+                LibraryTab.TRACKS -> spotifyRepo.likedTracks.isEmpty()
+                else -> false
+            }
+            if (nothingWithoutAccount && !isSignedIn) {
                 // The account's own lists, with no account: say so instead of an empty list that
                 // looks like an empty library.
                 Column(

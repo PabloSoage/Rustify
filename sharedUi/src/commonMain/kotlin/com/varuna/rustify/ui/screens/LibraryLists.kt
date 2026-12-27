@@ -232,22 +232,11 @@ fun LibraryTracks(
     val isLandscape = com.varuna.rustify.ui.isLandscape()
     val bottomPadding = if (isLandscape) 16.dp else 100.dp
 
-    // Folded once when the list changes; each keystroke only sends the query. The album is in the
+    // The album is in the
     // fields as well as the title and the artists — remembering "that song from Kid A" and not its
     // name is exactly how people look for a song, and the old `contains` could not answer it.
-    remember(tracks) {
-        com.varuna.rustify.util.LocalSearch.index(
-            com.varuna.rustify.util.LocalSearch.TRACKS,
-            tracks,
-            { it.id },
-            { listOf(it.name) + it.artists.map { a -> a.name } + listOf(it.album?.name.orEmpty()) }
-        )
-        tracks
-    }
-    val filteredTracks = remember(tracks, searchQuery) {
-        com.varuna.rustify.util.LocalSearch.filter(
-            com.varuna.rustify.util.LocalSearch.TRACKS, tracks, searchQuery
-        ) { it.id }
+    val filteredTracks = rememberFound(com.varuna.rustify.util.LocalSearch.TRACKS, tracks, searchQuery, { it.id }) {
+        listOf(it.name) + it.artists.map { a -> a.name } + listOf(it.album?.name.orEmpty())
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -455,23 +444,11 @@ fun <T> LibraryContentList(
     search: LibrarySearch<T>? = null,
     searchQuery: String = ""
 ) {
-    // Folding happens when the list changes, not when the query does. That split is the whole point
-    // of the index: the expensive half is paid once per load rather than once per keystroke.
-    remember(items, search?.name) {
-        if (items != null && search != null) {
-            com.varuna.rustify.util.LocalSearch.index(search.name, items, search.id, search.fields)
-        }
-        items
-    }
-    val filteredItems = remember(items, searchQuery, search?.name) {
-        when {
-            items == null -> null
-            searchQuery.isBlank() -> items
-            search != null ->
-                com.varuna.rustify.util.LocalSearch.filter(search.name, items, searchQuery, search.id)
-            filterPredicate != null -> items.filter { filterPredicate(it, searchQuery) }
-            else -> items
-        }
+    val filteredItems = when {
+        items == null || searchQuery.isBlank() -> items
+        search != null -> rememberFound(search.name, items, searchQuery, search.id, search.fields)
+        filterPredicate != null -> remember(items, searchQuery) { items.filter { filterPredicate(it, searchQuery) } }
+        else -> items
     }
 
     val isLandscape = com.varuna.rustify.ui.isLandscape()

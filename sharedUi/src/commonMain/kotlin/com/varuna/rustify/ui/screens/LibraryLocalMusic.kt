@@ -96,33 +96,24 @@ fun LibraryLocalMusic(
         spotifyRepo.scanLocalMusic()
     }
 
-    val sortedTracks: List<FullTrack> = tracks.sortedBy { it.name.lowercase().trim() }
+    val known = tracks.toList()
+    val sortedTracks: List<FullTrack> = remember(known) { known.sortedBy { it.name.lowercase().trim() } }
 
     // The sixth and last of the `contains` predicates this screen used to carry. Local files are
     // where accent-folding earns its keep most: the tags come from whatever ripped or tagged them,
     // so `Bjork` and `Björk` are both in there and neither used to find the other.
-    remember(sortedTracks) {
-        com.varuna.rustify.util.LocalSearch.index(
-            com.varuna.rustify.util.LocalSearch.LOCAL,
-            sortedTracks,
-            { it.id },
-            { listOf(it.name) + it.artists.map { a -> a.name } + listOf(it.album?.name.orEmpty()) }
-        )
-        sortedTracks
-    }
-    val filteredTracks: List<FullTrack> = remember(sortedTracks, searchQuery) {
-        com.varuna.rustify.util.LocalSearch.filter(
-            com.varuna.rustify.util.LocalSearch.LOCAL, sortedTracks, searchQuery
-        ) { it.id }
+    val filteredTracks = rememberFound(com.varuna.rustify.util.LocalSearch.LOCAL, sortedTracks, searchQuery, { it.id }) {
+        listOf(it.name) + it.artists.map { a -> a.name } + listOf(it.album?.name.orEmpty())
     }
 
-    val albumGroups: List<Pair<String, List<FullTrack>>> = filteredTracks.groupBy { it.album?.name ?: "Unknown Album" }
-        .toList().sortedBy { it.first.lowercase().trim() }
+    val albumGroups = remember(filteredTracks) { com.varuna.rustify.bridge.LocalAlbums.all(filteredTracks) }
     // Every artist of a track, not just the first: "A; B" is filed under both (ArtistSeparators).
-    val artistGroups: List<Pair<String, List<FullTrack>>> = filteredTracks
-        .flatMap { t -> t.artists.map { it.name }.ifEmpty { listOf("Unknown Artist") }.distinct().map { it to t } }
-        .groupBy({ it.first }, { it.second })
-        .toList().sortedBy { it.first.lowercase().trim() }
+    val artistGroups: List<Pair<String, List<FullTrack>>> = remember(filteredTracks) {
+        filteredTracks
+            .flatMap { t -> t.artists.map { it.name }.ifEmpty { listOf("Unknown Artist") }.distinct().map { it to t } }
+            .groupBy({ it.first }, { it.second })
+            .toList().sortedBy { it.first.lowercase().trim() }
+    }
 
     val isLandscape = com.varuna.rustify.ui.isLandscape()
     val bottomPadding = if (isLandscape) 16.dp else 100.dp
@@ -219,16 +210,18 @@ fun LibraryLocalMusic(
                         contentPadding = PaddingValues(top = 8.dp, bottom = bottomPadding),
                         modifier = Modifier.fillMaxSize()
                     ) {
-                        albumGroups.forEach { (albumName, albumTracks) ->
-                            item(key = "album_$albumName") {
-                                val sortedTracks = albumTracks.sortedBy { it.name.lowercase() }
+                        albumGroups.forEach { albumTracks ->
+                            val album = albumTracks.first().album
+                            val albumName = album?.name ?: com.varuna.rustify.bridge.LocalAlbums.UNKNOWN
+                            val localId = album?.id ?: (com.varuna.rustify.bridge.LocalAlbums.PREFIX + albumName)
+                            item(key = "album_$localId") {
+                                val songs = pluralStringResource(Res.plurals.track_count, albumTracks.size, albumTracks.size)
                                 SearchResultRow(
                                     title = albumName,
-                                    subtitle = pluralStringResource(Res.plurals.track_count, albumTracks.size, albumTracks.size),
-                                    imageUrl = albumTracks.firstOrNull()?.externalUri,
+                                    subtitle = listOfNotNull(com.varuna.rustify.bridge.LocalAlbums.artistOf(albumTracks), album?.releaseDate, songs).joinToString(" · "),
+                                    imageUrl = albumTracks.firstOrNull { it.externalUri.isNotBlank() }?.externalUri,
                                     onClick = {
-                                        val localId = "local_album:$albumName"
-                                        SpotifyRepository.localAlbumTracks[localId] = sortedTracks
+                                        SpotifyRepository.localAlbumTracks[localId] = albumTracks
                                         onAlbumClick(localId, albumName, emptyList())
                                     }
                                 )

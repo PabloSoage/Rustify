@@ -280,7 +280,9 @@ data class FullTrack(
     val isrc: String = "",
     val artists: List<SimpleArtist> = emptyList(),
     val album: SimpleAlbum? = null,
-    val addedAt: String? = null
+    val addedAt: String? = null,
+    /** Where a file goes in its album, from its tags ([LocalAlbums.placeOf]). Not on the wire: the core never says it. */
+    val albumPlace: Int? = null
 ) {
     companion object
 }
