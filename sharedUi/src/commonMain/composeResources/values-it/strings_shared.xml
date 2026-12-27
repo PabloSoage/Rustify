@@ -429,4 +429,24 @@ Ctrl + ↑ ↓: volume</string>
     <string name="goes_with_none">Nessuno dei brani che ascolti è adatto. Più brani vengono analizzati, più c’è da scegliere.</string>
     <string name="goes_with_all">Aggiungi tutti alla coda</string>
     <string name="search_in_lyrics">Nel testo</string>
+    <string name="home_moment_0">Per la notte</string>
+    <string name="home_moment_1">Per la mattina</string>
+    <string name="home_moment_2">Per il pomeriggio</string>
+    <string name="home_moment_3">Per la sera</string>
+    <string name="story_title">Tu e questa canzone</string>
+    <string name="story_never">Non l’hai ancora ascoltata. La sua storia comincia adesso.</string>
+    <string name="story_plays">Ascolti</string>
+    <string name="story_time">Ascoltata</string>
+    <string name="story_place">Tra tutte le tue canzoni</string>
+    <string name="story_first">Prima volta: %1$s</string>
+    <string name="story_last">Ultima volta: %1$s</string>
+    <string name="story_best_day">Record in un giorno: %1$d, il %2$s</string>
+    <string name="story_hour">Soprattutto verso le %1$s</string>
+    <string name="story_of_artist">Canzoni di %1$s ascoltate: %2$d</string>
+    <string name="day_open">Cosa ho ascoltato</string>
+    <string name="day_play">Riascolta quel giorno</string>
+    <string name="mood_slowed">Slowed + reverb</string>
+    <string name="mood_nightcore">Nightcore</string>
+    <string name="mood_hall">Sala da concerto</string>
+    <string name="playback_reverb_value">Riverbero: %1$d</string>
 </resources>

@@ -429,4 +429,24 @@ Ctrl + ↑ ↓: громкость</string>
     <string name="goes_with_none">Ни одна из ваших песен не подходит. Чем больше песен проанализировано, тем больше выбор.</string>
     <string name="goes_with_all">Добавить все в очередь</string>
     <string name="search_in_lyrics">В тексте песни</string>
+    <string name="home_moment_0">Для ночи</string>
+    <string name="home_moment_1">Для утра</string>
+    <string name="home_moment_2">Для дня</string>
+    <string name="home_moment_3">Для вечера</string>
+    <string name="story_title">Вы и эта песня</string>
+    <string name="story_never">Вы её ещё не слушали. Её история начинается сейчас.</string>
+    <string name="story_plays">Прослушиваний</string>
+    <string name="story_time">Слушали</string>
+    <string name="story_place">Среди всех ваших песен</string>
+    <string name="story_first">Впервые: %1$s</string>
+    <string name="story_last">В последний раз: %1$s</string>
+    <string name="story_best_day">Больше всего за день: %1$d, %2$s</string>
+    <string name="story_hour">Чаще всего около %1$s</string>
+    <string name="story_of_artist">Песен %1$s вы слушали: %2$d</string>
+    <string name="day_open">Что я слушал(а)</string>
+    <string name="day_play">Послушать этот день снова</string>
+    <string name="mood_slowed">Slowed + reverb</string>
+    <string name="mood_nightcore">Nightcore</string>
+    <string name="mood_hall">Концертный зал</string>
+    <string name="playback_reverb_value">Реверберация: %1$d</string>
 </resources>

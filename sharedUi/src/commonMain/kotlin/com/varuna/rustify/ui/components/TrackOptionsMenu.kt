@@ -36,6 +36,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.JoinInner
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -327,6 +328,12 @@ fun TrackOptionsMenuBottomSheet(
                     icon = Icons.Default.JoinInner,
                     label = stringResource(Res.string.goes_with_title),
                     onClick = { com.varuna.rustify.ui.screens.Overlays.goesWith = track; onDismiss() }
+                )
+
+                if (!isStream) MenuOptionItem(
+                    icon = Icons.Default.History,
+                    label = stringResource(Res.string.story_title),
+                    onClick = { com.varuna.rustify.ui.screens.Overlays.story = track; onDismiss() }
                 )
 
                 if (TrackSelection.canHold(track)) MenuOptionItem(

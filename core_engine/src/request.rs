@@ -45,6 +45,9 @@ pub const METHODS: &[&str] = &[
     "repeatedSongs",
     "smartPlaylist",
     "listeningCalendar",
+    "listeningMoment",
+    "listeningDay",
+    "songStory",
     "accentOf",
     "alarmNext",
     "lights",
@@ -265,6 +268,26 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
             // A day more than asked for: today is a day too, and began before now.
             let events = rt.block_on(metrics::load_since::<Real>(now - (days.clamp(1, 3_660) + 1) * 86_400_000));
             serialize_result(events.map(|e| metrics::smart::calendar(&e, &zone, now, days)))
+        }
+        // {zone, most} → {part: 0 night, 1 morning, 2 afternoon, 3 evening, songs: [event]}: what is played at this hour
+        "listeningMoment" => {
+            let (zone, most, now) = (arg(args, "zone")?, arg(args, "most")?, <Real as crate::env::Env>::now_ms());
+            let events = rt.block_on(metrics::load_since::<Real>(i64::MIN));
+            serialize_result(events.map(|e| metrics::diary::moment(&e, &zone, now, most)))
+        }
+        // {zone, day: days since 1970} → [event], as they were played
+        "listeningDay" => {
+            let (zone, day): (_, i64) = (arg(args, "zone")?, arg(args, "day")?);
+            // No zone is a whole day away.
+            let events = rt.block_on(metrics::load_since::<Real>(day.saturating_sub(1).saturating_mul(86_400_000)));
+            serialize_result(events.map(|e| metrics::diary::day(&e, &zone, day)))
+        }
+        // {zone, name, artist} → what the history says of a song (`metrics::diary::Story`)
+        "songStory" => {
+            let (name, artist): (String, String) = (arg(args, "name")?, arg(args, "artist")?);
+            let (zone, now) = (arg(args, "zone")?, <Real as crate::env::Env>::now_ms());
+            let events = rt.block_on(metrics::load_since::<Real>(i64::MIN));
+            serialize_result(events.map(|e| metrics::diary::story(&e, &zone, now, &name, &artist)))
         }
         // {pixels: [0xAARRGGBB]} → the accent in them, or null
         "accentOf" => serialize_result(Ok::<_, String>(color::accent(&arg::<Vec<i32>>(args, "pixels")?))),

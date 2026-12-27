@@ -36,6 +36,7 @@ mod config;
 mod crossfade;
 mod eq;
 mod level;
+mod reverb;
 mod silence;
 mod stereo;
 mod stretch;
@@ -44,10 +45,10 @@ pub use config::*;
 pub use crossfade::*;
 pub use eq::*;
 pub use level::*;
+pub use reverb::*;
 pub use silence::*;
 pub use stereo::*;
 pub use stretch::*;
-
 
 /// Equaliser, stereo tools and time-stretch, at the device's format.
 pub struct Chain {
@@ -57,6 +58,7 @@ pub struct Chain {
     /// What the cascade was designed from, so the same settings again redesign nothing.
     eq_from: Option<(EqConfig, AutoEqConfig)>,
     stereo: Stereo,
+    reverb: Reverb,
     stretch: Option<Stretch>,
 }
 
@@ -69,6 +71,7 @@ impl Chain {
             eq: Equalizer::new(channels, rate),
             eq_from: None,
             stereo: Stereo::new(rate),
+            reverb: Reverb::new(rate),
             stretch: None,
         }
     }
@@ -83,6 +86,7 @@ impl Chain {
             self.eq_from = Some(from);
         }
         self.stereo.set(&cfg.stereo);
+        self.reverb.set(cfg.stereo.reverb);
         let tempo = tempo_of(cfg);
         let wanted = (tempo - 1.0).abs() > 1e-6;
         let same = match &self.stretch {
@@ -99,6 +103,7 @@ impl Chain {
         self.eq.process(&mut samples);
         if self.channels == 2 {
             self.stereo.process(&mut samples);
+            self.reverb.process(&mut samples);
         }
         match self.stretch.as_mut() {
             Some(stretch) => {
@@ -121,6 +126,7 @@ impl Chain {
     pub fn reset(&mut self) {
         self.eq.reset();
         self.stereo.reset();
+        self.reverb.reset();
         if let Some(stretch) = self.stretch.as_mut() {
             stretch.reset();
         }

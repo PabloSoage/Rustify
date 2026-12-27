@@ -1,5 +1,6 @@
 package com.varuna.rustify.player
 
+import com.varuna.rustify.engine.EffectsConfig
 import com.varuna.rustify.platform.KeyValueStore
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -21,6 +22,17 @@ object PlaybackSpeed {
 
     private const val KEY_SPEED = "playback_speed"
     private const val KEY_SEMITONES = "playback_pitch_semitones"
+
+    /** Ways to hear a song that people make copies of songs for. The pitch goes with the speed, as on a tape. */
+    enum class Mood(val speed: Float, val semitones: Int, val reverb: Int) {
+        SLOWED(0.85f, -3, 45),
+        NIGHTCORE(1.25f, 4, 0),
+        HALL(1f, 0, 60),
+    }
+
+    /** The room around the music, 0 to 100. */
+    fun reverb(settings: KeyValueStore): Int = settings.getInt(EffectsConfig.KEY_REVERB, 0).coerceIn(0, 100)
+    fun setReverb(settings: KeyValueStore, amount: Int) = settings.putInt(EffectsConfig.KEY_REVERB, amount.coerceIn(0, 100))
 
     fun speed(settings: KeyValueStore): Float = snap(settings.getFloat(KEY_SPEED, 1f))
     fun semitones(settings: KeyValueStore): Int = settings.getInt(KEY_SEMITONES, 0).coerceIn(-MAX_SEMITONES, MAX_SEMITONES)

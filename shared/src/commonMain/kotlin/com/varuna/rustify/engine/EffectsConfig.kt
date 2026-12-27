@@ -53,6 +53,7 @@ data class EffectsConfig(
         const val KEY_SONG_JOIN = "song_join"
         const val KEY_SPEED = "playback_speed"
         const val KEY_PITCH = "playback_pitch_semitones"
+        const val KEY_REVERB = "playback_reverb"
         const val KEY_SKIP_SILENCE = "skip_silence"
 
         /** Every key [fromSettings] reads: what to watch to send the effects again. */
@@ -60,7 +61,7 @@ data class EffectsConfig(
             KEY_EQ_ENABLED, KEY_EQ_PRESET, KEY_EQ_BANDS, KEY_AUTOEQ_PROFILES, KEY_NORMALIZE,
             KEY_REPLAYGAIN_MODE, KEY_REPLAYGAIN_PREAMP, KEY_STEREO_CROSSFEED, KEY_STEREO_BALANCE,
             KEY_STEREO_MONO, KEY_STEREO_VOICE, KEY_PAUSE_FADE, KEY_FADE_BETWEEN, KEY_SONG_JOIN, KEY_SPEED, KEY_PITCH,
-            KEY_SKIP_SILENCE,
+            KEY_REVERB, KEY_SKIP_SILENCE,
         )
 
         /** Android's `PauseFade.DURATION_MS`. */
@@ -106,6 +107,7 @@ data class EffectsConfig(
                     mono = settings.getBoolean(KEY_STEREO_MONO, false),
                     crossfeed = settings.getBoolean(KEY_STEREO_CROSSFEED, false),
                     voiceReduction = settings.getBoolean(KEY_STEREO_VOICE, false),
+                    reverb = settings.getInt(KEY_REVERB, 0).coerceIn(0, 100) / 100f,
                 ),
                 fades = FadeConfig(
                     pauseMs = if (settings.getBoolean(KEY_PAUSE_FADE, true)) PAUSE_FADE_MS else 0,
@@ -215,6 +217,8 @@ data class StereoConfig(
     val crossfeed: Boolean = false,
     val voiceReduction: Boolean = false,
     val width: Float = 1f,
+    /** A room around the music: 0 none, 1 a cathedral. */
+    val reverb: Float = 0f,
 )
 
 @Serializable

@@ -2153,7 +2153,11 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
             PlaybackSpeed.pitchFactor(PlaybackSpeed.semitones(com.varuna.rustify.ui.AndroidAppPlatform(context).prefs()))
         )
         requestedParameters = params
+        val before = StereoTools.settings.active
+        val now = StereoTools.load(context).active
         runCatching { exoPlayer.playbackParameters = params }
+        // A processor joins or leaves the chain only when the sink is made again, and a seek does that.
+        if (before != now) runCatching { exoPlayer.seekTo(exoPlayer.currentPosition) }
         applyAudioOffload()
     }
 

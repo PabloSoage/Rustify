@@ -55,6 +55,7 @@ impl EffectsConfig {
         self.level.preamp_db = finite_or(self.level.preamp_db, 4.0).clamp(-24.0, 24.0);
         self.stereo.balance = self.stereo.balance.clamp(-100, 100);
         self.stereo.width = finite_or(self.stereo.width, 1.0).clamp(0.0, 2.0);
+        self.stereo.reverb = finite_or(self.stereo.reverb, 0.0).clamp(0.0, 1.0);
         self.fades.pause_ms = self.fades.pause_ms.min(5_000);
         self.fades.between_songs_ms = self.fades.between_songs_ms.min(12_000);
         self.fades.crossfade_ms = self.fades.crossfade_ms.min(12_000);
@@ -190,6 +191,8 @@ pub struct StereoConfig {
     pub voice_reduction: bool,
     /// Mid/side: 0 is mono, 1 as recorded, 2 twice as wide.
     pub width: f32,
+    /// A room around the music: 0 none, 1 a cathedral ([`Reverb`]).
+    pub reverb: f32,
 }
 
 impl Default for StereoConfig {
@@ -200,6 +203,7 @@ impl Default for StereoConfig {
             crossfeed: false,
             voice_reduction: false,
             width: 1.0,
+            reverb: 0.0,
         }
     }
 }

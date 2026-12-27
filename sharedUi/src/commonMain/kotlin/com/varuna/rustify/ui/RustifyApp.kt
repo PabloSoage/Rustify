@@ -573,6 +573,10 @@ fun RustifyApp(
                             }.onSuccess { listenAgain = it }
                                 .onFailure { com.varuna.rustify.platform.Log.w("RustifyApp", "nothing to listen to again", it) }
                         }
+                        LaunchedEffect(currentScreen) {
+                            runCatching { com.varuna.rustify.bridge.HomeMixes.refreshMoment() }
+                                .onFailure { com.varuna.rustify.platform.Log.w("RustifyApp", "nothing for this hour", it) }
+                        }
                         // The day's mixes: the last ones at once, today's a while after, so that their
                         // requests do not compete with Home's own.
                         LaunchedEffect(currentScreen) {

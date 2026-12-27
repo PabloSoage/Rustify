@@ -93,6 +93,7 @@ extern "C" {
  *   ytmCreatePlaylist {title, videoIds}  ytmAddToPlaylist {id, videoIds}
  *   nonMusic {id}  memories {most}  repeatedSongs {songs}
  *   smartPlaylist {rules, liked}  listeningCalendar {zone, days}
+ *   listeningMoment {zone, most}  listeningDay {zone, day}  songStory {zone, name, artist}
  *   guessGame {}  tundle {zone}  tundlePlay {day, guess?, helped?}  tundleSuggest {text, among?}
  *   tundleOwn {heard}  tundleOwnPlay {song, tries, helped, options}
  *   accentOf {pixels}

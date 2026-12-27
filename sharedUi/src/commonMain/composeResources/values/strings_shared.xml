@@ -429,4 +429,24 @@ Ctrl + ↑ ↓: volume</string>
     <string name="goes_with_none">None of the songs you play fits it. The more songs are listened to, the more there is to choose from.</string>
     <string name="goes_with_all">Add them all to the queue</string>
     <string name="search_in_lyrics">In the lyrics</string>
+    <string name="home_moment_0">For the night</string>
+    <string name="home_moment_1">For the morning</string>
+    <string name="home_moment_2">For the afternoon</string>
+    <string name="home_moment_3">For the evening</string>
+    <string name="story_title">You and this song</string>
+    <string name="story_never">You have not listened to this one yet. Its story starts now.</string>
+    <string name="story_plays">Plays</string>
+    <string name="story_time">Listened</string>
+    <string name="story_place">Among all your songs</string>
+    <string name="story_first">First time: %1$s</string>
+    <string name="story_last">Last time: %1$s</string>
+    <string name="story_best_day">Most in one day: %1$d, on %2$s</string>
+    <string name="story_hour">Mostly around %1$s</string>
+    <string name="story_of_artist">Songs by %1$s you have played: %2$d</string>
+    <string name="day_open">What I listened to</string>
+    <string name="day_play">Play that day again</string>
+    <string name="mood_slowed">Slowed + reverb</string>
+    <string name="mood_nightcore">Nightcore</string>
+    <string name="mood_hall">Concert hall</string>
+    <string name="playback_reverb_value">Reverb: %1$d</string>
 </resources>

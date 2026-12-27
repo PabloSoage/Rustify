@@ -52,6 +52,28 @@ data class SmartPlaylist(val name: String, val rules: SmartRules)
 @Serializable
 data class ListeningDays(val today: Long = 0, val minutes: List<Long> = emptyList())
 
+/** [part] is 0 for the night, 1 the morning, 2 the afternoon, 3 the evening. */
+@Serializable
+data class ListeningMoment(val part: Int = 0, val songs: List<PlayEvent> = emptyList())
+
+@Serializable
+data class SongStory(
+    val plays: Int = 0,
+    val listenedMs: Long = 0,
+    val first: Long = 0,
+    val last: Long = 0,
+    /** Among all the songs by plays, from 1; 0 when never played. */
+    val place: Int = 0,
+    val bestDayPlays: Int = 0,
+    /** Days since 1970. */
+    val bestDay: Long = 0,
+    val hour: Int = 0,
+    /** `[year, plays]`, every year since the first. */
+    val years: List<List<Long>> = emptyList(),
+    /** How many songs of its artist have been played, this one among them. */
+    val ofArtist: Int = 0,
+)
+
 @Serializable
 data class Chromecast(val address: String, val port: Int, val name: String)
 
@@ -228,6 +250,25 @@ object CoreRequests {
     suspend fun listeningCalendar(zoneJson: String, days: Int): ListeningDays = decodeCheckedWire(ask("listeningCalendar") {
         put("zone", RustifyJson.parseToJsonElement(zoneJson))
         put("days", days)
+    })
+
+    /** The songs of this hour of this kind of day, at most [most]. */
+    suspend fun listeningMoment(zoneJson: String, most: Int): ListeningMoment = decodeCheckedWire(ask("listeningMoment") {
+        put("zone", RustifyJson.parseToJsonElement(zoneJson))
+        put("most", most)
+    })
+
+    /** What was played on [day] (days since 1970 where the device is), in order. */
+    suspend fun listeningDay(zoneJson: String, day: Long): List<PlayEvent> = decodeCheckedWire(ask("listeningDay") {
+        put("zone", RustifyJson.parseToJsonElement(zoneJson))
+        put("day", day)
+    })
+
+    /** What the history says of a song, whatever id it was played with. */
+    suspend fun songStory(zoneJson: String, name: String, artist: String): SongStory = decodeCheckedWire(ask("songStory") {
+        put("zone", RustifyJson.parseToJsonElement(zoneJson))
+        put("name", name)
+        put("artist", artist)
     })
 
     /** The colour that stands out in [pixels] (ARGB), light enough to read on dark; null for a grey picture. */

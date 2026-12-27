@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -14,12 +15,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -31,6 +34,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.varuna.rustify.bridge.ListeningDays
+import com.varuna.rustify.ui.resources.Res
+import com.varuna.rustify.ui.resources.day_open
+import com.varuna.rustify.ui.theme.AccentColor
+import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
 
 // One hue on a dark ground: the darkest is a little, the brightest a lot.
@@ -76,7 +83,13 @@ fun ListeningCalendar(days: ListeningDays) {
                 }
             }
             val day = Instant.fromEpochMilliseconds((first + picked) * 86_400_000).toString().take(10)
-            Text("$day · ${formatListened(minutes.getOrElse(picked) { 0 } * 60_000)}", color = Color.LightGray, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+            val listened = minutes.getOrElse(picked) { 0 }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("$day · ${formatListened(listened * 60_000)}", color = Color.LightGray, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                if (listened > 0) TextButton(onClick = { Overlays.day = first + picked }) {
+                    Text(stringResource(Res.string.day_open), color = AccentColor, fontSize = 12.sp)
+                }
+            }
         }
     }
 }

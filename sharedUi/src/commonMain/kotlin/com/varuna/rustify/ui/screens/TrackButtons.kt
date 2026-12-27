@@ -1,10 +1,14 @@
 package com.varuna.rustify.ui.screens
 
 import com.varuna.rustify.ui.theme.AccentColor
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Speed
@@ -26,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.roundToInt
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -165,11 +170,13 @@ internal fun SpeedButton(audioPlayerService: PlayerController) {
     var open by remember { mutableStateOf(false) }
     var speed by remember { mutableStateOf(ps.speed(platform.prefs())) }
     var semitones by remember { mutableStateOf(ps.semitones(platform.prefs())) }
+    var reverb by remember { mutableStateOf(ps.reverb(platform.prefs())) }
     fun apply() {
         ps.set(platform.prefs(), speed, semitones)
+        ps.setReverb(platform.prefs(), reverb)
         audioPlayerService.applyPlaybackSpeed()
     }
-    val changed = !ps.isDefault(speed, semitones)
+    val changed = !ps.isDefault(speed, semitones) || reverb > 0
     // Where the player has no speed (the desktop's engine, until it does), the button stays and says
     // so, as the screen does for what this platform lacks, instead of saving a speed nothing applies.
     val supported = audioPlayerService.can(com.varuna.rustify.player.PlayerFeature.SPEED)
@@ -194,7 +201,26 @@ internal fun SpeedButton(audioPlayerService: PlayerController) {
             containerColor = Color(0xFF1E1E1E),
             title = { Text(stringResource(Res.string.playback_speed), color = Color.White) },
             text = {
-                Column {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(
+                            com.varuna.rustify.player.PlaybackSpeed.Mood.SLOWED to Res.string.mood_slowed,
+                            com.varuna.rustify.player.PlaybackSpeed.Mood.NIGHTCORE to Res.string.mood_nightcore,
+                            com.varuna.rustify.player.PlaybackSpeed.Mood.HALL to Res.string.mood_hall,
+                        ).forEach { (mood, name) ->
+                            val on = ps.snap(speed) == mood.speed && semitones == mood.semitones && reverb == mood.reverb
+                            androidx.compose.material3.FilterChip(
+                                selected = on,
+                                onClick = {
+                                    speed = if (on) 1f else mood.speed
+                                    semitones = if (on) 0 else mood.semitones
+                                    reverb = if (on) 0 else mood.reverb
+                                    apply()
+                                },
+                                label = { Text(stringResource(name)) }
+                            )
+                        }
+                    }
                     Text(stringResource(Res.string.playback_speed_value, formatSpeed(ps.snap(speed))), color = Color.White)
                     androidx.compose.material3.Slider(
                         value = speed,
@@ -214,6 +240,13 @@ internal fun SpeedButton(audioPlayerService: PlayerController) {
                         valueRange = -ps.MAX_SEMITONES.toFloat()..ps.MAX_SEMITONES.toFloat(),
                         steps = ps.MAX_SEMITONES * 2 - 1
                     )
+                    Text(stringResource(Res.string.playback_reverb_value, reverb), color = Color.White)
+                    androidx.compose.material3.Slider(
+                        value = reverb.toFloat(),
+                        onValueChange = { reverb = it.roundToInt() },
+                        onValueChangeFinished = { apply() },
+                        valueRange = 0f..100f
+                    )
                     Text(stringResource(Res.string.playback_speed_desc), color = Color.Gray, fontSize = 12.sp)
                 }
             },
@@ -225,7 +258,7 @@ internal fun SpeedButton(audioPlayerService: PlayerController) {
             dismissButton = {
                 androidx.compose.material3.TextButton(
                     enabled = changed,
-                    onClick = { speed = 1f; semitones = 0; apply() }
+                    onClick = { speed = 1f; semitones = 0; reverb = 0; apply() }
                 ) { Text(stringResource(Res.string.playback_speed_reset)) }
             }
         )

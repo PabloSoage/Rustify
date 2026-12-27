@@ -77,6 +77,12 @@ object Overlays {
     /** The song to show what goes well with. */
     var goesWith by mutableStateOf<FullTrack?>(null)
 
+    /** The song to tell the story of. */
+    var story by mutableStateOf<FullTrack?>(null)
+
+    /** The day of the calendar to show, in days since 1970. */
+    var day by mutableStateOf<Long?>(null)
+
     /** The setting to show when its category opens; see [LocalSettingsTarget]. */
     var setting by mutableStateOf<String?>(null)
 }
@@ -85,6 +91,8 @@ object Overlays {
 fun AppOverlays(shell: AppShell, host: ShellHost) {
     if (Overlays.palette) CommandPalette(shell, host) { Overlays.palette = false }
     Overlays.goesWith?.let { GoesWithSheet(it, host.player) { Overlays.goesWith = null } }
+    Overlays.story?.let { SongStorySheet(it) { Overlays.story = null } }
+    Overlays.day?.let { ListeningDaySheet(it, host.player) { Overlays.day = null } }
     if (Overlays.visualizer) Visualizer(host.player) { Overlays.visualizer = false }
 }
 

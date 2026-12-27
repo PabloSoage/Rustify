@@ -12,6 +12,7 @@ import com.varuna.rustify.ui.AppPlatform
 import com.varuna.rustify.ui.child
 import com.varuna.rustify.ui.readTextOrNull
 import com.varuna.rustify.ui.writeTextAtomically
+import com.varuna.rustify.util.deviceZoneOffsetsJson
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -54,6 +55,17 @@ object HomeMixes {
 
     var current by mutableStateOf(Mixes())
         private set
+
+    /** What is played at this hour, made again each time Home opens: it is only the history's own. Null when there is too little. */
+    var moment by mutableStateOf<ListeningMoment?>(null)
+        private set
+
+    suspend fun refreshMoment() {
+        val found = CoreRequests.listeningMoment(deviceZoneOffsetsJson(), LONGEST)
+        val next = found.takeIf { it.songs.size >= SHORTEST }
+        // While the part of the day lasts, the list stays: it would change under the finger with every song played.
+        if (next?.part != moment?.part) moment = next
+    }
 
     private fun today() = currentTimeMillis() / DAY_MS
 

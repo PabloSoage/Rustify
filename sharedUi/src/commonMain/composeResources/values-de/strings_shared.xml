@@ -429,4 +429,24 @@ Strg + ↑ ↓: Lautstärke</string>
     <string name="goes_with_none">Keiner deiner Titel passt dazu. Je mehr Titel analysiert sind, desto größer die Auswahl.</string>
     <string name="goes_with_all">Alle in die Warteschlange</string>
     <string name="search_in_lyrics">Im Liedtext</string>
+    <string name="home_moment_0">Für die Nacht</string>
+    <string name="home_moment_1">Für den Morgen</string>
+    <string name="home_moment_2">Für den Nachmittag</string>
+    <string name="home_moment_3">Für den Abend</string>
+    <string name="story_title">Du und dieser Song</string>
+    <string name="story_never">Den hast du noch nicht gehört. Seine Geschichte beginnt jetzt.</string>
+    <string name="story_plays">Mal gehört</string>
+    <string name="story_time">Gehört</string>
+    <string name="story_place">Unter all deinen Songs</string>
+    <string name="story_first">Zum ersten Mal: %1$s</string>
+    <string name="story_last">Zuletzt: %1$s</string>
+    <string name="story_best_day">Meiste an einem Tag: %1$d, am %2$s</string>
+    <string name="story_hour">Meist gegen %1$s</string>
+    <string name="story_of_artist">Songs von %1$s, die du gehört hast: %2$d</string>
+    <string name="day_open">Was ich gehört habe</string>
+    <string name="day_play">Diesen Tag noch einmal hören</string>
+    <string name="mood_slowed">Slowed + reverb</string>
+    <string name="mood_nightcore">Nightcore</string>
+    <string name="mood_hall">Konzertsaal</string>
+    <string name="playback_reverb_value">Hall: %1$d</string>
 </resources>

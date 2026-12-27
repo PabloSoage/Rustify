@@ -427,4 +427,24 @@ Ctrl + ↑ ↓：音量</string>
     <string name="goes_with_none">よく聴く曲の中に合うものがありません。解析済みの曲が増えるほど候補も増えます。</string>
     <string name="goes_with_all">すべてキューに追加</string>
     <string name="search_in_lyrics">歌詞の中</string>
+    <string name="home_moment_0">夜に聴く曲</string>
+    <string name="home_moment_1">朝に聴く曲</string>
+    <string name="home_moment_2">昼に聴く曲</string>
+    <string name="home_moment_3">夕べに聴く曲</string>
+    <string name="story_title">あなたとこの曲</string>
+    <string name="story_never">まだ聴いたことがありません。ここから始まります。</string>
+    <string name="story_plays">再生回数</string>
+    <string name="story_time">聴いた時間</string>
+    <string name="story_place">全曲中の順位</string>
+    <string name="story_first">最初：%1$s</string>
+    <string name="story_last">最後：%1$s</string>
+    <string name="story_best_day">1日の最多：%1$d回（%2$s）</string>
+    <string name="story_hour">よく聴く時間：%1$sごろ</string>
+    <string name="story_of_artist">聴いた%1$sの曲：%2$d</string>
+    <string name="day_open">聴いた曲</string>
+    <string name="day_play">この日をもう一度再生</string>
+    <string name="mood_slowed">Slowed + reverb</string>
+    <string name="mood_nightcore">Nightcore</string>
+    <string name="mood_hall">コンサートホール</string>
+    <string name="playback_reverb_value">リバーブ：%1$d</string>
 </resources>
