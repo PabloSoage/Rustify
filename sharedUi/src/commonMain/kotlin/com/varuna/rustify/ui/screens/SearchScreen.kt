@@ -69,6 +69,7 @@ import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.NormalizedSearchResults
 import com.varuna.rustify.bridge.SpotifyImage
 import com.varuna.rustify.bridge.SpotifyRepository
+import com.varuna.rustify.bridge.TrackStubs
 import com.varuna.rustify.ui.components.SpotifyLikeButton
 import com.varuna.rustify.ui.components.TrackOptionsMenuBottomSheet
 import com.varuna.rustify.util.LinkTarget
@@ -116,6 +117,8 @@ fun SearchScreen(
 
     var isLoading by remember { mutableStateOf(false) }
     var searchResults by remember { mutableStateOf<NormalizedSearchResults?>(null) }
+    // Songs already heard with the words that are being looked for in them.
+    var bySaying by remember { mutableStateOf<List<com.varuna.rustify.bridge.SaidLine>>(emptyList()) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var searchJob by remember { mutableStateOf<Job?>(null) }
     var recentSearches by remember { mutableStateOf(RecentSearches.list(platform.prefs())) }
@@ -145,6 +148,7 @@ fun SearchScreen(
     fun performSearch(query: String) {
         if (query.isBlank()) {
             searchResults = null
+            bySaying = emptyList()
             return
         }
         
@@ -154,6 +158,7 @@ fun SearchScreen(
             errorMessage = null
             // Debounce
             delay(500.milliseconds)
+            bySaying = com.varuna.rustify.bridge.KeptLyrics.find(query)
             try {
                 // Use a single searchAll call and filter the results locally per active filter.
                 val results = spotifyRepo.searchAll(query, limit = 20)
@@ -339,6 +344,24 @@ fun SearchScreen(
                     contentPadding = PaddingValues(bottom = bottomPadding)
                 ) {
                     if (activeFilter == SearchFilter.ALL || activeFilter == SearchFilter.TRACKS) {
+                        if (bySaying.isNotEmpty()) {
+                            item { SectionHeader(stringResource(Res.string.search_in_lyrics)) }
+                            items(bySaying) { found ->
+                                SearchResultRow(
+                                    title = found.title,
+                                    subtitle = "“${found.line}” · ${found.artist}",
+                                    imageUrl = TrackStubs.of(found.trackId, found.title, found.artist).album?.images?.firstOrNull()?.url,
+                                    onClick = {
+                                        coroutineScope.launch {
+                                            val track = TrackStubs.full(found.trackId, found.title, found.artist, spotifyRepo)
+                                            keep(Recent(track.name, Recent.Kind.TRACK, found.trackId, found.artist, track.album?.images.orEmpty().cover(), track))
+                                            onTrackClick(track)
+                                        }
+                                    },
+                                    isCurrentTrack = found.trackId == currentTrackId,
+                                )
+                            }
+                        }
                         if (results.tracks.isNotEmpty()) {
                             item { SectionHeader(stringResource(Res.string.search_header_tracks)) }
                             items(results.tracks) { track ->

@@ -406,4 +406,27 @@ Ctrl + ↑ ↓ : volume</string>
     <string name="playlist_mixed_songs">Les titres de cet appareil, de Spotify et de YouTube Music ne peuvent pas aller dans la même playlist. Choisissez des titres d’une seule source.</string>
     <string name="selection_like">J’aime</string>
     <string name="selection_queued">%1$d titres dans la file</string>
+    <string name="blend">Mélange entre amis</string>
+    <string name="blend_desc">Une playlist faite de ce que vous écoutez tous les deux. Chacun donne à l’autre un court texte, par n’importe quel chat : ni compte ni serveur entre vous.</string>
+    <string name="blend_give">Donnez le vôtre</string>
+    <string name="blend_take">Prenez le sien</string>
+    <string name="blend_name">Votre nom</string>
+    <string name="blend_what_goes">Le texte contient le nom que vous écrivez ici, vos 30 titres et vos 40 artistes les plus écoutés, et rien d’autre.</string>
+    <string name="blend_copy">Copier</string>
+    <string name="blend_copied">Copié : collez-le dans un chat</string>
+    <string name="blend_nothing_played">Écoutez d’abord un peu de musique : il n’y a encore rien à partager</string>
+    <string name="blend_paste_here">Collez ici le message reçu</string>
+    <string name="blend_make">Mélanger</string>
+    <string name="blend_not_one">Il n’y a pas de goûts dans ce texte. Collez le message entier.</string>
+    <string name="blend_alike">de ressemblance</string>
+    <string name="blend_alike_with">de ressemblance avec %1$s</string>
+    <string name="blend_artists">Vous écoutez tous les deux %1$s</string>
+    <string name="blend_no_artists">Vous n’avez aucun artiste en commun. Pour l’instant.</string>
+    <string name="blend_both">De vous deux</string>
+    <string name="blend_theirs">De l’autre</string>
+    <string name="goes_with">Va bien avec %1$s</string>
+    <string name="goes_with_title">Va bien avec…</string>
+    <string name="goes_with_none">Aucun des titres que vous écoutez ne convient. Plus il y en a d’analysés, plus le choix est grand.</string>
+    <string name="goes_with_all">Tout ajouter à la file</string>
+    <string name="search_in_lyrics">Dans les paroles</string>
 </resources>

@@ -1,7 +1,10 @@
 // shared/src/commonMain/kotlin/com/varuna/rustify/bridge/Lyrics.kt
 package com.varuna.rustify.bridge
 
+import kotlinx.serialization.Serializable
+
 /** A single synchronized lyric line, with its [words] when the source times each of them. */
+@Serializable
 data class LyricLine(
     val timeMs: Long,
     val text: String,
@@ -9,6 +12,7 @@ data class LyricLine(
 )
 
 /** What is sung from [startMs] to [endMs]: the characters [from] until [to] of its line's text. A word, or a syllable. */
+@Serializable
 data class LyricWord(val startMs: Long, val endMs: Long, val from: Int, val to: Int)
 
 /**
@@ -24,9 +28,10 @@ fun LyricLine.sungUntil(positionMs: Long): Float {
 }
 
 /** Lyrics result: synced lines (empty if none) + a plain-text fallback, and who answered. */
+@Serializable
 data class LyricsResult(
-    val synced: List<LyricLine>,
-    val plain: String?,
+    val synced: List<LyricLine> = emptyList(),
+    val plain: String? = null,
     /** The provider's id ([LyricsProviders]), or [LyricsChain.LOCAL] for the file's own. */
     val providerId: String? = null
 )

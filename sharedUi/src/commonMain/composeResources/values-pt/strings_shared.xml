@@ -406,4 +406,27 @@ Ctrl + ↑ ↓: volume</string>
     <string name="playlist_mixed_songs">Músicas do dispositivo, do Spotify e do YouTube Music não podem ficar na mesma playlist. Escolha músicas de uma só fonte.</string>
     <string name="selection_like">Curtir</string>
     <string name="selection_queued">%1$d músicas na fila</string>
+    <string name="blend">Mistura com um amigo</string>
+    <string name="blend_desc">Uma playlist feita do que vocês dois ouvem. Cada um passa ao outro um texto curto, por qualquer chat: sem conta e sem servidor no meio.</string>
+    <string name="blend_give">Dê o seu</string>
+    <string name="blend_take">Receba o dele</string>
+    <string name="blend_name">Seu nome</string>
+    <string name="blend_what_goes">O texto leva o nome que você escrever aqui, suas 30 músicas e seus 40 artistas mais ouvidos, e nada mais.</string>
+    <string name="blend_copy">Copiar</string>
+    <string name="blend_copied">Copiado: cole em um chat</string>
+    <string name="blend_nothing_played">Ouça um pouco de música primeiro: ainda não há nada para compartilhar</string>
+    <string name="blend_paste_here">Cole aqui a mensagem que recebeu</string>
+    <string name="blend_make">Misturar</string>
+    <string name="blend_not_one">Não há gosto nesse texto. Cole a mensagem inteira.</string>
+    <string name="blend_alike">de semelhança</string>
+    <string name="blend_alike_with">de semelhança com %1$s</string>
+    <string name="blend_artists">Vocês dois ouvem %1$s</string>
+    <string name="blend_no_artists">Vocês não têm nenhum artista em comum. Ainda.</string>
+    <string name="blend_both">Dos dois</string>
+    <string name="blend_theirs">Do outro</string>
+    <string name="goes_with">Combina com %1$s</string>
+    <string name="goes_with_title">Combina com…</string>
+    <string name="goes_with_none">Nenhuma das músicas que você ouve combina. Quanto mais músicas analisadas, mais opções.</string>
+    <string name="goes_with_all">Adicionar todas à fila</string>
+    <string name="search_in_lyrics">Na letra</string>
 </resources>

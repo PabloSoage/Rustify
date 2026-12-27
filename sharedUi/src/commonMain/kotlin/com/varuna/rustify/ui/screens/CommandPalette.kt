@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.varuna.rustify.Screen
+import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.SearchFor
 import com.varuna.rustify.player.SongFlow
 import com.varuna.rustify.ui.AppShell
@@ -73,6 +74,9 @@ object Overlays {
     var palette by mutableStateOf(false)
     var visualizer by mutableStateOf(false)
 
+    /** The song to show what goes well with. */
+    var goesWith by mutableStateOf<FullTrack?>(null)
+
     /** The setting to show when its category opens; see [LocalSettingsTarget]. */
     var setting by mutableStateOf<String?>(null)
 }
@@ -80,6 +84,7 @@ object Overlays {
 @Composable
 fun AppOverlays(shell: AppShell, host: ShellHost) {
     if (Overlays.palette) CommandPalette(shell, host) { Overlays.palette = false }
+    Overlays.goesWith?.let { GoesWithSheet(it, host.player) { Overlays.goesWith = null } }
     if (Overlays.visualizer) Visualizer(host.player) { Overlays.visualizer = false }
 }
 
@@ -183,7 +188,7 @@ private fun commandsOf(shell: AppShell, host: ShellHost): List<Command> {
     val screens = listOf(
         Res.string.nav_home to Screen.Home, Res.string.nav_library to Screen.Library, Res.string.nav_search to Screen.Search,
         Res.string.dj_title to Screen.Dj, Res.string.metrics_title to Screen.Metrics, Res.string.home_downloads to Screen.Downloads,
-        Res.string.new_releases_title to Screen.NewReleases, Res.string.smart_playlists to Screen.SmartPlaylists,
+        Res.string.new_releases_title to Screen.NewReleases, Res.string.smart_playlists to Screen.SmartPlaylists, Res.string.blend to Screen.Blend,
         Res.string.radio_stations to Screen.Stations, Res.string.podcasts to Screen.Podcasts, Res.string.what_song to Screen.WhatSong(),
         Res.string.import_playlist to Screen.ImportPlaylist, Res.string.minigames to Screen.Minigames,
         Res.string.travel_title to Screen.Travel, Res.string.log_viewer_title to Screen.LogViewer, Res.string.settings_title to Screen.Settings,

@@ -404,4 +404,27 @@ Ctrl + ↑ ↓：音量</string>
     <string name="playlist_mixed_songs">端末の曲、Spotify の曲、YouTube Music の曲は同じプレイリストに入れられません。1 つのソースの曲だけを選んでください。</string>
     <string name="selection_like">お気に入り</string>
     <string name="selection_queued">%1$d 曲をキューに追加しました</string>
+    <string name="blend">友だちとブレンド</string>
+    <string name="blend_desc">2 人がよく聴く曲で作るプレイリスト。短いテキストをチャットで渡し合うだけで、アカウントもサーバーも使いません。</string>
+    <string name="blend_give">自分のを渡す</string>
+    <string name="blend_take">相手のを受け取る</string>
+    <string name="blend_name">あなたの名前</string>
+    <string name="blend_what_goes">テキストに含まれるのは、ここに書いた名前、よく聴く 30 曲と 40 組のアーティストだけです。</string>
+    <string name="blend_copy">コピー</string>
+    <string name="blend_copied">コピーしました。チャットに貼り付けてください</string>
+    <string name="blend_nothing_played">まず音楽を聴いてください。まだ共有するものがありません</string>
+    <string name="blend_paste_here">相手から届いたメッセージを貼り付け</string>
+    <string name="blend_make">ブレンド</string>
+    <string name="blend_not_one">そのテキストには好みの情報がありません。メッセージ全体を貼り付けてください。</string>
+    <string name="blend_alike">の相性</string>
+    <string name="blend_alike_with">%1$s との相性</string>
+    <string name="blend_artists">2 人とも聴いています：%1$s</string>
+    <string name="blend_no_artists">共通のアーティストはまだいません。</string>
+    <string name="blend_both">2 人とも</string>
+    <string name="blend_theirs">相手の曲</string>
+    <string name="goes_with">「%1$s」に合う曲</string>
+    <string name="goes_with_title">この曲に合う曲…</string>
+    <string name="goes_with_none">よく聴く曲の中に合うものがありません。解析済みの曲が増えるほど候補も増えます。</string>
+    <string name="goes_with_all">すべてキューに追加</string>
+    <string name="search_in_lyrics">歌詞の中</string>
 </resources>

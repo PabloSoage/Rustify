@@ -406,4 +406,27 @@ Ctrl + ↑ ↓：音量</string>
     <string name="playlist_mixed_songs">设备上的歌曲、Spotify 的歌曲和 YouTube Music 的歌曲不能放进同一个播放列表。请只选择同一来源的歌曲。</string>
     <string name="selection_like">喜欢</string>
     <string name="selection_queued">已将 %1$d 首歌曲加入队列</string>
+    <string name="blend">与好友混合</string>
+    <string name="blend_desc">用你们两人常听的歌做一个播放列表。通过任意聊天软件互相发一段短文本即可，无需账号，也没有服务器。</string>
+    <string name="blend_give">给出你的</string>
+    <string name="blend_take">收下对方的</string>
+    <string name="blend_name">你的名字</string>
+    <string name="blend_what_goes">文本只包含你在这里写的名字、你最常听的 30 首歌和 40 位艺人，别无其他。</string>
+    <string name="blend_copy">复制</string>
+    <string name="blend_copied">已复制：粘贴到聊天中</string>
+    <string name="blend_nothing_played">先听些音乐吧：现在还没有可分享的内容</string>
+    <string name="blend_paste_here">把好友发来的消息粘贴到这里</string>
+    <string name="blend_make">混合</string>
+    <string name="blend_not_one">这段文本里没有口味信息。请粘贴完整的消息。</string>
+    <string name="blend_alike">相似度</string>
+    <string name="blend_alike_with">与 %1$s 的相似度</string>
+    <string name="blend_artists">你们都听 %1$s</string>
+    <string name="blend_no_artists">你们还没有共同的艺人。</string>
+    <string name="blend_both">两人都听</string>
+    <string name="blend_theirs">对方的</string>
+    <string name="goes_with">适合接在《%1$s》之后</string>
+    <string name="goes_with_title">适合搭配…</string>
+    <string name="goes_with_none">你常听的歌里没有合适的。分析过的歌越多，可选的就越多。</string>
+    <string name="goes_with_all">全部加入队列</string>
+    <string name="search_in_lyrics">歌词中</string>
 </resources>

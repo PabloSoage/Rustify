@@ -406,4 +406,27 @@ Ctrl + ↑ ↓: громкость</string>
     <string name="playlist_mixed_songs">Песни с устройства, из Spotify и из YouTube Music нельзя собрать в одном плейлисте. Выберите песни из одного источника.</string>
     <string name="selection_like">Нравится</string>
     <string name="selection_queued">Песен добавлено в очередь: %1$d</string>
+    <string name="blend">Микс с другом</string>
+    <string name="blend_desc">Плейлист из того, что слушаете вы оба. Каждый передаёт другому короткий текст в любом чате: без аккаунта и без сервера.</string>
+    <string name="blend_give">Отдайте свой</string>
+    <string name="blend_take">Возьмите чужой</string>
+    <string name="blend_name">Ваше имя</string>
+    <string name="blend_what_goes">В тексте только имя, которое вы здесь напишете, 30 самых частых песен и 40 самых частых исполнителей.</string>
+    <string name="blend_copy">Копировать</string>
+    <string name="blend_copied">Скопировано: вставьте в чат</string>
+    <string name="blend_nothing_played">Сначала послушайте музыку: пока нечем поделиться</string>
+    <string name="blend_paste_here">Вставьте сюда полученное сообщение</string>
+    <string name="blend_make">Смешать</string>
+    <string name="blend_not_one">В этом тексте нет вкуса. Вставьте сообщение целиком.</string>
+    <string name="blend_alike">сходства</string>
+    <string name="blend_alike_with">сходства с %1$s</string>
+    <string name="blend_artists">Вы оба слушаете: %1$s</string>
+    <string name="blend_no_artists">Общих исполнителей нет. Пока.</string>
+    <string name="blend_both">Ваша общая</string>
+    <string name="blend_theirs">Друга</string>
+    <string name="goes_with">Подходит к «%1$s»</string>
+    <string name="goes_with_title">Подходит к…</string>
+    <string name="goes_with_none">Ни одна из ваших песен не подходит. Чем больше песен проанализировано, тем больше выбор.</string>
+    <string name="goes_with_all">Добавить все в очередь</string>
+    <string name="search_in_lyrics">В тексте песни</string>
 </resources>

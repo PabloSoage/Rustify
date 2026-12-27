@@ -45,6 +45,7 @@ sealed class Screen {
     object AudioLab : Screen()
     object Metrics : Screen()
     object SmartPlaylists : Screen()
+    object Blend : Screen()
     object Stations : Screen()
     object Podcasts : Screen()
     object ImportPlaylist : Screen()

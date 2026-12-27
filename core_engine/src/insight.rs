@@ -441,6 +441,16 @@ pub fn harmony(a: u8, b: u8) -> f32 {
     }
 }
 
+/// How well `b` follows `a`, 0–1: by key and by tempo, a song at half or twice the beat counting as the same.
+pub fn follows(a: &Insight, b: &Insight) -> f32 {
+    let keys = a.key.zip(b.key).map_or(0.5, |(x, y)| harmony(x, y));
+    let tempos = a.bpm.zip(b.bpm).map_or(0.3, |(x, y)| {
+        let off = [1.0f32, 2.0, 0.5].iter().map(|f| (y * f / x).ln().abs()).fold(f32::MAX, f32::min);
+        (1.0 - off * 4.0).max(0.0)
+    });
+    (keys + tempos * 1.2) / 2.2
+}
+
 /// The order that flows best from the first song on: each next one the closest in key, tempo and how loud it
 /// starts. Answers the indices; the songs nobody has listened to keep their places at the end, in order.
 pub fn flowing_order(songs: &[Option<Insight>]) -> Vec<usize> {
@@ -452,13 +462,7 @@ pub fn flowing_order(songs: &[Option<Insight>]) -> Vec<usize> {
     while !left.is_empty() {
         let last = songs[order[order.len() - 1]].as_ref();
         let score = |i: usize| -> f32 {
-            let (Some(a), Some(b)) = (last, songs[i].as_ref()) else { return 0.0 };
-            let keys = a.key.zip(b.key).map_or(0.5, |(x, y)| harmony(x, y));
-            let tempos = a.bpm.zip(b.bpm).map_or(0.3, |(x, y)| {
-                let off = [1.0f32, 2.0, 0.5].iter().map(|f| (y * f / x).ln().abs()).fold(f32::MAX, f32::min);
-                (1.0 - off * 4.0).max(0.0)
-            });
-            keys + tempos * 1.2
+            last.zip(songs[i].as_ref()).map_or(0.0, |(a, b)| follows(a, b))
         };
         let best = left.iter().enumerate().fold((0, f32::MIN), |top, (at, &i)| if score(i) > top.1 { (at, score(i)) } else { top }).0;
         order.push(left.remove(best));

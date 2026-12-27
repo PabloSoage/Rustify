@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Edit
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.ui.formatFixedUs
+import com.varuna.rustify.ui.download
 import com.varuna.rustify.ui.toast
 import com.varuna.rustify.bridge.TrackRef
 import androidx.compose.foundation.clickable
@@ -35,6 +36,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.JoinInner
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Person
@@ -321,6 +323,12 @@ fun TrackOptionsMenuBottomSheet(
                     onClick = { showPlaylistSelector = true }
                 )
 
+                if (com.varuna.rustify.player.rememberSongInsight(track.id) != null) MenuOptionItem(
+                    icon = Icons.Default.JoinInner,
+                    label = stringResource(Res.string.goes_with_title),
+                    onClick = { com.varuna.rustify.ui.screens.Overlays.goesWith = track; onDismiss() }
+                )
+
                 if (TrackSelection.canHold(track)) MenuOptionItem(
                     icon = Icons.Default.Checklist,
                     label = stringResource(Res.string.select_songs),
@@ -478,18 +486,7 @@ fun TrackOptionsMenuBottomSheet(
                         onClick = {
                             requestNotificationPermission()
                             
-                            val trackId = track.id ?: return@MenuOptionItem
-                            val trackName = track.name
-                            val trackArtist = track.artists.joinToString(", ") { it.name }
-                            
-                            services.enqueueDownload(
-                                trackId = trackId,
-                                trackName = trackName,
-                                trackArtist = trackArtist,
-                                downloadUriStr = downloadUriStr,
-                                track = track
-                            )
-                            
+                            services.download(track, downloadUriStr)
                             platform.toast(downloadingStr)
                             onDismiss()
                         }

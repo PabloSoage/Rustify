@@ -1,5 +1,6 @@
 package com.varuna.rustify.bridge
 
+import com.varuna.rustify.metrics.PlayEvent
 import kotlinx.serialization.Serializable
 
 /** What a song is made of (`core_engine/src/insight.rs`), known once it has been listened to. */
@@ -59,3 +60,7 @@ data class SongMix(val outMs: Long, val inMs: Long, val lengthMs: Long, val rate
 /** [order] is indices into what was asked; [heard], how many of them could be placed. */
 @Serializable
 data class SongsFlow(val order: List<Int> = emptyList(), val heard: Int = 0)
+
+/** A song that goes well after another; [score] is 0 to 1. */
+@Serializable
+data class GoesWell(val song: PlayEvent, val bpm: Float? = null, val key: Int? = null, val score: Float = 0f)

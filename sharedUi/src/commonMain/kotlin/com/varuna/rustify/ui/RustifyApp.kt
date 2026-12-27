@@ -152,7 +152,7 @@ fun RustifyApp(
         mutableStateOf<List<com.varuna.rustify.bridge.ListeningSession>>(emptyList())
     }
     var listenAgain by remember { mutableStateOf(com.varuna.rustify.bridge.ListenAgain()) }
-    LaunchedEffect(Unit) { com.varuna.rustify.bridge.SmartDownloads.start(platform, ytmRepo) }
+    LaunchedEffect(Unit) { com.varuna.rustify.bridge.SmartDownloads.start(platform, ytmRepo, services.lyrics) }
     LaunchedEffect(Unit) { com.varuna.rustify.bridge.YtmAccountSession.start(platform) }
     com.varuna.rustify.ui.screens.MyDevicesPresence(spotifyRepo, ytmRepo)
     /** The row being resumed, if any — it refetches the context, which is not instant. */
@@ -540,6 +540,7 @@ fun RustifyApp(
             is Screen.AudioLab -> "AudioLab"
             is Screen.Metrics -> "Metrics"
             is Screen.SmartPlaylists -> "SmartPlaylists"
+            is Screen.Blend -> "Blend"
             is Screen.Stations -> "Stations"
             is Screen.Podcasts -> "Podcasts"
             is Screen.ImportPlaylist -> "ImportPlaylist"
@@ -768,6 +769,7 @@ fun RustifyApp(
                             },
                             onArtistClick = { id -> navigationStack.add(Screen.ArtistDetail(id)) },
                             onSmartPlaylists = { navigationStack.add(Screen.SmartPlaylists) },
+                            onBlend = { navigationStack.add(Screen.Blend) },
                             onStations = { navigationStack.add(Screen.Stations) },
                             onPodcasts = { navigationStack.add(Screen.Podcasts) },
                             onImport = { navigationStack.add(Screen.ImportPlaylist) },
@@ -1108,6 +1110,11 @@ fun RustifyApp(
                     onBack = { host.back() },
                 )
                 is Screen.Guess -> com.varuna.rustify.ui.screens.GuessScreen(onBack = { host.back() })
+                is Screen.Blend -> com.varuna.rustify.ui.screens.BlendScreen(
+                    spotifyRepo = spotifyRepo,
+                    onPlay = { tracks, index -> audioPlayerService.loadPlaylist(tracks, index) },
+                    onBack = { host.back() },
+                )
                 is Screen.SmartPlaylists -> com.varuna.rustify.ui.screens.SmartPlaylistsScreen(
                     spotifyRepo = spotifyRepo,
                     onPlay = { tracks, index -> audioPlayerService.loadPlaylist(tracks, index) },

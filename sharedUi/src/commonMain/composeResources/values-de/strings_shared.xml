@@ -406,4 +406,27 @@ Strg + ↑ ↓: Lautstärke</string>
     <string name="playlist_mixed_songs">Titel auf diesem Gerät, von Spotify und von YouTube Music passen nicht in dieselbe Playlist. Wähle Titel aus nur einer Quelle.</string>
     <string name="selection_like">Gefällt mir</string>
     <string name="selection_queued">%1$d Titel in der Warteschlange</string>
+    <string name="blend">Mix mit Freunden</string>
+    <string name="blend_desc">Eine Playlist aus dem, was ihr beide hört. Jeder gibt dem anderen einen kurzen Text, über irgendeinen Chat: ohne Konto und ohne Server dazwischen.</string>
+    <string name="blend_give">Gib deinen</string>
+    <string name="blend_take">Nimm den anderen</string>
+    <string name="blend_name">Dein Name</string>
+    <string name="blend_what_goes">Der Text enthält den Namen, den du hier eingibst, deine 30 meistgehörten Titel und deine 40 meistgehörten Künstler, sonst nichts.</string>
+    <string name="blend_copy">Kopieren</string>
+    <string name="blend_copied">Kopiert: füge es in einen Chat ein</string>
+    <string name="blend_nothing_played">Höre zuerst etwas Musik: Es gibt noch nichts zu teilen</string>
+    <string name="blend_paste_here">Füge hier die Nachricht ein, die du bekommen hast</string>
+    <string name="blend_make">Mischen</string>
+    <string name="blend_not_one">In diesem Text ist kein Geschmack. Füge die ganze Nachricht ein.</string>
+    <string name="blend_alike">Ähnlichkeit</string>
+    <string name="blend_alike_with">Ähnlichkeit mit %1$s</string>
+    <string name="blend_artists">Ihr hört beide %1$s</string>
+    <string name="blend_no_artists">Ihr habt keinen Künstler gemeinsam. Noch nicht.</string>
+    <string name="blend_both">Von euch beiden</string>
+    <string name="blend_theirs">Vom anderen</string>
+    <string name="goes_with">Passt gut zu %1$s</string>
+    <string name="goes_with_title">Passt gut zu…</string>
+    <string name="goes_with_none">Keiner deiner Titel passt dazu. Je mehr Titel analysiert sind, desto größer die Auswahl.</string>
+    <string name="goes_with_all">Alle in die Warteschlange</string>
+    <string name="search_in_lyrics">Im Liedtext</string>
 </resources>

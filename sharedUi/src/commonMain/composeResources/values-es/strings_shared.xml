@@ -404,4 +404,27 @@ Ctrl + ↑ ↓: volumen</string>
     <string name="playlist_mixed_songs">Las canciones del dispositivo, las de Spotify y las de YouTube Music no pueden ir en la misma lista. Elige canciones de un solo sitio.</string>
     <string name="selection_like">Me gusta</string>
     <string name="selection_queued">%1$d canciones en la cola</string>
+    <string name="blend">Mezcla con un amigo</string>
+    <string name="blend_desc">Una lista hecha con lo que escucháis los dos. Cada uno le pasa al otro un texto corto, por cualquier chat: no hay cuenta ni servidor de por medio.</string>
+    <string name="blend_give">Da el tuyo</string>
+    <string name="blend_take">Pon el suyo</string>
+    <string name="blend_name">Tu nombre</string>
+    <string name="blend_what_goes">El texto lleva el nombre que pongas aquí, tus 30 canciones y tus 40 artistas más escuchados, y nada más.</string>
+    <string name="blend_copy">Copiar</string>
+    <string name="blend_copied">Copiado: pégalo en un chat</string>
+    <string name="blend_nothing_played">Escucha antes algo de música: aún no hay nada que compartir</string>
+    <string name="blend_paste_here">Pega aquí el mensaje que te mandó</string>
+    <string name="blend_make">Mezclar</string>
+    <string name="blend_not_one">En ese texto no hay ningún gusto. Pega el mensaje entero.</string>
+    <string name="blend_alike">de parecido</string>
+    <string name="blend_alike_with">de parecido con %1$s</string>
+    <string name="blend_artists">Los dos escucháis a %1$s</string>
+    <string name="blend_no_artists">No tenéis ningún artista en común. Todavía.</string>
+    <string name="blend_both">De los dos</string>
+    <string name="blend_theirs">Suya</string>
+    <string name="goes_with">Pega bien con %1$s</string>
+    <string name="goes_with_title">Pega bien con…</string>
+    <string name="goes_with_none">Ninguna de las canciones que escuchas encaja. Cuantas más se hayan analizado, más habrá donde elegir.</string>
+    <string name="goes_with_all">Añadir todas a la cola</string>
+    <string name="search_in_lyrics">En la letra</string>
 </resources>

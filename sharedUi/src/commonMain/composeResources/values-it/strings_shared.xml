@@ -406,4 +406,27 @@ Ctrl + ↑ ↓: volume</string>
     <string name="playlist_mixed_songs">I brani del dispositivo, di Spotify e di YouTube Music non possono stare nella stessa playlist. Scegli brani di una sola fonte.</string>
     <string name="selection_like">Mi piace</string>
     <string name="selection_queued">%1$d brani in coda</string>
+    <string name="blend">Mix con un amico</string>
+    <string name="blend_desc">Una playlist fatta di quello che ascoltate in due. Ognuno passa all’altro un breve testo, con qualsiasi chat: nessun account e nessun server in mezzo.</string>
+    <string name="blend_give">Dai il tuo</string>
+    <string name="blend_take">Prendi il suo</string>
+    <string name="blend_name">Il tuo nome</string>
+    <string name="blend_what_goes">Il testo contiene il nome che scrivi qui, i tuoi 30 brani e i tuoi 40 artisti più ascoltati, e nient’altro.</string>
+    <string name="blend_copy">Copia</string>
+    <string name="blend_copied">Copiato: incollalo in una chat</string>
+    <string name="blend_nothing_played">Prima ascolta un po’ di musica: non c’è ancora nulla da condividere</string>
+    <string name="blend_paste_here">Incolla qui il messaggio ricevuto</string>
+    <string name="blend_make">Mescola</string>
+    <string name="blend_not_one">In quel testo non ci sono gusti. Incolla il messaggio intero.</string>
+    <string name="blend_alike">di somiglianza</string>
+    <string name="blend_alike_with">di somiglianza con %1$s</string>
+    <string name="blend_artists">Ascoltate entrambi %1$s</string>
+    <string name="blend_no_artists">Non avete artisti in comune. Per ora.</string>
+    <string name="blend_both">Di entrambi</string>
+    <string name="blend_theirs">Suo</string>
+    <string name="goes_with">Sta bene con %1$s</string>
+    <string name="goes_with_title">Sta bene con…</string>
+    <string name="goes_with_none">Nessuno dei brani che ascolti è adatto. Più brani vengono analizzati, più c’è da scegliere.</string>
+    <string name="goes_with_all">Aggiungi tutti alla coda</string>
+    <string name="search_in_lyrics">Nel testo</string>
 </resources>

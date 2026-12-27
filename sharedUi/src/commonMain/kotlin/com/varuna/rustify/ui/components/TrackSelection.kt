@@ -35,6 +35,7 @@ import com.varuna.rustify.player.PlayerController
 import com.varuna.rustify.ui.AppServices
 import com.varuna.rustify.ui.LocalAppPlatform
 import com.varuna.rustify.ui.LocalAppServices
+import com.varuna.rustify.ui.download
 import com.varuna.rustify.ui.rememberNotificationPermissionRequest
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.ui.theme.AccentColor
@@ -95,9 +96,7 @@ fun SelectionBar(spotifyRepo: SpotifyRepository, player: PlayerController) {
         if (folder != null && services.can(AppServices.Feature.DOWNLOADS) && tracks.any { !TrackRef.isLocal(it.id) }) {
             Action(Icons.Default.Download, stringResource(Res.string.track_menu_download)) {
                 askToNotify()
-                for (t in tracks) if (!TrackRef.isLocal(t.id)) {
-                    services.enqueueDownload(t.id.orEmpty(), t.name, t.artists.joinToString(", ") { it.name }, folder, t)
-                }
+                tracks.filter { !TrackRef.isLocal(it.id) }.forEach { services.download(it, folder) }
                 TrackSelection.clear()
             }
         }

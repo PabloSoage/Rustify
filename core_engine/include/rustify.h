@@ -116,6 +116,9 @@ extern "C" {
  *   follow {item, on}  episodeHeard {url, on}  opmlExport {}  opmlImport {text}
  *   feedsExport {}  feedsApply {feeds}  feedsMerge {a, b}
  *   songInsight {trackId}  songListen {trackId, path}  songMix {from, to}  songsFlow {trackIds}   (insight.rs)
+ *   songGoesWith {trackId, most}
+ *   lyricsKeep {words: {trackId, title, artist, text}, lyrics}  lyricsKept {trackId}  lyricsFind {query, most}
+ *   tasteWrite {name}  tasteBlend {text}   (blend.rs)
  *   tundleExport {}  tundleApply {games}  tundleMerge {a, b}
  *   dspInfo {}  dspBench {n, iterations}  dspMatBench {n, iterations}
  *   dspAnalyze {samples, sampleRate, bands, kernel}  dspTonal {samples, sampleRate, reset}

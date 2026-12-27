@@ -424,6 +424,25 @@ object CoreRequests {
     suspend fun songsFlow(trackIds: List<String>): SongsFlow =
         decodeCheckedWire(ask("songsFlow") { put("trackIds", strings(trackIds)) })
 
+    /** Of the songs played most, the ones that would follow [trackId] best. */
+    suspend fun songGoesWith(trackId: String, most: Int): List<GoesWell> =
+        decodeCheckedWire(ask("songGoesWith") { put("trackId", trackId); put("most", most) })
+
+    suspend fun lyricsKeep(words: LyricsWords, lyrics: LyricsResult) = done("lyricsKeep") {
+        put("words", RustifyJson.encodeToJsonElement(LyricsWords.serializer(), words))
+        put("lyrics", RustifyJson.encodeToJsonElement(LyricsResult.serializer(), lyrics))
+    }
+
+    suspend fun lyricsKept(trackId: String): LyricsResult? = decodeCheckedWire(ask("lyricsKept") { put("trackId", trackId) })
+    suspend fun lyricsFind(query: String, most: Int): List<SaidLine> =
+        decodeCheckedWire(ask("lyricsFind") { put("query", query); put("most", most) })
+
+    /** What one has been playing, as a text to give a friend. */
+    suspend fun tasteWrite(name: String): TasteText = decodeCheckedWire(ask("tasteWrite") { put("name", name) })
+
+    /** Mixed with the taste in [text]; null when there is none in it. */
+    suspend fun tasteBlend(text: String): TasteBlend? = decodeCheckedWire(ask("tasteBlend") { put("text", text) })
+
     suspend fun ytmAddToPlaylist(id: String, videoIds: List<String>) =
         done("ytmAddToPlaylist") { put("id", id); put("videoIds", strings(videoIds)) }
 }

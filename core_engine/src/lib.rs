@@ -10,6 +10,7 @@
 
 pub mod adblock_engine;
 pub mod backup;
+pub mod blend;
 pub mod devices;
 pub mod request;
 pub mod romanize;
@@ -30,6 +31,7 @@ pub mod window_style;
 #[cfg(feature = "secure-store")]
 pub mod secrets;
 pub mod insight;
+pub mod lyrics;
 pub mod tempo;
 pub mod tonal;
 pub mod calendar;

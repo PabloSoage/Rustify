@@ -63,6 +63,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import com.varuna.rustify.ui.download
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.YtmTrack
@@ -263,13 +264,7 @@ fun YtmTrackListItem(
                     enabled = canDownload,
                     onClick = {
                         showMenu = false
-                        services.enqueueDownload(
-                            trackId = full.id ?: return@DropdownMenuItem,
-                            trackName = full.name,
-                            trackArtist = full.artists.joinToString(", ") { it.name },
-                            downloadUriStr = downloadUriStr,
-                            track = full
-                        )
+                        services.download(full, downloadUriStr)
                         platform.toast(downloadingStr)
                     },
                     leadingIcon = { Icon(Icons.Default.Download, null) }

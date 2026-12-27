@@ -387,6 +387,9 @@ class LyricsChain(
     // "trackId|providerId" -> one provider's answer, for swiping between them without refetching.
     private val byProvider = AtomicReference<Map<String, LyricsResult>>(emptyMap())
 
+    // Songs whose kept lyrics are not to be believed until they are answered again.
+    private val doubted = AtomicReference<Set<String>>(emptySet())
+
     private fun hasLines(r: LyricsResult?) = r != null && (r.synced.isNotEmpty() || !r.plain.isNullOrBlank())
 
     /** The providers in the user's order with their switches, as Settings shows them. */
@@ -440,9 +443,28 @@ class LyricsChain(
 
     suspend fun getLyrics(trackId: String, artist: String, title: String, durationSec: Int): LyricsResult? {
         cache.load()[trackId]?.let { return it }
+        if (TrackRef.isStream(trackId)) return null
+        val kept = if (trackId in doubted.load()) null else KeptLyrics.of(trackId)
+        val picked = chosen(trackId)
+        // A file's own lyrics may have been edited since, and text alone may have been timed by somebody.
+        if (kept != null && !TrackRef.isLocal(trackId) && syncedFor(kept, durationSec) && (picked == null || picked == kept.providerId)) {
+            cache.update { it + (trackId to kept) }
+            return kept
+        }
+        val found = ask(trackId, artist, title, durationSec, picked)
+        if (found != null) {
+            cache.update { it + (trackId to found) }
+            doubted.update { it - trackId }
+            KeptLyrics.keep(trackId, title, artist, found)
+        }
+        // Without a connection, the ones from the last time.
+        return found ?: kept
+    }
+
+    private suspend fun ask(trackId: String, artist: String, title: String, durationSec: Int, picked: String?): LyricsResult? {
         val order = providersFor(trackId)
         // The one the user picked for this song first, then the usual order (the file's own first).
-        val chosen = chosen(trackId)?.takeIf { it in order }
+        val chosen = picked?.takeIf { it in order }
         // Synced lyrics end the search; plain text does not, so one provider's plain text no longer
         // hides another's synced copy (docs `31` §11.2). With none synced, the first plain one wins.
         // The user's own pick is taken as it is.
@@ -450,15 +472,13 @@ class LyricsChain(
         for (id in listOfNotNull(chosen) + order.filter { it != chosen }) {
             val res = fetchFrom(trackId, id, artist, title, durationSec) ?: continue
             if (id == chosen || syncedFor(res, durationSec)) {
-                val best = if (id == chosen) res else withWords(res, trackId, order, artist, title, durationSec)
-                cache.update { it + (trackId to best) }
-                return best
+                return if (id == chosen) res else withWords(res, trackId, order, artist, title, durationSec)
             }
             // Timings from another recording are shown as text rather than highlighted out of step.
             if (firstPlain == null) firstPlain = if (res.synced.isEmpty()) res else
                 res.copy(synced = emptyList(), plain = res.plain ?: res.synced.joinToString("\n") { it.text })
         }
-        return firstPlain?.also { res -> cache.update { it + (trackId to res) } }
+        return firstPlain
     }
 
     /**
@@ -472,7 +492,9 @@ class LyricsChain(
         return if (timed.synced.any { it.words.isNotEmpty() } && LrcLibProvider.sameTimes(res.synced, timed.synced)) timed else res
     }
 
+    /** Another recording was chosen for the song: its lyrics are asked for again, whatever was kept. */
     fun invalidateLyrics(trackId: String) {
+        doubted.update { it + trackId }
         cache.update { it - trackId }
         byProvider.update { m -> m.filterKeys { !it.startsWith("$trackId|") } }
     }

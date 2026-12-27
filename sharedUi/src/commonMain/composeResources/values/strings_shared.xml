@@ -406,4 +406,27 @@ Ctrl + ↑ ↓: volume</string>
     <string name="playlist_mixed_songs">Songs on this device, from Spotify and from YouTube Music cannot go in the same playlist. Choose songs from one of them.</string>
     <string name="selection_like">Like</string>
     <string name="selection_queued">%1$d songs in the queue</string>
+    <string name="blend">Blend with a friend</string>
+    <string name="blend_desc">A playlist made of what the two of you play. Each gives the other a short text, by any chat: there is no account and no server in between.</string>
+    <string name="blend_give">Give yours</string>
+    <string name="blend_take">Take theirs</string>
+    <string name="blend_name">Your name</string>
+    <string name="blend_what_goes">The text has the name you write here, your 30 most played songs and your 40 most played artists, and nothing else.</string>
+    <string name="blend_copy">Copy</string>
+    <string name="blend_copied">Copied: paste it in a chat</string>
+    <string name="blend_nothing_played">Play some music first: there is nothing to share yet</string>
+    <string name="blend_paste_here">Paste here the message your friend sent</string>
+    <string name="blend_make">Blend</string>
+    <string name="blend_not_one">There is no taste in that text. Paste the whole message.</string>
+    <string name="blend_alike">alike</string>
+    <string name="blend_alike_with">alike with %1$s</string>
+    <string name="blend_artists">You both play %1$s</string>
+    <string name="blend_no_artists">You have no artist in common. Yet.</string>
+    <string name="blend_both">Both of you</string>
+    <string name="blend_theirs">Theirs</string>
+    <string name="goes_with">Goes well with %1$s</string>
+    <string name="goes_with_title">Goes well with…</string>
+    <string name="goes_with_none">None of the songs you play fits it. The more songs are listened to, the more there is to choose from.</string>
+    <string name="goes_with_all">Add them all to the queue</string>
+    <string name="search_in_lyrics">In the lyrics</string>
 </resources>
