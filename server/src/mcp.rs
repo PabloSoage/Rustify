@@ -14,7 +14,7 @@
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use axum::body::Bytes;
@@ -85,12 +85,12 @@ impl Mcp {
     }
 
     fn token(&self) -> Option<String> {
-        self.token.lock().unwrap().clone()
+        self.token.lock().unwrap_or_else(PoisonError::into_inner).clone()
     }
 
     /// On makes a new token, off forgets it: whoever had the old one is out either way.
     fn set(&self, enabled: bool) -> std::io::Result<()> {
-        let mut token = self.token.lock().unwrap();
+        let mut token = self.token.lock().unwrap_or_else(PoisonError::into_inner);
         if enabled == token.is_some() {
             return Ok(());
         }
@@ -115,7 +115,7 @@ impl Mcp {
     async fn ask(&self, message: String) -> Option<String> {
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
         let answer = {
-            let mut relay = self.relay.lock().unwrap();
+            let mut relay = self.relay.lock().unwrap_or_else(PoisonError::into_inner);
             if !relay.open() || relay.waiting.len() >= MAX_WAITING {
                 return None;
             }
@@ -126,7 +126,7 @@ impl Mcp {
         };
         self.arrived.notify_waiters();
         let answer = tokio::time::timeout(CALL, answer).await;
-        let mut relay = self.relay.lock().unwrap();
+        let mut relay = self.relay.lock().unwrap_or_else(PoisonError::into_inner);
         relay.waiting.remove(&id);
         relay.pending.retain(|(waiting, _)| *waiting != id);
         answer.ok()?.ok()
@@ -141,7 +141,7 @@ impl Mcp {
             tokio::pin!(arrived);
             arrived.as_mut().enable();
             {
-                let mut relay = self.relay.lock().unwrap();
+                let mut relay = self.relay.lock().unwrap_or_else(PoisonError::into_inner);
                 if relay.claim(page, playing) {
                     if let Some(message) = relay.pending.pop_front() {
                         return Some(message);
@@ -155,7 +155,7 @@ impl Mcp {
     }
 
     fn answer(&self, id: u64, text: String) -> bool {
-        let waiting = self.relay.lock().unwrap().waiting.remove(&id);
+        let waiting = self.relay.lock().unwrap_or_else(PoisonError::into_inner).waiting.remove(&id);
         waiting.is_some_and(|tell| tell.send(text).is_ok())
     }
 }
@@ -275,7 +275,7 @@ mod tests {
                 assert!(!mcp.answer(id, "again".into()), "answered once");
             })
         };
-        while !mcp.relay.lock().unwrap().open() {
+        while !mcp.relay.lock().unwrap_or_else(PoisonError::into_inner).open() {
             tokio::task::yield_now().await;
         }
         assert_eq!(mcp.ask("hello".into()).await.as_deref(), Some("hi"));
