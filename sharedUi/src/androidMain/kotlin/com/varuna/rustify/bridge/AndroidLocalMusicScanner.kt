@@ -49,7 +49,10 @@ class AndroidLocalMusicScanner(context: Context) : LocalMusicScanner {
                 val album = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ALBUM) ?: LocalAlbums.UNKNOWN
                 fun number(key: Int) = LocalAlbums.number(retriever.extractMetadata(key))
                 val albumArtist = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST)?.takeIf { it.isNotBlank() }
-                val year = number(android.media.MediaMetadataRetriever.METADATA_KEY_YEAR)?.toString()
+                // Newer ID3 tags come as the date; a video container says 1904 when it says nothing.
+                val year = (number(android.media.MediaMetadataRetriever.METADATA_KEY_YEAR)
+                    ?: LocalAlbums.number(retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DATE)?.take(4)))
+                    ?.takeIf { it in 1905..2100 }?.toString()
                 val durationStr = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)
                 val durationMs = durationStr?.toLongOrNull() ?: 0L
 

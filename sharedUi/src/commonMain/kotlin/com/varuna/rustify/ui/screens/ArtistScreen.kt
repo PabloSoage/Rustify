@@ -367,9 +367,9 @@ fun ArtistScreen(
                                         track = track,
                                         fallbackCoverUrl = coverUrl,
                                         onClick = { onTrackClick(topTracks, index) },
-                                        isLiked = if (artistId.startsWith("local_artist:")) false else isLiked,
+                                        isLiked = if (artistId.startsWith("local_artist:")) spotifyRepo.isLocalFavorite(track.id.orEmpty()) else isLiked,
                                         isCurrentTrack = track.id == currentTrackId,
-                                        onLikeToggle = if (artistId.startsWith("local_artist:")) null else {
+                                        onLikeToggle = if (artistId.startsWith("local_artist:")) ({ track.id?.let(spotifyRepo::toggleLocalFavorite) }) else {
                                             {
                                                 coroutineScope.launch {
                                                     spotifyRepo.toggleLikeTrack(track)
@@ -466,7 +466,7 @@ fun ArtistScreen(
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.settings_back), tint = Color.White)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    artistDetails?.let { artist ->
+                    artistDetails?.takeUnless { artistId.startsWith("local_artist:") }?.let { artist ->
                         val followed = spotifyRepo.isArtistFollowed(artist.id)
                         IconButton(onClick = { coroutineScope.launch { spotifyRepo.toggleFollowArtist(artist) } }) {
                             Icon(

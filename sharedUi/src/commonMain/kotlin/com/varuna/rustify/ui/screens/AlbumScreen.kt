@@ -569,10 +569,10 @@ fun AlbumScreen(
                                         track = track,
                                         fallbackCoverUrl = primaryImageUrl,
                                         onClick = { onTrackClick(tracks, index) },
-                                        isLiked = if (albumId.startsWith("local_album:")) false else isLiked,
+                                        isLiked = if (albumId.startsWith("local_album:")) spotifyRepo.isLocalFavorite(track.id.orEmpty()) else isLiked,
                                         isCurrentTrack = track.id == currentTrackId,
                                         isListened = listened.getOrElse(index) { false },
-                                        onLikeToggle = if (albumId.startsWith("local_album:")) null else { {
+                                        onLikeToggle = if (albumId.startsWith("local_album:")) ({ track.id?.let(spotifyRepo::toggleLocalFavorite) }) else { {
                                             coroutineScope.launch {
                                                 spotifyRepo.toggleLikeTrack(track)
                                             }
@@ -617,7 +617,7 @@ fun AlbumScreen(
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.settings_back), tint = Color.White)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    albumDetails?.let { album ->
+                    albumDetails?.takeUnless { albumId.startsWith("local_album:") }?.let { album ->
                         val saved = spotifyRepo.isAlbumSaved(album.id)
                         IconButton(onClick = { coroutineScope.launch { spotifyRepo.toggleSaveAlbum(album) } }) {
                             Icon(

@@ -808,7 +808,7 @@ class SpotifyRepository(platform: AppPlatform, scanner: LocalMusicScanner) : Loc
             // "2026-11-04T10:20:30Z", whole seconds in UTC, as Spotify writes it: Instant prints no fraction when there is none.
             val now = Instant.fromEpochSeconds(currentTimeMillis().floorDiv(1000L)).toString()
             for (track in tracks) {
-                val id = track.id ?: continue
+                val id = (TrackRef.parse(track.id) as? TrackRef.Spotify)?.id ?: continue
                 if (isTrackLiked(id) == liked) continue
                 likedTrackIds[id] = liked
                 likedTracks.removeAll { it.id == id }
