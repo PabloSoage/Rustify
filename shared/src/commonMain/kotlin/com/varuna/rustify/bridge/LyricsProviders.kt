@@ -358,6 +358,10 @@ class LyricsChain(
         /** The id of the track's own lyrics (a .lrc beside the file, or its tag). */
         const val LOCAL = "local"
 
+        /** The id of the lyrics written or timed here ([LyricTiming]). */
+        const val MINE = "mine"
+        private const val KEY_MINE = "lyrics_mine"
+
         /** trackId → providerId the user picked by swiping, as a JSON object. */
         private const val KEY_CHOICE = "lyrics_provider_choice"
         private const val MAX_CHOICES = 500
@@ -401,6 +405,7 @@ class LyricsChain(
     /** The ids to swipe between for [trackId]: the file's own first for a local track, then the enabled providers in order. */
     fun providersFor(trackId: String): List<String> = buildList {
         if (TrackRef.isStream(trackId)) return@buildList
+        if (trackId in mine()) add(MINE)
         if (TrackRef.isLocal(trackId)) add(LOCAL)
         LyricsSettings.load(store).filter { it.enabled && LyricsProviders.byId(it.id) != null }.forEach { add(it.id) }
     }
@@ -425,18 +430,48 @@ class LyricsChain(
         byProvider.load()["$trackId|$providerId"]?.let { r -> cache.update { it + (trackId to r) } }
     }
 
+    private fun mine(): Set<String> =
+        (store.getString(KEY_MINE)?.let { parse(it) } as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.toSet()
+
+    /** Kept apart from what a provider answered: asking another one must not lose an afternoon's work. */
+    private fun mineKey(trackId: String) = "$MINE:$trackId"
+
+    /** The person's own [lyrics] for the song, and the ones it opens with from now on. */
+    suspend fun saveMine(trackId: String, title: String, artist: String, lyrics: LyricsResult) {
+        val own = lyrics.copy(providerId = MINE)
+        CoreRequests.lyricsKeep(LyricsWords(mineKey(trackId), title, artist, ""), own)
+        store.putString(KEY_MINE, JsonArray((mine() + trackId).map { JsonPrimitive(it) }).toString())
+        byProvider.update { it + ("$trackId|$MINE" to own) }
+        choose(trackId, MINE)
+        KeptLyrics.keep(trackId, title, artist, own)
+    }
+
+    /** Back to the providers'. The file stays, unlisted, until the next time. */
+    fun dropMine(trackId: String) {
+        store.putString(KEY_MINE, JsonArray((mine() - trackId).map { JsonPrimitive(it) }).toString())
+        val rest = LinkedHashMap(choices())
+        if (rest[trackId] == MINE) {
+            rest.remove(trackId)
+            store.putString(KEY_CHOICE, JsonObject(rest.mapValues { JsonPrimitive(it.value) }).toString())
+        }
+        invalidateLyrics(trackId)
+    }
+
     /** What [providerId] alone answers for the track; null when it has nothing. Cached per provider. */
     suspend fun fetchFrom(trackId: String, providerId: String, artist: String, title: String, durationSec: Int): LyricsResult? {
         byProvider.load()["$trackId|$providerId"]?.let { return it }
-        val res = if (providerId == LOCAL) {
-            withContext(Dispatchers.IO) { runCatching { readLocal(trackId) }.getOrNull() }
-        } else {
-            // Clean the query the same way for every provider (strip feat/parenthetical, first artist).
-            val cleanTitle = title.replace(Regex("\\(.*?\\)|\\[.*?]"), "").trim()
-            val cleanArtist = artist.split(",").firstOrNull()?.trim() ?: artist
-            val provider = LyricsProviders.byId(providerId) ?: return null
-            runCatching { provider.fetchFor(trackId, cleanArtist, cleanTitle, durationSec) }.getOrNull()
-        }?.takeIf { hasLines(it) }?.copy(providerId = providerId) ?: return null
+        val answer = when (providerId) {
+            MINE -> KeptLyrics.of(mineKey(trackId))
+            LOCAL -> withContext(Dispatchers.IO) { runCatching { readLocal(trackId) }.getOrNull() }
+            else -> {
+                // Clean the query the same way for every provider (strip feat/parenthetical, first artist).
+                val cleanTitle = title.replace(Regex("\\(.*?\\)|\\[.*?]"), "").trim()
+                val cleanArtist = artist.split(",").firstOrNull()?.trim() ?: artist
+                val provider = LyricsProviders.byId(providerId) ?: return null
+                runCatching { provider.fetchFor(trackId, cleanArtist, cleanTitle, durationSec) }.getOrNull()
+            }
+        }
+        val res = answer?.takeIf { hasLines(it) }?.copy(providerId = providerId) ?: return null
         byProvider.update { it + ("$trackId|$providerId" to res) }
         return res
     }

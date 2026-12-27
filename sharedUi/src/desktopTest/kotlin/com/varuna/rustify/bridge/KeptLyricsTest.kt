@@ -47,10 +47,40 @@ class KeptLyricsTest {
     }
 
     @Test
+    fun `lyrics timed by hand win and are not lost to a provider's`() = runBlocking {
+        val store = Remembered()
+        LyricsSettings.save(store, LyricsProviders.ALL.map { LyricsSettings.ProviderEntry(it.id, false) })
+        val mine = LyricTiming.of("one\ntwo").tap(1_000).tap(2_000).result()
+        val chain = LyricsChain(store)
+        KeptLyrics.keep(id, "Zarzas", "Nadie", lyrics)
+        chain.saveMine(id, "Zarzas", "Nadie", mine)
+        // As after a restart, and with another's kept in the song's place.
+        KeptLyrics.keep(id, "Zarzas", "Nadie", lyrics)
+        val again = LyricsChain(store)
+        assertEquals(listOf(LyricsChain.MINE), again.providersFor(id))
+        assertEquals(mine, again.getLyrics(id, "Nadie", "Zarzas", 200))
+        again.dropMine(id)
+        assertEquals(emptyList(), again.providersFor(id))
+        assertNull(again.chosen(id))
+    }
+
+    @Test
     fun `a taste that is not one is said to be none`() = runBlocking {
         assertNull(CoreRequests.tasteBlend("hello there"))
         assertTrue(CoreRequests.tasteWrite("Ana").text.startsWith("rustify-taste-1:"))
         assertEquals(emptyList(), CoreRequests.songGoesWith("nobody:heard", 5))
+    }
+
+    private class Remembered : KeyValueStore {
+        private val all = mutableMapOf<String, Any>()
+        override fun getString(key: String): String? = all[key] as? String
+        override fun putString(key: String, value: String?) { if (value == null) all.remove(key) else all[key] = value }
+        override fun getBoolean(key: String, default: Boolean) = all[key] as? Boolean ?: default
+        override fun putBoolean(key: String, value: Boolean) { all[key] = value }
+        override fun getLong(key: String, default: Long) = all[key] as? Long ?: default
+        override fun putLong(key: String, value: Long) { all[key] = value }
+        override fun remove(key: String) { all.remove(key) }
+        override fun contains(key: String) = key in all
     }
 
     private object NoProviders : KeyValueStore {

@@ -475,6 +475,7 @@ fun TrackScreenControls(
                 }
             }
             var fullScreen by rememberSaveable { mutableStateOf(false) }
+            var timing by remember(track.id) { mutableStateOf(false) }
             @Composable
             fun Lyrics(large: Boolean) = LyricsView(
                 lyricsResult = lyricsResult,
@@ -489,7 +490,9 @@ fun TrackScreenControls(
                 onSeek = if (isCurrentTrack) { at -> browsingLyrics = false; audioPlayerService.seekTo(at) } else null,
                 large = large,
                 onExpand = if (large) null else { { fullScreen = true } },
+                onEdit = if (large || !isCurrentTrack || track.id == null || TrackRef.isStream(track.id)) null else { { timing = true } },
             )
+            if (timing) LyricsTimer(track, lyricsResult, audioPlayerService, onChanged = onLyricsChanged) { timing = false }
             // One list at a time: both follow the song through the same state.
             if (fullScreen) LyricsFullScreen(track, onDismiss = { fullScreen = false }) { Lyrics(large = true) }
             else LyricsProviderSwitcher(track = track, current = lyricsResult, onChange = onLyricsChanged) { Lyrics(large = false) }

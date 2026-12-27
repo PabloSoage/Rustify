@@ -449,4 +449,17 @@ Ctrl + ↑ ↓：音量</string>
     <string name="playback_reverb_value">リバーブ：%1$d</string>
     <string name="queue_removed">削除しました：%1$s</string>
     <string name="undo">元に戻す</string>
+    <string name="lyrics_mine">自分の歌詞</string>
+    <string name="lyrics_time">歌詞を書いてタイミングを合わせる</string>
+    <string name="lyrics_time_text">1行に歌詞を1行ずつ。その後、各行の始まりでタップします。</string>
+    <string name="lyrics_time_text_only">テキストだけ保存</string>
+    <string name="lyrics_time_start">タイミング合わせを開始</string>
+    <string name="lyrics_time_tap">行の始まりでタップ</string>
+    <string name="lyrics_time_back">1行戻る</string>
+    <string name="lyrics_time_edit">テキストを編集</string>
+    <string name="lyrics_time_save">保存</string>
+    <string name="lyrics_time_play">再生または一時停止</string>
+    <string name="lyrics_time_drop">自分の歌詞を削除</string>
+    <string name="pin_home">ホームに固定</string>
+    <string name="unpin_home">ホームの固定を解除</string>
 </resources>

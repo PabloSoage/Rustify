@@ -40,6 +40,8 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.HomeMixes
+import com.varuna.rustify.bridge.Pins
+import com.varuna.rustify.bridge.sameAs
 import com.varuna.rustify.bridge.ListenAgain
 import com.varuna.rustify.bridge.toFullTrack
 import com.varuna.rustify.metrics.PlayEvent
@@ -78,8 +80,10 @@ fun QuickAccess(shortcuts: List<ListenAgain.Shortcut>, actions: HomeAgainActions
     val tiles = buildList {
         actions.onLiked?.let { add(Tile(liked, null, Icons.Default.Favorite, false, it)) }
         actions.onLocalMusic?.let { add(Tile(local, null, Icons.Default.LibraryMusic, false, it)) }
-        shortcuts.forEach { s -> add(Tile(s.name, s.imageUrl.ifBlank { null }, null, s.kind == "artist") { actions.onOpen(s) }) }
-    }.take(8)
+        // What was pinned goes first, and is not there twice.
+        val chosen = Pins.list
+        (chosen + shortcuts.filter { s -> chosen.none { it.sameAs(s) } }).forEach { s -> add(Tile(s.name, s.imageUrl.ifBlank { null }, null, s.kind == "artist") { actions.onOpen(s) }) }
+    }.take(maxOf(8, Pins.list.size + 2))
     if (tiles.isEmpty()) return
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
         val columns = (maxWidth / 220.dp).toInt().coerceIn(2, 4)

@@ -451,4 +451,17 @@ Ctrl + ↑ ↓: громкость</string>
     <string name="playback_reverb_value">Реверберация: %1$d</string>
     <string name="queue_removed">Удалено: %1$s</string>
     <string name="undo">Отменить</string>
+    <string name="lyrics_mine">Ваш текст</string>
+    <string name="lyrics_time">Написать и синхронизировать текст</string>
+    <string name="lyrics_time_text">По одной строке песни в строке. Затем нажимайте, когда начинается каждая.</string>
+    <string name="lyrics_time_text_only">Сохранить только текст</string>
+    <string name="lyrics_time_start">Начать синхронизацию</string>
+    <string name="lyrics_time_tap">Нажмите, когда начнётся строка</string>
+    <string name="lyrics_time_back">На строку назад</string>
+    <string name="lyrics_time_edit">Изменить текст</string>
+    <string name="lyrics_time_save">Сохранить</string>
+    <string name="lyrics_time_play">Воспроизвести или пауза</string>
+    <string name="lyrics_time_drop">Удалить мой</string>
+    <string name="pin_home">Закрепить на главной</string>
+    <string name="unpin_home">Открепить от главной</string>
 </resources>

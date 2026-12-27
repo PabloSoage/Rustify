@@ -17,6 +17,7 @@ import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -40,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.bridge.FullTrack
+import com.varuna.rustify.bridge.ListenAgain
+import com.varuna.rustify.bridge.Pins
 import com.varuna.rustify.bridge.SpotifyRepository
 import com.varuna.rustify.bridge.largest
 import com.varuna.rustify.util.ShareUtils
@@ -137,6 +140,18 @@ fun EntityOptionsMenuBottomSheet(
                     label = stringResource(shareLabelRes),
                     onClick = {
                         ShareUtils.shareSpotifyLink(platform, entityType, entityId)
+                        onDismiss()
+                    }
+                )
+
+                val cover = coverUrl ?: tracks.firstOrNull()?.album?.images?.largest()?.url
+                val pin = ListenAgain.Shortcut(entityType, entityId, entityName, "", cover.orEmpty())
+                val pinned = Pins.has(pin)
+                EntityMenuRow(
+                    icon = Icons.Default.PushPin,
+                    label = stringResource(if (pinned) Res.string.unpin_home else Res.string.pin_home),
+                    onClick = {
+                        Pins.toggle(platform.prefs(), pin)
                         onDismiss()
                     }
                 )

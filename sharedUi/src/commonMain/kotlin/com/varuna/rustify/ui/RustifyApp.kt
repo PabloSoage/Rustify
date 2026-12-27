@@ -573,6 +573,7 @@ fun RustifyApp(
                             }.onSuccess { listenAgain = it }
                                 .onFailure { com.varuna.rustify.platform.Log.w("RustifyApp", "nothing to listen to again", it) }
                         }
+                        remember { com.varuna.rustify.bridge.Pins.load(platform.prefs()) }
                         LaunchedEffect(currentScreen) {
                             runCatching { com.varuna.rustify.bridge.HomeMixes.refreshMoment() }
                                 .onFailure { com.varuna.rustify.platform.Log.w("RustifyApp", "nothing for this hour", it) }
@@ -663,6 +664,10 @@ fun RustifyApp(
                                 onOpen = { s ->
                                     navigationStack.add(
                                         when {
+                                            s.kind == "playlist" && s.youtubeMusic -> Screen.YtmPlaylistDetail(s.id, s.name)
+                                            s.kind == "playlist" -> Screen.PlaylistDetail(
+                                                s.id, s.name, listOfNotNull(s.imageUrl.ifBlank { null }?.let { com.varuna.rustify.bridge.SpotifyImage(it, 640, 640) })
+                                            )
                                             s.kind == "album" && s.youtubeMusic -> Screen.YtmAlbumDetail(s.id, s.name)
                                             s.kind == "album" -> Screen.AlbumDetail(
                                                 s.id, s.name, listOfNotNull(s.imageUrl.ifBlank { null }?.let { com.varuna.rustify.bridge.SpotifyImage(it, 640, 640) })

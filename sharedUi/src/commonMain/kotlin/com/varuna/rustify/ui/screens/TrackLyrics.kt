@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Share
@@ -92,7 +93,7 @@ internal fun LyricsProviderSwitcher(
 ) {
     val lyrics = LocalAppServices.current.lyrics
     val trackId = track.id
-    val providers = remember(trackId) { trackId?.let { lyrics.providersFor(it) }.orEmpty() }
+    val providers = remember(trackId, current?.providerId) { trackId?.let { lyrics.providersFor(it) }.orEmpty() }
     if (trackId == null || providers.size < 2) {
         content()
         return
@@ -181,6 +182,8 @@ fun LyricsView(
     onSeek: ((Long) -> Unit)? = null,
     /** The whole screen's: bigger letters, no box around them. */
     large: Boolean = false,
+    /** Opens the editor of the lyrics' times ([LyricsTimer]); without it the button is not there. */
+    onEdit: (() -> Unit)? = null,
     /** Opens the whole screen's; without it the button is not there. */
     onExpand: (() -> Unit)? = null,
 ) {
@@ -350,6 +353,14 @@ fun LyricsView(
                 Icon(
                     Icons.Default.Fullscreen, contentDescription = stringResource(Res.string.lyrics_full_screen),
                     tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(22.dp)
+                )
+            }
+        }
+        if (onEdit != null && !isLoading) {
+            IconButton(onClick = onEdit, modifier = Modifier.align(Alignment.BottomCenter).size(32.dp)) {
+                Icon(
+                    Icons.Default.Edit, contentDescription = stringResource(Res.string.lyrics_time),
+                    tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(20.dp)
                 )
             }
         }

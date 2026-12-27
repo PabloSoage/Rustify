@@ -451,4 +451,17 @@ Ctrl + ↑ ↓: volume</string>
     <string name="playback_reverb_value">Reverberação: %1$d</string>
     <string name="queue_removed">Removida: %1$s</string>
     <string name="undo">Desfazer</string>
+    <string name="lyrics_mine">Sua</string>
+    <string name="lyrics_time">Escrever e sincronizar a letra</string>
+    <string name="lyrics_time_text">Uma linha da música por linha. Depois, toque quando cada uma começar.</string>
+    <string name="lyrics_time_text_only">Salvar só o texto</string>
+    <string name="lyrics_time_start">Começar a sincronizar</string>
+    <string name="lyrics_time_tap">Toque quando a linha começar</string>
+    <string name="lyrics_time_back">Uma linha atrás</string>
+    <string name="lyrics_time_edit">Editar o texto</string>
+    <string name="lyrics_time_save">Salvar</string>
+    <string name="lyrics_time_play">Reproduzir ou pausar</string>
+    <string name="lyrics_time_drop">Apagar a minha</string>
+    <string name="pin_home">Fixar no Início</string>
+    <string name="unpin_home">Desafixar do Início</string>
 </resources>

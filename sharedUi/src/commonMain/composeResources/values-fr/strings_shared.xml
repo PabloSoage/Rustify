@@ -451,4 +451,17 @@ Ctrl + ↑ ↓ : volume</string>
     <string name="playback_reverb_value">Réverbération : %1$d</string>
     <string name="queue_removed">Retiré : %1$s</string>
     <string name="undo">Annuler</string>
+    <string name="lyrics_mine">Les vôtres</string>
+    <string name="lyrics_time">Écrire et synchroniser les paroles</string>
+    <string name="lyrics_time_text">Une ligne de la chanson par ligne. Ensuite, touchez au début de chacune.</string>
+    <string name="lyrics_time_text_only">Enregistrer le texte seul</string>
+    <string name="lyrics_time_start">Commencer la synchro</string>
+    <string name="lyrics_time_tap">Touchez quand la ligne commence</string>
+    <string name="lyrics_time_back">Une ligne en arrière</string>
+    <string name="lyrics_time_edit">Modifier le texte</string>
+    <string name="lyrics_time_save">Enregistrer</string>
+    <string name="lyrics_time_play">Lecture ou pause</string>
+    <string name="lyrics_time_drop">Supprimer les miennes</string>
+    <string name="pin_home">Épingler à l’accueil</string>
+    <string name="unpin_home">Retirer de l’accueil</string>
 </resources>

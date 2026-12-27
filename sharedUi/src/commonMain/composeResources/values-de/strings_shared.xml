@@ -451,4 +451,17 @@ Strg + ↑ ↓: Lautstärke</string>
     <string name="playback_reverb_value">Hall: %1$d</string>
     <string name="queue_removed">Entfernt: %1$s</string>
     <string name="undo">Rückgängig</string>
+    <string name="lyrics_mine">Deine</string>
+    <string name="lyrics_time">Songtext schreiben und timen</string>
+    <string name="lyrics_time_text">Eine Zeile des Songs pro Zeile. Danach tippst du, wenn sie jeweils beginnt.</string>
+    <string name="lyrics_time_text_only">Nur den Text speichern</string>
+    <string name="lyrics_time_start">Timing starten</string>
+    <string name="lyrics_time_tap">Tippe, wenn die Zeile beginnt</string>
+    <string name="lyrics_time_back">Eine Zeile zurück</string>
+    <string name="lyrics_time_edit">Text bearbeiten</string>
+    <string name="lyrics_time_save">Speichern</string>
+    <string name="lyrics_time_play">Wiedergabe oder Pause</string>
+    <string name="lyrics_time_drop">Meinen löschen</string>
+    <string name="pin_home">An Start anheften</string>
+    <string name="unpin_home">Von Start lösen</string>
 </resources>

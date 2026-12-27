@@ -451,4 +451,17 @@ Ctrl + ↑ ↓：音量</string>
     <string name="playback_reverb_value">混响：%1$d</string>
     <string name="queue_removed">已移除：%1$s</string>
     <string name="undo">撤销</string>
+    <string name="lyrics_mine">你的歌词</string>
+    <string name="lyrics_time">编写并同步歌词</string>
+    <string name="lyrics_time_text">每行一句歌词，然后在每句开始时点按。</string>
+    <string name="lyrics_time_text_only">仅保存文本</string>
+    <string name="lyrics_time_start">开始同步</string>
+    <string name="lyrics_time_tap">这句开始时点按</string>
+    <string name="lyrics_time_back">后退一行</string>
+    <string name="lyrics_time_edit">编辑文本</string>
+    <string name="lyrics_time_save">保存</string>
+    <string name="lyrics_time_play">播放或暂停</string>
+    <string name="lyrics_time_drop">删除我的歌词</string>
+    <string name="pin_home">固定到主页</string>
+    <string name="unpin_home">从主页取消固定</string>
 </resources>

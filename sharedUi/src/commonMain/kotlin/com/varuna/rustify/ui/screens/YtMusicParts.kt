@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -89,6 +90,8 @@ internal fun YtmDetailScaffold(
     onBack: () -> Unit,
     onShare: (() -> Unit)? = null,
     onCsv: (() -> Unit)? = null,
+    /** What this page is, for pinning it to Home; without it the button is not there. */
+    pin: com.varuna.rustify.bridge.ListenAgain.Shortcut? = null,
     content: @Composable (PaddingValues) -> Unit
 ) {
     Scaffold(
@@ -104,6 +107,16 @@ internal fun YtmDetailScaffold(
                     }
                 },
                 actions = {
+                    if (pin != null) {
+                        val prefs = com.varuna.rustify.ui.LocalAppPlatform.current.prefs()
+                        val pinned = com.varuna.rustify.bridge.Pins.has(pin)
+                        IconButton(onClick = { com.varuna.rustify.bridge.Pins.toggle(prefs, pin) }) {
+                            Icon(
+                                Icons.Default.PushPin, stringResource(if (pinned) Res.string.unpin_home else Res.string.pin_home),
+                                tint = if (pinned) YtmGreen else Color.White,
+                            )
+                        }
+                    }
                     if (onCsv != null) {
                         IconButton(onClick = onCsv) {
                             Icon(androidx.compose.material.icons.Icons.Default.TableChart, stringResource(Res.string.export_csv), tint = Color.White)
