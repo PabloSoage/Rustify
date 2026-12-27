@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/player/EnginePlayerController.kt
 package com.varuna.rustify.player
 
+import com.varuna.rustify.bridge.LocalLibrary
 import com.varuna.rustify.bridge.largest
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.LyricsResult
@@ -512,7 +513,7 @@ class EnginePlayerController(
         if (prefs.getStringSet("local_music_directories", emptySet()).isEmpty()) return null
         return withContext(Dispatchers.IO) {
             if (com.varuna.rustify.bridge.UserAlternatives.isUserSet(platform.filesDir, trackId)) return@withContext null
-            val match = com.varuna.rustify.bridge.SpotifyRepository.findLocalMatch(platform.filesDir, track)
+            val match = LocalLibrary.findLocalMatch(platform.filesDir, track)
             com.varuna.rustify.bridge.TrackRef.localUriOf(match?.id)?.takeIf { it.startsWith("file:") }
         }
     }
@@ -563,7 +564,7 @@ class EnginePlayerController(
         }
         SmartDownloads.fileFor(platform, track)?.let { return it.fullPath }
         val localMatch = withContext(Dispatchers.IO) {
-            SpotifyRepository.findLocalMatch(platform.filesDir, track)
+            LocalLibrary.findLocalMatch(platform.filesDir, track)
         }
         if (localMatch != null) {
             val uri = TrackRef.localUriOf(localMatch.id)

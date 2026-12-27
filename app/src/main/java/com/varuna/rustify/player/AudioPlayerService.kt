@@ -3,6 +3,7 @@
 
 package com.varuna.rustify.player
 
+import com.varuna.rustify.bridge.LocalLibrary
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -1548,7 +1549,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
             android.util.Log.d("AudioPlayerService", "User YouTube alternative present for $trackId — skipping local match")
             return null
         }
-        val match = com.varuna.rustify.bridge.SpotifyRepository.findLocalMatch(context.filesDir, track)
+        val match = LocalLibrary.findLocalMatch(context.filesDir, track)
             ?: return null
         return TrackRef.localUriOf(match.id)?.also {
             android.util.Log.d("AudioPlayerService", "Matched Spotify track to local file: $it")

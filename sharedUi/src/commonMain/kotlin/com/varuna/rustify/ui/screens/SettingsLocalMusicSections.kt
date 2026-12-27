@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/SettingsLocalMusicSections.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.bridge.LocalLibrary
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -71,8 +72,8 @@ fun LocalMusicSection() {
     var enableYtmMusic by remember { mutableStateOf(prefs.getBoolean("enable_ytm_music", true)) }
     var ytmScraper by remember { mutableStateOf((prefs.getString("ytm_search_mode") ?: "api") == "scraper") }
     var localMusicDirs by remember { mutableStateOf(prefs.getStringSet("local_music_directories", emptySet())) }
-    var excludedFolders by remember { mutableStateOf(prefs.getStringSet(SpotifyRepository.LOCAL_EXCLUDED_FOLDERS, emptySet())) }
-    var minDurationS by remember { mutableIntStateOf(prefs.getInt(SpotifyRepository.LOCAL_MIN_DURATION_S, 0)) }
+    var excludedFolders by remember { mutableStateOf(prefs.getStringSet(LocalLibrary.LOCAL_EXCLUDED_FOLDERS, emptySet())) }
+    var minDurationS by remember { mutableIntStateOf(prefs.getInt(LocalLibrary.LOCAL_MIN_DURATION_S, 0)) }
     var separators by remember { mutableStateOf(prefs.getString(ArtistSeparators.PREF) ?: ArtistSeparators.DEFAULT) }
     // Written to only by the tag editor.
     val addDir = rememberPickFolder(write = true) { dir ->
@@ -139,7 +140,7 @@ fun LocalMusicSection() {
                         Text(stringResource(Res.string.settings_restore_folder), color = green, fontSize = 12.sp, modifier = Modifier.clickable {
                             val newSet = excludedFolders - path
                             excludedFolders = newSet
-                            prefs.putStringSet(SpotifyRepository.LOCAL_EXCLUDED_FOLDERS, newSet)
+                            prefs.putStringSet(LocalLibrary.LOCAL_EXCLUDED_FOLDERS, newSet)
                             SpotifyRepository.instance?.scanLocalMusic()
                         }.padding(8.dp))
                     }
@@ -154,7 +155,7 @@ fun LocalMusicSection() {
                         selected = minDurationS == s,
                         onClick = {
                             minDurationS = s
-                            prefs.putInt(SpotifyRepository.LOCAL_MIN_DURATION_S, s)
+                            prefs.putInt(LocalLibrary.LOCAL_MIN_DURATION_S, s)
                             SpotifyRepository.instance?.scanLocalMusic()
                         },
                         label = { Text(if (s == 0) stringResource(Res.string.settings_min_duration_off) else "$s s") }
