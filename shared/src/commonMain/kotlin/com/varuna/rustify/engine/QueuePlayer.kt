@@ -700,6 +700,9 @@ class QueuePlayer(
         })
     }
 
+    /** Quieter for a while, without moving the volume the user set: [level] from 0 to 1. */
+    fun setFade(level: Float) = backend.send(EngineCommand.SetVolume(_ui.value.volume * level))
+
     fun setVolume(volume: Float) {
         _ui.update { it.copy(volume = volume) }
         backend.send(EngineCommand.SetVolume(volume))

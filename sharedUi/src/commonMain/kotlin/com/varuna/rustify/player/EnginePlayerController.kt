@@ -439,11 +439,17 @@ class EnginePlayerController(
 
     // ── Sleep timer ─────────────────────────────────────────────────────────────────────────────
 
-    private val _sleepTimer = MutableStateFlow<Long?>(null)
-    override val sleepTimer: StateFlow<Long?> = _sleepTimer
-    private val _sleepTracks = MutableStateFlow(0)
-    override val sleepTracks: StateFlow<Int> = _sleepTracks
-    private var sleepJob: Job? = null
+    private val sleep = SleepTimer(
+        scope,
+        pause = { player.pause() },
+        fade = { player.setFade(it) },
+        // The last song: the player stops when it ends instead of moving on.
+        onTracks = { player.stopAtTrackEnd = it == 1 },
+    )
+    override val sleepTimer: StateFlow<Long?> get() = sleep.until
+    override val sleepTracks: StateFlow<Int> get() = sleep.tracks
+    override fun setSleepTimer(minutes: Int) = sleep.setMinutes(minutes)
+    override fun setSleepAfterTracks(songs: Int) = sleep.setTracks(songs)
 
     // On a scope of its own, off the window's thread: quitting blocks that thread while it waits for
     // the last song's submits, which could not run there meanwhile.
@@ -456,11 +462,7 @@ class EnginePlayerController(
     suspend fun awaitScrobbles() = scrobbler.awaitSubmits()
 
     init {
-        // Counted where a song ends by itself, so skipping through the queue does not use it up.
-        player.onTrackEnded = {
-            if (_sleepTracks.value > 0) setSleepTracks(_sleepTracks.value - 1)
-            if (_sleepTimer.value == SLEEP_AT_TRACK_END && _sleepTracks.value == 0) _sleepTimer.value = null
-        }
+        player.onTrackEnded = { sleep.trackEnded() }
         // "Match local first", by the phone's rule (AudioPlayerService.localStreamFor): a recording
         // the user chose beats the local copy, and the copy is the core's match, never a name
         // compared here.
@@ -515,95 +517,24 @@ class EnginePlayerController(
         }
     }
 
-    /** Pauses after [minutes]; `0` cancels; [PlayerController.SLEEP_MINUTES_TRACK_END] at the song's end. */
-    override fun setSleepTimer(minutes: Int) {
-        sleepJob?.cancel()
-        setSleepTracks(0)
-        when {
-            minutes == 0 -> _sleepTimer.value = null
-            minutes == PlayerController.SLEEP_MINUTES_TRACK_END -> setSleepAfterTracks(1)
-            else -> {
-                val endsAt = com.varuna.rustify.platform.currentTimeMillis() + minutes * 60_000L
-                _sleepTimer.value = endsAt
-                sleepJob = scope.launch {
-                    delay(endsAt - com.varuna.rustify.platform.currentTimeMillis())
-                    player.pause()
-                    _sleepTimer.value = null
-                }
-            }
-        }
-    }
-
-    /** Pauses when [songs] songs have ended, the current one counting as the first. */
-    override fun setSleepAfterTracks(songs: Int) {
-        sleepJob?.cancel()
-        setSleepTracks(songs.coerceAtLeast(0))
-        _sleepTimer.value = if (songs > 0) SLEEP_AT_TRACK_END else null
-    }
-
-    private fun setSleepTracks(n: Int) {
-        _sleepTracks.value = n
-        // The last song: the player stops when it ends instead of moving on.
-        player.stopAtTrackEnd = n == 1
-    }
-
     // ── Saved queues ────────────────────────────────────────────────────────────────────────────
 
-    private val _savedQueues = MutableStateFlow<List<SavedQueues.SavedQueue>>(emptyList())
-    override val savedQueues: StateFlow<List<SavedQueues.SavedQueue>> = _savedQueues
-    private val _activeSavedQueue = MutableStateFlow<String?>(null)
-    override val activeSavedQueue: StateFlow<String?> = _activeSavedQueue
-
-    override fun refreshSavedQueues() {
-        scope.launch { _savedQueues.value = withContext(Dispatchers.IO) { SavedQueues.load(platform.filesDir) } }
-    }
-
-    private fun snapshot(name: String): SavedQueues.SavedQueue? {
-        val ui = player.ui.value
-        if (ui.queue.isEmpty()) return null
-        return SavedQueues.SavedQueue(
-            name = name,
-            tracks = ui.queue,
-            index = ui.index.coerceAtLeast(0),
-            positionMs = ui.positionMs,
-            savedAt = com.varuna.rustify.platform.currentTimeMillis(),
-        )
-    }
-
-    private suspend fun persistSaved(change: (List<SavedQueues.SavedQueue>) -> List<SavedQueues.SavedQueue>) {
-        val next = change(_savedQueues.value)
-        _savedQueues.value = next
-        withContext(Dispatchers.IO) { SavedQueues.store(platform.filesDir, next) }
-    }
-
-    override fun saveQueueAs(name: String, defaultPrefix: String) {
-        scope.launch {
-            val chosen = name.trim().ifEmpty { SavedQueues.defaultName(_savedQueues.value, defaultPrefix) }
-            val snap = snapshot(chosen) ?: return@launch
-            persistSaved { SavedQueues.upsert(it, snap) }
-            _activeSavedQueue.value = chosen
-        }
-    }
-
-    /** Plays saved queue [name] from where it was, keeping the one being left where it got to. */
-    override fun switchToSavedQueue(name: String) {
-        scope.launch {
-            val leaving = _activeSavedQueue.value
-            if (leaving != null && !leaving.equals(name, ignoreCase = true)) {
-                snapshot(leaving)?.let { snap -> persistSaved { SavedQueues.upsert(it, snap) } }
+    private val shelf = QueueShelf(
+        scope,
+        platform.filesDir,
+        snapshot = { name ->
+            player.ui.value.takeIf { it.queue.isNotEmpty() }?.let { ui ->
+                SavedQueues.SavedQueue(name, ui.queue, ui.index.coerceAtLeast(0), ui.positionMs, com.varuna.rustify.platform.currentTimeMillis())
             }
-            val target = _savedQueues.value.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: return@launch
-            _activeSavedQueue.value = target.name
-            loadPlaylist(target.tracks, target.index, startPositionMs = target.positionMs)
-        }
-    }
-
-    override fun deleteSavedQueue(name: String) {
-        scope.launch {
-            persistSaved { SavedQueues.remove(it, name) }
-            if (_activeSavedQueue.value.equals(name, ignoreCase = true)) _activeSavedQueue.value = null
-        }
-    }
+        },
+        play = { loadPlaylist(it.tracks, it.index, startPositionMs = it.positionMs) },
+    )
+    override val savedQueues: StateFlow<List<SavedQueues.SavedQueue>> get() = shelf.queues
+    override val activeSavedQueue: StateFlow<String?> get() = shelf.active
+    override fun refreshSavedQueues() = shelf.refresh()
+    override fun saveQueueAs(name: String, defaultPrefix: String) = shelf.save(name, defaultPrefix)
+    override fun switchToSavedQueue(name: String) = shelf.switchTo(name)
+    override fun deleteSavedQueue(name: String) = shelf.delete(name)
 
     // ── What the engine has nothing for yet ─────────────────────────────────────────────────
 
@@ -803,9 +734,4 @@ class EnginePlayerController(
 
     // QueuePlayer stores the queue on every change that matters and on close.
     override fun saveNow() = Unit
-
-    private companion object {
-        /** [sleepTimer] for "when this song ends", as the phone's. */
-        const val SLEEP_AT_TRACK_END = -1L
-    }
 }

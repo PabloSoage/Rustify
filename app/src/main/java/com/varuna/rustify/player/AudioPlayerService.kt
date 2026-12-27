@@ -28,8 +28,6 @@ import com.varuna.rustify.bridge.effectiveCoverUrl
 import com.varuna.rustify.bridge.fromJson
 import com.varuna.rustify.bridge.SmartDownloads
 import com.varuna.rustify.bridge.largest
-import com.varuna.rustify.bridge.listFromJsonArray
-import com.varuna.rustify.bridge.toJson
 import com.varuna.rustify.metrics.ListeningTracker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -62,6 +60,7 @@ import kotlin.time.Duration.Companion.milliseconds
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     @SuppressLint("StaticFieldLeak")
 class AudioPlayerService private constructor(private val context: Context) : PlayerController {
+    private val mainScope = CoroutineScope(Dispatchers.Main)
     private val _state = MutableStateFlow(AudioPlayerState())
     override val state: StateFlow<AudioPlayerState> = _state.asStateFlow()
 
@@ -76,11 +75,6 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         private set
 
     companion object {
-        /** [setSleepTimer] argument: stop when the current track ends. */
-        const val SLEEP_MINUTES_TRACK_END = -1
-        /** [sleepTimer] value for "when the current track ends". */
-        const val SLEEP_AT_TRACK_END = -1L
-        private const val FADE_MS = 10_000L
 
         /**
          * Whether the end of a queue starts an autoplay radio.
@@ -102,7 +96,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
          * across sessions, and whether a failure means the cached copy is bad — so it is one
          * constant rather than three string literals that could drift apart.
          */
-        private const val LOOPBACK_PREFIX = "http://127.0.0.1:"
+        internal const val LOOPBACK_PREFIX = "http://127.0.0.1:"
 
         @Volatile
         private var downloadCache: SimpleCache? = null
@@ -138,10 +132,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
     }
 
     private val preResolvedUrls = java.util.concurrent.ConcurrentHashMap<String, String>()
-    private val persistedUrlCache = java.util.concurrent.ConcurrentHashMap<String, String>()
-    // Per-track absolute expiry (epoch ms) for cached stream URLs, fed by StreamInfo.expiresAtMs.
-    // A googlevideo URL past this instant is dropped before it reaches ExoPlayer (avoids a guaranteed 403).
-    private val urlExpiryCache = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val streamUrls = StreamUrls(context, CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO))
     // Last human-readable reason the audio chain failed to resolve, shown to the user on give-up.
     @Volatile private var lastResolveError: String? = null
     private var preBufferingJob: kotlinx.coroutines.Job? = null
@@ -205,146 +196,33 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
      */
     override fun currentQueuePosition(st: AudioPlayerState): Int = currentIndexIn(st)
 
-    // -------------------------------------------------------------------
-    // Web player mode (experimental) — audio comes from the Spotify web page in a WebView while
-    // Rustify supplies the UI. Nothing is captured or re-streamed; the transport commands below are
-    // forwarded into the page and the page's own state is mirrored back into _state so the
-    // miniplayer, track screen and notification controls keep working.
-    //
-    // It is a *preferred* engine rather than a second mode: every track is offered to the page
-    // first, and anything it cannot serve falls back to the provider chain. That is why there are
-    // two flags — the preference (webPlayerMode) and what is actually playing (webServingCurrentTrack).
-    // Queue navigation stays with Rustify: opening a track URL leaves Spotify's own context holding
-    // that single song, so the page has nothing to advance to.
-    // -------------------------------------------------------------------
-
-    @Volatile private var webPlayerMode = false
-
-    /**
-     * True while the *preference* is on. It only says the web player gets first refusal on each
-     * track — not that it is the thing currently making sound, which is [isWebServing].
-     */
     /** Android's player is the one every feature was built on: it can do all of them. */
     override fun can(feature: PlayerFeature): Boolean = true
 
-    override val isWebPlayerMode: Boolean get() = webPlayerMode
+    /** What the page and a cast device need of this player. */
+    private val elsewhereHost: ElsewhereHost = object : ElsewhereHost {
+        override var state: AudioPlayerState
+            get() = _state.value
+            set(value) { _state.value = value }
 
-    /**
-     * True while the page — not ExoPlayer — is producing the audio for the track playing right now.
-     *
-     * The two flags are separate because the web player is a *preferred* engine, not an exclusive
-     * one: a local file, a YouTube Music track, or a Spotify track the page refuses to start all
-     * fall through to ExoPlayer while the preference stays on. Transport, state mirroring and the
-     * MediaSession facade have to follow whichever engine actually holds the track, otherwise
-     * pressing pause on a local file would go to the (idle) web page and leave ExoPlayer playing.
-     */
-    @Volatile private var webServingCurrentTrack = false
+        override fun publish(track: FullTrack) = publishExternalMetadata(track)
+        override fun next() = nextTrack()
+        override fun startedElsewhere(trackId: String) = consumeFromUserQueue(trackId)
+        override fun position(): Long = 
+            if (web.serving) _state.value.positionMs else runCatching { exoPlayer.currentPosition }.getOrDefault(0L).coerceAtLeast(0L)
+        override fun hush() { if (web.serving) web.pause() else runCatching { exoPlayer.pause() } }
+        override fun resume() { if (web.serving) web.resume() else runCatching { exoPlayer.play() } }
 
-    /** Set once the page has actually been observed playing the track it was asked to open. */
-    @Volatile private var webStartConfirmed = false
-
-    /** Last track whose end was already acted on, so the 1s poll advances the queue only once. */
-    @Volatile private var lastWebEndedTrackId: String? = null
-
-    val isWebServing: Boolean get() = webPlayerMode && webServingCurrentTrack
-
-    /** How long the page gets to start a track before it is handed to the normal engine. */
-    private val webStartTimeoutMs = 12_000L
-
-    /**
-     * Consecutive tracks the page failed to start. Falling back costs [webStartTimeoutMs] of silence,
-     * which is fine once but intolerable before *every* song when the web player simply doesn't work
-     * on this device — not signed in, DRM unavailable, Spotify changed its markup. After a couple of
-     * failures it stops being offered for the rest of the session; toggling the setting off and on
-     * (or a track that does start) re-arms it.
-     */
-    @Volatile private var webConsecutiveFailures = 0
-
-    private val webFailuresBeforeDisarm = 2
-
-    private var webStartJob: kotlinx.coroutines.Job? = null
-
-    /**
-     * Enters or leaves web-player mode. Entering stops ExoPlayer so the two never overlap; leaving
-     * stops the page for the same reason.
-     */
-    override fun setWebPlayerMode(enabled: Boolean) {
-        if (webPlayerMode == enabled) return
-        webPlayerMode = enabled
-        if (enabled) {
-            // Turning the preference on is the user saying "try again", so forget past failures.
-            webConsecutiveFailures = 0
-            runCatching { exoPlayer.pause() }
-            // Build the WebView and compile the filter lists now, so the first track does not spend
-            // its whole watchdog window waiting for a cold start.
-            mainScope.launch {
-                runCatching {
-                    com.varuna.rustify.webplayer.WebPlayerController.getOrCreate(context)
-                    com.varuna.rustify.webplayer.WebPlayerController.loadHomeIfNeeded()
-                }
-                runCatching { com.varuna.rustify.webplayer.AdblockFilters.ensureLoaded(context) }
-            }
-            startWebStatePolling()
-        } else {
-            webStartJob?.cancel()
-            webStartJob = null
-            webServingCurrentTrack = false
-            webStartConfirmed = false
-            webPollJob?.cancel()
-            webPollJob = null
-            com.varuna.rustify.webplayer.WebPlayerController.pause()
-        }
-        // Toggling the mode changes what the session should advertise, and no poll has run yet.
-        com.varuna.rustify.webplayer.WebPlayerController.onStateChanged?.invoke()
+        // The phone still holds what was playing when the session started, and the queue has moved on over there: idle is
+        // what makes the next play prepare the right song at the right place.
+        override fun forgetLoaded() { runCatching { exoPlayer.stop() } }
+        override fun addressOf(trackId: String): String? = resolvedStreamUrls[trackId]
     }
 
-    private var webPollJob: kotlinx.coroutines.Job? = null
-
-    /** Mirrors the page's playback state into [_state] once a second while web mode is on. */
-    private fun startWebStatePolling() {
-        webPollJob?.cancel()
-        webPollJob = mainScope.launch {
-            val controller = com.varuna.rustify.webplayer.WebPlayerController
-            while (webPlayerMode) {
-                // Only mirror the page while it is the engine holding the current track, and only
-                // once it has confirmed playing. Otherwise two things stomp the state: after a
-                // fallback ExoPlayer owns playback and the page's stale "paused" would overwrite it,
-                // and during a track change the outgoing page state briefly still describes the
-                // previous song.
-                if (!webServingCurrentTrack || !webStartConfirmed) {
-                    delay(1000.milliseconds)
-                    continue
-                }
-                controller.refreshState()
-                val web = controller.state.value
-                if (web.available) {
-                    // Only the clock is mirrored, never the identity of the track. Rustify decides
-                    // what plays and published its metadata when it opened the page; replacing
-                    // currentTrack with one synthesised from the page's title would hand the queue a
-                    // track whose id isn't in it — and a current track that can't be located in the
-                    // queue is exactly what made playback loop before v2.11.9.
-                    _state.value = _state.value.copy(
-                        isPlaying = web.isPlaying,
-                        isBuffering = false,
-                        positionMs = web.positionMs,
-                        durationMs = if (web.durationMs > 0) web.durationMs else _state.value.durationMs
-                    )
-                }
-                // End of track. Opening a track URL leaves Spotify's context holding that one song,
-                // so the page just stops — nothing there advances. Rustify's queue does, which is
-                // the same role ExoPlayer's STATE_ENDED plays in normal mode. Guarded by id so the
-                // one-second poll can only fire it once per track.
-                val ended = web.available && !web.isPlaying &&
-                    web.durationMs > 0 && web.positionMs >= web.durationMs - 1_500
-                val playingId = _state.value.currentTrack?.id
-                if (ended && playingId != null && playingId != lastWebEndedTrackId) {
-                    lastWebEndedTrackId = playingId
-                    nextTrack()
-                }
-                delay(1000.milliseconds)
-            }
-        }
-    }
+    private val web: WebEngine = WebEngine(context, mainScope, elsewhereHost)
+    override val isWebPlayerMode: Boolean get() = web.preferred
+    val isWebServing: Boolean get() = web.serving
+    override fun setWebPlayerMode(enabled: Boolean) = web.prefer(enabled)
 
     /**
      * Pushes [track]'s metadata into ExoPlayer **without preparing it**, so the notification, the
@@ -387,266 +265,10 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         artworkUrl = track.album?.images?.largest()?.url
     )
 
-    // -------------------------------------------------------------------
-    // Casting to something else on the network — E16, step 4
-    //
-    // The same shape as web-player mode above, and for the same reason: something other than
-    // ExoPlayer makes the sound while Rustify keeps the queue, the notification and the controls.
-    // What differs is who holds the bytes. The page fetches its own; a cast device is served by
-    // *this phone* off the local server, which is why a track can only be cast when the server can
-    // already serve it.
-    //
-    // That is a constraint to state, not to route around. `server::register` hands out a URL only
-    // when the bytes are on disk — or when Deezer is being decrypted through the proxy — so a handle
-    // exists exactly when there is something to send. A track playing straight from a provider URL
-    // has none, and the honest answer is to say so rather than to open a port to the network for
-    // something that cannot go through it.
-    //
-    // What this deliberately does NOT do is reconnect. A device that stops answering ends the
-    // session and says so. Until this has run against a real device once, a retry loop would be a
-    // guess about a failure nobody has seen. → docs/16-casting.md §10
-    // -------------------------------------------------------------------
-
-    /** Mirrors the device's clock into [_state] while a session is open. */
-    private var castPollJob: kotlinx.coroutines.Job? = null
-
-    /** Set once the device has been seen actually playing the track it was handed. */
-    @Volatile private var castStartConfirmed = false
-
-    /** Last track whose end was already acted on, so the 1s poll advances the queue only once. */
-    @Volatile private var lastCastEndedTrackId: String? = null
-
-    /**
-     * Whether the error sitting in [_state] came from casting rather than from a track that would
-     * not load. The two need opposite responses when the network comes back — see
-     * [maybeRetryOnReconnect].
-     */
-    @Volatile private var lastErrorWasCast = false
-
-    /** Unanswered polls before the session is treated as over. Wifi drops packets; three is not a blip. */
-    private val castMissesBeforeGivingUp = 3
-
-    /** The device being cast to, or null. [com.varuna.rustify.cast.CastSession] owns this; here it is only read. */
-    val castingTo: com.varuna.rustify.cast.CastDiscovery.Device?
-        get() = com.varuna.rustify.cast.CastSession.device
-
-    /** True while a device on the network — not ExoPlayer, not the page — is producing the audio. */
-    override val isCasting: Boolean get() = castingTo != null
-
-    /**
-     * The local server's handle for [trackId], or null when the server cannot serve it.
-     *
-     * Two questions in order, because they have different answers at different moments: first the
-     * URL the player was already given, which is what makes handing over **mid-track** possible, and
-     * failing that, whether the bytes are on disk now. Neither fetches anything and neither starts a
-     * download — a null here means "there is nothing to send", not "wait".
-     */
-    private suspend fun castHandleFor(trackId: String?): String? {
-        if (trackId.isNullOrBlank()) return null
-        val url = resolvedStreamUrls[trackId]?.takeIf { it.startsWith(LOOPBACK_PREFIX) }
-            ?: com.varuna.rustify.audio.StreamRouting.cachedUrlFor(context, trackId)
-            ?: return null
-        return url.substringAfterLast("/stream/", "").substringBefore('?').takeIf { it.isNotBlank() }
-    }
-
-    /**
-     * Hands [track] to [device], resuming at [positionMs] when it is not the start.
-     *
-     * @return null when the device took it, or a sentence saying why not. User-facing on purpose:
-     *   every way this fails is something the user can act on — a track that is not on the phone, a
-     *   device on another network, a switch that is off.
-     */
-    private suspend fun sendToCastDevice(
-        device: com.varuna.rustify.cast.CastDiscovery.Device,
-        track: FullTrack,
-        positionMs: Long
-    ): String? {
-        val handle = SmartDownloads.fileFor(platform, track)?.let { com.varuna.rustify.bridge.LocalStreamServer.registerFile(it.path) }
-            ?: castHandleFor(track.id)
-            ?: return "\"${track.name}\" is not on this phone yet, so there is nothing to send"
-
-        val store = com.varuna.rustify.platform.SharedPreferencesStore(context.getSharedPreferences("rustify_settings", Context.MODE_PRIVATE))
-        val failure = com.varuna.rustify.cast.CastSession.start(
-            store = store,
-            target = device,
-            handle = handle,
-            title = track.name,
-            artist = track.artists.joinToString(", ") { it.name },
-            durationMs = track.durationMs.toLong(),
-            cover = track.album?.images?.largest()?.url.orEmpty()
-        )
-        if (failure != null) return failure
-
-        castStartConfirmed = false
-        lastCastEndedTrackId = null
-        lastErrorWasCast = false
-        // Best effort, and after Play rather than before it: a device that will not seek still plays
-        // the track from the beginning, which is a worse handover but not a failed one.
-        if (positionMs > 1_000L) runCatching { com.varuna.rustify.cast.CastSession.seekTo(positionMs) }
-
-        _state.value = _state.value.copy(
-            currentTrack = track,
-            isPlaying = true,
-            isBuffering = false,
-            isError = false,
-            errorMessage = "",
-            positionMs = positionMs,
-            durationMs = track.durationMs.toLong()
-        )
-        publishExternalMetadata(track)
-        return null
-    }
-
-    /**
-     * Starts casting whatever is playing right now to [device], and keeps the queue here.
-     *
-     * @return null on success, or the reason it did not start.
-     */
-    override suspend fun startCastingTo(device: com.varuna.rustify.cast.CastDiscovery.Device): String? {
-        val track = _state.value.currentTrack ?: return "nothing is playing"
-        val wasPlaying = _state.value.isPlaying
-        val at = withContext(Dispatchers.Main) {
-            // Silence the phone *first*. The same song coming out of two things a second apart is
-            // the failure people notice, and pausing after the device starts would still allow it.
-            val position = runCatching { exoPlayer.currentPosition }.getOrDefault(0L)
-            runCatching { exoPlayer.pause() }
-            position.coerceAtLeast(0L)
-        }
-
-        val failure = sendToCastDevice(device, track, at)
-        if (failure != null) {
-            if (wasPlaying) withContext(Dispatchers.Main) { runCatching { exoPlayer.play() } }
-            return failure
-        }
-        startCastPolling()
-        return null
-    }
-
-    /**
-     * Mirrors the device's state into [_state] once a second, and advances the queue when a track
-     * finishes over there.
-     *
-     * The device owns the clock once it is playing — a progress bar driven by the phone's idea of
-     * the position drifts within a minute — and it also owns the answer to "did that finish", which
-     * is why the transport state is asked for separately from the position.
-     */
-    private fun startCastPolling() {
-        castPollJob?.cancel()
-        castPollJob = mainScope.launch {
-            var unanswered = 0
-            while (isCasting) {
-                val device = castingTo ?: break
-                val transport =
-                    com.varuna.rustify.cast.DlnaController.transportState(device.controlUrl)
-
-                if (transport == null) {
-                    // A device that will not answer is not a device that is playing. A couple of
-                    // misses are tolerated; past that the session is over, because the alternative
-                    // is a UI that goes on claiming a session that ended.
-                    if (++unanswered >= castMissesBeforeGivingUp) {
-                        endCastSession("${device.friendlyName} stopped answering")
-                        return@launch
-                    }
-                    delay(1000.milliseconds)
-                    continue
-                }
-                unanswered = 0
-                if (transport == "PLAYING") castStartConfirmed = true
-
-                com.varuna.rustify.cast.CastSession.positionMs()?.let { position ->
-                    _state.value = _state.value.copy(
-                        isPlaying = transport == "PLAYING",
-                        isBuffering = transport == "TRANSITIONING",
-                        positionMs = position
-                    )
-                }
-
-                // End of track. The device was handed one song and not a queue, so nothing over
-                // there advances — the same role STATE_ENDED plays in normal mode. Guarded by id so
-                // the one-second poll fires it once per track, and by [castStartConfirmed] so the
-                // STOPPED a device reports *before* it has begun is not read as an ending.
-                val finished = castStartConfirmed &&
-                    (transport == "STOPPED" || transport == "NO_MEDIA_PRESENT")
-                val playingId = _state.value.currentTrack?.id
-                if (finished && playingId != null && playingId != lastCastEndedTrackId) {
-                    lastCastEndedTrackId = playingId
-                    nextTrack()
-                }
-                delay(1000.milliseconds)
-            }
-        }
-    }
-
-    /** Sends [track] to the device already being cast to. The queue-navigation half of the mode. */
-    private fun castTrack(track: FullTrack) {
-        val device = castingTo ?: return
-        // Synchronously, before the coroutine that actually sends it: the poll's end-of-track guard
-        // reads this flag, and leaving it true for even one poll after the queue has moved on lets
-        // the *previous* track's STOPPED be read as the new one's ending — which skips a song. It is
-        // cleared again inside [sendToCastDevice]; this is here so the guard never depends on which
-        // of the two runs first.
-        castStartConfirmed = false
-        mainScope.launch {
-            val failure = sendToCastDevice(device, track, 0L)
-            if (failure != null) endCastSession(failure)
-        }
-    }
-
-    /**
-     * Ends the session and says why — in the state, not only in the log.
-     *
-     * Playback does **not** carry on out of the handset. A track that suddenly comes out of the
-     * phone because the television stopped answering is worse than silence, and the message is what
-     * tells the user which of the two just happened.
-     */
-    private fun endCastSession(reason: String) {
-        clearCastSession()
-        lastErrorWasCast = true
-        mainScope.launch {
-            com.varuna.rustify.cast.CastSession.stop()
-            releaseExoPlayerFromCast()
-            _state.value = _state.value.copy(
-                isPlaying = false,
-                isBuffering = false,
-                isError = true,
-                errorMessage = reason
-            )
-        }
-        android.util.Log.i("AudioPlayerService", "cast session ended: $reason")
-    }
-
-    /** Ends the session because the user said so. Not an error, so nothing is reported as one. */
-    override fun stopCasting() {
-        if (!isCasting) return
-        clearCastSession()
-        mainScope.launch {
-            com.varuna.rustify.cast.CastSession.stop()
-            releaseExoPlayerFromCast()
-            _state.value = _state.value.copy(isPlaying = false, isBuffering = false)
-        }
-    }
-
-    /**
-     * Puts ExoPlayer back to idle when a cast session ends.
-     *
-     * Not tidiness. ExoPlayer still holds whichever track was playing when the session *started*,
-     * while the queue has since moved on over on the device — so leaving it prepared means the next
-     * press of play resumes a song from several tracks ago, at the position it was paused at. Idle
-     * is what makes [play] re-prepare the track the state actually says is current, at the position
-     * the device reported. Main thread, because [endCastSession] can be called from the network
-     * callback's thread.
-     */
-    private fun releaseExoPlayerFromCast() {
-        runCatching { exoPlayer.stop() }
-    }
-
-    /** Drops what this side remembers. The port is closed by [com.varuna.rustify.cast.CastSession]. */
-    private fun clearCastSession() {
-        castPollJob?.cancel()
-        castPollJob = null
-        castStartConfirmed = false
-        lastCastEndedTrackId = null
-    }
+    private val cast = CastLink(context, mainScope, platform, elsewhereHost)
+    override val isCasting: Boolean get() = cast.active
+    override suspend fun startCastingTo(device: com.varuna.rustify.cast.CastDiscovery.Device): String? = cast.start(device).also { if (it == null) web.letGo() }
+    override fun stopCasting() = cast.stop()
 
     /** Position of the current track in [st]'s queue: the cached index if still valid, else by id. */
     private fun currentIndexIn(st: AudioPlayerState): Int {
@@ -654,9 +276,6 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         if (cached in st.queue.indices && st.queue[cached].id == st.currentTrack?.id) return cached
         return st.queue.indexOfFirst { it.id == st.currentTrack?.id }
     }
-
-    // Max age for cached stream URLs (YouTube URLs last ~6h)
-    private val maxUrlCacheAge = 6 * 60 * 60 * 1000L
 
     private val dataSourceFactory = DefaultHttpDataSource.Factory()
         .setUserAgent("com.google.android.youtube/17.36.4 (Linux; U; Android 12; GB) gzip")
@@ -778,7 +397,6 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
 
     override val queueContext: PlaybackContext? get() = liveContext(state.value)
 
-    private val mainScope = CoroutineScope(Dispatchers.Main)
     private var mediaControllerFuture: com.google.common.util.concurrent.ListenableFuture<androidx.media3.session.MediaController>? = null
 
     // Single coalescing save queue — serializes all state writes, eliminating the
@@ -815,11 +433,11 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
             }
         }
 
-        // Off the main thread: this constructor runs on it (see readSavedState).
+        // Off the main thread: this constructor runs on it (see PlaybackStateFile).
         mainScope.launch {
             val saved = withContext(Dispatchers.IO) {
-                loadUrlCache()
-                readSavedState()
+                streamUrls.load()
+                stateFile.read()
             }
             saved?.let { applySavedState(it) }
         }
@@ -1185,7 +803,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                     val duration = if (exoPlayer.duration > 0) exoPlayer.duration else _state.value.durationMs
                     TransitionFade.gain(exoPlayer.currentPosition, duration, fadeMs)
                 } else 1f
-                if (!isDucking && sleepJob?.isActive != true && kotlin.math.abs(gain - applied) > 0.01f) {
+                if (!isDucking && !sleep.counting && kotlin.math.abs(gain - applied) > 0.01f) {
                     runCatching { exoPlayer.volume = baseVolume * gain }
                     applied = gain
                 }
@@ -1282,7 +900,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                  */
                 override fun onLost(network: Network) {
                     if (working == network) working = null
-                    if (isCasting) endCastSession("the network changed, so casting stopped")
+                    if (isCasting) cast.end("the network changed, so casting stopped")
                 }
             }
             cm.registerDefaultNetworkCallback(cb)
@@ -1307,7 +925,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         // the song again on the *handset* the moment the wifi came back — which is the one outcome
         // the rest of this design goes out of its way to avoid. The user has to say what happens
         // next, because only they know whether they are still in front of the television.
-        if (lastErrorWasCast) return
+        if (cast.failed) return
         val now = System.currentTimeMillis()
         if (now - lastRetryForNetwork < 2000) return // debounce
         lastRetryForNetwork = now
@@ -1402,7 +1020,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         // Whatever the last error was, it is not the one being described any more: this phone is
         // about to play something. Cleared here rather than where the error is shown, because every
         // path back into normal playback goes through this function.
-        lastErrorWasCast = false
+        cast.failed = false
         ensureAudioRouteWatcher()
         // A queued track is consumed once it actually starts playing.
         consumeFromUserQueue(trackId)
@@ -1512,9 +1130,9 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                                 com.varuna.rustify.bridge.UserAlternatives.isUserSet(context.filesDir, trackId)
                         },
                         // Honour StreamInfo.expiresAtMs — a URL past its expiry would 403 on ExoPlayer.
-                        urlExpired = { urlExpiryCache[trackId]?.let { System.currentTimeMillis() >= it } == true },
+                        urlExpired = { streamUrls.expired(trackId) },
                         streamCache = { com.varuna.rustify.audio.StreamRouting.cachedUrlFor(context, trackId) },
-                        persisted = { getCachedStreamUrl(trackId) },
+                        persisted = { streamUrls[trackId] },
                         preResolved = { preResolvedUrls[trackId] },
                     )
                 )
@@ -1572,7 +1190,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                                 com.varuna.rustify.audio.LoudnessStore.put(context, trackId, it)
                             }
                             // Remember when this URL dies so a later play doesn't hand ExoPlayer a 403.
-                            info.expiresAtMs?.let { urlExpiryCache[trackId] = it }
+                            info.expiresAtMs?.let { streamUrls.endsAt(trackId, it) }
                             android.util.Log.d("AudioPlayerService", "Chain resolved stream URL for $trackId via $providerId: ${info.uri.take(80)}...")
                             // Start filling the stream cache in the background, so the *next*
                             // play of this track skips everything above. It does not delay this
@@ -1648,7 +1266,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                     !persistable.isNullOrBlank() &&
                     !persistable.startsWith(LOOPBACK_PREFIX)
                 ) {
-                    putCachedStreamUrl(trackId, persistable)
+                    streamUrls.put(trackId, persistable)
                 }
 
                 val mediaSource = mediaSourceFor(trackId, mediaItem)
@@ -2052,7 +1670,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
             val track = st.currentTrack ?: return null
             val id = track.id ?: return null
             if (isCasting || isWebServing || isResolving || preparedTrackId != id || st.isRepeat || isInCall()) return null
-            if (_sleepTimer.value != null || _abRepeat.value.isLooping || AudioOffload.videoMode || BitPerfect.active(context)) return null
+            if (sleep.until.value != null || _abRepeat.value.isLooping || AudioOffload.videoMode || BitPerfect.active(context)) return null
             if (!PlaybackSpeed.isDefault(platform.prefs()) || isLong(track) || TrackRef.isStream(id)) return null
             val next = st.queue.getOrNull(currentIndexIn(st) + 1) ?: return null
             if (next.id == null || isLong(next) || TrackRef.isStream(next.id) || Blocklist.current(platform.prefs()).blocks(next)) return null
@@ -2110,7 +1728,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                 preResolvedUrls[nextTrackId] = info.uri
                 info.loudnessDb?.let { com.varuna.rustify.audio.LoudnessStore.put(context, nextTrackId, it) }
                 resolvedStreamUrls[nextTrackId] = info.uri
-                info.expiresAtMs?.let { urlExpiryCache[nextTrackId] = it }  // track pre-buffered URL expiry too
+                info.expiresAtMs?.let { streamUrls.endsAt(nextTrackId, it) }  // track pre-buffered URL expiry too
                 // And put it in the stream cache while we are here. Pre-buffering already
                 // decided this track is worth resolving ahead of time; downloading it is
                 // the same bet, and it is the one that survives the URL expiring.
@@ -2165,163 +1783,19 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         playTrack(track, youtubeVideoId, isPreview = true)
     }
 
-    // The recap's samples play on players of their own, so the main one keeps its track, its
-    // position and its listening session; it is only paused, and resumed by endSample. One per song,
-    // prepared and paused at its start, so moving to the next card is a fade and not a silence. No
-    // cache: a sample is not a reason to keep the song's bytes.
-    private val samplePlayers = mutableMapOf<String, kotlinx.coroutines.Deferred<ExoPlayer?>>()
-    private var sampleId: String? = null
-    private var sampleJob: kotlinx.coroutines.Job? = null
-    private var samplesAhead: kotlinx.coroutines.Job? = null
-    private var resumeAfterSample = false
+    private val samples = SamplePlayers(context, mainScope, dataSourceFactory, platform, object : SamplePlayers.Host {
+        override val isPlaying get() = _state.value.isPlaying
+        override fun pause() = pause(immediate = true)
+        override fun play() = this@AudioPlayerService.play()
+        override fun fileFor(track: FullTrack) = localStreamFor(track, null)
+        override fun addressFor(trackId: String) = streamUrls[trackId]
+    })
 
-    private fun samplePlayer(track: FullTrack, startMs: Long): kotlinx.coroutines.Deferred<ExoPlayer?> =
-        samplePlayers.getOrPut(track.id.orEmpty()) {
-            mainScope.async {
-                // What was at hand may no longer be good (an address that expired early): found anew, once.
-                val here = sampleHere(track)
-                here?.let { readySample(track, it, startMs) } ?: sampleElsewhere(track)?.let { readySample(track, it, startMs) }
-            }
-        }
-
-    /** A player with [uri] ready and silent at [startMs]; null when it cannot be opened. */
-    private suspend fun readySample(track: FullTrack, uri: String, startMs: Long): ExoPlayer? {
-        val player = ExoPlayer.Builder(context)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
-            .build()
-        try {
-            player.volume = 0f
-            player.setMediaItem(androidx.media3.common.MediaItem.fromUri(uri), startMs)
-            player.prepare()
-            withTimeoutOrNull(SAMPLE_READY_MS) {
-                while (player.playbackState == Player.STATE_BUFFERING) delay(50.milliseconds)
-            }
-            val failed = player.playerError
-            android.util.Log.d("AudioPlayerService", "sample ${if (failed == null) "found" else "failed"}: ${track.name}", failed)
-            if (failed == null) return player
-            player.release()
-            return null
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            player.release()
-            throw e
-        }
-    }
-
-    private suspend fun sampleHere(track: FullTrack): String? = withContext(Dispatchers.IO) {
-        val trackId = track.id ?: return@withContext null
-        (TrackRef.parse(trackId) as? TrackRef.Local)?.let { return@withContext it.uri }
-        // The year's favourites are the songs most likely to be here already, and finding one again
-        // is seconds of silence: a file, the stream cache, or an address that is still good.
-        runCatching {
-            localStreamFor(track, null)
-                ?: SmartDownloads.streamFor(platform, track)?.url
-                ?: com.varuna.rustify.audio.StreamRouting.cachedUrlFor(context, trackId)
-                ?: getCachedStreamUrl(trackId)?.takeIf { url ->
-                    val until = android.net.Uri.parse(url).getQueryParameter("expire")?.toLongOrNull()
-                    until != null && until * 1000 > System.currentTimeMillis() + 10 * 60_000
-                }
-        }.getOrNull()
-    }
-
-    private suspend fun sampleElsewhere(track: FullTrack): String? = withContext(Dispatchers.IO) {
-        val trackId = track.id ?: return@withContext null
-        TrackRef.streamUrlOf(trackId)?.let { return@withContext it }
-        if (!TrackRef.isYtm(trackId)) {
-            val artistsJson = "[" + track.artists.joinToString(",") { "\"" + it.name.replace("\"", "\\\"") + "\"" } + "]"
-            NativeEngine.registerTrackMetadataNative(trackId, track.name, artistsJson, track.durationMs, track.isrc)
-        }
-        runCatching {
-            com.varuna.rustify.audio.AudioSourceRegistry.streamChain().resolveStreamUrl(track, hint = null).getOrNull()?.second?.uri
-        }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
-    }
-
-    override suspend fun prepareSamples(samples: List<Pair<FullTrack, Long>>) {
-        val (track, startMs) = samples.firstOrNull() ?: return
-        withContext(Dispatchers.Main) {
-            samplePlayer(track, startMs).await()
-            samplesAhead?.cancel()
-            // One at a time, in the order they will be heard: never a burst at a provider.
-            samplesAhead = mainScope.launch { samples.drop(1).forEach { (t, at) -> samplePlayer(t, at).await() } }
-        }
-    }
-
-    override fun playSample(track: FullTrack, startMs: Long) {
-        val trackId = track.id ?: return
-        val before = sampleId
-        if (before == null) {
-            resumeAfterSample = _state.value.isPlaying
-            if (resumeAfterSample) pause(immediate = true)
-        }
-        sampleId = trackId
-        sampleJob?.cancel()
-        sampleJob = mainScope.launch {
-            val next = samplePlayer(track, startMs).await()
-            if (next != null) next.play()
-            android.util.Log.d("AudioPlayerService", "sample playing: ${track.name} (ready=${next?.playbackState == Player.STATE_READY})")
-            val others = samplePlayers.filterKeys { it != trackId }.values
-                .mapNotNull { if (it.isCompleted && !it.isCancelled) it.await() else null }
-                .filter { it.isPlaying }
-            repeat(SAMPLE_FADE_STEPS) { i ->
-                val up = (i + 1f) / SAMPLE_FADE_STEPS
-                next?.volume = maxOf(next.volume, up)
-                others.forEach { it.volume = minOf(it.volume, 1f - up) }
-                delay(SAMPLE_FADE_STEP)
-            }
-            others.forEach { it.pause() }
-        }
-    }
-
-    override suspend fun sampleSounds(): Boolean = withContext(Dispatchers.Main) {
-        val trackId = sampleId ?: return@withContext false
-        val player = samplePlayers[trackId]?.await() ?: return@withContext false
-        withTimeoutOrNull(SAMPLE_READY_MS) {
-            while (!player.isPlaying) {
-                if (player.playerError != null || sampleId != trackId) return@withTimeoutOrNull false
-                delay(50.milliseconds)
-            }
-            true
-        } ?: false
-    }
-
-    override suspend fun playClip(track: FullTrack, startMs: Long, lengthMs: Long): Boolean = withContext(Dispatchers.Main) {
-        val trackId = track.id ?: return@withContext false
-        if (sampleId == null) {
-            resumeAfterSample = _state.value.isPlaying
-            if (resumeAfterSample) pause(immediate = true)
-        }
-        sampleId = trackId
-        sampleJob?.cancel()
-        val player = samplePlayer(track, startMs).await() ?: return@withContext false
-        player.volume = 1f
-        player.seekTo(startMs)
-        player.play()
-        try {
-            withTimeoutOrNull(lengthMs + 15_000) {
-                while (player.currentPosition < startMs + lengthMs) delay(20.milliseconds)
-            } != null
-        } finally {
-            if (sampleId == trackId) player.pause()
-        }
-    }
-
-    override fun endSample() {
-        sampleJob?.cancel()
-        samplesAhead?.cancel()
-        samplePlayers.values.forEach { made ->
-            made.cancel()
-            if (made.isCompleted && !made.isCancelled) mainScope.launch { made.await()?.release() }
-        }
-        samplePlayers.clear()
-        sampleId = null
-        if (resumeAfterSample) {
-            resumeAfterSample = false
-            play()
-        }
-    }
-
-    private val SAMPLE_READY_MS = 8_000L
-    private val SAMPLE_FADE_STEPS = 12
-    private val SAMPLE_FADE_STEP = 40.milliseconds
+    override suspend fun prepareSamples(samples: List<Pair<FullTrack, Long>>) = this.samples.prepare(samples)
+    override fun playSample(track: FullTrack, startMs: Long) = samples.play(track, startMs)
+    override suspend fun sampleSounds(): Boolean = samples.sounds()
+    override suspend fun playClip(track: FullTrack, startMs: Long, lengthMs: Long): Boolean = samples.clip(track, startMs, lengthMs)
+    override fun endSample() = samples.end()
 
     // -----------------------------------------------------------------------
     // Public API
@@ -2336,75 +1810,6 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         // Refresh the "Queue" node of the Android Auto tree (its content is the playback queue; without
         // notifying, the car keeps showing the old cached queue).
         MediaBrowserNotifier.notifyChildrenChanged("sec_queue")
-    }
-
-    /**
-     * In web-player mode a track picked anywhere in Rustify is opened in the page instead of being
-     * resolved to a stream — the app stays the UI, Spotify's own player produces the audio.
-     *
-     * The web player is the *preferred* engine, not the only one, so this can decline in two ways:
-     *
-     *  - **Immediately** (returns false) when the track cannot be addressed there at all — a local
-     *    file, a YouTube Music track, or no WebView yet. The caller plays it normally.
-     *  - **Later**, when the page was asked but never actually started: not signed in, DRM refused,
-     *    Spotify changed its markup, no network. A watchdog then hands *that track* to [fallback],
-     *    leaving the preference on so the next track tries the page again.
-     *
-     * That second case is the whole reason this isn't a plain on/off switch: without it a single
-     * unplayable track leaves the user staring at a silent player.
-     */
-    private fun playInWebPlayer(track: FullTrack, fallback: () -> Unit): Boolean {
-        val id = track.id ?: return false
-        if (TrackRef.isLocal(id) || TrackRef.isYtm(id) || TrackRef.isStream(id)) return false
-        if (webConsecutiveFailures >= webFailuresBeforeDisarm) return false
-        val controller = com.varuna.rustify.webplayer.WebPlayerController
-        // Creating a WebView is a main-thread operation; from anywhere else, decline rather than
-        // crash — the normal engine covers the track.
-        if (!controller.isReady) {
-            if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) return false
-            runCatching { controller.getOrCreate(context) }
-            if (!controller.isReady) return false
-        }
-
-        // The page is taking the track, so [playTrack] will not run for it. Consume the manual queue
-        // entry here instead — this is the other half of the fork, and for a long time it was missing.
-        consumeFromUserQueue(id)
-
-        webStartJob?.cancel()
-        webServingCurrentTrack = true
-        webStartConfirmed = false
-        lastWebEndedTrackId = null
-        controller.playSpotifyUrl("https://open.spotify.com/track/$id")
-        publishExternalMetadata(track)
-        // Buffering, not playing: the page needs a moment, and the 1s poll flips this to playing as
-        // soon as it really is. Claiming isPlaying here made the UI lie for the first second.
-        _state.value = _state.value.copy(
-            currentTrack = track,
-            isPlaying = false,
-            isBuffering = true,
-            positionMs = 0L,
-            durationMs = track.durationMs.toLong()
-        )
-
-        webStartJob = mainScope.launch {
-            if (controller.awaitPlaybackStart(webStartTimeoutMs)) {
-                webStartConfirmed = true
-                webConsecutiveFailures = 0
-                controller.onStateChanged?.invoke()
-                return@launch
-            }
-            // The page never produced audio for this track — give it to the normal engine.
-            webConsecutiveFailures++
-            android.util.Log.w(
-                "AudioPlayerService",
-                "Web player did not start $id; falling back (failure $webConsecutiveFailures)"
-            )
-            webServingCurrentTrack = false
-            runCatching { controller.pause() }
-            controller.onStateChanged?.invoke()
-            fallback()
-        }
-        return true
     }
 
     /**
@@ -2434,8 +1839,8 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
      * the phone.
      */
     private fun startTrack(track: FullTrack) {
-        if (isCasting) { castTrack(track); return }
-        if (webPlayerMode && playInWebPlayer(track) { playWithLocalEngine(track) }) return
+        if (isCasting) { cast.play(track); return }
+        if (web.play(track) { playWithLocalEngine(track) }) return
         playTrack(track)
     }
 
@@ -2707,7 +2112,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
 
     override fun play() {
         if (isCasting) { resumeOnCastDevice(); return }
-        if (isWebServing) { com.varuna.rustify.webplayer.WebPlayerController.play(); return }
+        if (isWebServing) { web.resume(); return }
         val currentTrack = _state.value.currentTrack
         if (currentTrack != null) {
             if (exoPlayer.playbackState == Player.STATE_IDLE) {
@@ -2959,64 +2364,29 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
     private val _abRepeat = MutableStateFlow(AbRepeat.NONE)
     override val abRepeat: StateFlow<AbRepeat> = _abRepeat
 
-    // Saved queues (4.10), see [SavedQueues]. The one the queue came from is re-saved, with where it
-    // got to, when another is loaded: switching away and back resumes it.
-    private val _savedQueues = MutableStateFlow<List<SavedQueues.SavedQueue>>(emptyList())
-    override val savedQueues: StateFlow<List<SavedQueues.SavedQueue>> = _savedQueues
-    private val _activeSavedQueue = MutableStateFlow<String?>(null)
-    override val activeSavedQueue: StateFlow<String?> = _activeSavedQueue
-
-    override fun refreshSavedQueues() {
-        mainScope.launch { _savedQueues.value = withContext(Dispatchers.IO) { SavedQueues.load(context.filesDir) } }
-    }
-
-    private fun snapshot(name: String): SavedQueues.SavedQueue? {
-        val st = _state.value
-        if (st.queue.isEmpty()) return null
-        return SavedQueues.SavedQueue(
-            name = name,
-            tracks = st.queue,
-            index = currentQueuePosition(st).coerceAtLeast(0),
-            positionMs = if (st.currentTrack != null) exoPlayer.currentPosition.coerceAtLeast(0L) else 0L,
-            savedAt = System.currentTimeMillis()
-        )
-    }
-
-    private suspend fun persistSaved(update: (List<SavedQueues.SavedQueue>) -> List<SavedQueues.SavedQueue>) {
-        _savedQueues.value = withContext(Dispatchers.IO) {
-            update(SavedQueues.load(context.filesDir)).also { SavedQueues.store(context.filesDir, it) }
-        }
-    }
-
-    /** Saves the current queue as [name] (blank: "Queue N") and makes it the active one. */
-    override fun saveQueueAs(name: String, defaultPrefix: String) {
-        mainScope.launch {
-            val chosen = name.trim().ifEmpty { SavedQueues.defaultName(_savedQueues.value, defaultPrefix) }
-            val snap = snapshot(chosen) ?: return@launch
-            persistSaved { SavedQueues.upsert(it, snap) }
-            _activeSavedQueue.value = chosen
-        }
-    }
-
-    /** Plays saved queue [name] from where it was, keeping the one being left where it got to. */
-    override fun switchToSavedQueue(name: String) {
-        mainScope.launch {
-            val leaving = _activeSavedQueue.value
-            if (leaving != null && !leaving.equals(name, ignoreCase = true)) {
-                snapshot(leaving)?.let { snap -> persistSaved { SavedQueues.upsert(it, snap) } }
+    private val shelf = QueueShelf(
+        mainScope,
+        context.filesDir,
+        snapshot = { name ->
+            _state.value.takeIf { it.queue.isNotEmpty() }?.let { st ->
+                SavedQueues.SavedQueue(
+                    name = name,
+                    tracks = st.queue,
+                    index = currentQueuePosition(st).coerceAtLeast(0),
+                    positionMs = if (st.currentTrack != null) exoPlayer.currentPosition.coerceAtLeast(0L) else 0L,
+                    savedAt = System.currentTimeMillis(),
+                )
             }
-            val target = _savedQueues.value.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: return@launch
-            _activeSavedQueue.value = target.name
-            loadPlaylist(target.tracks, target.index, startPositionMs = target.positionMs)
-        }
-    }
+        },
+        play = { loadPlaylist(it.tracks, it.index, startPositionMs = it.positionMs) },
+    )
+    override val savedQueues: StateFlow<List<SavedQueues.SavedQueue>> get() = shelf.queues
+    override val activeSavedQueue: StateFlow<String?> get() = shelf.active
+    override fun refreshSavedQueues() = shelf.refresh()
+    override fun saveQueueAs(name: String, defaultPrefix: String) = shelf.save(name, defaultPrefix)
+    override fun switchToSavedQueue(name: String) = shelf.switchTo(name)
+    override fun deleteSavedQueue(name: String) = shelf.delete(name)
 
-    override fun deleteSavedQueue(name: String) {
-        mainScope.launch {
-            persistSaved { SavedQueues.remove(it, name) }
-            if (_activeSavedQueue.value.equals(name, ignoreCase = true)) _activeSavedQueue.value = null
-        }
-    }
     private var abWatcher: kotlinx.coroutines.Job? = null
 
     /** The A-B button: mark A, mark B (the loop starts), clear. */
@@ -3036,84 +2406,20 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         }
     }
 
-    // ── Sleep timer (4.4) ───────────────────────────────────────────────────────────────────────
-
-    private var sleepJob: kotlinx.coroutines.Job? = null
-    /** Songs still to finish before pausing, the current one included; 0 when not counting songs. */
-    @Volatile private var sleepTracksLeft = 0
-    private val _sleepTracks = MutableStateFlow(0)
-    /** What [sleepTracksLeft] holds, for the screen: "2 songs left". */
-    override val sleepTracks: StateFlow<Int> = _sleepTracks
-
-    /**
-     * When playback will stop: epoch ms, [SLEEP_AT_TRACK_END] for "when this track ends", or null
-     * when no timer is set. The screen counts down from it.
-     */
-    private val _sleepTimer = MutableStateFlow<Long?>(null)
-    override val sleepTimer: StateFlow<Long?> = _sleepTimer
-
-    /**
-     * Pauses after [minutes], fading the last ten seconds out; `0` cancels, [SLEEP_MINUTES_TRACK_END]
-     * stops when the current track ends. A pause, not a stop: the queue and position stay, so
-     * picking up the next morning is one tap.
-     */
-    override fun setSleepTimer(minutes: Int) {
-        sleepJob?.cancel()
-        setSleepTracks(0)
-        when {
-            minutes == 0 -> { _sleepTimer.value = null; restoreAfterFade() }
-            minutes == SLEEP_MINUTES_TRACK_END -> setSleepAfterTracks(1)
-            else -> {
-                val endsAt = System.currentTimeMillis() + minutes * 60_000L
-                _sleepTimer.value = endsAt
-                sleepJob = mainScope.launch {
-                    delay((endsAt - System.currentTimeMillis() - FADE_MS).coerceAtLeast(0))
-                    val steps = 20
-                    for (i in steps downTo 1) {
-                        if (!isDucking) runCatching { exoPlayer.volume = baseVolume * i / steps }
-                        delay(FADE_MS / steps)
-                    }
-                    pause()
-                    restoreAfterFade()
-                    _sleepTimer.value = null
-                }
-            }
-        }
-    }
-
-    /**
-     * Pauses when [songs] songs have ended, the current one counting as the first: 1 is "at the end
-     * of this song", 3 is this one and two more. Counted where a song *ends* ([onTrackEnded]), so
-     * skipping through the queue does not use up the count.
-     */
-    override fun setSleepAfterTracks(songs: Int) {
-        sleepJob?.cancel()
-        restoreAfterFade()
-        setSleepTracks(songs.coerceAtLeast(0))
-        _sleepTimer.value = if (songs > 0) SLEEP_AT_TRACK_END else null
-    }
-
-    private fun setSleepTracks(n: Int) {
-        sleepTracksLeft = n
-        _sleepTracks.value = n
-    }
-
-    private fun cancelSleepTimer() {
-        sleepJob?.cancel()
-        setSleepTracks(0)
-        _sleepTimer.value = null
-        pause()
-    }
-
-    /** The fade leaves the volume low; the next play must not start there. */
-    private fun restoreAfterFade() {
-        if (!isDucking) runCatching { exoPlayer.volume = baseVolume }
-    }
+    private val sleep = SleepTimer(
+        mainScope,
+        pause = { pause() },
+        fade = { level -> if (!isDucking) runCatching { exoPlayer.volume = baseVolume * level } },
+    )
+    override val sleepTracks: StateFlow<Int> get() = sleep.tracks
+    override val sleepTimer: StateFlow<Long?> get() = sleep.until
+    override fun setSleepTimer(minutes: Int) = sleep.setMinutes(minutes)
+    override fun setSleepAfterTracks(songs: Int) = sleep.setTracks(songs)
 
     /** @param immediate no fade: the disconnection's pause must not reach the speaker at all. */
     override fun pause(immediate: Boolean) {
         if (isCasting) { pauseOnCastDevice(); return }
-        if (isWebServing) { com.varuna.rustify.webplayer.WebPlayerController.pause(); return }
+        if (isWebServing) { web.pause(); return }
         pauseExo(immediate)
         requestSave()
     }
@@ -3275,9 +2581,8 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         // Finished: the place in a long track is dropped, not frozen at its last seconds.
         rememberPlace(st.currentTrack, st.currentTrack?.durationMs?.toLong() ?: 0L, force = true)
         // Sleep timer counting songs: the last one has ended, so stop here instead of moving on.
-        if (sleepTracksLeft > 0) setSleepTracks(sleepTracksLeft - 1)
-        if (_sleepTimer.value == SLEEP_AT_TRACK_END && sleepTracksLeft == 0) {
-            cancelSleepTimer()
+        if (sleep.trackEnded()) {
+            pause()
             return
         }
         val decision = PlayerQueue.decide(
@@ -3617,7 +2922,12 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                 playTrack(track, youtubeId)
                 requestSave()
             }
-            if (webPlayerMode && playInWebPlayer(track, playHere)) {
+            if (isCasting) {
+                cast.play(track)
+                requestSave()
+                return
+            }
+            if (web.play(track, playHere)) {
                 requestSave()
                 return
             }
@@ -3795,8 +3105,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         // three layers a design rather than a hope, so it does not wait on a coroutine that may not
         // outlive this call.
         if (isCasting) {
-            clearCastSession()
-            com.varuna.rustify.cast.CastSession.abandon()
+            cast.abandon()
         }
         val stopIntent = Intent(context, RustifyForegroundService::class.java).apply {
             action = "STOP_SERVICE"
@@ -3814,14 +3123,6 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         exoPlayer.release()
         exoPlayerInstance = null
         instance = null
-    }
-
-    // -------------------------------------------------------------------
-    // Stream URL cache persistence (avoid re-resolving ephemeral URLs)
-    // -------------------------------------------------------------------
-
-    private fun getCachedStreamUrl(trackId: String): String? {
-        return persistedUrlCache[trackId]
     }
 
     // Invalidate the persisted stream URL for a track so a forced re-resolution can't reuse the
@@ -3846,71 +3147,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
     }
 
     override fun removeCachedStreamUrl(trackId: String) {
-        persistedUrlCache.remove(trackId)
-        urlExpiryCache.remove(trackId)   // drop the tracked expiry alongside the URL
-        context.getSharedPreferences("rustify_settings", Context.MODE_PRIVATE)
-            .edit().remove("cached_url_$trackId").apply()
-        mainScope.launch(Dispatchers.IO) { saveUrlCache() }
-    }
-
-    private fun putCachedStreamUrl(trackId: String, url: String) {
-        persistedUrlCache[trackId] = url
-        // Cap the size to prevent infinite growth
-        if (persistedUrlCache.size > 200) {
-            val keysToRemove = persistedUrlCache.keys().toList().take(50)
-            for (key in keysToRemove) {
-                persistedUrlCache.remove(key)
-                urlExpiryCache.remove(key)   // keep expiry map in lockstep with the URL cache
-            }
-        }
-        // Save async to disk
-        mainScope.launch(Dispatchers.IO) {
-            saveUrlCache()
-        }
-    }
-
-    private fun loadUrlCache() {
-        try {
-            val file = java.io.File(context.filesDir, "stream_url_cache.json")
-            if (file.exists()) {
-                val json = org.json.JSONObject(file.readText())
-                val timestamp = json.optLong("savedAt", 0L)
-                // Discard URL cache older than 6 hours — YouTube stream URLs expire
-                val cacheAge = System.currentTimeMillis() - timestamp
-                if (timestamp > 0 && cacheAge > maxUrlCacheAge) {
-                    android.util.Log.d("AudioPlayerService", "Discarding expired URL cache (>6h old)")
-                    file.delete()
-                    return
-                }
-                val urls = json.optJSONObject("urls")
-                if (urls != null) {
-                    val keys = urls.keys()
-                    while (keys.hasNext()) {
-                        val key = keys.next()
-                        persistedUrlCache[key] = urls.getString(key)
-                    }
-                }
-                android.util.Log.d("AudioPlayerService", "Loaded ${persistedUrlCache.size} cached stream URLs")
-            }
-        } catch (e: Exception) {
-            android.util.Log.e("AudioPlayerService", "Error loading URL cache", e)
-        }
-    }
-
-    private fun saveUrlCache() {
-        try {
-            val file = java.io.File(context.filesDir, "stream_url_cache.json")
-            val json = org.json.JSONObject()
-            json.put("savedAt", System.currentTimeMillis())
-            val urls = org.json.JSONObject()
-            for ((key, value) in persistedUrlCache) {
-                urls.put(key, value)
-            }
-            json.put("urls", urls)
-            file.writeText(json.toString())
-        } catch (e: Exception) {
-            android.util.Log.e("AudioPlayerService", "Error saving URL cache", e)
-        }
+        streamUrls.remove(trackId)
     }
 
     // -------------------------------------------------------------------
@@ -3931,111 +3168,19 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         writeStateAtomically(_state.value)
     }
 
+    private val stateFile = PlaybackStateFile(context.filesDir)
+
     private fun writeStateAtomically(st: AudioPlayerState) {
-        try {
-            // Never persist error state — it contaminates the next session
-            if (st.isError || isResolving) return
-            val dir = context.filesDir
-            val tmp = java.io.File(dir, "playback_state.json.tmp")
-            val dst = java.io.File(dir, "playback_state.json")
-            val json = org.json.JSONObject().apply {
-                st.currentTrack?.let { put("currentTrack", it.toJson()) }
-
-                val qArr = org.json.JSONArray()
-                st.queue.forEach { qArr.put(it.toJson()) }
-                put("queue", qArr)
-
-                val origArr = org.json.JSONArray()
-                st.originalQueue.forEach { origArr.put(it.toJson()) }
-                put("originalQueue", origArr)
-
-                val uqArr = org.json.JSONArray()
-                synchronized(userQueue) {
-                    userQueue.forEach { uqArr.put(it.toJson()) }
-                }
-                put("userQueue", uqArr)
-
-                // Saved alongside the queue because it is part of the same fact. Without it a
-                // restored queue is a list of songs from nowhere, and the two features that need to
-                // know where it came from — the ✓ marks and "pick up where you left off" — go
-                // silent rather than wrong, which is the harder kind to spot.
-                playbackContext?.let { put("context", it.toJson()) }
-
-                put("positionMs", st.positionMs)
-                put("durationMs", st.durationMs)
-                put("isShuffle", st.isShuffle)
-                put("isRepeat", st.isRepeat)
-                put("wasPlaying", st.isPlaying)
-                put("schemaVersion", 2)
-                put("lastSavedTimestamp", System.currentTimeMillis())
-            }
-            // Atomic write: tmp + rename — never a half-written file.
-            tmp.writeText(json.toString())
-            if (!tmp.renameTo(dst)) {
-                dst.writeText(json.toString())
-                tmp.delete()
-            }
-        } catch (e: Exception) {
-            android.util.Log.e("AudioPlayerService", "Error saving state", e)
-        }
-    }
-
-    /** What `playback_state.json` holds, parsed off the main thread by [readSavedState]. */
-    private class SavedState(
-        val track: FullTrack?,
-        val queue: List<FullTrack>,
-        val originalQueue: List<FullTrack>,
-        val userQueue: List<FullTrack>,
-        val context: PlaybackContext?,
-        val positionMs: Long,
-        val durationMs: Long,
-        val isShuffle: Boolean,
-        val isRepeat: Boolean
-    )
-
-    /**
-     * Reads the saved queue. Disk and parsing only — it used to run inside the constructor, which
-     * runs on the main thread when the first composable asks for the service: part of the several
-     * seconds of blocked main thread measured on a cold start in 4.0.
-     */
-    private fun readSavedState(): SavedState? {
-        try {
-            val file = java.io.File(context.filesDir, "playback_state.json")
-            if (!file.exists()) return null
-            val json = org.json.JSONObject(file.readText())
-
-            // Discard state older than 24 hours — stale URLs and positions
-            val lastSaved = json.optLong("lastSavedTimestamp", 0L)
-            val maxAge = 24 * 60 * 60 * 1000L  // 24 hours
-            if (lastSaved > 0 && System.currentTimeMillis() - lastSaved > maxAge) {
-                android.util.Log.d("AudioPlayerService", "Discarding stale saved state (>24h old)")
-                file.delete()
-                return null
-            }
-
-            val trackObj = json.optJSONObject("currentTrack")
-            return SavedState(
-                track = if (trackObj != null) FullTrack.fromJson(trackObj) else null,
-                queue = FullTrack.listFromJsonArray(json.optJSONArray("queue")),
-                originalQueue = FullTrack.listFromJsonArray(json.optJSONArray("originalQueue")),
-                userQueue = FullTrack.listFromJsonArray(json.optJSONArray("userQueue")),
-                context = PlaybackContext.fromJson(json.optJSONObject("context")),
-                positionMs = json.optLong("positionMs", 0L),
-                durationMs = json.optLong("durationMs", 0L),
-                isShuffle = json.optBoolean("isShuffle", false),
-                isRepeat = json.optBoolean("isRepeat", false)   // restore repeat mode
-            )
-        } catch (e: Exception) {
-            android.util.Log.e("AudioPlayerService", "Error loading state", e)
-            return null
-        }
+        // An error is never kept: it would be the start of the next session.
+        if (st.isError || isResolving) return
+        stateFile.write(st, synchronized(userQueue) { userQueue.toList() }, playbackContext)
     }
 
     /**
      * Puts the saved queue back — unless something already started playing while it was being
      * read, which is newer than anything on disk and must not be overwritten by it.
      */
-    private fun applySavedState(saved: SavedState) {
+    private fun applySavedState(saved: PlaybackStateFile.Saved) {
         val now = _state.value
         if (now.currentTrack != null || now.queue.isNotEmpty()) return
 
