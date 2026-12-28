@@ -40,7 +40,7 @@ private fun onPaletteKey(open: () -> Unit): Unit = js(
     }, true)""",
 )
 
-private const val VERSION = "6.1.1"
+private const val VERSION = "6.1.2"
 
 /** The phone's app in a browser, the same [RustifyApp] the phone and the desktop draw (docs serie-4.x/28). */
 @OptIn(ExperimentalComposeUiApi::class)

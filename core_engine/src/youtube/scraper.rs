@@ -149,6 +149,20 @@ impl Default for YouTubeScraper {
 mod tests {
     use super::*;
 
+    /// Without YouTube Music's home page every search panicked, and with it every song (#11).
+    #[tokio::test]
+    async fn no_visitor_id_is_an_error_and_not_a_panic() {
+        // Bound and dropped: a port where nobody answers.
+        let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+        let nowhere = reqwest::Proxy::all(format!("http://127.0.0.1:{port}")).unwrap();
+        let rp = RustyPipeBuilder::new()
+            .no_storage()
+            .no_reporter()
+            .build_with_client(reqwest::Client::builder().proxy(nowhere))
+            .unwrap();
+        assert!(rp.query().get_visitor_data(false).await.is_err());
+    }
+
     #[tokio::test]
     async fn test_yt_search() {
         let rp = get_client_internal("/tmp/rustify_test_cache").unwrap();
