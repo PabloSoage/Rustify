@@ -1,7 +1,7 @@
 [package]
 name = "rustify_server"
 # Follows the app's version, like the core's (one number for one release).
-version = "6.0.0"
+version = "6.1.0"
 edition = "2021"
 license = "GPL-3.0-only"
 description = "Rustify for a NAS or a headless server: the core behind an HTTP API, and the web interface"
@@ -15,7 +15,7 @@ path = "src/main.rs"
 # The core, through the same JSON dispatcher iOS uses (`ffi::rustify_call`), so the web answers what
 # every other platform answers. Its own package rather than a feature of the core: the APK's build
 # never sees axum, and the core's lock file stays what it was.
-core_engine = { path = "../core_engine", features = ["c-api"] }
+core_engine = { path = "../core_engine", features = ["c-api", "engine"] }
 
 tokio = { version = "1.40", features = ["rt-multi-thread", "macros", "net", "signal", "sync", "fs", "time", "process", "io-util"] }
 axum = "0.8"
@@ -32,6 +32,18 @@ base64 = "0.22"
 argon2 = "0.5"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# As in core_engine/Cargo.toml: the networks are nothing but loops.
+[profile.release.package.rten]
+opt-level = 3
+[profile.release.package.rten-gemm]
+opt-level = 3
+[profile.release.package.rten-vecmath]
+opt-level = 3
+[profile.release.package.rten-simd]
+opt-level = 3
+[profile.release.package.rten-tensor]
+opt-level = 3
 
 [profile.release]
 opt-level = "s"

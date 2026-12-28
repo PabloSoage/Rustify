@@ -14,7 +14,7 @@ use jni::objects::{JClass, JString};
 use jni::sys::{jboolean, jint, jstring, JNI_FALSE, JNI_TRUE};
 use jni::{EnvUnowned, Outcome};
 
-use crate::{adblock_engine, dispatch, env, insight, serialize_result, tempo, BRIDGE_FAILURE_JSON};
+use crate::{adblock_engine, dispatch, env, insight, serialize_result, tempo, voice, BRIDGE_FAILURE_JSON};
 #[cfg(feature = "media-controls")]
 use crate::spotify;
 #[cfg(feature = "media-controls")]
@@ -149,6 +149,83 @@ pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_hearingEndNative<'
             h.meter.measured()
         })))
     })
+}
+
+/// The songs Android is decoding to take their voice out (`voice`), by the id it holds, as [`HEARINGS`].
+/// Each in its own lock: a push takes seconds, and must not hold the others.
+static SEPARATIONS: std::sync::Mutex<std::collections::BTreeMap<i32, std::sync::Arc<std::sync::Mutex<Option<voice::Work>>>>> =
+    std::sync::Mutex::new(std::collections::BTreeMap::new());
+
+/// JNI Bridge: starts separating a song into `dir`, whose network must be there already; answers the id for
+/// the next two, or 0 when it is being separated already or cannot be (`voiceState` says why). Opens a file.
+#[no_mangle]
+pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_voiceStartNative<'local>(
+    mut env_unowned: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    dir: JString<'local>,
+    track_id: JString<'local>,
+    sample_rate: jint,
+    channels: jint,
+) -> jint {
+    let mut id = 0;
+    let _ = env_unowned
+        .with_env(|env| -> jni::errors::Result<()> {
+            let (dir, track_id) = (dir.mutf8_chars(env)?.to_string(), track_id.mutf8_chars(env)?.to_string());
+            let work = voice::Work::start(std::path::Path::new(&dir), &track_id, sample_rate.max(1) as u32, channels.clamp(1, 16) as usize);
+            let Ok(Some(work)) = work else { return Ok(()) };
+            let mut separations = crate::locked(&SEPARATIONS);
+            id = separations.last_key_value().map_or(1, |(last, _)| last.wrapping_add(1).max(1));
+            separations.insert(id, std::sync::Arc::new(std::sync::Mutex::new(Some(work))));
+            Ok(())
+        })
+        .into_outcome();
+    id
+}
+
+/// JNI Bridge: the next `n` samples of the song, interleaved PCM (-1..1); false when there is no use in going
+/// on. Every ten seconds of them it takes seconds of CPU.
+#[no_mangle]
+pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_voicePushNative<'local>(
+    mut env_unowned: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    id: jint,
+    samples: jni::objects::JFloatArray<'local>,
+    n: jint,
+) -> jboolean {
+    let mut goes_on = false;
+    let _ = env_unowned
+        .with_env(|env| -> jni::errors::Result<()> {
+            let mut buf = vec![0f32; (n.max(0) as usize).min(samples.len(env)?)];
+            samples.get_region(env, 0, &mut buf)?;
+            let work = crate::locked(&SEPARATIONS).get(&id).cloned();
+            goes_on = work.is_some_and(|w| crate::locked(&w).as_mut().is_some_and(|w| w.push(&buf) == Ok(true)));
+            Ok(())
+        })
+        .into_outcome();
+    if goes_on { JNI_TRUE } else { JNI_FALSE }
+}
+
+/// JNI Bridge: the end of the song: its file and its voice's levels are kept. `why` says why it could not be
+/// read to its end, and is empty when it was; null is a song given up on. Writes files.
+#[no_mangle]
+pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_voiceEndNative<'local>(
+    mut env_unowned: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    id: jint,
+    why: JString<'local>,
+) {
+    let _ = env_unowned
+        .with_env(|env| -> jni::errors::Result<()> {
+            let why = if why.is_null() { None } else { Some(why.mutf8_chars(env)?.to_string()) };
+            let work = crate::locked(&SEPARATIONS).remove(&id).and_then(|w| crate::locked(&w).take());
+            match (work, why) {
+                (Some(work), Some(why)) if why.is_empty() => drop(work.finish::<env::android::AndroidEnv>()),
+                (Some(work), Some(why)) => work.give_up(&why),
+                _ => {}
+            }
+            Ok(())
+        })
+        .into_outcome();
 }
 
 /// JNI Bridge: compile filter lists (uBO/EasyList syntax) into the blocking engine.

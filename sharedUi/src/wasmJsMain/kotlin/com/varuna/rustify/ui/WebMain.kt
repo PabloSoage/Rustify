@@ -72,6 +72,7 @@ fun main() {
     )
     // The music the server was told to offer is local music here, and it decides: no folder can be picked.
     platform.prefs().putStringSet("local_music_directories", AppFile("/music").listChildren().map { it.fullPath }.toSet())
+    com.varuna.rustify.player.SongInsights.ears = com.varuna.rustify.player.WebEars
     val queue = QueuePlayer(scope, WebPlayerBackend, platform.prefs()).also { it.restore() }
     scope.launch { queue.start() }
     val player = EnginePlayerController(

@@ -12,7 +12,7 @@ import io.ktor.http.takeFrom
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 
-private fun pageOrigin(): String = js("window.location.origin + window.location.pathname.replace(/[^/]*$/, '')")
+fun pageOrigin(): String = js("window.location.origin + window.location.pathname.replace(/[^/]*$/, '')")
 
 /** What the browser will not let a page set on a request, and would refuse the whole request over if it could. */
 private val NOT_ON_A_PAGE = setOf(HttpHeaders.Accept, HttpHeaders.ContentType)

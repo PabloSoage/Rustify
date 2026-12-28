@@ -12,6 +12,7 @@ mod auth;
 mod core;
 mod fetch;
 mod files;
+mod hear;
 mod mcp;
 mod spotify_window;
 mod stream;
@@ -99,6 +100,15 @@ pub struct Inner {
     pub fetcher: reqwest::Client,
     /// What a browser can name (`files`).
     pub roots: files::Roots,
+    /// One song listened to at a time (`hear`).
+    pub hearing: Arc<tokio::sync::Semaphore>,
+}
+
+impl App {
+    /// The songs without their voice, among the page's own files so that it plays them as any other.
+    pub fn singing_dir(&self) -> PathBuf {
+        self.roots.web.join(hear::SINGING.trim_start_matches('/'))
+    }
 }
 
 impl std::ops::Deref for App {
@@ -198,6 +208,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             .redirect(reqwest::redirect::Policy::none())
             .build()?,
         fetcher: fetch::client()?,
+        hearing: Arc::new(tokio::sync::Semaphore::new(1)),
         roots: files::Roots { web: web_files, music: args.music_dirs.clone(), downloads: download_dir },
     }));
 
@@ -218,6 +229,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/spotify-window", get(spotify_window::available).post(spotify_window::open))
         .route("/api/stream/{handle}", get(stream::forward))
         .route("/api/file", post(files::handle).layer(DefaultBodyLimit::max(MAX_CALL_BYTES)))
+        .route("/api/hear", post(hear::hear).layer(DefaultBodyLimit::max(64 * 1024)))
         .route("/api/raw/{*path}", get(files::raw))
         .route("/api/fetch", any(fetch::forward).layer(DefaultBodyLimit::max(MAX_CALL_BYTES)));
     let router = match args.web_root.as_ref().filter(|root| root.join("index.html").is_file()) {
@@ -274,11 +286,14 @@ async fn call(State(app): State<App>, Path(method): Path<String>, body: Bytes) -
         let answer = app.core.call(&method, args).await;
         return ([(header::CONTENT_TYPE, "application/json")], answer).into_response();
     }
-    let args = match core::vet(&method, args, &app.stream_cache) {
+    let args = match core::vet(&method, args, &app.stream_cache, &app.singing_dir().to_string_lossy()) {
         Ok(args) => args,
         Err(why) => return (StatusCode::FORBIDDEN, why).into_response(),
     };
-    let answer = app.core.call(&method, args).await;
+    let mut answer = app.core.call(&method, args).await;
+    if method == "voiceState" {
+        answer = hear::seen_by_the_page(answer);
+    }
     ([(header::CONTENT_TYPE, "application/json")], answer).into_response()
 }
 

@@ -486,4 +486,13 @@ Ctrl + ↑ ↓: громкость</string>
     <string name="hashes_refreshed_fmt">Последнее обновление: %1$s</string>
     <string name="hashes_none">Хешей пока нет. Нажмите «Обновить», чтобы прочитать их из Spotify.</string>
     <string name="cache_split_fmt">Аудио: %1$d МБ · Изображения: %2$d МБ</string>
+    <string name="karaoke">Караоке</string>
+    <string name="karaoke_desc">Убирает голос из песни прямо на устройстве, с экрана текста, и позволяет выбрать, насколько он слышен. Копии хранятся до следующего раза, до этого размера: около %1$d песен.</string>
+    <string name="karaoke_model">Загрузка модуля удаления голоса, 13 МБ, только один раз…</string>
+    <string name="karaoke_working">Убираю голос: %1$s. Песня переключится сама, когда будет готово.</string>
+    <string name="karaoke_not_this">Петь можно только песни до 12 минут.</string>
+    <string name="karaoke_impossible">Это устройство не может убрать голос: нужен 64-битный процессор и больше памяти.</string>
+    <string name="karaoke_failed">Не удалось убрать голос. %1$s</string>
+    <string name="karaoke_voice">Голос</string>
+    <string name="karaoke_clear">Удалить копии (%1$s МБ)</string>
 </resources>

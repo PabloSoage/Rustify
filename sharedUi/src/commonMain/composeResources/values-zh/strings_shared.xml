@@ -486,4 +486,13 @@ Ctrl + ↑ ↓：音量</string>
     <string name="hashes_refreshed_fmt">上次刷新：%1$s</string>
     <string name="hashes_none">还没有哈希。点按刷新从 Spotify 读取。</string>
     <string name="cache_split_fmt">音频：%1$d MB · 图片：%2$d MB</string>
+    <string name="karaoke">卡拉 OK</string>
+    <string name="karaoke_desc">在歌词界面于本机去除歌曲人声，并可选择保留多少。副本会保留到下次使用，最多占用此大小：约 %1$d 首歌曲。</string>
+    <string name="karaoke_model">正在下载人声去除模型，13 MB，仅此一次…</string>
+    <string name="karaoke_working">正在去除人声：%1$s。完成后歌曲会自动切换。</string>
+    <string name="karaoke_not_this">仅支持 12 分钟以内的歌曲。</string>
+    <string name="karaoke_impossible">此设备无法去除人声：需要 64 位处理器和更多内存。</string>
+    <string name="karaoke_failed">无法去除人声。%1$s</string>
+    <string name="karaoke_voice">人声</string>
+    <string name="karaoke_clear">删除副本（%1$s MB）</string>
 </resources>

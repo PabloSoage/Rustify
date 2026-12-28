@@ -68,6 +68,8 @@ android {
             keepDebugSymbols.add("**/libpython.zip.so")
             // trimPython's, not the library's own: the project's files come first.
             pickFirsts.add("**/libpython.zip.so")
+            // cargo-ndk copies it beside the core, which has it inside already.
+            excludes.add("**/librten.so")
         }
     }
 
@@ -139,6 +141,7 @@ android {
         jniLibs {
             useLegacyPackaging = true
             keepDebugSymbols.add("**/libpython.zip.so")
+            excludes.add("**/librten.so")
         }
     }
 }

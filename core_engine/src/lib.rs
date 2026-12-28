@@ -30,7 +30,9 @@ pub mod media_controls;
 pub mod window_style;
 #[cfg(feature = "secure-store")]
 pub mod secrets;
+pub mod feel;
 pub mod insight;
+pub mod nn;
 pub mod lyrics;
 pub mod tempo;
 pub mod tonal;
@@ -53,15 +55,18 @@ pub mod discord;
 pub mod open_sources;
 pub mod playlists;
 pub mod recognize;
+pub mod resample;
 pub mod metrics;
 pub mod player;
 pub mod scrobble;
 pub mod jam;
 pub mod search;
 pub mod server;
+pub mod sounds;
 pub mod spotify;
 pub mod subsonic;
 pub mod types;
+pub mod voice;
 pub mod youtube;
 
 /// The wire contract between this crate and `bridge/SpotifyModels.kt`, written down as checked-in

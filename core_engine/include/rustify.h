@@ -118,6 +118,10 @@ extern "C" {
  *   feedsExport {}  feedsApply {feeds}  feedsMerge {a, b}
  *   songInsight {trackId}  songListen {trackId, path}  songMix {from, to}  songsFlow {trackIds}   (insight.rs)
  *   songGoesWith {trackId, most}
+ *   soundsKeep {songs}  soundsHere {ids}  soundsMissing {ids}  soundsMap {}   (sounds/)
+ *   soundsWish {text, others, most, seed}  soundsSession {minutes, shape, first, others, seed}
+ *   voiceState {dir, trackId}  voiceModel {dir}  voiceStart {dir, trackId, uri}  voiceStop {trackId}   (voice/)
+ *   voiceForget {dir, trackId}  voiceTrim {dir, most}  voiceLevels {trackId}
  *   lyricsKeep {words: {trackId, title, artist, text}, lyrics}  lyricsKept {trackId}  lyricsFind {query, most}
  *   tasteWrite {name}  tasteBlend {text}   (blend.rs)
  *   tundleExport {}  tundleApply {games}  tundleMerge {a, b}

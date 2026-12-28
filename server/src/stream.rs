@@ -17,7 +17,7 @@ use crate::App;
 
 /// What the core's handles and tokens are made of (hex, base64url); anything else is refused
 /// before a request is built from it.
-fn plain(s: &str) -> bool {
+pub fn plain(s: &str) -> bool {
     !s.is_empty() && s.len() <= 256 && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
 }
 

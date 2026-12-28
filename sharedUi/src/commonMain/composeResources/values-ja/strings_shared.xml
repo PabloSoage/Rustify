@@ -484,4 +484,13 @@ Ctrl + ↑ ↓：音量</string>
     <string name="hashes_refreshed_fmt">最終更新：%1$s</string>
     <string name="hashes_none">ハッシュはまだありません。更新をタップしてSpotifyから読み込みます。</string>
     <string name="cache_split_fmt">音声：%1$d MB · 画像：%2$d MB</string>
+    <string name="karaoke">カラオケ</string>
+    <string name="karaoke_desc">歌詞画面から、この端末上で曲のボーカルを消し、聞こえる量を選べます。作成したファイルは次回のためにこのサイズまで保存されます（約 %1$d 曲）。</string>
+    <string name="karaoke_model">ボーカル除去モデルをダウンロード中（13 MB、初回のみ）…</string>
+    <string name="karaoke_working">ボーカルを除去中：%1$s。完了すると自動で切り替わります。</string>
+    <string name="karaoke_not_this">12 分までの曲のみ対応しています。</string>
+    <string name="karaoke_impossible">この端末ではボーカルを除去できません。64 ビットプロセッサとより多くのメモリが必要です。</string>
+    <string name="karaoke_failed">ボーカルを除去できませんでした。%1$s</string>
+    <string name="karaoke_voice">ボーカル</string>
+    <string name="karaoke_clear">コピーを削除（%1$s MB）</string>
 </resources>

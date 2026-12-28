@@ -132,6 +132,11 @@ sha2 = "0.10"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 rumqttc = { version = "0.25.1", default-features = false, features = ["use-rustls-no-provider"] }
 
+# Small neural networks on the CPU, in Rust and the same on every platform (nn.rs): what a song sounds like
+# (feel.rs) and taking its voice away (voice.rs). ONNX files only, and only the operators ours use.
+rten = { version = "0.28", default-features = false, features = ["onnx_format"] }
+rten-tensor = "0.28"
+
 # --- Desktop/iOS audio engine (features `engine` / `desktop-audio`) ---
 # Pure Rust decoders: FLAC, MP3, AAC/ALAC in MP4, Vorbis in Ogg, WAV, and the Matroska/WebM container.
 # No Opus decoder exists in Symphonia; see src/engine/decode.rs for how the desktop avoids needing one.
@@ -209,6 +214,30 @@ opt-level = 3
 [profile.release.package.symphonia-core]
 opt-level = 3
 
+# And the networks, which are nothing but loops.
+[profile.release.package.rten]
+opt-level = 3
+[profile.release.package.rten-gemm]
+opt-level = 3
+[profile.release.package.rten-vecmath]
+opt-level = 3
+[profile.release.package.rten-simd]
+opt-level = 3
+[profile.release.package.rten-tensor]
+opt-level = 3
+
+# In the tests too: unoptimised they take minutes over one song.
+[profile.dev.package.rten]
+opt-level = 3
+[profile.dev.package.rten-gemm]
+opt-level = 3
+[profile.dev.package.rten-vecmath]
+opt-level = 3
+[profile.dev.package.rten-simd]
+opt-level = 3
+[profile.dev.package.rten-tensor]
+opt-level = 3
+
 # The end-to-end tests drive the engine through `MockEnv`, which only exists outside `cfg(test)`
 # with this feature. Declared so a plain `cargo test` skips them instead of failing to compile them —
 # which is what it did, and why these tests had never run. CI passes the feature.
@@ -220,6 +249,15 @@ required-features = ["mock-env"]
 # (which builds every example) failed on it.
 [[example]]
 name = "engine_probe"
+required-features = ["engine"]
+
+# What `feel.rs` hears in recordings one has, to calibrate it (tools/feel/).
+[[example]]
+name = "feel_probe"
+
+# Takes the voice out of a file, to hear and to time it.
+[[example]]
+name = "voice_probe"
 required-features = ["engine"]
 
 [build-dependencies]

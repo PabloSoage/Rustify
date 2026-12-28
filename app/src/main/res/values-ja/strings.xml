@@ -225,4 +225,6 @@
     <string name="settings_home_icon_desc">色をタップするとその色のRustifyを追加します。いつものアイコンはアプリ一覧に残ります。</string>
     <string name="playback_retrying">再試行中（%1$d/2）…</string>
     <string name="travel_no_maps_app">経路を開けるアプリがありません</string>
+    <string name="settings_offload_blocked_karaoke">カラオケ中は使用されません。ボーカルはアプリ内でミックスされます。</string>
+    <string name="settings_karaoke">カラオケ</string>
 </resources>

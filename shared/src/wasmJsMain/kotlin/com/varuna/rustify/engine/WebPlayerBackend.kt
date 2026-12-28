@@ -3,6 +3,7 @@ package com.varuna.rustify.engine
 
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.NativeEngine
+import com.varuna.rustify.bridge.SUNG_ENDING
 import com.varuna.rustify.platform.throughServer
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -95,13 +96,13 @@ object WebPlayerBackend : PlayerBackend {
         val left = durationOf(audio)?.minus((audio.currentTime * 1000).toLong()) ?: return
         if (left > between) return
         fadingOut = true
-        graph.fade(graph.attach(audio), 0.0, left.toInt().coerceAtLeast(0))
+        graph.fade(graph.attach(audio, audio.src.endsWith(SUNG_ENDING)), 0.0, left.toInt().coerceAtLeast(0))
     }
 
     /** A song starting: through the effects, faded in when "fade between songs" asks for it. */
     private fun startSong(audio: HTMLAudioElement) {
         fadingOut = false
-        val own = graph.attach(audio)
+        val own = graph.attach(audio, audio.src.endsWith(SUNG_ENDING))
         val between = effects.fades.betweenSongsMs
         if (between > 0) {
             graph.set(own, 0.0)
@@ -135,7 +136,7 @@ object WebPlayerBackend : PlayerBackend {
     private fun play() {
         wanted = true
         graph.resume()
-        val own = graph.attach(current)
+        val own = graph.attach(current, current.src.endsWith(SUNG_ENDING))
         // Resuming after a faded pause comes back up the same way.
         if (effects.fades.pauseMs > 0 && resumingFromPause) {
             graph.set(own, 0.0)
@@ -151,6 +152,7 @@ object WebPlayerBackend : PlayerBackend {
 
     /** What an `<audio>` can read from anywhere: the core's own server, and any other host, through this one. */
     private fun playable(uri: String): String = when {
+        uri.endsWith(SUNG_ENDING) -> com.varuna.rustify.platform.rawUrlOf(uri)
         uri.startsWith("http://127.0.0.1") || uri.startsWith("http://localhost") ->
             "api/stream/" + uri.substringAfter("/stream/")
         uri.startsWith("http") -> throughServer(uri)
@@ -186,14 +188,14 @@ object WebPlayerBackend : PlayerBackend {
             }
             EngineCommand.ClearNext -> next = null
             // Two <audio> elements cannot be kept on one beat, and nothing here listens to songs.
-            is EngineCommand.SetMix -> Unit
+            is EngineCommand.SetMix, is EngineCommand.Hear -> Unit
             EngineCommand.Play -> play()
             EngineCommand.Pause -> {
                 wanted = false
                 val pausing = current
                 resumingFromPause = true
                 val fade = effects.fades.pauseMs
-                if (fade > 0) graph.fade(graph.attach(pausing), 0.0, fade) { if (!wanted) pausing.pause() }
+                if (fade > 0) graph.fade(graph.attach(pausing, pausing.src.endsWith(SUNG_ENDING)), 0.0, fade) { if (!wanted) pausing.pause() }
                 else pausing.pause()
             }
             is EngineCommand.Seek -> {

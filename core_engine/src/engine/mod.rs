@@ -26,10 +26,11 @@ pub mod bpm;
 pub mod decode;
 pub mod effects;
 mod live;
+mod overheard;
 pub mod measured;
 pub mod output;
 mod player;
-pub mod resample;
+pub use crate::resample;
 pub mod ring;
 pub mod source;
 
@@ -90,6 +91,10 @@ pub enum Command {
         #[serde(default)]
         album_run: bool,
     },
+    /// `token`, just asked for, is this song: listen to it (`crate::insight`) while it plays, for what is
+    /// streamed. Told with [`Event::Heard`] when it was played from start to end and had not been heard before.
+    #[serde(rename_all = "camelCase")]
+    Hear { token: Token, track_id: String },
     /// How the current track goes into the preloaded `token` (`insight::mix`): a mix on the beat rather than
     /// the plain crossfade or the gapless hand-over. Sent once both songs have been listened to, before or
     /// after the track is open; `null` takes it back.
@@ -141,6 +146,8 @@ pub enum Event {
     Position { token: Token, position_ms: u64 },
     /// The device moved from one track to the preloaded one with no gap.
     Transitioned { from: Token, to: Token },
+    /// What the track is made of is known now ([`Command::Hear`]).
+    Heard { token: Token },
     /// The track was heard to its last sample and nothing followed it.
     Ended { token: Token },
     Error {

@@ -52,6 +52,11 @@ sealed class EngineCommand {
         val albumRun: Boolean? = null,
     ) : EngineCommand()
 
+    /** Listen to [token], which is [trackId], while it plays. Told with [EngineEvent.Heard] when it was played whole. */
+    @Serializable
+    @SerialName("hear")
+    data class Hear(val token: Long, val trackId: String) : EngineCommand()
+
     /** How the current track goes into the preloaded [token]; null takes it back. Before or after it is open. */
     @Serializable
     @SerialName("setMix")
@@ -100,6 +105,11 @@ sealed class EngineCommand {
 
 @Serializable
 sealed class EngineEvent {
+    /** What the track is made of is known now ([EngineCommand.Hear]). */
+    @Serializable
+    @SerialName("heard")
+    data class Heard(val token: Long) : EngineEvent()
+
     @Serializable
     @SerialName("loading")
     data class Loading(val token: Long) : EngineEvent()

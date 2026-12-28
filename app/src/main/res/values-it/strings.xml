@@ -228,4 +228,6 @@
     <string name="settings_home_icon_desc">Tocca un colore per aggiungere Rustify in quel colore. L’icona di sempre resta nell’elenco delle app.</string>
     <string name="playback_retrying">Nuovo tentativo (%1$d/2)…</string>
     <string name="travel_no_maps_app">Nessuna app ha potuto aprire il percorso</string>
+    <string name="settings_offload_blocked_karaoke">Non attivo durante il karaoke: la voce viene rimixata nell\'app.</string>
+    <string name="settings_karaoke">Karaoke</string>
 </resources>

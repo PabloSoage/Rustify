@@ -228,4 +228,6 @@
     <string name="settings_home_icon_desc">Tippe auf eine Farbe, um Rustify darin hinzuzufügen. Das übliche Symbol bleibt in der App-Liste.</string>
     <string name="playback_retrying">Neuer Versuch (%1$d/2)…</string>
     <string name="travel_no_maps_app">Keine App konnte die Route öffnen</string>
+    <string name="settings_offload_blocked_karaoke">Beim Mitsingen nicht aktiv: Die Stimme wird in der App wieder beigemischt.</string>
+    <string name="settings_karaoke">Karaoke</string>
 </resources>

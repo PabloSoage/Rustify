@@ -469,9 +469,11 @@ fun TrackScreenControls(
             }
             var fullScreen by rememberSaveable { mutableStateOf(false) }
             var timing by remember(track.id) { mutableStateOf(false) }
+            val sung = rememberSungLyrics(track.id, lyricsResult)
+            if (isCurrentTrack) KaraokeChip(Modifier.align(Alignment.CenterHorizontally)) { fullScreen = true }
             @Composable
             fun Lyrics(large: Boolean) = LyricsView(
-                lyricsResult = lyricsResult,
+                lyricsResult = sung,
                 isLoading = lyricsLoading,
                 currentPositionMs = currentPosition,
                 offsetMs = lyricOffsetMs,

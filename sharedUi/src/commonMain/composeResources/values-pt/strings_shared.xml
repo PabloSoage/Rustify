@@ -486,4 +486,13 @@ Ctrl + ↑ ↓: volume</string>
     <string name="hashes_refreshed_fmt">Última atualização: %1$s</string>
     <string name="hashes_none">Ainda não há hashes. Toque em atualizar para lê-los do Spotify.</string>
     <string name="cache_split_fmt">Áudio: %1$d MB · Imagens: %2$d MB</string>
+    <string name="karaoke">Karaoke</string>
+    <string name="karaoke_desc">Tira a voz de uma canção neste dispositivo, a partir do ecrã da letra, e deixa escolher quanto dela se ouve. As cópias ficam guardadas para a próxima vez, até este tamanho: cerca de %1$d canções.</string>
+    <string name="karaoke_model">A transferir o removedor de voz, 13 MB, só desta vez…</string>
+    <string name="karaoke_working">A tirar a voz: %1$s. A canção muda sozinha quando estiver pronta.</string>
+    <string name="karaoke_not_this">Só se podem cantar canções até 12 minutos.</string>
+    <string name="karaoke_impossible">Este dispositivo não consegue tirar a voz: é preciso um processador de 64 bits e mais memória.</string>
+    <string name="karaoke_failed">Não foi possível tirar a voz. %1$s</string>
+    <string name="karaoke_voice">Voz</string>
+    <string name="karaoke_clear">Apagar as cópias (%1$s MB)</string>
 </resources>

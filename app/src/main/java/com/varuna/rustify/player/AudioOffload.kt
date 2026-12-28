@@ -47,9 +47,9 @@ object AudioOffload {
     @Volatile var distrusted = false
 
     /** Why offload is not used right now, or null when it is wanted. */
-    enum class Blocker { SWITCHED_OFF, POSITION_DRIFT, EQUALIZER, FADE, AUDIO_LAB, VIDEO, SPEED, SKIP_SILENCE, AUTOEQ, BIT_PERFECT, STEREO }
+    enum class Blocker { SWITCHED_OFF, POSITION_DRIFT, EQUALIZER, FADE, AUDIO_LAB, VIDEO, SPEED, SKIP_SILENCE, AUTOEQ, BIT_PERFECT, STEREO, KARAOKE }
 
-    fun blocker(enabled: Boolean, equalizerOn: Boolean, fadeSeconds: Int, labOpen: Boolean = false, video: Boolean = false, speedChanged: Boolean = false, skipSilence: Boolean = false, autoEq: Boolean = false, bitPerfect: Boolean = false, stereo: Boolean = false, drifted: Boolean = false): Blocker? = when {
+    fun blocker(enabled: Boolean, equalizerOn: Boolean, fadeSeconds: Int, labOpen: Boolean = false, video: Boolean = false, speedChanged: Boolean = false, skipSilence: Boolean = false, autoEq: Boolean = false, bitPerfect: Boolean = false, stereo: Boolean = false, drifted: Boolean = false, karaoke: Boolean = false): Blocker? = when {
         !enabled -> Blocker.SWITCHED_OFF
         drifted -> Blocker.POSITION_DRIFT
         labOpen -> Blocker.AUDIO_LAB
@@ -62,9 +62,11 @@ object AudioOffload {
         skipSilence -> Blocker.SKIP_SILENCE
         autoEq -> Blocker.AUTOEQ
         stereo -> Blocker.STEREO
+        // The voice is mixed back in the app.
+        karaoke -> Blocker.KARAOKE
         else -> null
     }
 
     fun blocker(context: Context): Blocker? =
-        blocker(isEnabled(context), EqualizerController.isEnabled(context), if (TransitionFade.active(context)) 1 else 0, labOpen || AudioTap.forLights, videoMode, !PlaybackSpeed.isDefault(com.varuna.rustify.ui.AndroidAppPlatform(context).prefs()), SkipSilence.enabled(context), AutoEqController.isActive(), BitPerfect.active(context), StereoTools.settings.active, distrusted)
+        blocker(isEnabled(context), EqualizerController.isEnabled(context), if (TransitionFade.active(context)) 1 else 0, labOpen || AudioTap.forLights, videoMode, !PlaybackSpeed.isDefault(com.varuna.rustify.ui.AndroidAppPlatform(context).prefs()), SkipSilence.enabled(context), AutoEqController.isActive(), BitPerfect.active(context), StereoTools.settings.active, distrusted, Karaoke.on.value)
 }

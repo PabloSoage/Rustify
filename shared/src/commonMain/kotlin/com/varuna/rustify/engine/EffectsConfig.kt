@@ -31,6 +31,8 @@ data class EffectsConfig(
     val pitchSemitones: Float = 0f,
     /** Long silent stretches cut short (half a second of each is kept). */
     val skipSilence: Boolean = false,
+    /** How much of the voice is heard in a song whose voice was taken out, 0 to 1. */
+    val voice: Float = 0f,
 ) {
     companion object {
         // Android's preference keys, in its `rustify_settings` file: EqualizerController,
@@ -55,13 +57,15 @@ data class EffectsConfig(
         const val KEY_PITCH = "playback_pitch_semitones"
         const val KEY_REVERB = "playback_reverb"
         const val KEY_SKIP_SILENCE = "skip_silence"
+        /** Percent of the voice left when singing along. */
+        const val KEY_VOICE = "karaoke_voice"
 
         /** Every key [fromSettings] reads: what to watch to send the effects again. */
         val SETTINGS_KEYS: List<String> = listOf(
             KEY_EQ_ENABLED, KEY_EQ_PRESET, KEY_EQ_BANDS, KEY_AUTOEQ_PROFILES, KEY_NORMALIZE,
             KEY_REPLAYGAIN_MODE, KEY_REPLAYGAIN_PREAMP, KEY_STEREO_CROSSFEED, KEY_STEREO_BALANCE,
             KEY_STEREO_MONO, KEY_STEREO_VOICE, KEY_PAUSE_FADE, KEY_FADE_BETWEEN, KEY_SONG_JOIN, KEY_SPEED, KEY_PITCH,
-            KEY_REVERB, KEY_SKIP_SILENCE,
+            KEY_REVERB, KEY_SKIP_SILENCE, KEY_VOICE,
         )
 
         /** Android's `PauseFade.DURATION_MS`. */
@@ -118,6 +122,7 @@ data class EffectsConfig(
                 speed = settings.getFloat(KEY_SPEED, 1f).coerceIn(0.5f, 2f),
                 pitchSemitones = settings.getInt(KEY_PITCH, 0).coerceIn(-6, 6).toFloat(),
                 skipSilence = settings.getBoolean(KEY_SKIP_SILENCE, false),
+                voice = settings.getInt(KEY_VOICE, 0).coerceIn(0, 100) / 100f,
             )
         }
 

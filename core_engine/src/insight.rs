@@ -22,6 +22,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::dsp::{self, Kernel};
 use crate::env::{storage, Env, EnvError};
+use crate::feel::{Ear, Feel};
 use crate::tempo::Tempo;
 use crate::tonal;
 
@@ -62,6 +63,28 @@ pub struct Insight {
     /// Where it starts to sound, and where what comes after is only its fading out.
     pub starts_ms: u32,
     pub ends_ms: u32,
+    /// What it sounds like. None in what was heard before 6.1, which is why such a song is listened to again.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sound: Option<Sound>,
+}
+
+/// [`crate::feel`], and what follows from it for a screen.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Sound {
+    pub feel: Feel,
+    /// 0 to 1, calm to lively and dark to bright.
+    pub energy: f32,
+    pub valence: f32,
+    /// What one would say of it, of [`crate::feel::SAID`].
+    pub words: Vec<String>,
+}
+
+impl From<Feel> for Sound {
+    fn from(feel: Feel) -> Sound {
+        let words = feel.words(4).into_iter().map(String::from).collect();
+        Sound { energy: feel.energy(), valence: feel.valence(), words, feel }
+    }
 }
 
 /// Fed with a song's PCM, then asked once.
@@ -69,6 +92,7 @@ pub struct Listener {
     rate: u32,
     channels: usize,
     tempo: Tempo,
+    ear: Ear,
     kernel: Kernel,
     /// Mono samples the chromagram has not taken yet.
     pending: Vec<f32>,
@@ -102,6 +126,7 @@ impl Listener {
             rate,
             channels: channels.max(1),
             tempo: Tempo::new(rate),
+            ear: Ear::new(rate),
             kernel: Kernel::best(),
             pending: Vec::new(),
             window,
@@ -127,6 +152,7 @@ impl Listener {
             }
         }
         self.tempo.push(&mono);
+        self.ear.push(&mono);
         self.pending.extend_from_slice(&mono);
         while self.pending.len() >= self.window {
             let power = dsp::power_spectrum(self.kernel, &self.pending[..self.window]);
@@ -176,6 +202,7 @@ impl Listener {
             chords,
             starts_ms,
             ends_ms,
+            sound: self.ear.feel().map(Sound::from),
         })
     }
 
@@ -341,11 +368,14 @@ fn first_of_bar(beats: &[(u32, f32)], chords: &[(u32, u8)]) -> u8 {
     votes.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).map_or(0, |(i, _)| i as u8)
 }
 
-/// One file a song, by the hash of its id: an id is no file name, and a local one says where the file is.
-fn key_of(track_id: &str) -> String {
+/// What a song's files are called by: an id is no file name, and a local one says where the file is.
+pub(crate) fn hash_of(track_id: &str) -> String {
     use sha2::Digest;
-    let hash = sha2::Sha256::digest(track_id.as_bytes());
-    format!("insight.{}", hash[..12].iter().map(|b| format!("{b:02x}")).collect::<String>())
+    sha2::Sha256::digest(track_id.as_bytes())[..12].iter().map(|b| format!("{b:02x}")).collect()
+}
+
+fn key_of(track_id: &str) -> String {
+    format!("insight.{}", hash_of(track_id))
 }
 
 /// What was heard of `track_id`, when it has been listened to.

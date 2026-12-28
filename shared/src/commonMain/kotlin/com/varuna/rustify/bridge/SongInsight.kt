@@ -20,6 +20,8 @@ data class SongInsight(
     val chords: List<List<Long>> = emptyList(),
     val startsMs: Long = 0,
     val endsMs: Long = 0,
+    /** What it sounds like; null for a song listened to before 6.1, until it is again. */
+    val sound: SongSound? = null,
 ) {
     /** The chord sounding at [positionMs] and the one after it; null where there is none. */
     fun chordsAt(positionMs: Long): Pair<String?, String?> {
@@ -52,6 +54,10 @@ data class SongInsight(
         }
     }
 }
+
+/** [energy] is 0 to 1 from calm to lively, [valence] from dark to bright; [words] are the core's tags for it, best first. */
+@Serializable
+data class SongSound(val energy: Float = 0f, val valence: Float = 0f, val words: List<String> = emptyList())
 
 /** How to go from one song to the next (`insight::Mix`). */
 @Serializable

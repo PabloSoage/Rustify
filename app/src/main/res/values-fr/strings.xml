@@ -228,4 +228,6 @@
     <string name="settings_home_icon_desc">Touchez une couleur pour ajouter Rustify avec. L’icône habituelle reste dans la liste des applications.</string>
     <string name="playback_retrying">Nouvel essai (%1$d/2)…</string>
     <string name="travel_no_maps_app">Aucune application n’a pu ouvrir l’itinéraire</string>
+    <string name="settings_offload_blocked_karaoke">Désactivé pendant le karaoké : la voix est remixée dans l\'application.</string>
+    <string name="settings_karaoke">Karaoké</string>
 </resources>

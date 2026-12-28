@@ -421,11 +421,16 @@ class EnginePlayerController(
         com.varuna.rustify.bridge.UserAlternatives.add(platform.filesDir, trackId)
         SmartDownloads.forget(platform, trackId)
         com.varuna.rustify.audio.AudioSourceRegistry.invalidateLastGood(trackId)
+        scope.launch { Karaoke.forget(singing, trackId) }
     }
+
+    /** The songs without their voice. */
+    private val singing get() = platform.filesDir.child("singing").fullPath
 
     override fun clearRecording(trackId: String) {
         com.varuna.rustify.bridge.UserAlternatives.remove(platform.filesDir, trackId)
         SmartDownloads.forget(platform, trackId)
+        scope.launch { Karaoke.forget(singing, trackId) }
     }
 
     override fun dismissResumed() = player.dismissResumed()
@@ -484,6 +489,15 @@ class EnginePlayerController(
         player.localCopy = { track -> localCopyOf(platform, track) }
         player.keptCopy = { track -> SmartDownloads.streamFor(platform, track) }
         player.ear = EngineSongEar(settings)
+        player.sungCopy = { track -> Karaoke.copyOf(singing, track) }
+        scope.launch {
+            Karaoke.follow(object : Karaoke.Stage {
+                override val sounding = player.sounding
+                override val following = player.following
+                override fun changeSource() = player.changeSource()
+                override fun prepareNextAgain() = player.prepareNextAgain()
+            }, singing, settings)
+        }
         // The phone's audio sources, in the order and with the settings chosen in Settings.
         player.sources = sources
         scope.launch { MusicOnly.follow(this@EnginePlayerController, platform.prefs()) }

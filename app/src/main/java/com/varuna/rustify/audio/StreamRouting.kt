@@ -173,6 +173,19 @@ object StreamRouting {
         }.onFailure { Log.w(TAG, "could not drop the cached copy of $trackId", it) }
     }
 
+    /** The file of [trackId]'s whole audio, waited for up to [waitMs] while it is filled; null when it is not kept. */
+    suspend fun keptFile(context: Context, trackId: String, waitMs: Long = 0): android.net.Uri? {
+        if (!routable(context, trackId)) return null
+        val file = File(cacheRoot(context), sanitise(keyFor(context, trackId)))
+        var waited = 0L
+        while (!file.isFile) {
+            if (waited >= waitMs) return null
+            kotlinx.coroutines.delay(1_000)
+            waited += 1_000
+        }
+        return android.net.Uri.fromFile(file)
+    }
+
     private fun routable(context: Context, trackId: String): Boolean =
         trackId.isNotBlank() && !TrackRef.isLocal(trackId) && isEnabled(context)
 

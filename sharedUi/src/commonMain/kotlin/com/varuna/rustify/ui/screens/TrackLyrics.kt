@@ -455,6 +455,7 @@ internal fun LyricsFullScreen(track: FullTrack, onDismiss: () -> Unit, lyrics: @
                     Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.lyrics_close), tint = Color.White)
                 }
             }
+            KaraokeBar(Modifier.padding(top = 4.dp))
             Box(Modifier.weight(1f).fillMaxWidth()) { lyrics() }
         }
     }

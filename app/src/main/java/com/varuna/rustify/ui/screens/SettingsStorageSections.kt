@@ -160,6 +160,8 @@ internal fun AudioOffloadSection(context: Context) {
                 Text(stringResource(R.string.settings_offload_blocked_autoeq), color = Color(0xFFFFB74D), fontSize = 12.sp)
             com.varuna.rustify.player.AudioOffload.Blocker.BIT_PERFECT ->
                 Text(stringResource(R.string.settings_offload_blocked_bitperfect), color = Color(0xFFFFB74D), fontSize = 12.sp)
+            com.varuna.rustify.player.AudioOffload.Blocker.KARAOKE ->
+                Text(stringResource(R.string.settings_offload_blocked_karaoke), color = Color(0xFFFFB74D), fontSize = 12.sp)
             com.varuna.rustify.player.AudioOffload.Blocker.STEREO ->
                 Text(stringResource(R.string.settings_offload_blocked_stereo), color = Color(0xFFFFB74D), fontSize = 12.sp)
             com.varuna.rustify.player.AudioOffload.Blocker.POSITION_DRIFT ->
@@ -276,6 +278,7 @@ internal fun BitPerfectSection(context: Context) {
         com.varuna.rustify.player.BitPerfect.Spoiler.FADE -> stringResource(R.string.settings_bitperfect_spoiler_fade)
         com.varuna.rustify.player.BitPerfect.Spoiler.SPEED -> stringResource(R.string.settings_bitperfect_spoiler_speed)
         com.varuna.rustify.player.BitPerfect.Spoiler.SKIP_SILENCE -> stringResource(R.string.settings_bitperfect_spoiler_silence)
+        com.varuna.rustify.player.BitPerfect.Spoiler.KARAOKE -> stringResource(R.string.settings_karaoke)
         com.varuna.rustify.player.BitPerfect.Spoiler.STEREO -> stringResource(R.string.settings_stereo)
         null -> ""
     }

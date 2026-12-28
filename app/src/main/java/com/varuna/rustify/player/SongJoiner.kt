@@ -163,6 +163,7 @@ class SongJoiner(
     private suspend fun align(end: ExoPlayer, source: MediaSource, takeOverMs: Long, from: String): Boolean {
         fun lost() = !main.isPlaying || host.loaded != from || calledOff
         end.volume = 0f
+        endsVoice.sung = source.mediaItem.localConfiguration?.uri?.toString()?.endsWith(com.varuna.rustify.bridge.SUNG_ENDING) == true
         end.setMediaSource(source, main.currentPosition + AHEAD_MS)
         end.prepare()
         while (end.playbackState != Player.STATE_READY) {
@@ -271,10 +272,12 @@ class SongJoiner(
         }
     }
 
+    private var endsVoice = VoiceBack()
+
     private fun player(): ExoPlayer = ExoPlayer.Builder(context)
         .setRenderersFactory(object : DefaultRenderersFactory(context) {
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink =
-                DefaultAudioSink.Builder(context).setAudioProcessors(arrayOf(StereoTools.Processor())).build()
+                DefaultAudioSink.Builder(context).setAudioProcessors(arrayOf(VoiceBack().also { endsVoice = it }, StereoTools.Processor())).build()
         })
         .setWakeMode(C.WAKE_MODE_LOCAL)
         .build().apply {

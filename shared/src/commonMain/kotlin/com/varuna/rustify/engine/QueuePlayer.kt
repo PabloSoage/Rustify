@@ -2,6 +2,7 @@
 package com.varuna.rustify.engine
 
 import com.varuna.rustify.bridge.FullTrack
+import com.varuna.rustify.bridge.SUNG_ENDING
 import com.varuna.rustify.bridge.SongMix
 import com.varuna.rustify.metrics.PlayEvent
 import com.varuna.rustify.metrics.creditedListenMs
@@ -80,8 +81,20 @@ interface SongEar {
     /** Listens to [track], whose audio is at [url], unless it already was or it is not worth it. */
     suspend fun listen(track: FullTrack, url: String)
 
+    /** Whether [track], whose audio is at [url], is to be listened to while it plays: the engine then says [overheard]. */
+    fun overhears(track: FullTrack, url: String): Boolean = false
+
+    /** What [track] is made of is known now. */
+    suspend fun overheard(track: FullTrack) {}
+
     /** How to go from one to the other; null leaves the hand-over as it is. */
     suspend fun mix(from: FullTrack, to: FullTrack): SongMix?
+}
+
+/** A song of the queue and where its audio is. */
+data class SongSource(val track: FullTrack, val url: String) {
+    /** Its voice comes apart ([Singing]). */
+    val sung: Boolean get() = url.endsWith(SUNG_ENDING)
 }
 
 /** What a screen shows. Top-level rather than nested so Swift sees it as `PlayerUi`. */
@@ -466,6 +479,50 @@ class QueuePlayer(
     /** Where the audio of the song playing is. */
     private var currentUrl = ""
 
+    private val _sounding = MutableStateFlow<SongSource?>(null)
+    private val _following = MutableStateFlow<SongSource?>(null)
+
+    /** The song of the queue that sounds, once it does. */
+    val sounding: StateFlow<SongSource?> = _sounding.asStateFlow()
+
+    /** The one ready to follow it. */
+    val following: StateFlow<SongSource?> = _following.asStateFlow()
+
+    /** The token of a load that goes on with the song playing, from another place: it is the same listen. */
+    private var goesOn = 0L
+
+    /** Asks again where the song playing comes from and goes on from there, at the same moment. */
+    fun changeSource() {
+        val playing = currentToken
+        val track = tracks.getOrNull(state.index) ?: return
+        // Nothing of the queue's is loaded: the next load asks by itself.
+        if (playing == 0L || auditioning || sampleToken != 0L) return
+        scope.launch {
+            val audio = resolve(track) ?: return@launch
+            if (playing != currentToken || audio.url == currentUrl) return@launch
+            val token = nextToken++
+            indexOfToken[token] = state.index
+            goesOn = token
+            currentToken = token
+            currentUrl = audio.url
+            dropPreload()
+            backend.send(EngineCommand.Load(token, audio.url, state.positionMs, gainOf(audio), play = _ui.value.playing))
+        }
+    }
+
+    /** Asks again where the next song comes from. */
+    fun prepareNextAgain() {
+        if (currentToken == 0L) return
+        dropPreload()
+        preloadNext()
+    }
+
+    /** Has the engine listen to [track] as it plays it. */
+    private fun overhear(token: Long, track: FullTrack, url: String) {
+        val id = track.id ?: return
+        if (ear?.overhears(track, url) == true) backend.send(EngineCommand.Hear(token, id))
+    }
+
     /** Listens to the song playing and then to the one [preloaded], and joins them if both are known. */
     private fun hear(preloaded: Pair<Long, String>?) {
         val ear = ear ?: return
@@ -506,6 +563,7 @@ class QueuePlayer(
     private fun dropPreload() {
         preloadedToken = 0
         preloadedIndex = -1
+        _following.value = null
         backend.send(EngineCommand.ClearNext)
     }
 
@@ -791,6 +849,7 @@ class QueuePlayer(
         currentToken = token
         auditionToken = 0
         dropPreload()
+        _sounding.value = null
         _ui.update { it.copy(loading = true, positionMs = startMs, durationMs = null, error = null) }
         scope.launch {
             // A long track started from the top picks up where it was left.
@@ -812,6 +871,8 @@ class QueuePlayer(
             }
             currentUrl = audio.url
             backend.send(EngineCommand.Load(token, audio.url, startAt, gainOf(audio), play = true))
+            // From its start: what is only half heard is not known.
+            if (startAt == 0L && hint == null) overhear(token, track, audio.url)
         }
     }
 
@@ -849,6 +910,8 @@ class QueuePlayer(
             if (token != preloadedToken) return@launch
             preloadedUrl = audio.url
             backend.send(EngineCommand.Preload(token, audio.url, gainOf(audio)))
+            overhear(token, track, audio.url)
+            _following.value = SongSource(track, audio.url)
             hear(token to audio.url)
         }
     }
@@ -864,8 +927,9 @@ class QueuePlayer(
         when (event) {
             is EngineEvent.Ready -> if (event.token == currentToken) {
                 failuresInARow = 0
-                startListening(event.token)
+                if (event.token != goesOn) startListening(event.token)
                 _ui.update { it.copy(loading = false, durationMs = event.durationMs) }
+                tracks.getOrNull(state.index)?.let { _sounding.value = SongSource(it, currentUrl) }
                 hear(null)
                 preloadNext()
             }
@@ -888,6 +952,7 @@ class QueuePlayer(
                 // It is the row that was preloaded, past any blocked song the reducer knows nothing of.
                 indexOfToken[event.to]?.let { to -> state = state.copy(index = to) }
                 _ui.update { it.copy(index = state.index, positionMs = 0, durationMs = null) }
+                tracks.getOrNull(state.index)?.let { _sounding.value = SongSource(it, currentUrl) }
                 hear(null)
                 preloadNext()
             }
@@ -910,6 +975,9 @@ class QueuePlayer(
             is EngineEvent.Error -> if (event.token == currentToken) {
                 finishListening(completed = false, errored = true)
                 failed(event.message)
+            }
+            is EngineEvent.Heard -> indexOfToken[event.token]?.let { tracks.getOrNull(it) }?.let { heard ->
+                scope.launch { ear?.overheard(heard) }
             }
             is EngineEvent.Loading, is EngineEvent.Preloaded -> Unit
         }
@@ -977,6 +1045,13 @@ class QueuePlayer(
         get() = resolver.sources
         set(value) {
             resolver.sources = value
+        }
+
+    /** See [StreamResolver.sungCopy]. */
+    var sungCopy: (suspend (FullTrack) -> String?)?
+        get() = resolver.sungCopy
+        set(value) {
+            resolver.sungCopy = value
         }
 
     /** See [StreamResolver.keptCopy]. */

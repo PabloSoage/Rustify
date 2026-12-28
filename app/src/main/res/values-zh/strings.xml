@@ -228,4 +228,6 @@
     <string name="settings_home_icon_desc">点按一种颜色即可添加该颜色的 Rustify。原来的图标仍在应用列表中。</string>
     <string name="playback_retrying">正在重试（%1$d/2）…</string>
     <string name="travel_no_maps_app">没有应用可以打开路线</string>
+    <string name="settings_offload_blocked_karaoke">卡拉 OK 时不使用：人声在应用内重新混合。</string>
+    <string name="settings_karaoke">卡拉 OK</string>
 </resources>

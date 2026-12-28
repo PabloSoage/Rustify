@@ -228,4 +228,6 @@
     <string name="settings_home_icon_desc">Нажмите на цвет, чтобы добавить Rustify в нём. Обычный значок останется в списке приложений.</string>
     <string name="playback_retrying">Повторная попытка (%1$d/2)…</string>
     <string name="travel_no_maps_app">Ни одно приложение не смогло открыть маршрут</string>
+    <string name="settings_offload_blocked_karaoke">Не используется в режиме караоке: голос подмешивается в приложении.</string>
+    <string name="settings_karaoke">Караоке</string>
 </resources>

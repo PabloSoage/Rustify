@@ -486,4 +486,13 @@ Strg + ↑ ↓: Lautstärke</string>
     <string name="hashes_refreshed_fmt">Letzte Aktualisierung: %1$s</string>
     <string name="hashes_none">Noch keine Hashes. Tippe auf Aktualisieren, um sie von Spotify zu lesen.</string>
     <string name="cache_split_fmt">Audio: %1$d MB · Bilder: %2$d MB</string>
+    <string name="karaoke">Karaoke</string>
+    <string name="karaoke_desc">Entfernt auf diesem Gerät die Stimme aus einem Lied, vom Songtext-Bildschirm aus, und du wählst, wie viel davon zu hören ist. Die Kopien bleiben fürs nächste Mal, bis zu dieser Größe: etwa %1$d Lieder.</string>
+    <string name="karaoke_model">Stimmentferner wird geladen, 13 MB, nur dieses eine Mal …</string>
+    <string name="karaoke_working">Stimme wird entfernt: %1$s. Das Lied wechselt von selbst, wenn es fertig ist.</string>
+    <string name="karaoke_not_this">Nur Lieder bis 12 Minuten können gesungen werden.</string>
+    <string name="karaoke_impossible">Dieses Gerät kann die Stimme nicht entfernen: Es braucht einen 64-Bit-Prozessor und mehr Speicher.</string>
+    <string name="karaoke_failed">Die Stimme konnte nicht entfernt werden. %1$s</string>
+    <string name="karaoke_voice">Stimme</string>
+    <string name="karaoke_clear">Kopien löschen (%1$s MB)</string>
 </resources>

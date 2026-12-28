@@ -486,4 +486,13 @@ Ctrl + ↑ ↓: volume</string>
     <string name="hashes_refreshed_fmt">Last refresh: %1$s</string>
     <string name="hashes_none">No hashes yet. Tap refresh to read them from Spotify.</string>
     <string name="cache_split_fmt">Audio: %1$d MB · Images: %2$d MB</string>
+    <string name="karaoke">Karaoke</string>
+    <string name="karaoke_desc">Takes the voice out of a song on this device, from the lyrics' screen, and lets you choose how much of it to hear. The copies are kept for next time, up to this size: about %1$d songs.</string>
+    <string name="karaoke_model">Downloading the voice remover, 13 MB, only this once…</string>
+    <string name="karaoke_working">Taking the voice out: %1$s. The song changes by itself when it is ready.</string>
+    <string name="karaoke_not_this">Only songs of up to 12 minutes can be sung.</string>
+    <string name="karaoke_impossible">This device cannot take the voice out: it needs a 64-bit processor and more memory.</string>
+    <string name="karaoke_failed">The voice could not be taken out. %1$s</string>
+    <string name="karaoke_voice">Voice</string>
+    <string name="karaoke_clear">Delete the copies (%1$s MB)</string>
 </resources>

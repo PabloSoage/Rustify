@@ -201,8 +201,9 @@ unsafe fn fft_sve2(re: &mut [f32], im: &mut [f32], twr: &[f32], twi: &[f32]) {
 }
 
 thread_local! {
-    /// Twiddles, Hann window and bit-reversal per FFT size, built once per thread.
-    static TABLES: RefCell<Option<Tables>> = const { RefCell::new(None) };
+    /// Twiddles, Hann window and bit-reversal per FFT size, built once per thread. A few sizes at a time: a song
+    /// is listened to with three.
+    static TABLES: RefCell<Vec<Tables>> = const { RefCell::new(Vec::new()) };
 }
 
 struct Tables {
@@ -278,30 +279,58 @@ fn analyse_impl(samples: &[f32], sample_rate: u32, bands: usize, kernel: Kernel)
 /// reads 1.0 (0 dB) in its bin. `samples.len()` is a power of two ≥ 64 and `kernel` one the CPU has.
 pub(crate) fn power_spectrum(kernel: Kernel, samples: &[f32]) -> Vec<f32> {
     let n = samples.len();
+    // Hann's coherent gain is 0.5.
+    let scale = 4.0 / (n as f32 * n as f32 * 0.25);
+    with_tables(n, |t| power(kernel, t, samples, &t.window, scale))
+}
+
+/// |X|² per bin of `samples` under a `window` as long as they are, filled with zeros up to `n` points.
+pub(crate) fn power_padded(kernel: Kernel, samples: &[f32], window: &[f32], n: usize) -> Vec<f32> {
+    with_tables(n, |t| power(kernel, t, samples, window, 1.0))
+}
+
+fn with_tables<R>(n: usize, run: impl FnOnce(&Tables) -> R) -> R {
     TABLES.with(|t| {
-        let mut slot = t.borrow_mut();
-        if slot.as_ref().map(|t| t.n) != Some(n) {
-            *slot = Some(Tables::new(n));
-        }
-        let tables = slot.as_ref().expect("built above");
-
-        // Windowed, bit-reversed into place.
-        let mut re = vec![0f32; n];
-        let mut im = vec![0f32; n];
-        for i in 0..n {
-            re[tables.bitrev[i] as usize] = samples[i] * tables.window[i];
-        }
-        run_fft(kernel, &mut re, &mut im, tables);
-
-        // Normalised so a full-scale sine reads 0 dB (Hann's coherent gain is 0.5).
-        let half = n / 2;
-        let scale = 4.0 / (n as f32 * n as f32 * 0.25);
-        let mut power = vec![0f32; half];
-        for k in 0..half {
-            power[k] = (re[k] * re[k] + im[k] * im[k]) * scale;
-        }
-        power
+        let mut kept = t.borrow_mut();
+        let at = kept.iter().position(|t| t.n == n).unwrap_or_else(|| {
+            if kept.len() >= 4 {
+                kept.remove(0);
+            }
+            kept.push(Tables::new(n));
+            kept.len() - 1
+        });
+        run(&kept[at])
     })
+}
+
+fn power(kernel: Kernel, tables: &Tables, samples: &[f32], window: &[f32], scale: f32) -> Vec<f32> {
+    // Windowed, bit-reversed into place.
+    let mut re = vec![0f32; tables.n];
+    let mut im = vec![0f32; tables.n];
+    for ((x, w), at) in samples.iter().zip(window).zip(&tables.bitrev) {
+        re[*at as usize] = x * w;
+    }
+    run_fft(kernel, &mut re, &mut im, tables);
+    re.iter().zip(&im).take(tables.n / 2).map(|(r, i)| (r * r + i * i) * scale).collect()
+}
+
+/// The transform of `re + i·im`, a power of two of points, in place; `inverse` is not scaled by 1/n.
+pub(crate) fn transform(kernel: Kernel, re: &mut [f32], im: &mut [f32], inverse: bool) {
+    with_tables(re.len(), |t| {
+        for (i, j) in t.bitrev.iter().enumerate() {
+            let j = *j as usize;
+            if i < j {
+                re.swap(i, j);
+                im.swap(i, j);
+            }
+        }
+        // Swapping the two parts turns a transform into its inverse.
+        if inverse {
+            run_fft(kernel, im, re, t);
+        } else {
+            run_fft(kernel, re, im, t);
+        }
+    });
 }
 
 /// Iterative radix-2 Cooley–Tukey over data already in bit-reversed order, twiddles per stage.
