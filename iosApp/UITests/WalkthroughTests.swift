@@ -229,13 +229,14 @@ final class WalkthroughTests: XCTestCase {
             return
         }
         mini.tap()
-        guard tapExactly("Lyrics"), scrollTo(exactly("Karaoke")) else { return }
+        // Paused: this Mac takes longer than the song lasts, and one that ends gives way to the next.
+        guard tapExactly("Pause"), tapExactly("Lyrics"), scrollTo(exactly("Karaoke")) else { return }
         exactly("Karaoke").tap()
         sleep(3)
         record("karaoke-asked")
         // The slider's name, there only when the copy is ready. "Taking the voice out" has the word too.
         // Asked now and then: this Mac has three cores, the network runs on one of them, and each question reads
-        // the whole tree (with waitForExistence, 49 s of song took it five minutes).
+        // the whole tree.
         var ready = false
         for _ in 0..<30 where !ready {
             sleep(20)
@@ -244,12 +245,12 @@ final class WalkthroughTests: XCTestCase {
         record("karaoke-ready")
         XCTAssertTrue(ready, "the voice was not taken out")
         guard tapExactly("Close the lyrics") else { return }
-        // The song ended while its voice was being taken out: from here on it is the copy that plays.
-        let play = exactly("Play")
-        if play.waitForExistence(timeout: 5) { play.tap() }
+        // From here on it is the copy that plays.
+        guard tapExactly("Play") else { return }
         step("karaoke-goes-on", shows: "Pause", timeout: 20)
         sleep(8)
         record("karaoke-after-8s")
+        XCTAssertFalse(element("decode error").exists, "the copy does not play")
         _ = back()
     }
 

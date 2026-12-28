@@ -500,6 +500,8 @@ class QueuePlayer(
         scope.launch {
             val audio = resolve(track) ?: return@launch
             if (playing != currentToken || audio.url == currentUrl) return@launch
+            // At its very end there is nothing left to change, and the other copy may end a moment before.
+            if (_ui.value.durationMs?.let { state.positionMs > it - LAST_MOMENT_MS } == true) return@launch
             val token = nextToken++
             indexOfToken[token] = state.index
             goesOn = token
@@ -1074,6 +1076,8 @@ class QueuePlayer(
         const val TAG = "QueuePlayer"
         /** How long a song has to be left playing to be listened to. */
         const val EAR_SETTLES_MS = 5_000L
+        /** So close to the end of a song its other copy is left alone. */
+        const val LAST_MOMENT_MS = 3_000L
         /** How long finding and opening a clip may take before it is given up. */
         const val CLIP_PATIENCE_MS = 15_000L
         /** Where a sample is when it cannot be heard. */

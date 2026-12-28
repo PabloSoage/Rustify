@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Singing along: the voice is taken out of the songs on this device (`voice` in the core), and as much of it as one
@@ -32,6 +33,7 @@ object Karaoke {
     /** Past this it would take longer than it is worth, and hundreds of megabytes. */
     private const val LONGEST_MS = 12 * 60_000
     private const val LOOK_EVERY_MS = 700L
+    private const val BEGINS_WITHIN_MS = 30_000L
 
     sealed interface State {
         data object Off : State
@@ -121,7 +123,11 @@ object Karaoke {
                         if (next != null && !next.sung && worthIt(next.track) && take(next, dir, prefs) {}) stage.prepareNextAgain()
                     }
                 }
-                take(now, dir, prefs) { _state.value = it } -> stage.changeSource()
+                take(now, dir, prefs) { _state.value = it } -> {
+                    // Said here too: with the queue ended there is nothing to change, and nobody else would say it.
+                    _state.value = State.Ready
+                    stage.changeSource()
+                }
             }
         }
     }
@@ -175,7 +181,12 @@ object Karaoke {
                     started++
                     tell(State.Working(0f))
                     SongInsights.asked("voiceStart") { SongInsights.ears.takeVoice(dir, id, song.url) }
-                    delay(LOOK_EVERY_MS)
+                    // Until it has begun: the song has to be opened, and the one skipped lets go of the network
+                    // only at the end of its ten seconds.
+                    withTimeoutOrNull(BEGINS_WITHIN_MS) {
+                        do delay(LOOK_EVERY_MS)
+                        while (SongInsights.asked("voiceState") { CoreRequests.voiceState(dir, id) }?.song?.state == VoiceProgress.NONE)
+                    }
                 }
             }
         }

@@ -503,14 +503,21 @@ pub fn separate<E: Env + 'static>(dir: &Path, track_id: &str, uri: &str) -> Resu
             return Err(e.to_string());
         }
     };
-    let Some(mut work) = Work::start(dir, track_id, decoder.sample_rate(), decoder.channels())? else { return Ok(()) };
+    let mut block = decoder.next_block();
+    // From the sound itself: the header of a mono AAC in an MP4 says two channels, and its copy lasted half.
+    let (rate, channels) = match &block {
+        Ok(Some(first)) => (first.sample_rate, first.channels),
+        _ => (decoder.sample_rate(), decoder.channels()),
+    };
+    let Some(mut work) = Work::start(dir, track_id, rate, channels)? else { return Ok(()) };
     work.came_from = (!uri.starts_with("http")).then(|| uri.to_string());
     loop {
-        match decoder.next_block() {
-            Ok(Some(block)) => {
-                if !work.push(&block.samples)? {
+        match block {
+            Ok(Some(samples)) => {
+                if !work.push(&samples.samples)? {
                     return Ok(());
                 }
+                block = decoder.next_block();
             }
             Ok(None) => return work.finish::<E>(),
             Err(e) => {
