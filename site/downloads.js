@@ -4,11 +4,12 @@
 
 const REPO = 'https://github.com/PabloSoage/Rustify/releases';
 const KINDS = [
-  // [platform, processor, what it is, what its name ends in]; the first of a platform is the one suggested.
+  // [platform, processor, what it is, what its name ends in]; the first of a platform is suggested
+  // when the browser does not tell the processor, as Chrome on Android, so no other may leave it blank.
   ['android', 'arm64', 'APK, for almost any phone and Android TV', /android-arm64-v8a\.apk$/],
   ['android', 'arm', 'APK, for old 32-bit phones', /android-armeabi-v7a\.apk$/],
   ['android', 'x64', 'APK, for emulators', /android-x86_64\.apk$/],
-  ['android', '', 'APK, for a Wear OS watch', /wear-os\.apk$/],
+  ['android', 'watch', 'APK, for a Wear OS watch', /wear-os\.apk$/],
   ['windows', 'x64', 'Installer', /windows-x86_64-setup\.exe$/],
   ['windows', 'x64', 'MSI package', /windows-x86_64\.msi$/],
   ['windows', 'x64', 'Portable, keeps its data beside it', /windows-x86_64-portable\.zip$/],
