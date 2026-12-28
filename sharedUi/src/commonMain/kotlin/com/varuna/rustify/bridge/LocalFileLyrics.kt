@@ -13,7 +13,7 @@ import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.builtins.serializer
 
 /**
- * Lyrics from the user's own file where a local track is a path (the desktop, iOS), as Android's
+ * Lyrics from the user's own file where a local track is a path (the desktop, iOS, the server's music on the web), as Android's
  * `LocalLyrics`: a `.lrc` with the same name in the same folder first, then the lyrics tag inside the
  * file (read by the core). Blocking; [LyricsChain] calls it off the main thread.
  */

@@ -422,7 +422,7 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
   the phone. See [On a Wear OS watch](#on-a-wear-os-watch).
 - **Headphone button** — Two and three presses do what you choose.
 - **AI agents (MCP, desktop)** — Turn it on in Settings and Claude, Cursor or any MCP client on the
-  same computer can see what plays, search, queue, seek, set the volume, read the lyrics and open links in
+  same computer can see what plays, search, queue, find music by how it sounds, seek, set the volume, read the lyrics and open links in
   the running Rustify (`Rustify --mcp` for stdio, or the loopback HTTP endpoint).
 - **Floating player (desktop)** — A small one over every window, with the lyrics as they are sung.
 - **Keyboard shortcuts (desktop)** — Space to play or pause, the arrows for five seconds, and with Ctrl or ⌘

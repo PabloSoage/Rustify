@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/mcp/McpTools.kt
 package com.varuna.rustify.mcp
 
+import com.varuna.rustify.bridge.CoreRequests
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.SimplePlaylist
 import com.varuna.rustify.bridge.PlaylistRef
@@ -12,9 +13,13 @@ import com.varuna.rustify.bridge.YtmAccountSession
 import com.varuna.rustify.bridge.YtmLocalPlaylist
 import com.varuna.rustify.bridge.YtmPlaylist
 import com.varuna.rustify.bridge.ytmTrackOf
+import com.varuna.rustify.bridge.toFullTrack
 import com.varuna.rustify.player.AudioPlayerState
+import com.varuna.rustify.player.Karaoke
+import com.varuna.rustify.player.LibraryEar
 import com.varuna.rustify.player.PlayerController
 import com.varuna.rustify.ui.AppFile
+import kotlin.random.Random
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.Mutex
@@ -370,6 +375,52 @@ class McpTools(private val host: McpHost) {
             inputSchema = schema(),
             readOnly = true,
         ) { lyrics() },
+        McpTool(
+            name = "find_by_sound",
+            description = "Chooses among the user's own songs by how they sound, from a wish in plain words in any of the " +
+                "app's languages: a mood, a genre, an instrument, an activity, a decade, an artist (\"something calm to " +
+                "drive at night\"). With a length and a course (\"45 minutes, from calm to lively\") it is a session, in " +
+                "the order to play it. Only songs already listened to on this device. Play them with play_tracks.",
+            inputSchema = schema(required = listOf("wish")) {
+                putJsonObject("wish") { put("type", "string") }
+                putJsonObject("limit") { put("type", "integer"); put("minimum", 1); put("maximum", 100); put("default", 25) }
+            },
+            readOnly = true,
+        ) { args ->
+            val wish = args.string("wish")?.takeIf { it.isNotBlank() } ?: throw McpToolError("wish is required")
+            val granted = CoreRequests.soundsWish(
+                wish, LibraryEar.likedSongs(), (args.int("limit") ?: 25).coerceIn(1, 100), Random.nextInt(Int.MAX_VALUE).toLong(),
+            )
+            val tracks = granted.songs.map { it.toFullTrack() }
+            remember(tracks)
+            buildJsonObject {
+                putJsonArray("understood") { granted.wish.understood.forEach { add(JsonPrimitive(it)) } }
+                granted.wish.unknown?.let { put("artist_not_found", it) }
+                putJsonArray("tracks") { tracks.forEach { add(trackJson(it)) } }
+            }
+        },
+        McpTool(
+            name = "karaoke",
+            description = "Takes the voice out of what plays, on the device, to sing along (on), or puts it back (off). It " +
+                "answers how it goes: the song keeps playing as it is until its voiceless copy is ready.",
+            inputSchema = schema {
+                putJsonObject("on") { put("type", "boolean"); put("description", "Left out, it only answers how it goes.") }
+            },
+        ) { args ->
+            args.bool("on")?.let(Karaoke::turn)
+            buildJsonObject {
+                put("on", Karaoke.on.value)
+                when (val now = Karaoke.state.value) {
+                    Karaoke.State.Off -> put("state", "off")
+                    Karaoke.State.FetchingModel -> put("state", "fetching the model")
+                    is Karaoke.State.Working -> { put("state", "working"); put("done", now.part.toDouble()) }
+                    Karaoke.State.Ready -> put("state", "ready")
+                    Karaoke.State.NotThis -> put("state", "not a song")
+                    Karaoke.State.Impossible -> put("state", "this device cannot")
+                    is Karaoke.State.Failed -> { put("state", "failed"); put("error", now.why) }
+                }
+            }
+        },
         McpTool(
             name = "set_sleep_timer",
             description = "Stops playback after some minutes (1–600), at the end of the current track (end_of_track), " +
