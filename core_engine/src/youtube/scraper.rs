@@ -79,52 +79,64 @@ impl YouTubeScraper {
 
         let rp = get_client_internal(&self.cache_dir)?;
 
-        let mut all_tracks = Vec::new();
-
-        // 1. Fetch Tracks
-        if let Some(Ok(results)) = super::ytmusic::bounded("scraper search_tracks", rp.query().music_search_tracks(query)).await {
-            let tracks: Vec<YouTubeTrack> = results
-                .items
-                .items
-                .into_iter()
-                .map(|item| {
-                    let duration_sec = item.duration.unwrap_or(0);
-                    let artist_names: Vec<String> = item.artists.iter().map(|a| a.name.clone()).collect();
-                    let author = if artist_names.is_empty() { "Unknown".to_string() } else { artist_names.join(", ") };
-                    let thumbnail_url = item.cover.into_iter().max_by_key(|t| t.width * t.height).map(|t| t.url).unwrap_or_default();
-                    YouTubeTrack { id: item.id, title: item.name, author, duration_sec, thumbnail_url }
-                })
-                .collect();
-            all_tracks.extend(tracks);
-        }
-
-        // 2. Fetch Videos (often needed for OSTs or covers)
-        if let Some(Ok(results)) = super::ytmusic::bounded("scraper search_videos", rp.query().music_search_videos(query)).await {
-            let videos: Vec<YouTubeTrack> = results
-                .items
-                .items
-                .into_iter()
-                .map(|item| {
-                    let duration_sec = item.duration.unwrap_or(0);
-                    let artist_names: Vec<String> = item.artists.iter().map(|a| a.name.clone()).collect();
-                    let author = if artist_names.is_empty() { "Unknown".to_string() } else { artist_names.join(", ") };
-                    let thumbnail_url = item.cover.into_iter().max_by_key(|t| t.width * t.height).map(|t| t.url).unwrap_or_default();
-                    YouTubeTrack { id: item.id, title: item.name, author, duration_sec, thumbnail_url }
-                })
-                .collect();
-            
-            // Avoid adding duplicates (videos that have the same ID as tracks)
-            for video in videos {
-                if !all_tracks.iter().any(|t| t.id == video.id) {
-                    all_tracks.push(video);
+        // Songs, and videos (often needed for OSTs or covers), at once: one after the other is the
+        // longest part of starting a song on a slow connection.
+        let (for_songs, for_videos) = (rp.query(), rp.query());
+        let (songs, videos) = tokio::join!(
+            super::ytmusic::bounded("scraper search_tracks", for_songs.music_search_tracks(query)),
+            super::ytmusic::bounded("scraper search_videos", for_videos.music_search_videos(query)),
+        );
+        let mut all_tracks: Vec<YouTubeTrack> = Vec::new();
+        let mut failure: Option<Box<dyn std::error::Error>> = None;
+        for answer in [songs, videos] {
+            match answer {
+                Some(Ok(results)) => {
+                    for item in results.items.items {
+                        // A video can come in both.
+                        if all_tracks.iter().any(|t| t.id == item.id) {
+                            continue;
+                        }
+                        let names: Vec<String> = item.artists.iter().map(|a| a.name.clone()).collect();
+                        all_tracks.push(YouTubeTrack {
+                            id: item.id,
+                            title: item.name,
+                            author: if names.is_empty() { "Unknown".to_string() } else { names.join(", ") },
+                            duration_sec: item.duration.unwrap_or(0),
+                            thumbnail_url: item.cover.into_iter().max_by_key(|t| t.width * t.height).map(|t| t.url).unwrap_or_default(),
+                        });
+                    }
                 }
+                Some(Err(e)) => failure = Some(e.into()),
+                None => failure = Some("no answer in time".into()),
             }
         }
-
-        Ok(all_tracks)
+        match failure {
+            Some(e) if all_tracks.is_empty() => Err(e),
+            _ => Ok(all_tracks),
+        }
     }
 
-
+    /// Searches all of YouTube, not YouTube Music.
+    pub async fn search_videos(&self, query: &str) -> Result<Vec<YouTubeTrack>, Box<dyn std::error::Error>> {
+        let rp = get_client_internal(&self.cache_dir)?;
+        let search = rp.query();
+        let found = super::ytmusic::bounded("youtube search", search.search::<rustypipe::model::VideoItem, _>(query))
+            .await
+            .ok_or("no answer in time")??;
+        Ok(found
+            .items
+            .items
+            .into_iter()
+            .filter(|v| !v.is_live && !v.is_short && !v.is_upcoming)
+            .map(|v| YouTubeTrack {
+                id: v.id,
+                title: v.name,
+                author: v.channel.map(|c| c.name).unwrap_or_default(),
+                duration_sec: v.duration.unwrap_or(0),
+                thumbnail_url: v.thumbnail.into_iter().max_by_key(|t| t.width * t.height).map(|t| t.url).unwrap_or_default(),
+            })
+            .collect())
+    }
 }
 
 impl Default for YouTubeScraper {

@@ -342,7 +342,7 @@ fn expire_param(url: &str) -> Option<i64> {
 /// worked last first.
 ///
 /// A stream is only handed out once the CDN has served a byte past [`PROBE_AT`]: for some visitor ids
-/// (measured 2026-12-16: those whose URLs carry `fexp=…52227522…`, about one in four new ones) the CDN
+/// (measured 2026-12-16: those whose URLs carry `fexp=…52227522…`, about one in four new ones; 18 of 40 on 2026-12-28) the CDN
 /// serves the first ~1 MB and answers 403 to anything beyond, so a check of the first bytes passes and
 /// playback dies. When the probe is refused the visitor id is dropped and the video asked for again,
 /// up to [`RESOLVE_TRIES`] times; after that the refusal is returned and the next backend plays it.
@@ -368,8 +368,9 @@ pub async fn resolve_audio<E: Env>(video_id: &str, prefs: &AudioPrefs) -> Result
 
 /// Where the probe reads: past the ~1 MB that a cut stream still serves (403 measured from 1 200 000).
 const PROBE_AT: u64 = 1_200_000;
-/// How many visitor ids one resolution may go through.
-const RESOLVE_TRIES: usize = 3;
+/// How many visitor ids one resolution may go through, half a second each. With nearly half of them cut,
+/// three left one song in eleven without sound.
+const RESOLVE_TRIES: usize = 8;
 const PROBE_TIMEOUT_MS: u64 = 8_000;
 
 /// Whether the CDN serves the stream beyond its first megabyte. Only a 403 says no: a network failure

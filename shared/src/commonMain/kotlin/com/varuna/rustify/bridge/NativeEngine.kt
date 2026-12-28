@@ -351,6 +351,15 @@ object NativeEngine {
         },
     )
 
+    /** [resolveYouTubeId], failing with the reason when there is none. */
+    suspend fun findYouTubeId(spotifyId: String, youtubeId: String): String {
+        val answer = io("resolveYouTubeId") {
+            put("spotifyId", spotifyId)
+            put("youtubeId", youtubeId)
+        }
+        return CoreDispatch.string(answer).ifBlank { error(CoreDispatch.failure(answer) ?: "no YouTube id") }
+    }
+
     /** Points the resolver at its directory and loads the persisted matches. Reads a file. */
     suspend fun initCacheDir(cacheDir: String) {
         io("initCacheDir") { put("dir", cacheDir) }

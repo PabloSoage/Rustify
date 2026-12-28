@@ -631,4 +631,15 @@ class QueuePlayerTest {
             if (changes) assertEquals(at, loads.last().startMs)
         }
     }
+
+    @Test
+    fun `a song no source has says why`() {
+        val player = QueuePlayer(CoroutineScope(Dispatchers.Unconfined), FakeBackend())
+        player.sources = object : StreamResolver.Sources {
+            override suspend fun resolve(track: FullTrack, hint: String?) =
+                StreamResolver.Stream(success = false, error = "innertube: HTTP 403")
+        }
+        player.playAll(listOf(song), 0)
+        assertEquals("Could not resolve \"${song.name}\": innertube: HTTP 403", player.ui.value.error)
+    }
 }
