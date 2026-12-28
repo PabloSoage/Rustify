@@ -38,7 +38,7 @@ use crate::types::id::TrackId;
 use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
 use serde_json::Value;
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 const YEARS_KEY: &str = "metrics.years";
 
@@ -52,7 +52,9 @@ pub const ORIGIN_EXTENDED: &str = "spotify-extended";
 pub const ORIGIN_LEGACY: &str = "spotify-legacy";
 /// Read from the account's "recently played" ([`recent`]): the app never saw it play.
 pub const ORIGIN_RECENT: &str = "spotify-recent";
+/// Google Takeout's YouTube Music plays: when each began, and not how long it was heard.
 pub const ORIGIN_YTM_TAKEOUT: &str = "ytm-takeout";
+/// Read from the account's history on YouTube Music: the day of the play, and not its hour.
 pub const ORIGIN_YTM_HISTORY: &str = "ytm-history";
 
 /// One play. Field names are the ones `metrics.json` always had, so old files read unchanged.
@@ -300,9 +302,33 @@ pub async fn import<E: Env>(json_text: &str) -> Result<ImportReport, EnvError> {
         }
         _ => return Err(EnvError::Storage("unrecognised history format".into())),
     };
-    let incoming = items.iter().filter_map(|item| normalise(&serde_json::from_str(item.get()).ok()?)).collect();
+    let mut incoming: Vec<Event> = items.iter().filter_map(|item| normalise(&serde_json::from_str(item.get()).ok()?)).collect();
+    let existing = load_all::<E>().await?;
 
-    add::<E>(incoming, &load_all::<E>().await?).await
+    let read = incoming.len();
+    drop_already_synced(&mut incoming, &existing);
+    let known = read - incoming.len();
+    let mut report = add::<E>(incoming, &existing).await?;
+    report.read += known;
+    report.duplicates += known;
+    Ok(report)
+}
+
+/// A Takeout tells the same plays as the account's history ([`ORIGIN_YTM_HISTORY`]), with an hour:
+/// as many of a song's plays of a day as are stored from there are left out.
+fn drop_already_synced(incoming: &mut Vec<Event>, existing: &[Event]) {
+    let day = |e: &Event| (e.track_id.clone(), e.started_at.div_euclid(86_400_000));
+    let mut synced: HashMap<(String, i64), usize> = HashMap::new();
+    for e in existing.iter().filter(|e| e.origin.as_deref() == Some(ORIGIN_YTM_HISTORY)) {
+        *synced.entry(day(e)).or_default() += 1;
+    }
+    if synced.is_empty() {
+        return;
+    }
+    incoming.retain(|e| {
+        let left = (e.origin.as_deref() == Some(ORIGIN_YTM_TAKEOUT)).then(|| synced.get_mut(&day(e))).flatten().filter(|n| **n > 0);
+        left.map(|n| *n -= 1).is_none()
+    });
 }
 
 /// Deduplicates and appends pre-normalised [`Event`]s against an already-loaded slice of `existing`
@@ -902,5 +928,20 @@ mod tests {
         assert_eq!((first.added, first.duplicates), (2, 0));
         let second = import::<MockEnv>(&file).await.unwrap();
         assert_eq!((second.added, second.duplicates), (0, 2));
+    }
+
+    #[tokio::test]
+    async fn a_takeout_does_not_count_again_what_the_account_history_brought() {
+        let _guard = mock::lock_and_reset();
+        let song = |time: &str| {
+            let (url, channel) = ("https://music.youtube.com/watch?v=dQw4w9WgXcQ", "https://www.youtube.com/channel/UC1");
+            takeout("YouTube Music", "Watched Joga", url, "Björk - Topic", channel, time)
+        };
+        let mut synced = normalise(&song("2024-05-01T12:00:00Z")).unwrap();
+        synced.origin = Some(ORIGIN_YTM_HISTORY.into());
+        append::<MockEnv>(&[synced]).await.unwrap();
+        let file = serde_json::to_string(&[song("2024-05-01T10:00:00Z"), song("2024-05-01T15:30:00Z"), song("2024-05-02T10:00:00Z")]).unwrap();
+        let report = import::<MockEnv>(&file).await.unwrap();
+        assert_eq!((report.read, report.added, report.duplicates), (3, 2, 1));
     }
 }

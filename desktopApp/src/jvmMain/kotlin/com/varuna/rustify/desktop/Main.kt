@@ -94,9 +94,10 @@ fun main(args: Array<String>) {
 
     // Before anything names NativeEngine: on the desktop the library is not on java.library.path.
     CoreLoader.install()
-    // Register the Windows AppUserModelID before creating the window so Windows 11's media overlay
-    // (SMTC) displays "Rustify" and its icon instead of "Unknown app".
-    if (System.getProperty("os.name").orEmpty().startsWith("Windows")) {
+    // The name and the icon in Windows 11's media overlay, which otherwise says "Unknown app". They go
+    // in the registry, so only for an installed copy: a portable one leaves nothing behind.
+    val installed = !AppDirs.portable && System.getProperty("jpackage.app-path") != null
+    if (installed && System.getProperty("os.name").orEmpty().startsWith("Windows")) {
         val iconFile = File(AppDirs.data, "app_icon.png")
         runCatching {
             if (!iconFile.isFile || iconFile.length() == 0L) {

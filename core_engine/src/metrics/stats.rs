@@ -488,9 +488,12 @@ pub fn compute(events: &[Event], from: i64, to: i64, zone: &Zone) -> Stats {
         if !in_range(e) {
             continue;
         }
-        let hour = (local.rem_euclid(DAY_MS) / 3_600_000) as usize;
+        // YouTube Music's history tells the day of a play and not its hour.
+        let hour = (e.origin.as_deref() != Some(super::ORIGIN_YTM_HISTORY)).then_some((local.rem_euclid(DAY_MS) / 3_600_000) as usize);
         stats.total_ms += e.listened_ms;
-        stats.ms_by_hour[hour] += e.listened_ms;
+        if let Some(hour) = hour {
+            stats.ms_by_hour[hour] += e.listened_ms;
+        }
         if e.listened_ms > 0 {
             days.insert(day);
             timed_days.insert(day);
@@ -501,7 +504,9 @@ pub fn compute(events: &[Event], from: i64, to: i64, zone: &Zone) -> Stats {
             counted.push(i);
             completed += u32::from(e.completed);
             let (year, month, _) = crate::calendar::civil_from_days(day);
-            stats.plays_by_hour[hour] += 1;
+            if let Some(hour) = hour {
+                stats.plays_by_hour[hour] += 1;
+            }
             // 1970-01-01 was a Thursday: day 0 is index 3 with Monday as 0.
             stats.plays_by_weekday[(day + 3).rem_euclid(7) as usize] += 1;
             stats.plays_by_month[(month - 1) as usize] += 1;

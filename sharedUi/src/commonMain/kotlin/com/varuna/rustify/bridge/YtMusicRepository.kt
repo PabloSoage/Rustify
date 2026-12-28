@@ -110,6 +110,8 @@ class YtMusicRepository(private val filesDir: AppFile) {
             @Volatile var loaded = false
         }
 
+        const val HOME_FILE = "ytm_home_v2.json"
+
         /** Forces the next [ensureHome] to reload (e.g. after YTM account sign-in/sign-out). */
         fun invalidateHomeCache(clear: Boolean = false) {
             State.homeFetchedAt = 0L
@@ -278,7 +280,7 @@ class YtMusicRepository(private val filesDir: AppFile) {
     // YouTube Music's own home, as the core reads it (`ytmusic::ytm_home`): mood chips, quick picks
     // from what you played, charts, new releases. It replaced a dozen searches run from here, one per
     // row. The last one is kept on disk and shown at once; a stale one is refreshed behind it.
-    private val homeFile get() = filesDir.child("ytm_home_v2.json")
+    private val homeFile get() = filesDir.child(HOME_FILE)
     private val homeTtlMs = 3 * 60 * 60 * 1000L // 3 h: the quick picks follow what you play
 
     /** The home being shown, or null before the first one arrives. */
@@ -326,7 +328,7 @@ class YtMusicRepository(private val filesDir: AppFile) {
             withContext(Dispatchers.Main) { State.homeErrorState.value = true }
         } finally {
             State.homeLoading = false
-            withContext(Dispatchers.Main) { State.homeLoadingState.value = false }
+            withContext(kotlinx.coroutines.NonCancellable + Dispatchers.Main) { State.homeLoadingState.value = false }
         }
     }
 

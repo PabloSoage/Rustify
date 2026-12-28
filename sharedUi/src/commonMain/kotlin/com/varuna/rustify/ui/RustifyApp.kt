@@ -141,6 +141,13 @@ fun RustifyApp(
             com.varuna.rustify.metrics.SpotifyPlays.keepSyncing(platform.prefs(), spotifyRepo)
         }
     }
+    // And in YouTube Music's.
+    val ytmAccount = com.varuna.rustify.bridge.YtmAccountSession.isConnected
+    LaunchedEffect(ytmAccount) {
+        if (ytmAccount) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            com.varuna.rustify.metrics.YtmPlays.keepSyncing(platform.prefs(), Unit)
+        }
+    }
     // The saved session was revoked: Home says so in place of its sections, once, instead of the
     // whole app turning into a login screen as it did up to 3.7.
     var sessionExpired by remember { mutableStateOf(false) }
@@ -332,25 +339,13 @@ fun RustifyApp(
     }
 
     if (showOnboarding) {
-        val ytmAcc = com.varuna.rustify.bridge.YtmAccountSession.account
-        val ytmLabel = ytmAcc?.let { acc ->
-            listOf(acc.name, acc.handle).filter { it.isNotBlank() }.joinToString(" · ")
-        }
         com.varuna.rustify.ui.screens.OnboardingScreen(
             spotifyConnected = isLoggedIn,
             spotifyBusy = isRunning,
             spotifyError = errorMessage,
-            ytmConnected = com.varuna.rustify.bridge.YtmAccountSession.isConnected,
-            ytmAccountLabel = ytmLabel,
-            ytmBusy = com.varuna.rustify.bridge.YtmAccountSession.busy,
-            ytmProblem = com.varuna.rustify.bridge.YtmAccountSession.problem,
             onConnectSpotify = { showWebView = true },
             onConnectYtm = { showYtmConnectDialog = true },
-            onContinue = {
-                com.varuna.rustify.ui.screens.OnboardingState.markCompleted(platform.prefs())
-                showOnboarding = false
-            },
-            onSkip = {
+            onDone = {
                 com.varuna.rustify.ui.screens.OnboardingState.markCompleted(platform.prefs())
                 showOnboarding = false
             },
@@ -658,14 +653,14 @@ fun RustifyApp(
                         LaunchedEffect(isLoggedIn) {
                             if (!isLoggedIn) publicSections = com.varuna.rustify.bridge.PublicHome.sections(platform, spotifyRepo)
                         }
-                        // YouTube Music recommendations load independently and reuse the 3h cache.
-                        val ytmConnectedNow = com.varuna.rustify.bridge.YtmAccountSession.isConnected
-                        val ytmSeeds = remember(currentTrack?.id, ytmRepo.favorites.size, ytmConnectedNow) {
+                        val withYtm = remember { platform.prefs().getBoolean("enable_ytm_music", true) }
+                        val ytmConnected = com.varuna.rustify.bridge.YtmAccountSession.isConnected
+                        val ytmSeeds = remember(currentTrack?.id, ytmRepo.favorites.size, ytmConnected) {
                             com.varuna.rustify.ui.screens.ytmHomeSeeds(currentTrack?.id, ytmRepo.allFavorites)
                         }
-                        LaunchedEffect(currentScreen, ytmConnectedNow) {
-                            ytmRepo.ensureHome(ytmSeeds)
-                        }
+                        // Kept three hours, and asked only when it is going to be seen.
+                        val showsYtm = withYtm && homeFeedMode != com.varuna.rustify.bridge.HomeFeedMode.SPOTIFY
+                        LaunchedEffect(currentScreen, ytmConnected, showsYtm) { if (showsYtm) ytmRepo.ensureHome(ytmSeeds) }
                         HomeScreen(
                             spotifyRepo = spotifyRepo,
                             browseSections = browseSections,
@@ -680,19 +675,19 @@ fun RustifyApp(
                                 homeFeedMode = mode
                                 com.varuna.rustify.bridge.HomeFeedMode.save(platform.prefs(), mode)
                             },
-                            ytmHome = ytmRepo.home,
-                            ytmLoading = ytmRepo.isHomeLoading,
-                            ytmError = ytmRepo.homeLoadFailed,
-                            ytmConnected = ytmConnectedNow,
-                            currentTrackId = currentTrack?.id,
-                            onRefreshYtm = {
-                                coroutineScope.launch { ytmRepo.ensureHome(ytmSeeds, force = true) }
-                            },
-                            onConnectYtm = { showYtmConnectDialog = true },
-                            onYtmTrackClick = { tracks, index -> audioPlayerService.loadPlaylist(tracks, index) },
-                            onYtmOpenAlbum = { id, title -> navigationStack.add(Screen.YtmAlbumDetail(id, title)) },
-                            onYtmOpenArtist = { id, name -> navigationStack.add(Screen.YtmArtistDetail(id, name)) },
-                            onYtmOpenPlaylist = { id, title -> navigationStack.add(Screen.YtmPlaylistDetail(id, title)) },
+                            youtube = if (!withYtm) null else com.varuna.rustify.ui.screens.HomeYouTube(
+                                home = ytmRepo.home,
+                                loading = ytmRepo.isHomeLoading,
+                                failed = ytmRepo.homeLoadFailed,
+                                connected = ytmConnected,
+                                currentTrackId = currentTrack?.id,
+                                onRefresh = { coroutineScope.launch { ytmRepo.ensureHome(ytmSeeds, force = true) } },
+                                onConnect = { showYtmConnectDialog = true },
+                                onPlay = { tracks, index -> audioPlayerService.loadPlaylist(tracks, index) },
+                                onOpenAlbum = { id, title -> navigationStack.add(Screen.YtmAlbumDetail(id, title)) },
+                                onOpenArtist = { id, name -> navigationStack.add(Screen.YtmArtistDetail(id, name)) },
+                                onOpenPlaylist = { id, title -> navigationStack.add(Screen.YtmPlaylistDetail(id, title)) },
+                            ),
                             onRetry = {
                                 if (!isLoggedIn) {
                                     coroutineScope.launch { publicSections = com.varuna.rustify.bridge.PublicHome.sections(platform, spotifyRepo, refresh = true) }

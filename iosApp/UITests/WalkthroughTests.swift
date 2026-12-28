@@ -43,7 +43,9 @@ final class WalkthroughTests: XCTestCase {
     }
 
     private func home() {
-        step("home", shows: "Connect Spotify", timeout: 60)
+        step("first-run", shows: "Connect your music", timeout: 60)
+        _ = tap("Skip for now")
+        step("home", shows: "Connect Spotify", timeout: 20)
     }
 
     /// 1. Travel: map, Core Location, destination search and OSRM route ETA card.

@@ -99,6 +99,8 @@ struct Account {
 
 struct CachedHistory {
     cookie: String,
+    /// Minutes east of UTC its days were read with.
+    offset: i16,
     fetched_at: Instant,
     items: Vec<rustypipe::model::HistoryItem<rustypipe::model::TrackItem>>,
 }
@@ -327,16 +329,18 @@ async fn reader() -> Result<RustyPipeQuery, AccountError> {
     Ok(rp.query().authenticated())
 }
 
-/// Fetches the signed-in account's recent `FEmusic_history` items, reusing a 5-minute in-memory
-/// cache per cookie so `ytm_home` and `sync_history` do not issue duplicate network requests.
-async fn fetch_history_items() -> Result<Vec<rustypipe::model::HistoryItem<rustypipe::model::TrackItem>>, AccountError> {
+/// The account's recent `FEmusic_history`, newest first, kept five minutes per cookie: Home and the
+/// statistics ask for the same page. `offset` is the clock its days are told in; `None` takes any.
+async fn fetch_history_items(offset: Option<i16>) -> Result<Vec<rustypipe::model::HistoryItem<rustypipe::model::TrackItem>>, AccountError> {
     let account = current()?;
     if let Some(cached) = HISTORY_CACHE.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
-        if cached.cookie == account.cookie && cached.fetched_at.elapsed() < HISTORY_CACHE_TTL {
+        let same_days = offset.is_none_or(|o| o == cached.offset);
+        if cached.cookie == account.cookie && same_days && cached.fetched_at.elapsed() < HISTORY_CACHE_TTL {
             return Ok(cached.items.clone());
         }
     }
-    let q = reader().await?;
+    let offset = offset.unwrap_or(0);
+    let q = reader().await?.timezone(zone_name(offset), offset);
     let mut history = bounded("music_history", q.music_history())
         .await
         .ok_or_else(|| AccountError::Network("timed out".into()))?
@@ -345,10 +349,19 @@ async fn fetch_history_items() -> Result<Vec<rustypipe::model::HistoryItem<rusty
     let items = history.items;
     *HISTORY_CACHE.lock().unwrap_or_else(|e| e.into_inner()) = Some(CachedHistory {
         cookie: account.cookie.clone(),
+        offset,
         fetched_at: Instant::now(),
         items: items.clone(),
     });
     Ok(items)
+}
+
+/// A zone with that offset all year. The sign of `Etc/GMT` is the other way round.
+fn zone_name(offset: i16) -> String {
+    match offset {
+        o if o == 0 || o % 60 != 0 => "UTC".into(),
+        o => format!("Etc/GMT{:+}", -o / 60),
+    }
 }
 
 /// Recent YTM account history tracks for Home personalisation (reuses the short-TTL history cache).
@@ -357,113 +370,100 @@ pub(crate) async fn recent_history_tracks() -> Vec<YtmTrack> {
     if !is_signed_in() {
         return Vec::new();
     }
-    fetch_history_items()
+    fetch_history_items(None)
         .await
         .map(|items| items.iter().map(|h| map_track(&h.item)).collect())
         .unwrap_or_default()
 }
 
-/// Syncs the account's recent YouTube Music listening history (`FEmusic_history`, including
-/// autoplay plays from the official YTM app) into Listening Metrics with idempotent multiplicity
-/// reconciliation per `(track_id, day)`.
-pub async fn sync_history<E: Env>() -> Result<crate::metrics::ImportReport, AccountError> {
-    let items = fetch_history_items().await?;
-    let today_day_ms = E::now_ms().div_euclid(86_400_000) * 86_400_000;
-    let candidates: Vec<crate::metrics::Event> = items
-        .iter()
-        .filter_map(|h| history_item_to_event(h, today_day_ms))
-        .collect();
+/// Brings into the listening history what the account played in YouTube Music's own apps, today and
+/// yesterday, each play once however often it is asked. `zone` is the listener's clock.
+///
+/// The site tells the day of a play and never the hour, and only of the last two: everything older
+/// sits under "This week", "Last week" or a month. A play put on a guessed day would come back the
+/// next time under another one and be counted again, so those are left for a Takeout export.
+pub async fn sync_history<E: Env>(zone: &crate::metrics::stats::Zone) -> Result<crate::metrics::ImportReport, AccountError> {
+    let now = E::now_ms();
+    let offset = zone.offset_at(now);
+    let today = (now + offset).div_euclid(DAY_MS);
+    let items = fetch_history_items(Some((offset / 60_000) as i16)).await?;
+    let candidates: Vec<crate::metrics::Event> = items.iter().filter_map(|h| history_item_to_event(h, today)).collect();
     let Some(oldest) = candidates.iter().map(|e| e.started_at).min() else {
         return Ok(crate::metrics::ImportReport::default());
     };
-    let existing = crate::metrics::load_since::<E>(oldest).await?;
-    let (to_add, skipped) = reconcile_daily_plays(candidates, &existing);
+    let existing = crate::metrics::load_since::<E>(oldest - DAY_MS).await?;
+    let (to_add, skipped) = reconcile_daily_plays(candidates, &existing, zone);
     let mut report = crate::metrics::add_against::<E>(to_add, &existing).await?;
     report.read += skipped;
     report.duplicates += skipped;
     Ok(report)
 }
 
-/// Reconciles day-granularity YTM history items against already-stored YTM history/takeout plays.
-///
-/// Rustify plays audio unauthenticated and never writes to YouTube Music's watch history, so
-/// local app plays (`origin == None`) are independent and must not suppress official YTM plays.
-/// Within a single day, multiplicity is preserved: if `candidates` contains `k` plays of the same
-/// track on day `D` and `existing` already stores `m` YTM history/takeout plays for `(track, D)`,
-/// exactly `k - m` new events are kept with deterministic sub-day timestamps (`day_ms + slot`)
-/// so repeated plays on the same day are preserved while re-syncing remains 100% idempotent.
+const DAY_MS: i64 = 86_400_000;
+
+/// Of `candidates`, those the store does not have: a song listed `k` times under a day of which `m`
+/// are stored, from here or from a Takeout, brings `k - m`. What Rustify played itself does not count
+/// among them: it plays signed out, and never reaches the account's history.
 fn reconcile_daily_plays(
     candidates: Vec<crate::metrics::Event>,
     existing: &[crate::metrics::Event],
+    zone: &crate::metrics::stats::Zone,
 ) -> (Vec<crate::metrics::Event>, usize) {
-    let mut stored_counts: HashMap<(String, i64), usize> = HashMap::new();
-    for e in existing {
-        if e.track_id.is_empty() {
-            continue;
-        }
-        let is_ytm_import = matches!(
-            e.origin.as_deref(),
-            Some(crate::metrics::ORIGIN_YTM_HISTORY) | Some(crate::metrics::ORIGIN_YTM_TAKEOUT)
-        );
-        if is_ytm_import {
-            let day = e.started_at.div_euclid(86_400_000);
-            *stored_counts.entry((e.track_id.clone(), day)).or_default() += 1;
-        }
+    let mut stored: HashMap<(String, i64), usize> = HashMap::new();
+    for e in existing.iter().filter(|e| !e.track_id.is_empty()) {
+        let day = match e.origin.as_deref() {
+            Some(crate::metrics::ORIGIN_YTM_HISTORY) => e.started_at.div_euclid(DAY_MS),
+            Some(crate::metrics::ORIGIN_YTM_TAKEOUT) => (e.started_at + zone.offset_at(e.started_at)).div_euclid(DAY_MS),
+            _ => continue,
+        };
+        *stored.entry((e.track_id.clone(), day)).or_default() += 1;
     }
 
-    let mut seen_in_batch: HashMap<(String, i64), usize> = HashMap::new();
+    let mut seen: HashMap<(String, i64), usize> = HashMap::new();
     let mut kept = Vec::new();
-    let mut skipped = 0usize;
+    let mut skipped = 0;
     for mut event in candidates {
-        let day = event.started_at.div_euclid(86_400_000);
-        let key = (event.track_id.clone(), day);
-        let slot = *seen_in_batch.entry(key.clone()).or_default();
-        *seen_in_batch.get_mut(&key).unwrap() += 1;
-        let already = stored_counts.get(&key).copied().unwrap_or(0);
-        if slot < already {
+        let key = (event.track_id.clone(), event.started_at.div_euclid(DAY_MS));
+        let slot = seen.entry(key.clone()).or_default();
+        if *slot < stored.get(&key).copied().unwrap_or(0) {
             skipped += 1;
         } else {
-            // Deterministic offset within the day keeps multiple plays of the same song distinct
-            // in ImportKeys while staying identical across re-syncs.
-            event.started_at = day * 86_400_000 + slot as i64;
+            // Told apart by a second, or the store would take the repeats for one play.
+            event.started_at += *slot as i64 * 1_000;
             kept.push(event);
         }
+        *slot += 1;
     }
     (kept, skipped)
 }
 
+/// A line of the history as a play, if it is of `today` or the day before (days since 1970).
 fn history_item_to_event(
     h: &rustypipe::model::HistoryItem<rustypipe::model::TrackItem>,
-    fallback_day_ms: i64,
+    today: i64,
 ) -> Option<crate::metrics::Event> {
     let t = &h.item;
     if t.name.trim().is_empty() || t.id.trim().is_empty() {
         return None;
     }
-    let started_at = match h.playback_date {
-        Some(d) => {
-            crate::calendar::days_from_civil(d.year() as i64, u8::from(d.month()) as u32, d.day() as u32)
-                * 86_400_000
-        }
-        None => fallback_day_ms,
-    };
-    let artist_names: Vec<String> = t.artists.iter().map(|a| a.name.clone()).collect();
-    let artist_ids: Vec<String> = t.artists.iter().map(|a| a.id.clone().unwrap_or_default()).collect();
-    let (album_id, album_name) = match &t.album {
-        Some(a) => (a.id.clone(), a.name.clone()),
-        None => (String::new(), String::new()),
-    };
+    let d = h.playback_date?;
+    let day = crate::calendar::days_from_civil(d.year() as i64, u8::from(d.month()) as u32, d.day() as u32);
+    if day != today && day != today - 1 {
+        return None;
+    }
+    let (album_id, album_name) = t.album.as_ref().map(|a| (a.id.clone(), a.name.clone())).unwrap_or_default();
     let duration_ms = i64::from(t.duration.unwrap_or(0)) * 1000;
     Some(crate::metrics::Event {
         track_id: crate::types::id::TrackId::Ytm(t.id.clone()).to_string(),
         track_name: t.name.clone(),
-        artist_ids,
-        artist_names,
+        artist_ids: t.artists.iter().map(|a| a.id.clone().unwrap_or_default()).collect(),
+        artist_names: t.artists.iter().map(|a| a.name.clone()).collect(),
         album_id,
         album_name,
         image_url: t.cover.last().map(|c| c.url.clone()).unwrap_or_default(),
         duration_ms,
-        started_at,
+        // Noon in UTC is the same day in nearly every zone. The hour is not known: `stats` leaves it out.
+        started_at: day * DAY_MS + DAY_MS / 2,
         listened_ms: duration_ms,
         counted: true,
         completed: false,
@@ -705,7 +705,14 @@ mod tests {
             "playback_date_txt": "May 2025"
         }))
         .expect("valid HistoryItem json");
-        let ev = history_item_to_event(&item, 0).expect("valid track should map");
+        let today = crate::calendar::days_from_civil(2025, 5, 10);
+        let zone = crate::metrics::stats::Zone::default();
+        let ev = history_item_to_event(&item, today).expect("valid track should map");
+        assert_eq!(history_item_to_event(&item, today + 1).as_ref(), Some(&ev), "the same play, a day later");
+        assert!(history_item_to_event(&item, today + 2).is_none(), "\"This week\" is no day");
+        let mut undated = item.clone();
+        undated.playback_date = None;
+        assert!(history_item_to_event(&undated, today).is_none());
         assert_eq!(ev.track_id, "ytm:dQw4w9WgXcQ");
         assert_eq!(ev.duration_ms, 213_000);
         assert_eq!(ev.listened_ms, 213_000);
@@ -713,22 +720,22 @@ mod tests {
         assert_eq!(ev.origin.as_deref(), Some(crate::metrics::ORIGIN_YTM_HISTORY));
 
         // Two genuine plays on the same day in YTM must both be kept with distinct timestamps.
-        let (first_batch, skipped1) = reconcile_daily_plays(vec![ev.clone(), ev.clone()], &[]);
+        let (first_batch, skipped1) = reconcile_daily_plays(vec![ev.clone(), ev.clone()], &[], &zone);
         assert_eq!((first_batch.len(), skipped1), (2, 0));
         assert_ne!(first_batch[0].started_at, first_batch[1].started_at);
 
         // Re-syncing the exact same 2 plays must be idempotent (0 kept, 2 skipped).
-        let (resync, skipped2) = reconcile_daily_plays(vec![ev.clone(), ev.clone()], &first_batch);
+        let (resync, skipped2) = reconcile_daily_plays(vec![ev.clone(), ev.clone()], &first_batch, &zone);
         assert_eq!((resync.len(), skipped2), (0, 2));
 
         // A third play on the same day adds only the 1 new play.
-        let (third, skipped3) = reconcile_daily_plays(vec![ev.clone(), ev.clone(), ev.clone()], &first_batch);
+        let (third, skipped3) = reconcile_daily_plays(vec![ev.clone(), ev.clone(), ev.clone()], &first_batch, &zone);
         assert_eq!((third.len(), skipped3), (1, 2));
 
         // A local Rustify app play (origin == None) on the same day does not suppress official YTM plays.
         let mut local_app_play = ev.clone();
         local_app_play.origin = None;
-        let (with_local, skipped_local) = reconcile_daily_plays(vec![ev], &[local_app_play]);
+        let (with_local, skipped_local) = reconcile_daily_plays(vec![ev], &[local_app_play], &zone);
         assert_eq!((with_local.len(), skipped_local), (1, 0));
     }
 }

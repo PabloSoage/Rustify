@@ -12,19 +12,15 @@ import java.io.IOException
 import java.util.zip.ZipFile
 
 /**
- * Safe, atomic Windows auto-updater that never overwrites a running executable and never executes
- * downloaded scripts:
+ * Installs an update by itself on Windows, and opens Rustify again. A program cannot replace itself
+ * while it runs, so a small script written here (nothing downloaded is ever run as a script) waits for
+ * this process to end and then:
  *
- * - `.msi`: spawns a locally generated PowerShell helper that waits for our PID to exit, runs
- *   `msiexec /i <msi> /passive /norestart` (Windows Installer handles atomic upgrade via `upgradeUuid`
- *   with automatic native rollback on failure, keeping `%APPDATA%\Rustify` and Credential Manager
- *   untouched), and relaunches `Rustify.exe`.
- * - `-setup.exe`: waits for PID exit, runs the verified installer silently (`/SILENT /NORESTART`),
- *   and relaunches `Rustify.exe`.
- * - `-portable.zip` (when `AppDirs.portable`): safely extracts with Zip-Slip protection into a
- *   staging folder, waits for PID exit, preserves `data/` and `portable`, atomically swaps
- *   `<root>` -> `<root>.bak` and `<root>.staging` -> `<root>`, relaunches `Rustify.exe`, and
- *   automatically rolls back `<root>.bak` -> `<root>` if anything fails.
+ * - `.msi`: hands it to Windows Installer, which upgrades the installed copy or leaves it as it was.
+ * - `-portable.zip`, for a portable copy: it is unpacked beside the folder and the two change places.
+ *   `data` and `cache` move to the new one, and back if anything fails.
+ *
+ * A setup `.exe` is opened for the person to run, as before: its switches are not Windows Installer's.
  */
 object WindowsAutoUpdater {
     private const val TAG = "WindowsAutoUpdater"
@@ -41,7 +37,15 @@ object WindowsAutoUpdater {
     fun isWindows(osName: String = System.getProperty("os.name").orEmpty()): Boolean =
         osName.lowercase().contains("win")
 
-    fun updatesDir(): File = File(AppDirs.cache, "updates").apply { mkdirs() }
+    /** What a portable copy keeps beside its program, and an update must not lose. */
+    private val KEPT = listOf("data", "cache")
+
+    /**
+     * Where the package and the script wait. Not in a portable copy's own folder: Windows does not move
+     * a folder that a running program works in.
+     */
+    fun updatesDir(): File =
+        (if (AppDirs.portable) File(System.getProperty("java.io.tmpdir"), "rustify-update") else File(AppDirs.cache, "updates")).apply { mkdirs() }
 
     /** True when this verified package can be applied automatically on Windows. */
     fun canAutoInstall(
@@ -53,7 +57,6 @@ object WindowsAutoUpdater {
         if (!isWindows(osName) || launcherPath.isNullOrBlank()) return false
         val name = file.name.lowercase()
         return name.endsWith(".msi") ||
-            name.endsWith(".exe") ||
             (name.endsWith("-portable.zip") && portableRoot != null)
     }
 
@@ -112,8 +115,6 @@ object WindowsAutoUpdater {
         val script = when {
             canonicalFile.name.endsWith(".msi", ignoreCase = true) ->
                 buildMsiScript(pid, canonicalFile, launcher, logFile, errorFile)
-            canonicalFile.name.endsWith(".exe", ignoreCase = true) ->
-                buildExeScript(pid, canonicalFile, launcher, errorFile)
             canonicalFile.name.endsWith("-portable.zip", ignoreCase = true) -> {
                 val root = AppDirs.portableRoot ?: throw IOException("Portable root not found")
                 val staging = File(root.parentFile, "${root.name}.update-staging")
@@ -124,7 +125,9 @@ object WindowsAutoUpdater {
             else -> throw IOException("Unsupported Windows update package: ${canonicalFile.name}")
         }
 
-        scriptFile.writeText(script, Charsets.UTF_8)
+        // With its mark: Windows PowerShell reads a file without one in the system's old code page, and
+        // a user called José would have no such folder.
+        scriptFile.writeText("\uFEFF" + script, Charsets.UTF_8)
         prefs.putString(PREF_PENDING_TARGET, targetVersion)
         prefs.putString(PREF_PENDING_FROM, installedVersion)
 
@@ -181,67 +184,35 @@ object WindowsAutoUpdater {
         return if (children.size == 1 && children[0].isDirectory) children[0] else stagingDir
     }
 
-    private fun psQuote(value: String): String = "'" + value.replace("'", "''") + "'"
+    /** PowerShell takes the curly quotes for quotes too, and a folder may have one in its name. */
+    private fun psQuote(value: String): String = "'" + value.replace(Regex("['\u2018-\u201B]")) { it.value + it.value } + "'"
 
-    internal fun buildMsiScript(
-        pid: Long,
-        msi: File,
-        launcher: String,
-        logFile: File,
-        errorFile: File,
-    ): String = """
+    /** Waits for Rustify to end. If it does not, nothing is touched: it is still running. */
+    private fun waitForExit(pid: Long, errorFile: File) = """
         |${'$'}ErrorActionPreference = 'Stop'
-        |${'$'}targetPid = $pid
-        |${'$'}msiPath = ${psQuote(msi.absolutePath)}
-        |${'$'}logPath = ${psQuote(logFile.absolutePath)}
         |${'$'}errPath = ${psQuote(errorFile.absolutePath)}
-        |${'$'}launcher = ${psQuote(launcher)}
-        |for (${'$'}i = 0; ${'$'}i -lt 60; ${'$'}i++) {
-        |    if (-not (Get-Process -Id ${'$'}targetPid -ErrorAction SilentlyContinue)) { break }
+        |function Write-UpdateError(${'$'}text) { [IO.File]::WriteAllText(${'$'}errPath, ${'$'}text) }
+        |for (${'$'}i = 0; ${'$'}i -lt 120; ${'$'}i++) {
+        |    if (-not (Get-Process -Id $pid -ErrorAction SilentlyContinue)) { break }
         |    Start-Sleep -Milliseconds 500
         |}
-        |Start-Sleep -Milliseconds 500
-        |try {
-        |    ${'$'}proc = Start-Process -FilePath 'msiexec.exe' -ArgumentList @('/i', ${'$'}msiPath, '/passive', '/norestart', '/l*v', ${'$'}logPath) -Wait -PassThru
-        |    if (${'$'}proc.ExitCode -ne 0 -and ${'$'}proc.ExitCode -ne 3010) {
-        |        Set-Content -Path ${'$'}errPath -Value ("Windows Installer exited with code " + ${'$'}proc.ExitCode) -Encoding UTF8
-        |    }
-        |} catch {
-        |    Set-Content -Path ${'$'}errPath -Value ${'$'}_.Exception.Message -Encoding UTF8
-        |}
-        |if (Test-Path -LiteralPath ${'$'}launcher) {
-        |    Start-Process -FilePath ${'$'}launcher
-        |}
+        |if (Get-Process -Id $pid -ErrorAction SilentlyContinue) { Write-UpdateError 'Rustify did not close'; exit 1 }
     """.trimMargin()
 
-    internal fun buildExeScript(
-        pid: Long,
-        exe: File,
-        launcher: String,
-        errorFile: File,
-    ): String = """
-        |${'$'}ErrorActionPreference = 'Stop'
-        |${'$'}targetPid = $pid
-        |${'$'}exePath = ${psQuote(exe.absolutePath)}
-        |${'$'}errPath = ${psQuote(errorFile.absolutePath)}
-        |${'$'}launcher = ${psQuote(launcher)}
-        |for (${'$'}i = 0; ${'$'}i -lt 60; ${'$'}i++) {
-        |    if (-not (Get-Process -Id ${'$'}targetPid -ErrorAction SilentlyContinue)) { break }
-        |    Start-Sleep -Milliseconds 500
-        |}
-        |Start-Sleep -Milliseconds 500
-        |try {
-        |    ${'$'}proc = Start-Process -FilePath ${'$'}exePath -ArgumentList @('/SILENT', '/NORESTART', '/CLOSEAPPLICATIONS') -Wait -PassThru
-        |    if (${'$'}proc.ExitCode -ne 0 -and ${'$'}proc.ExitCode -ne 3010) {
-        |        Set-Content -Path ${'$'}errPath -Value ("Installer exited with code " + ${'$'}proc.ExitCode) -Encoding UTF8
-        |    }
-        |} catch {
-        |    Set-Content -Path ${'$'}errPath -Value ${'$'}_.Exception.Message -Encoding UTF8
-        |}
-        |if (Test-Path -LiteralPath ${'$'}launcher) {
-        |    Start-Process -FilePath ${'$'}launcher
-        |}
-    """.trimMargin()
+    internal fun buildMsiScript(pid: Long, msi: File, launcher: String, logFile: File, errorFile: File): String {
+        // One string with its own quotes: Start-Process joins a list with spaces and quotes nothing.
+        val arguments = "/i \"${msi.absolutePath}\" /passive /norestart /l*v \"${logFile.absolutePath}\""
+        return waitForExit(pid, errorFile) + "\n" + """
+            |try {
+            |    ${'$'}proc = Start-Process -FilePath 'msiexec.exe' -ArgumentList ${psQuote(arguments)} -Wait -PassThru
+            |    if (${'$'}proc.ExitCode -ne 0 -and ${'$'}proc.ExitCode -ne 3010) {
+            |        Write-UpdateError ('Windows Installer: ' + ${'$'}proc.ExitCode)
+            |    }
+            |} catch { Write-UpdateError ${'$'}_.Exception.Message }
+            |${'$'}launcher = ${psQuote(launcher)}
+            |if (Test-Path -LiteralPath ${'$'}launcher) { Start-Process -FilePath ${'$'}launcher }
+        """.trimMargin()
+    }
 
     internal fun buildPortableSwapScript(
         pid: Long,
@@ -251,48 +222,58 @@ object WindowsAutoUpdater {
         launcher: String,
         errorFile: File,
     ): String {
-        val backupDir = File(portableRoot.parentFile, "${portableRoot.name}.backup")
-        return """
-            |${'$'}ErrorActionPreference = 'Stop'
-            |${'$'}targetPid = $pid
+        val backup = File(portableRoot.parentFile, "${portableRoot.name}.backup")
+        val kept = KEPT.joinToString(", ") { psQuote(it) }
+        return waitForExit(pid, errorFile) + "\n" + """
             |${'$'}root = ${psQuote(portableRoot.absolutePath)}
             |${'$'}payload = ${psQuote(payloadDir.absolutePath)}
             |${'$'}staging = ${psQuote(stagingDir.absolutePath)}
-            |${'$'}backup = ${psQuote(backupDir.absolutePath)}
-            |${'$'}errPath = ${psQuote(errorFile.absolutePath)}
+            |${'$'}backup = ${psQuote(backup.absolutePath)}
             |${'$'}launcher = ${psQuote(launcher)}
-            |for (${'$'}i = 0; ${'$'}i -lt 60; ${'$'}i++) {
-            |    if (-not (Get-Process -Id ${'$'}targetPid -ErrorAction SilentlyContinue)) { break }
-            |    Start-Sleep -Milliseconds 500
+            |# What Rustify had open (its browser windows, an antivirus) can take a moment to let go.
+            |function Move-Patiently(${'$'}from, ${'$'}to) {
+            |    for (${'$'}try = 0; ; ${'$'}try++) {
+            |        try { Move-Item -LiteralPath ${'$'}from -Destination ${'$'}to; return }
+            |        catch { if (${'$'}try -ge 20) { throw }; Start-Sleep -Milliseconds 500 }
+            |    }
             |}
-            |Start-Sleep -Milliseconds 500
             |${'$'}swapped = ${'$'}false
+            |${'$'}moved = @()
             |try {
-            |    if (Test-Path -LiteralPath ${'$'}backup) { Remove-Item -LiteralPath ${'$'}backup -Recurse -Force }
-            |    Move-Item -LiteralPath ${'$'}root -Destination ${'$'}backup
+            |    if (Test-Path -LiteralPath ${'$'}backup) {
+            |        # Left by an update that could not be undone: the person's music and settings are in it.
+            |        foreach (${'$'}name in $kept) {
+            |            if (Test-Path -LiteralPath (Join-Path ${'$'}backup ${'$'}name)) { throw "There is an earlier copy in ${'$'}backup" }
+            |        }
+            |        Remove-Item -LiteralPath ${'$'}backup -Recurse -Force
+            |    }
+            |    Move-Patiently ${'$'}root ${'$'}backup
             |    ${'$'}swapped = ${'$'}true
-            |    Move-Item -LiteralPath ${'$'}payload -Destination ${'$'}root
-            |    # Preserve portable user data and marker without overwriting user state.
-            |    ${'$'}oldData = Join-Path ${'$'}backup 'data'
-            |    ${'$'}newData = Join-Path ${'$'}root 'data'
-            |    if (Test-Path -LiteralPath ${'$'}oldData) {
-            |        if (Test-Path -LiteralPath ${'$'}newData) { Remove-Item -LiteralPath ${'$'}newData -Recurse -Force }
-            |        Move-Item -LiteralPath ${'$'}oldData -Destination ${'$'}newData
+            |    Move-Patiently ${'$'}payload ${'$'}root
+            |    if (-not (Test-Path -LiteralPath ${'$'}launcher)) { throw 'The new version has no program' }
+            |    foreach (${'$'}name in $kept) {
+            |        ${'$'}old = Join-Path ${'$'}backup ${'$'}name
+            |        if (-not (Test-Path -LiteralPath ${'$'}old)) { continue }
+            |        ${'$'}new = Join-Path ${'$'}root ${'$'}name
+            |        if (Test-Path -LiteralPath ${'$'}new) { Remove-Item -LiteralPath ${'$'}new -Recurse -Force }
+            |        Move-Patiently ${'$'}old ${'$'}new
+            |        ${'$'}moved += ${'$'}name
             |    }
             |    ${'$'}marker = Join-Path ${'$'}root 'portable'
-            |    if (-not (Test-Path -LiteralPath ${'$'}marker)) { New-Item -ItemType File -Path ${'$'}marker -Force | Out-Null }
-            |    if (-not (Test-Path -LiteralPath ${'$'}launcher)) { throw 'Updated launcher missing after swap' }
+            |    if (-not (Test-Path -LiteralPath ${'$'}marker)) { New-Item -ItemType File -Path ${'$'}marker | Out-Null }
             |    Start-Process -FilePath ${'$'}launcher
             |    Remove-Item -LiteralPath ${'$'}backup -Recurse -Force -ErrorAction SilentlyContinue
-            |    Remove-Item -LiteralPath ${'$'}staging -Recurse -Force -ErrorAction SilentlyContinue
             |} catch {
-            |    Set-Content -Path ${'$'}errPath -Value ${'$'}_.Exception.Message -Encoding UTF8
-            |    if (${'$'}swapped -and (Test-Path -LiteralPath ${'$'}backup)) {
-            |        if (Test-Path -LiteralPath ${'$'}root) { Remove-Item -LiteralPath ${'$'}root -Recurse -Force -ErrorAction SilentlyContinue }
-            |        Move-Item -LiteralPath ${'$'}backup -Destination ${'$'}root -ErrorAction SilentlyContinue
+            |    Write-UpdateError ${'$'}_.Exception.Message
+            |    if (${'$'}swapped) {
+            |        # What was moved goes back first, and only then is the new folder removed.
+            |        foreach (${'$'}name in ${'$'}moved) { Move-Patiently (Join-Path ${'$'}root ${'$'}name) (Join-Path ${'$'}backup ${'$'}name) }
+            |        if (Test-Path -LiteralPath ${'$'}root) { Remove-Item -LiteralPath ${'$'}root -Recurse -Force }
+            |        Move-Patiently ${'$'}backup ${'$'}root
             |    }
             |    if (Test-Path -LiteralPath ${'$'}launcher) { Start-Process -FilePath ${'$'}launcher }
             |}
+            |Remove-Item -LiteralPath ${'$'}staging -Recurse -Force -ErrorAction SilentlyContinue
         """.trimMargin()
     }
 }

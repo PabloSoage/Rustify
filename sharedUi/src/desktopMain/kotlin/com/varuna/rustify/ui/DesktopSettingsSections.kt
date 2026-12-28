@@ -58,7 +58,6 @@ import com.varuna.rustify.ui.resources.desktop_update_package
 import com.varuna.rustify.ui.resources.desktop_update_ready
 import com.varuna.rustify.ui.resources.desktop_window_section
 import com.varuna.rustify.ui.resources.update_auto_now
-import com.varuna.rustify.ui.resources.update_available_subtitle
 import com.varuna.rustify.ui.resources.update_available_title
 import com.varuna.rustify.ui.resources.web_player_backend
 import com.varuna.rustify.ui.resources.web_player_backend_desc
@@ -381,12 +380,6 @@ internal fun DesktopUpdateDialog(
         },
         text = {
             Column {
-                Text(
-                    text = stringResource(Res.string.update_available_subtitle),
-                    color = Color(0xFFB3B3B3),
-                    fontSize = 12.sp,
-                )
-                Spacer(Modifier.height(10.dp))
                 Text(
                     text = DesktopUpdate.plainNotes(info.body).ifBlank { info.tag },
                     color = Color(0xFFDDDDDD),

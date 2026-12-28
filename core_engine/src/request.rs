@@ -545,7 +545,7 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
             json!({ "success": true }).to_string()
         }
         "ytmLibrary" => serialize_result(rt.block_on(youtube::account::library())),
-        "ytmSyncHistory" => serialize_result(rt.block_on(youtube::account::sync_history::<Real>())),
+        "ytmSyncHistory" => serialize_result(rt.block_on(youtube::account::sync_history::<Real>(&arg(args, "zone")?))),
         "ytmPlaylist" => serialize_result(rt.block_on(youtube::account::playlist(&arg::<String>(args, "id")?))),
         "ytmLike" => done(rt.block_on(youtube::account::like::<Real>(
             &arg::<String>(args, "videoId")?,

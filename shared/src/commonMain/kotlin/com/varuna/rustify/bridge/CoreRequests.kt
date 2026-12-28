@@ -545,6 +545,7 @@ object CoreRequests {
     suspend fun ytmAddToPlaylist(id: String, videoIds: List<String>) =
         done("ytmAddToPlaylist") { put("id", id); put("videoIds", strings(videoIds)) }
 
-    suspend fun ytmSyncHistory(): com.varuna.rustify.metrics.PlayImportReport =
-        decodeCheckedWire(ask("ytmSyncHistory"))
+    /** Brings today's and yesterday's plays of the account into the history; see `sync_history` in the core. */
+    suspend fun ytmSyncHistory(zoneJson: String): PlayImportReport =
+        decodeCheckedWire(ask("ytmSyncHistory") { put("zone", RustifyJson.parseToJsonElement(zoneJson)) })
 }

@@ -102,16 +102,19 @@ fun YtmAccountSection(shell: AppShell, repo: YtMusicRepository) {
     if (connecting) YtmConnectDialog(shell, onDone = { connecting = false })
 }
 
+/** What went wrong with the account, or null. */
+@Composable
+internal fun ytmProblemText(): String? = when (YtmAccountSession.problem) {
+    null -> null
+    YtmAccountSession.Problem.REFUSED -> Res.string.ytm_account_refused
+    YtmAccountSession.Problem.EXPIRED -> Res.string.ytm_account_expired
+    YtmAccountSession.Problem.NETWORK -> Res.string.ytm_account_network
+    YtmAccountSession.Problem.NOT_SAVED -> Res.string.ytm_account_not_saved
+}?.let { stringResource(it) }
+
 @Composable
 private fun ProblemText() {
-    val text = when (YtmAccountSession.problem) {
-        null -> return
-        YtmAccountSession.Problem.REFUSED -> Res.string.ytm_account_refused
-        YtmAccountSession.Problem.EXPIRED -> Res.string.ytm_account_expired
-        YtmAccountSession.Problem.NETWORK -> Res.string.ytm_account_network
-        YtmAccountSession.Problem.NOT_SAVED -> Res.string.ytm_account_not_saved
-    }
-    Text(stringResource(text), color = Color(0xFFFFB74D), fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+    Text(ytmProblemText() ?: return, color = Color(0xFFFFB74D), fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
 }
 
 /** What it means first; then Google's page, or the cookie by hand for who prefers it. */

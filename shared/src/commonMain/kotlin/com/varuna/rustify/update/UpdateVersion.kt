@@ -18,7 +18,7 @@ object UpdateVersion {
         val major: Int,
         val minor: Int,
         val patch: Int,
-        /** `null` for a stable release; lower-case label (`alpha`, `beta`, `rc`, `b`, …) for prereleases. */
+        /** `null` for a stable release; lower-case label (`alpha`, `beta`, `rc`, …) for prereleases. */
         val prereleaseLabel: String? = null,
         val prereleaseNumber: Int = 0,
     ) : Comparable<Parsed> {
@@ -29,8 +29,8 @@ object UpdateVersion {
         private fun prereleaseRank(): Int = when (prereleaseLabel) {
             null -> 100
             "rc" -> 50
-            "beta", "b" -> 30
-            "alpha", "a" -> 10
+            "beta" -> 30
+            "alpha" -> 10
             else -> 20
         }
 
@@ -48,6 +48,8 @@ object UpdateVersion {
         }
     }
 
+    private val SHORT = mapOf("a" to "alpha", "b" to "beta")
+
     private val PATTERN = Regex(
         """^\s*v?(\d+)\.(\d+)(?:\.(\d+))?(?:[-_.]?([a-zA-Z]+)(?:[-_.]?(\d+))?)?(?:\+.*)?\s*$"""
     )
@@ -57,7 +59,8 @@ object UpdateVersion {
         val major = match.groupValues[1].toIntOrNull() ?: return null
         val minor = match.groupValues[2].toIntOrNull() ?: return null
         val patch = match.groupValues[3].takeIf { it.isNotEmpty() }?.toIntOrNull() ?: 0
-        val label = match.groupValues[4].takeIf { it.isNotEmpty() }?.lowercase()
+        // The app says "6.1.2b" of the release tagged "v6.1.2-beta": one version, not two.
+        val label = match.groupValues[4].takeIf { it.isNotEmpty() }?.lowercase()?.let { SHORT[it] ?: it }
         val preNum = match.groupValues[5].takeIf { it.isNotEmpty() }?.toIntOrNull() ?: 0
         return Parsed(major, minor, patch, label, preNum)
     }

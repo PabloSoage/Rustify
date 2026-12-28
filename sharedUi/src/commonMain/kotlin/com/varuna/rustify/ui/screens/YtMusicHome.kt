@@ -348,7 +348,7 @@ private fun PlaceholderBox(modifier: Modifier, shape: androidx.compose.ui.graphi
 
 /** A shelf's shape before its content: a title bar, then rows or squares. */
 @Composable
-private fun ShelfPlaceholder(listRows: Boolean) {
+internal fun ShelfPlaceholder(listRows: Boolean) {
     Column(Modifier.padding(top = 18.dp)) {
         PlaceholderBox(Modifier.padding(start = 16.dp, bottom = 12.dp).width(160.dp).height(20.dp), RoundedCornerShape(4.dp))
         if (listRows) {

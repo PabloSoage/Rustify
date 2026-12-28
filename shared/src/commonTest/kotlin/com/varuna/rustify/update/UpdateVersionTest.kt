@@ -34,6 +34,9 @@ class UpdateVersionTest {
         assertTrue(UpdateVersion.isNewer("v6.1.1-beta.2", "v6.1.1-beta.1"))
         assertTrue(UpdateVersion.isNewer("v2.12.10-beta", "2.12.9"))
         assertFalse(UpdateVersion.isNewer("v6.1.1-beta", "6.1.1"))
+        // What is installed says "6.1.2b" and its release is tagged "v6.1.2-beta".
+        assertFalse(UpdateVersion.isNewer("v6.1.2-beta", "6.1.2b"))
+        assertFalse(UpdateVersion.isNewer("6.1.2b", "v6.1.2-beta"))
         assertFalse(UpdateVersion.isNewer("v5.9.2", "6.1.1"))
         assertFalse(UpdateVersion.isNewer("v6.1.1", "6.1.1"))
         assertFalse(UpdateVersion.isNewer("nightly", "6.1.1"))

@@ -17,11 +17,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -40,8 +39,6 @@ object YtmAccountSession {
     private const val COOKIE = "ytm_account_cookie"
     private const val CACHE = "ytm_account.json"
     private const val FRESH_MS = 30 * 60_000L
-    private const val HISTORY_SYNC_MIN_INTERVAL_MS = 15 * 60_000L
-    private const val HISTORY_SYNC_MAX_BACKOFF_MS = 60 * 60_000L
 
     enum class Problem { REFUSED, EXPIRED, NETWORK, NOT_SAVED }
 
@@ -59,12 +56,9 @@ object YtmAccountSession {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var platform: AppPlatform? = null
     private var readAt = 0L
+    /** Counts connections and disconnections: an answer to an earlier one is dropped. */
     private var sessionEpoch = 0L
     private var startupJob: Job? = null
-    private val historySyncLock = Mutex()
-    private var lastHistorySyncAt = 0L
-    private var historyNextAllowedAt = 0L
-    private var historyBackoffMs = HISTORY_SYNC_MIN_INTERVAL_MS
 
     /** True when a non-blank cookie is already persisted in the platform's secret store. */
     fun hasSavedCookie(platform: AppPlatform): Boolean =
@@ -117,8 +111,6 @@ object YtmAccountSession {
                 account = who
                 platform?.prefs()?.putString(COOKIE, cookie)
                 YtMusicRepository.invalidateHomeCache()
-                historyNextAllowedAt = 0L
-                historyBackoffMs = HISTORY_SYNC_MIN_INTERVAL_MS
                 success = true
             }
         } catch (e: CancellationException) {
@@ -135,7 +127,8 @@ object YtmAccountSession {
                 }
             }
         } finally {
-            withContext(Dispatchers.Main) {
+            // Also when whoever asked has left the screen, or it would say "checking" until the next start.
+            withContext(NonCancellable + Dispatchers.Main) {
                 if (expectedEpoch == sessionEpoch) busy = false
             }
         }
@@ -156,11 +149,12 @@ object YtmAccountSession {
             problem = null
             busy = false
             readAt = 0
-            lastHistorySyncAt = 0L
-            historyNextAllowedAt = 0L
-            historyBackoffMs = HISTORY_SYNC_MIN_INTERVAL_MS
         }
-        withContext(Dispatchers.IO) { cacheFile()?.writeTextAtomically("{}") }
+        withContext(Dispatchers.IO) {
+            cacheFile()?.writeTextAtomically("{}")
+            // Home keeps a shelf of what the account played.
+            platform?.filesDir?.child(YtMusicRepository.HOME_FILE)?.writeTextAtomically("{}")
+        }
         runCatching { CoreRequests.ytmSignOut() }
         YtMusicRepository.invalidateHomeCache(clear = true)
         LibraryChanges.notifyChanged()
@@ -195,10 +189,7 @@ object YtmAccountSession {
                 keep()
                 syncedOk = true
             }
-            if (syncedOk) {
-                LibraryChanges.notifyChanged()
-                scope.launch(Dispatchers.IO) { syncHistoryIfDue(epoch = epoch) }
-            }
+            if (syncedOk) LibraryChanges.notifyChanged()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -206,50 +197,9 @@ object YtmAccountSession {
                 if (epoch == sessionEpoch) failed(e)
             }
         } finally {
-            withContext(Dispatchers.Main) {
+            // Also when whoever asked has left the screen, or it would say "checking" until the next start.
+            withContext(NonCancellable + Dispatchers.Main) {
                 if (epoch == sessionEpoch) busy = false
-            }
-        }
-    }
-
-    /**
-     * Syncs recent YouTube Music listening history with minimum-interval throttling, in-flight
-     * serialization, and exponential backoff on rate limits / transient failures.
-     */
-    suspend fun syncHistoryIfDue(force: Boolean = false, epoch: Long = sessionEpoch) {
-        if (!isConnected || epoch != sessionEpoch) return
-        val now = currentTimeMillis()
-        if (!force && (now - lastHistorySyncAt < HISTORY_SYNC_MIN_INTERVAL_MS || now < historyNextAllowedAt)) {
-            return
-        }
-        historySyncLock.withLock {
-            if (!isConnected || epoch != sessionEpoch) return
-            val checkNow = currentTimeMillis()
-            if (!force && (checkNow - lastHistorySyncAt < HISTORY_SYNC_MIN_INTERVAL_MS || checkNow < historyNextAllowedAt)) {
-                return
-            }
-            try {
-                CoreRequests.ytmSyncHistory()
-                lastHistorySyncAt = currentTimeMillis()
-                historyNextAllowedAt = lastHistorySyncAt + HISTORY_SYNC_MIN_INTERVAL_MS
-                historyBackoffMs = HISTORY_SYNC_MIN_INTERVAL_MS
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                val kind = classifyError(e)
-                Log.w(TAG, "history sync failed: $kind")
-                when (kind) {
-                    ErrorKind.AUTH -> withContext(Dispatchers.Main) {
-                        if (epoch == sessionEpoch) problem = Problem.EXPIRED
-                    }
-                    ErrorKind.RATE_LIMITED, ErrorKind.TRANSIENT -> {
-                        historyNextAllowedAt = currentTimeMillis() + historyBackoffMs
-                        historyBackoffMs = (historyBackoffMs * 2).coerceAtMost(HISTORY_SYNC_MAX_BACKOFF_MS)
-                    }
-                    else -> {
-                        historyNextAllowedAt = currentTimeMillis() + HISTORY_SYNC_MIN_INTERVAL_MS
-                    }
-                }
             }
         }
     }

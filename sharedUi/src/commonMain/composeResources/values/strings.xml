@@ -1056,40 +1056,35 @@
     <string name="spotify_plays_now">Check now</string>
     <string name="support_rustify">Support Rustify</string>
 
-    <!-- Equal-provider onboarding, separated/mixed Home feed, and auto-updater -->
     <string name="provider_spotify">Spotify</string>
-    <string name="provider_ytm">YouTube Music</string>
     <string name="onboarding_title">Connect your music</string>
-    <string name="onboarding_subtitle">Sign in to Spotify, YouTube Music, or both. You can also skip and connect an account at any time in Settings.</string>
-    <string name="onboarding_spotify_desc">Access your Spotify recommendations, playlists, albums, and liked songs.</string>
-    <string name="onboarding_ytm_desc">Access your YouTube Music library, personalized picks, and listening history.</string>
+    <string name="onboarding_subtitle">One, both or neither. Local music, radio, downloads and your stats work without an account, and you can connect one later in Settings.</string>
+    <string name="onboarding_spotify_desc">Your playlists, your liked songs and what Spotify suggests to you.</string>
+    <string name="onboarding_ytm_desc">Your YouTube Music library and quick picks that follow what you play.</string>
     <string name="onboarding_start_login">Sign in</string>
     <string name="onboarding_connected">Connected</string>
-    <string name="onboarding_later_hint">You can add or switch accounts later in Settings.</string>
     <string name="onboarding_continue">Continue</string>
     <string name="onboarding_skip">Skip for now</string>
 
-    <string name="home_tab_all">All</string>
     <string name="home_tab_mix">Mix</string>
-    <string name="home_spotify_recommendations">Spotify Recommendations</string>
-    <string name="home_ytm_recommendations">YouTube Music Recommendations</string>
-    <string name="home_refresh_spotify">Refresh Spotify recommendations</string>
-    <string name="home_refresh_ytm">Refresh YouTube Music recommendations</string>
-    <string name="home_spotify_empty">No Spotify recommendations available right now.</string>
-    <string name="home_ytm_empty">No YouTube Music recommendations available right now.</string>
+    <string name="home_spotify_recommendations">From Spotify</string>
+    <string name="home_ytm_recommendations">From YouTube Music</string>
     <string name="home_mix_empty">No recommendations available to mix yet.</string>
-    <string name="home_ytm_connect_title">Personalize YouTube Music</string>
-    <string name="home_ytm_connect_body">Connect your YouTube Music account for your own history, likes, and tailored recommendations.</string>
-    <string name="home_mix_tracks_title">Mixed Picks</string>
-    <string name="home_mix_collections_title">Mixed Playlists &amp; Albums</string>
-    <string name="ytm_home_history">YouTube Music History</string>
+    <string name="home_ytm_connect_title">Your YouTube Music account</string>
+    <string name="home_ytm_connect_body">Connect it for quick picks that follow what you play there, your likes and your playlists.</string>
+    <string name="home_mix_tracks_title">Songs from both</string>
+    <string name="home_mix_collections_title">Playlists and albums from both</string>
+    <string name="ytm_home_history">Played on YouTube Music</string>
 
-    <string name="update_available_subtitle">A new version of Rustify is ready. You can update automatically to the latest release now.</string>
     <string name="update_version_transition">Installed: %1$s → New: %2$s</string>
-    <string name="update_auto_now">Update automatically now</string>
+    <string name="update_auto_now">Update and restart</string>
     <string name="update_later">Later</string>
-    <string name="update_verifying">Verifying checksum…</string>
+    <string name="update_verifying">Checking the download…</string>
     <string name="update_installing">Installing update and restarting…</string>
     <string name="update_succeeded_toast">Rustify was updated to version %1$s.</string>
     <string name="update_failed_toast">Update to %1$s could not be completed. Previous version was kept.</string>
+    <string name="ytm_plays_title">What you play in YouTube Music</string>
+    <string name="ytm_plays_desc">Adds what you listen to in YouTube Music's own apps, on any device, to these statistics. It only tells the day of what you played today and yesterday, so it is asked every few hours while Rustify is open, and these plays do not count in the hours of the day. Each one counts at its full length.</string>
+    <string name="ytm_plays_done">%1$d new plays from YouTube Music</string>
+    <string name="ytm_plays_failed">YouTube Music's plays could not be read: %1$s</string>
 </resources>
