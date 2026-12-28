@@ -23,6 +23,7 @@ path = "src/main.rs"
 wry = "0.58.2"
 # The window. Without its default `dbus` feature, which only reads the desktop's colour scheme and
 # would add libdbus to what the Linux build links.
+serde_json = "1"
 tao = { version = "0.38.0", default-features = false, features = ["rwh_06", "x11"] }
 
 [profile.release]

@@ -612,6 +612,8 @@
     <string name="settings_playback_engine">Moteur de lecture</string>
     <string name="web_player_backend">Préférer le lecteur web de Spotify (expérimental)</string>
     <string name="web_player_backend_desc">Les titres sont lus par le lecteur web de Spotify, piloté par les commandes de Rustify. Tout ce qu'il ne peut pas lire (fichiers locaux, YouTube Music ou un titre que la page refuse de lancer) passe aux sources ci-dessus.</string>
+    <string name="web_player_open">Ouvrir la fenêtre du lecteur</string>
+    <string name="web_player_windows_only">Nécessite Windows : le navigateur intégré de ce système n'a pas de DRM accepté par la page de Spotify.</string>
     <string name="wp_test_run">Tester le lecteur web</string>
     <string name="wp_test_hint">Vérifie chaque condition dans l'ordre et lance vraiment un titre. Utilise ce qui est en cours de lecture, ou vos Titres likés.</string>
     <string name="notif_save">Enregistrer dans votre bibliothèque</string>

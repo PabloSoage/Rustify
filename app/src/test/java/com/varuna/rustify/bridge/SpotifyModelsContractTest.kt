@@ -574,7 +574,7 @@ class SpotifyModelsContractTest {
             fixture<SoundsMap>("SoundsMap")
         )
         assertEquals(VoiceProgress(VoiceProgress.FAILED, doneMs = 1_500, path = "/x", error = "no"), fixture<VoiceProgress>("VoiceProgress"))
-        assertEquals(Singing(stepMs = 50, levels = listOf(0, 255)), fixture<Singing>("Singing"))
+        assertEquals(Singing(stepMs = 50, levels = listOf(0, 255), notes = listOf(0, 6_900)), fixture<Singing>("Singing"))
         assertEquals(
             BackupKey(key = "a2V5", salt = "c2FsdA==", cost = BackupKey.Cost(memoryKib = 65_536, passes = 3, lanes = 1)),
             fixture<BackupKey>("BackupKey")

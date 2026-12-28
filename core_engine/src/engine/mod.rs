@@ -103,6 +103,12 @@ pub enum Command {
         #[serde(default)]
         mix: Option<crate::insight::Mix>,
     },
+    /// The metronome over `token`; `null` takes it away. Before or after the track is open.
+    SetClicks {
+        token: Token,
+        #[serde(default)]
+        clicks: Option<effects::Clicks>,
+    },
     /// Forget the preloaded track (the queue changed under it).
     ClearNext,
     Play,

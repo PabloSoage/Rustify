@@ -444,7 +444,13 @@ class EnginePlayerController(
     /** The A-B button: mark A, mark B (the loop starts), clear. */
     override fun pressAbRepeat() {
         val ui = player.ui.value
-        val next = _abRepeat.value.press(ui.current?.id, ui.positionMs)
+        loop(_abRepeat.value.press(ui.current?.id, ui.positionMs))
+    }
+
+    override fun setAbRepeat(a: Long?, b: Long?) =
+        loop(if (a == null || b == null) AbRepeat.NONE else AbRepeat.NONE.between(player.ui.value.current?.id, a, b))
+
+    private fun loop(next: AbRepeat) {
         _abRepeat.value = next
         abWatcher?.cancel()
         if (!next.isLooping) return

@@ -226,6 +226,7 @@
     <string name="playback_retrying">再試行中（%1$d/2）…</string>
     <string name="travel_no_maps_app">経路を開けるアプリがありません</string>
     <string name="settings_offload_blocked_karaoke">カラオケ中は使用されません。ボーカルはアプリ内でミックスされます。</string>
+    <string name="settings_offload_blocked_metronome">メトロノームの使用中は使われません。クリック音はアプリ内で加えられます。</string>
     <string name="settings_karaoke">カラオケ</string>
     <string name="settings_watch">スマートウォッチ</string>
     <string name="settings_watch_hint">Wear OS版Rustifyは、ここで再生中の曲と歌詞を表示し、スマホなしで聴けるよう曲を時計に保存します。</string>

@@ -58,6 +58,11 @@ import com.varuna.rustify.ui.resources.desktop_update_package
 import com.varuna.rustify.ui.resources.desktop_update_ready
 import com.varuna.rustify.ui.resources.desktop_window_section
 import com.varuna.rustify.ui.resources.update_available_title
+import com.varuna.rustify.ui.resources.web_player_backend
+import com.varuna.rustify.ui.resources.web_player_backend_desc
+import com.varuna.rustify.ui.resources.web_player_open
+import com.varuna.rustify.ui.resources.web_player_title
+import com.varuna.rustify.ui.resources.web_player_windows_only
 import com.varuna.rustify.ui.resources.update_cancel
 import com.varuna.rustify.ui.resources.update_check
 import com.varuna.rustify.ui.resources.update_check_failed
@@ -124,6 +129,30 @@ internal fun DesktopWindowSection() {
     }
     SettingsTitle(stringResource(Res.string.settings_shortcuts))
     SettingsCard { Text(stringResource(Res.string.settings_shortcuts_desc), color = Color.LightGray, fontSize = 13.sp, lineHeight = 21.sp) }
+}
+
+/** Advanced: Spotify's own web player as where its songs sound. Only Windows' webview has the DRM the page asks for. */
+@Composable
+internal fun DesktopWebPlayerSection() {
+    val window = com.varuna.rustify.player.SpotifyWindow.current ?: return
+    var enabled by remember { mutableStateOf(window.enabled) }
+    SettingsTitle(stringResource(Res.string.web_player_title))
+    SettingsCard {
+        if (System.getProperty("os.name").orEmpty().startsWith("Windows") && window.available) {
+            SettingSwitchRow(
+                title = stringResource(Res.string.web_player_backend),
+                desc = stringResource(Res.string.web_player_backend_desc),
+                checked = enabled,
+                onChange = {
+                    enabled = it
+                    window.enabled = it
+                },
+            )
+            if (enabled) TextButton(onClick = window::show) { Text(stringResource(Res.string.web_player_open), color = Green) }
+        } else {
+            Hint(stringResource(Res.string.web_player_windows_only))
+        }
+    }
 }
 
 /**

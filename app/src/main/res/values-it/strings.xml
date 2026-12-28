@@ -229,6 +229,7 @@
     <string name="playback_retrying">Nuovo tentativo (%1$d/2)…</string>
     <string name="travel_no_maps_app">Nessuna app ha potuto aprire il percorso</string>
     <string name="settings_offload_blocked_karaoke">Non attivo durante il karaoke: la voce viene rimixata nell\'app.</string>
+    <string name="settings_offload_blocked_metronome">Non attivo con il metronomo: i suoi colpi vengono aggiunti nell\'app.</string>
     <string name="settings_karaoke">Karaoke</string>
     <string name="settings_watch">Orologio</string>
     <string name="settings_watch_hint">Rustify per Wear OS mostra cosa suona qui con il testo e tiene canzoni sull\'orologio per uscire senza telefono.</string>

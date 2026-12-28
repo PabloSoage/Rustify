@@ -612,6 +612,8 @@
     <string name="settings_playback_engine">Playback engine</string>
     <string name="web_player_backend">Prefer Spotify's web player (experimental)</string>
     <string name="web_player_backend_desc">Tracks are played by Spotify's own web player while Rustify's controls drive it. Anything it can't play — local files, YouTube Music, or a track the page refuses to start — falls back to the backends above.</string>
+    <string name="web_player_open">Open the player's window</string>
+    <string name="web_player_windows_only">Needs Windows: the webview of this system has no DRM Spotify's page accepts.</string>
     <string name="wp_test_run">Test the web player</string>
     <string name="wp_test_hint">Checks every requirement in order and really starts a track. It uses whatever is playing, or your Liked Songs.</string>
     <string name="notif_save">Save to your library</string>

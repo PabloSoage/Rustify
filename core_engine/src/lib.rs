@@ -64,6 +64,8 @@ pub mod jam;
 pub mod search;
 pub mod server;
 pub mod sounds;
+pub mod pitch;
+pub mod quality;
 pub mod structure;
 pub mod spotify;
 pub mod subsonic;

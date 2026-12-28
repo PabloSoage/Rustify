@@ -28,6 +28,8 @@ data class SongInsight(
     val endsMs: Long = 0,
     /** What it sounds like; null for a song listened to before 6.1, until it is again. */
     val sound: SongSound? = null,
+    /** How well it is recorded; null in what was heard before 6.2. */
+    val quality: AudioQuality? = null,
     /** Not listened to yet: it is what Spotify says of its own recording. */
     val told: Boolean = false,
 ) {
@@ -59,7 +61,7 @@ data class SongInsight(
 
         /** What is written after the root of the chords numbered past [NO_CHORD]. */
         private val SHAPES = listOf("7", "maj7", "m7", "sus2", "sus4", "dim", "aug")
-        private val NOTES = listOf("C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B")
+        val NOTES = listOf("C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B")
 
         /** Also those with a minor third and something else. */
         fun isMinor(chord: Int): Boolean =
@@ -87,6 +89,25 @@ data class SongInsight(
             return "${(major * 7 + 7) % 12 + 1}${if (minor) "A" else "B"}"
         }
     }
+}
+
+/** What `quality.rs` measured of a recording. */
+@Serializable
+data class AudioQuality(
+    val lufs: Float? = null,
+    val range: Float? = null,
+    val dr: Int? = null,
+    val peakDb: Float? = null,
+    val cutoffHz: Int? = null,
+    val cliffDb: Int? = null,
+    val bits: Int? = null,
+    val rate: Int = 0,
+) {
+    /**
+     * Its treble ends in a cliff where a lossy encoder leaves one, though the file promises all of it. A master may be
+     * cut there on purpose, which is why this is a suspicion.
+     */
+    val looksLossy: Boolean get() = (cliffDb ?: 0) >= 24 && (cutoffHz ?: 0) in 10_000..20_600 && rate >= 44_100
 }
 
 /** One part of a song (`structure.rs`); those with the same [group] are the same music again. */

@@ -229,6 +229,7 @@
     <string name="playback_retrying">正在重试（%1$d/2）…</string>
     <string name="travel_no_maps_app">没有应用可以打开路线</string>
     <string name="settings_offload_blocked_karaoke">卡拉 OK 时不使用：人声在应用内重新混合。</string>
+    <string name="settings_offload_blocked_metronome">开启节拍器时不使用：节拍声在应用内加入。</string>
     <string name="settings_karaoke">卡拉 OK</string>
     <string name="settings_watch">手表</string>
     <string name="settings_watch_hint">Wear OS 版 Rustify 显示此处播放的内容和歌词，并可把歌曲存到手表，出门不用带手机。</string>

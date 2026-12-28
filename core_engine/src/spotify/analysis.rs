@@ -108,6 +108,7 @@ fn read(answer: &Value) -> Option<Insight> {
         starts_ms: ms(&track["end_of_fade_in"]).unwrap_or(0),
         ends_ms: ms(&track["start_of_fade_out"]).unwrap_or(duration_ms),
         sound: None,
+        quality: None,
         told: true,
     })
 }

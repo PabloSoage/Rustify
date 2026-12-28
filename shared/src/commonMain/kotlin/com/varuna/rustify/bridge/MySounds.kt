@@ -51,9 +51,9 @@ data class VoiceProgress(val state: String = NONE, val doneMs: Long = 0, val pat
 @Serializable
 data class VoiceState(val song: VoiceProgress = VoiceProgress(), val model: Boolean = false, val possible: Boolean = false)
 
-/** How loud the voice of a song is every [stepMs], 0 to 255. */
+/** How loud the voice of a song is every [stepMs], 0 to 255, and the note it sings, in hundredths of a MIDI number (0: none). */
 @Serializable
-data class Singing(val stepMs: Int = 0, val levels: List<Int> = emptyList())
+data class Singing(val stepMs: Int = 0, val levels: List<Int> = emptyList(), val notes: List<Int> = emptyList())
 
 /** The ending of a separated song's file (`voice::ENDING`): four channels, the last two the voice, or [PARTS_ENDING]. */
 const val SUNG_ENDING = ".sing.flac"

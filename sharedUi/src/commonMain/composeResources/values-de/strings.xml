@@ -612,6 +612,8 @@
     <string name="settings_playback_engine">Wiedergabe-Engine</string>
     <string name="web_player_backend">Spotifys Webplayer bevorzugen (experimentell)</string>
     <string name="web_player_backend_desc">Die Songs spielt Spotifys eigener Webplayer, gesteuert von Rustify. Was er nicht spielen kann (lokale Dateien, YouTube Music oder ein Song, den die Seite nicht startet), übernehmen die Quellen oben.</string>
+    <string name="web_player_open">Fenster des Players öffnen</string>
+    <string name="web_player_windows_only">Benötigt Windows: Der Webview dieses Systems hat kein DRM, das Spotifys Seite akzeptiert.</string>
     <string name="wp_test_run">Webplayer testen</string>
     <string name="wp_test_hint">Prüft alle Voraussetzungen der Reihe nach und startet wirklich einen Song. Nimmt, was gerade läuft, oder deine Lieblingssongs.</string>
     <string name="notif_save">In deiner Bibliothek speichern</string>

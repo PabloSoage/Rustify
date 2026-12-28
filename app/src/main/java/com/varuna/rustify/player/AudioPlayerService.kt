@@ -311,6 +311,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
 
     /** Declared before the player, whose chain it is the first of. */
     private val voiceBack = VoiceBack()
+    private val clickTrack = ClickTrack()
 
     private val exoPlayer: ExoPlayer = ExoPlayer.Builder(context)
         .setMediaSourceFactory(DefaultMediaSourceFactory(cacheDataSourceFactory))
@@ -349,7 +350,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                     androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
                         .setEnableFloatOutput(enableFloatOutput)
                         .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                        .setAudioProcessors(arrayOf(voiceBack, StereoTools.processor, AudioTap.processor))
+                        .setAudioProcessors(arrayOf(voiceBack, clickTrack, StereoTools.processor, AudioTap.processor))
                         .build(),
                     enableFloatOutput
                 )
@@ -1320,6 +1321,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                 val staysPaused = goesOn && !exoPlayer.playWhenReady
                 val reached = if (goesOn && preparedTrackId == trackId) exoPlayer.currentPosition else 0L
                 voiceBack.sung = sungCopy != null
+                clickTrack.song = trackId
                 exoPlayer.setMediaSource(mediaSource)
                 exoPlayer.prepare()
                 // From here on the player really holds THIS track, so its live position is meaningful.
@@ -1699,6 +1701,9 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                 // Nothing is loaded ahead: the song is asked for when its turn comes.
                 override fun prepareNextAgain() = Unit
             }, singingDir, platform.prefs())
+        }
+        mainScope.launch {
+            com.varuna.rustify.studio.Clicks.now.map { it != null }.distinctUntilChanged().collect { applyAudioOffload() }
         }
         mainScope.launch {
             Karaoke.on.collect { on ->
@@ -2497,7 +2502,13 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
     /** The A-B button: mark A, mark B (the loop starts), clear. */
     override fun pressAbRepeat() {
         val pos = if (preparedTrackId == _state.value.currentTrack?.id) exoPlayer.currentPosition else _state.value.positionMs
-        val next = _abRepeat.value.press(_state.value.currentTrack?.id, pos)
+        loop(_abRepeat.value.press(_state.value.currentTrack?.id, pos))
+    }
+
+    override fun setAbRepeat(a: Long?, b: Long?) =
+        loop(if (a == null || b == null) AbRepeat.NONE else AbRepeat.NONE.between(_state.value.currentTrack?.id, a, b))
+
+    private fun loop(next: AbRepeat) {
         _abRepeat.value = next
         abWatcher?.cancel()
         if (!next.isLooping) return

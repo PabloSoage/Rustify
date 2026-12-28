@@ -32,6 +32,7 @@ pub const SMOOTH_MS: u32 = 20;
 /// implementation's (AOSP's bundled equaliser) are this wide.
 pub const DEFAULT_Q: f32 = 0.96;
 
+mod clicks;
 mod config;
 mod crossfade;
 mod eq;
@@ -41,6 +42,7 @@ mod silence;
 mod stereo;
 mod stretch;
 
+pub use clicks::Clicks;
 pub use config::*;
 pub use crossfade::*;
 pub use eq::*;

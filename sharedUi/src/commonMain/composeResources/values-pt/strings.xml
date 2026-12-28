@@ -612,6 +612,8 @@
     <string name="settings_playback_engine">Motor de reprodução</string>
     <string name="web_player_backend">Preferir o player web do Spotify (experimental)</string>
     <string name="web_player_backend_desc">As músicas são tocadas pelo player web do próprio Spotify, comandado pelos controles do Rustify. O que ele não consegue tocar (arquivos locais, YouTube Music ou uma música que a página se recusa a iniciar) passa para as fontes acima.</string>
+    <string name="web_player_open">Abrir a janela do leitor</string>
+    <string name="web_player_windows_only">Precisa do Windows: o navegador deste sistema não tem um DRM que a página do Spotify aceite.</string>
     <string name="wp_test_run">Testar o player web</string>
     <string name="wp_test_hint">Verifica cada requisito em ordem e inicia uma música de verdade. Usa o que estiver tocando ou suas Músicas curtidas.</string>
     <string name="notif_save">Salvar na sua biblioteca</string>

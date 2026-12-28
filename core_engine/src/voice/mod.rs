@@ -29,6 +29,7 @@ use crate::dsp::{self, Kernel};
 use crate::env::{storage, Env, EnvError, HttpRequest};
 use crate::locked;
 use crate::nn::Net;
+use crate::pitch;
 use crate::resample::{remix, Resampler};
 
 /// What the network was trained at, and what is written.
@@ -53,6 +54,7 @@ const VOICE: usize = 3;
 
 /// Every this many milliseconds, how loud the voice is.
 pub const LEVEL_MS: usize = 50;
+const VOICE_BY: usize = 4;
 
 /// A 32-bit phone takes several times what the song lasts, and has not the memory.
 pub const POSSIBLE: bool = cfg!(target_pointer_width = "64");
@@ -140,6 +142,8 @@ pub fn made(dir: &Path, track_id: &str, parts: bool) -> Option<PathBuf> {
 pub struct Singing {
     pub step_ms: u32,
     pub levels: Vec<u8>,
+    /// The note it sings then, in hundredths of a MIDI number; 0 for none. Empty in what was separated before 6.2.
+    pub notes: Vec<u16>,
     /// The file it came from, when it was one: how loud to play it is written there.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub came_from: Option<String>,
@@ -207,6 +211,8 @@ pub struct Separator {
     part: PathBuf,
     path: PathBuf,
     levels: Vec<u8>,
+    /// The voice alone, at a quarter of the rate: all that a melody needs.
+    voice: Vec<f32>,
     /// Samples written, per channel.
     written: u64,
 }
@@ -236,6 +242,7 @@ impl Separator {
             part,
             path: path.to_path_buf(),
             levels: Vec::new(),
+            voice: Vec::new(),
             written: 0,
         })
     }
@@ -283,7 +290,8 @@ impl Separator {
             out.finish().map_err(io)?;
         }
         std::fs::rename(&self.part, &self.path).map_err(io)?;
-        Ok(Singing { step_ms: LEVEL_MS as u32, levels: std::mem::take(&mut self.levels), came_from: None })
+        let notes = pitch::notes(&self.voice, RATE / VOICE_BY as u32, LEVEL_MS);
+        Ok(Singing { step_ms: LEVEL_MS as u32, levels: std::mem::take(&mut self.levels), notes, came_from: None })
     }
 
     /// Separates the next segments side by side, filled with silence when there is less left, and writes the first
@@ -329,6 +337,10 @@ impl Separator {
             out.write(&all).map_err(io)?;
         }
         self.written += keep as u64;
+        // A segment is whole quarters of a sample but for the last one.
+        self.voice.extend(all.chunks_exact(VOICE_BY * width).map(|four| {
+            four.chunks_exact(width).map(|f| f[width - 2] + f[width - 1]).sum::<f32>() / (2 * VOICE_BY) as f32
+        }));
         let step = RATE as usize * LEVEL_MS / 1000;
         for piece in all.chunks(step * width) {
             let frames = piece.chunks_exact(width);

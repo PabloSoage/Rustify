@@ -315,6 +315,7 @@ class QueuePlayer(
             engineRunning = true
             // Set before the engine was there to take them.
             effects?.let { backend.send(EngineCommand.SetEffects(it)) }
+            launch { com.varuna.rustify.studio.Clicks.now.collect { click() } }
             backend.events().collect { onEvent(it) }
         }
     }
@@ -521,10 +522,20 @@ class QueuePlayer(
         preloadNext()
     }
 
+    /** Puts the metronome over the song playing, if it is on for it. */
+    private fun click() {
+        val clicks = com.varuna.rustify.studio.Clicks.now.value?.takeIf { it.first == tracks.getOrNull(state.index)?.id }?.second
+        if (clicks == null && !clicking) return
+        clicking = clicks != null
+        if (currentToken != 0L) backend.send(EngineCommand.SetClicks(currentToken, clicks))
+    }
+
+    private var clicking = false
+
     /** Has the engine listen to [track] as it plays it. */
     private fun overhear(token: Long, track: FullTrack, url: String) {
         val id = track.id ?: return
-        if (ear?.overhears(track, url) == true) backend.send(EngineCommand.Hear(token, id))
+        if (!url.startsWith("spotify:") && ear?.overhears(track, url) == true) backend.send(EngineCommand.Hear(token, id))
     }
 
     /** Listens to the song playing and then to the one [preloaded], and joins them if both are known. */
@@ -534,6 +545,8 @@ class QueuePlayer(
         val current = tracks.getOrNull(state.index) ?: return
         val (url, next) = currentUrl to preloaded?.let { tracks.getOrNull(indexOfToken[it.first] ?: -1) }
         earJob?.cancel()
+        // What another program plays is not here to be heard.
+        if (url.startsWith("spotify:")) return
         earJob = scope.launch {
             // Skipping through a list starts one of these per song: only a song left to play is listened to.
             delay(EAR_SETTLES_MS)
@@ -932,6 +945,7 @@ class QueuePlayer(
             is EngineEvent.Ready -> if (event.token == currentToken) {
                 failuresInARow = 0
                 if (event.token != goesOn) startListening(event.token)
+                click()
                 _ui.update { it.copy(loading = false, durationMs = event.durationMs) }
                 tracks.getOrNull(state.index)?.let { _sounding.value = SongSource(it, currentUrl) }
                 hear(null)
@@ -956,6 +970,7 @@ class QueuePlayer(
                 // It is the row that was preloaded, past any blocked song the reducer knows nothing of.
                 indexOfToken[event.to]?.let { to -> state = state.copy(index = to) }
                 _ui.update { it.copy(index = state.index, positionMs = 0, durationMs = null) }
+                click()
                 tracks.getOrNull(state.index)?.let { _sounding.value = SongSource(it, currentUrl) }
                 hear(null)
                 preloadNext()

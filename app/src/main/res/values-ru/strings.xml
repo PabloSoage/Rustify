@@ -229,6 +229,7 @@
     <string name="playback_retrying">Повторная попытка (%1$d/2)…</string>
     <string name="travel_no_maps_app">Ни одно приложение не смогло открыть маршрут</string>
     <string name="settings_offload_blocked_karaoke">Не используется в режиме караоке: голос подмешивается в приложении.</string>
+    <string name="settings_offload_blocked_metronome">Не используется с включённым метрономом: щелчки добавляются в приложении.</string>
     <string name="settings_karaoke">Караоке</string>
     <string name="settings_watch">Часы</string>
     <string name="settings_watch_hint">Rustify для Wear OS показывает, что играет здесь, с текстом песни, и хранит песни на часах, чтобы выходить без телефона.</string>

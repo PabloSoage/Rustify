@@ -612,6 +612,8 @@
     <string name="settings_playback_engine">Движок воспроизведения</string>
     <string name="web_player_backend">Предпочитать веб-плеер Spotify (эксперимент)</string>
     <string name="web_player_backend_desc">Треки играет веб-плеер самого Spotify, а управляет им Rustify. То, что он не может сыграть (локальные файлы, YouTube Music или трек, который страница не запускает), берут источники выше.</string>
+    <string name="web_player_open">Открыть окно плеера</string>
+    <string name="web_player_windows_only">Нужна Windows: во встроенном браузере этой системы нет DRM, который принимает страница Spotify.</string>
     <string name="wp_test_run">Проверить веб-плеер</string>
     <string name="wp_test_hint">Проверяет все условия по порядку и действительно запускает трек. Берёт то, что играет, или ваши любимые треки.</string>
     <string name="notif_save">Сохранить в медиатеку</string>

@@ -587,7 +587,7 @@ fn all_fixtures() -> Vec<String> {
         "VoiceProgress",
         &crate::voice::Progress { state: "failed", done_ms: 1_500, path: Some("/x".to_string()), error: Some("no".to_string()) },
     ));
-    check(golden("Singing", &crate::voice::Singing { step_ms: 50, levels: vec![0, 255], came_from: None }));
+    check(golden("Singing", &crate::voice::Singing { step_ms: 50, levels: vec![0, 255], notes: vec![0, 6900], came_from: None }));
     check(golden(
         "BackupKey",
         &crate::backup::BackupKey {

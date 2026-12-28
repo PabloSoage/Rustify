@@ -62,6 +62,11 @@ sealed class EngineCommand {
     @SerialName("setMix")
     data class SetMix(val token: Long, val mix: com.varuna.rustify.bridge.SongMix? = null) : EngineCommand()
 
+    /** The metronome over [token]; null takes it away. */
+    @Serializable
+    @SerialName("setClicks")
+    data class SetClicks(val token: Long, val clicks: com.varuna.rustify.studio.Clicks? = null) : EngineCommand()
+
     @Serializable
     @SerialName("clearNext")
     data object ClearNext : EngineCommand()

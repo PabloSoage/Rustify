@@ -22,6 +22,8 @@
 
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
+mod player;
+
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -65,12 +67,18 @@ struct Args {
     title: String,
     watch_stdin: bool,
     youtube_music: bool,
+    /// The web player instead of a sign-in (player.rs), and the folder its session is kept in.
+    player: Option<PathBuf>,
+    hidden: bool,
 }
 
 fn main() {
     install_panic_hook();
 
     let args = parse_args().unwrap_or_else(|e| fail(&e));
+    if let Some(data) = args.player {
+        player::run(player::Args { data, title: args.title, hidden: args.hidden });
+    }
     let data_dir = make_data_dir()
         .unwrap_or_else(|e| fail(&format!("cannot create the browser's data folder: {e}")));
     let _ = DATA_DIR.set(data_dir.clone());
@@ -192,12 +200,19 @@ fn parse_args() -> Result<Args, String> {
         title: "Rustify — Spotify".to_string(),
         watch_stdin: false,
         youtube_music: false,
+        player: None,
+        hidden: false,
     };
+    let mut data = None;
+    let mut plays = false;
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
         match arg.as_str() {
             "--lang" => args.lang = it.next().ok_or("--lang needs a language code")?,
             "--title" => args.title = it.next().ok_or("--title needs a title")?,
+            "--player" => plays = true,
+            "--data" => data = Some(PathBuf::from(it.next().ok_or("--data needs a folder")?)),
+            "--hidden" => args.hidden = true,
             "--watch-stdin" => args.watch_stdin = true,
             "--youtube-music" => {
                 args.youtube_music = true;
@@ -205,6 +220,9 @@ fn parse_args() -> Result<Args, String> {
             }
             other => return Err(format!("unknown argument: {other}")),
         }
+    }
+    if plays {
+        args.player = Some(data.ok_or("--player needs --data")?);
     }
     // It goes into the URL's path, so only what a language tag is made of.
     let tag_ok = !args.lang.is_empty()

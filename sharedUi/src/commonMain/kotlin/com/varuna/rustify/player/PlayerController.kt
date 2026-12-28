@@ -124,6 +124,9 @@ interface PlayerController {
     fun dismissResumed()
     fun pressAbRepeat()
 
+    /** The song playing goes round from [a] to [b] of it; null for the loop to end. */
+    fun setAbRepeat(a: Long?, b: Long?)
+
     fun refreshSavedQueues()
     fun saveQueueAs(name: String, defaultPrefix: String)
     fun switchToSavedQueue(name: String)

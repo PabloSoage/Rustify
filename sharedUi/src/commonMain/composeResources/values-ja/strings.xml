@@ -368,6 +368,8 @@
     <string name="settings_playback_engine">再生エンジン</string>
     <string name="web_player_backend">Spotifyのウェブプレーヤーを優先（実験的）</string>
     <string name="web_player_backend_desc">Rustifyの操作でSpotify本体のウェブプレーヤーを制御して再生します。ローカルファイルやYouTube Music、ページが再生できない曲は上のバックエンドに引き継がれます。</string>
+    <string name="web_player_open">プレーヤーのウィンドウを開く</string>
+    <string name="web_player_windows_only">Windows が必要です。このシステムの WebView には Spotify のページが受け付ける DRM がありません。</string>
     <string name="wp_test_run">ウェブプレーヤーをテスト</string>
     <string name="wp_test_hint">必要な条件を順に確認し、実際に再生を開始します。再生中の曲、なければお気に入りを使います。</string>
     <string name="notif_save">ライブラリに保存</string>

@@ -22,6 +22,10 @@ data class AbRepeat(val trackId: String? = null, val a: Long? = null, val b: Lon
         else -> NONE
     }
 
+    /** From [a] to [b] of a song at once; none when they are no loop. */
+    fun between(currentTrackId: String?, a: Long, b: Long): AbRepeat =
+        if (currentTrackId == null || b - a < MIN_LOOP_MS) NONE else AbRepeat(currentTrackId, a.coerceAtLeast(0L), b)
+
     /** Where to seek to, or null to carry on. */
     fun jumpFrom(currentTrackId: String?, positionMs: Long): Long? =
         if (isLooping && currentTrackId == trackId && positionMs >= b!!) a else null

@@ -162,6 +162,8 @@ internal fun AudioOffloadSection(context: Context) {
                 Text(stringResource(R.string.settings_offload_blocked_bitperfect), color = Color(0xFFFFB74D), fontSize = 12.sp)
             com.varuna.rustify.player.AudioOffload.Blocker.KARAOKE ->
                 Text(stringResource(R.string.settings_offload_blocked_karaoke), color = Color(0xFFFFB74D), fontSize = 12.sp)
+            com.varuna.rustify.player.AudioOffload.Blocker.METRONOME ->
+                Text(stringResource(R.string.settings_offload_blocked_metronome), color = Color(0xFFFFB74D), fontSize = 12.sp)
             com.varuna.rustify.player.AudioOffload.Blocker.STEREO ->
                 Text(stringResource(R.string.settings_offload_blocked_stereo), color = Color(0xFFFFB74D), fontSize = 12.sp)
             com.varuna.rustify.player.AudioOffload.Blocker.POSITION_DRIFT ->

@@ -125,14 +125,15 @@ fun main(args: Array<String>) {
 
     application {
         val scope = rememberCoroutineScope()
-        val player = remember {
-            QueuePlayer(scope, CorePlayerBackend, FileStore(File(AppDirs.data, "player"))).also { it.restore() }
-        }
-
         // What the shared screens (docs serie-4.x/26) take from the platform: the phone has these
         // over Android; here they are over the desktop's folders, preferences and the core's engine.
         val appPlatform = remember {
             com.varuna.rustify.ui.DesktopAppPlatform(systemCountry = systemLocale.country).also { DesktopLinks.toasts = it }
+        }
+        val player = remember {
+            val backend = com.varuna.rustify.player.SpotifyWindow(CorePlayerBackend, scope, appPlatform.prefs())
+            com.varuna.rustify.player.SpotifyWindow.current = backend
+            QueuePlayer(scope, backend, FileStore(File(AppDirs.data, "player"))).also { it.restore() }
         }
         val controller = remember { com.varuna.rustify.player.DesktopPlayerController(player, scope, appPlatform) }
         // AI agents' tools over the same player (off until Settings turns the endpoint on).

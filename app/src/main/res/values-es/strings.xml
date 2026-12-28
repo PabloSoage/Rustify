@@ -230,6 +230,7 @@
     <string name="playback_retrying">Reintentando (%1$d/2)…</string>
     <string name="travel_no_maps_app">Ninguna aplicación pudo abrir la ruta</string>
     <string name="settings_offload_blocked_karaoke">No se usa mientras cantas: la voz se vuelve a mezclar en la app.</string>
+    <string name="settings_offload_blocked_metronome">No se usa con el metrónomo puesto: sus golpes se añaden en la app.</string>
     <string name="settings_karaoke">Karaoke</string>
     <string name="settings_watch">Reloj</string>
     <string name="settings_watch_hint">Rustify para Wear OS muestra lo que suena aquí con su letra y guarda canciones en el reloj para salir sin el móvil.</string>

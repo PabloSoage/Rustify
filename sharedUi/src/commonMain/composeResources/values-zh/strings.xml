@@ -612,6 +612,8 @@
     <string name="settings_playback_engine">播放引擎</string>
     <string name="web_player_backend">优先使用 Spotify 网页播放器（实验性）</string>
     <string name="web_player_backend_desc">歌曲由 Spotify 自己的网页播放器播放，由 Rustify 控制。它无法播放的内容（本地文件、YouTube Music 或页面拒绝启动的歌曲）会改用上面的来源。</string>
+    <string name="web_player_open">打开播放器窗口</string>
+    <string name="web_player_windows_only">需要 Windows：此系统的 WebView 没有 Spotify 页面接受的 DRM。</string>
     <string name="wp_test_run">测试网页播放器</string>
     <string name="wp_test_hint">按顺序检查所有条件，并真正播放一首歌曲。使用正在播放的内容或你喜欢的歌曲。</string>
     <string name="notif_save">保存到音乐库</string>

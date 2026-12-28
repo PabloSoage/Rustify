@@ -113,6 +113,18 @@ private fun rampTo(ctx: JsAny, gain: JsAny, target: Double, seconds: Double): Un
 
 private fun setGain(gain: JsAny, value: Double): Unit = js("{ gain.gain.cancelScheduledValues(0); gain.gain.value = value; }")
 
+/** One click of the metronome, [after] seconds from now; what is returned can be stopped before it sounds. */
+private fun clickAt(ctx: JsAny, to: JsAny, after: Double, hz: Double, loud: Double): JsAny = js("""(function(){
+    var t = ctx.currentTime + after, wave = ctx.createOscillator(), shape = ctx.createGain();
+    wave.frequency.value = hz;
+    shape.gain.setValueAtTime(0, t); shape.gain.linearRampToValueAtTime(loud, t + 0.001);
+    shape.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+    wave.connect(shape); shape.connect(to); wave.start(t); wave.stop(t + 0.05);
+    return wave;
+})()""")
+
+private fun stopNow(node: JsAny): Unit = js("{ try { node.disconnect(); node.stop(); } catch (e) {} }")
+
 private fun later(ms: Int, action: () -> Unit): Unit = js("setTimeout(function() { action(); }, ms)")
 
 /** One AutoEq filter, as `ParametricEQ.txt` writes it: `Filter 1: ON PK Fc 105 Hz Gain -2.2 dB Q 0.70`. */
@@ -204,6 +216,14 @@ internal class WebAudioGraph {
     }
 
     fun set(own: JsAny, value: Double) = setGain(own, value)
+
+    /** A click of the metronome [after] seconds from now, over the song and at its volume. */
+    fun click(after: Double, hz: Double, loud: Double): JsAny? {
+        val c = ctx ?: return null
+        return clickAt(c, master ?: return null, after, hz, loud)
+    }
+
+    fun forget(click: JsAny) = stopNow(click)
 
     private fun build() {
         val c = ctx ?: return

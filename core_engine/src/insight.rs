@@ -29,6 +29,7 @@ use crate::cores;
 use crate::dsp::{self, Kernel};
 use crate::env::{storage, Env, EnvError};
 use crate::feel::{Ear, Feel};
+use crate::quality::{Judge, Quality};
 use crate::structure::{self, Bar, Part};
 use crate::tempo::Tempo;
 use crate::tonal;
@@ -87,6 +88,9 @@ pub struct Insight {
     /// What it sounds like. None in what was heard before 6.1, which is why such a song is listened to again.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sound: Option<Sound>,
+    /// How well it is recorded. None in what was heard before 6.2.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub quality: Option<Quality>,
     /// It was not listened to: this is what Spotify says of it.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub told: bool,
@@ -154,7 +158,7 @@ fn hear_frame(kernel: Kernel, samples: &[f32], classes: &[Option<(usize, f32)>],
 pub struct Listener {
     rate: u32,
     channels: usize,
-    /// Mono samples not listened to yet.
+    /// Samples not listened to yet, as they came.
     waiting: Vec<f32>,
     /// `None` only while [`Listener::behind`] has it.
     listening: Option<Box<Listening>>,
@@ -164,25 +168,24 @@ pub struct Listener {
 impl Listener {
     pub fn new(sample_rate: u32, channels: usize) -> Listener {
         let rate = sample_rate.max(8_000);
-        Listener { rate, channels: channels.max(1), waiting: Vec::new(), listening: Some(Box::new(Listening::new(rate))), behind: None }
+        Listener { rate, channels: channels.max(1), waiting: Vec::new(), listening: Some(Box::new(Listening::new(rate, channels.max(1)))), behind: None }
     }
 
     /// The next interleaved samples, -1..1.
     pub fn push(&mut self, samples: &[f32]) {
-        let ch = self.channels as f32;
-        self.waiting.extend(samples.chunks_exact(self.channels).map(|f| f.iter().sum::<f32>() / ch));
-        if self.waiting.len() < self.rate as usize * TOGETHER_S {
+        self.waiting.extend_from_slice(samples);
+        if self.waiting.len() < self.rate as usize * self.channels * TOGETHER_S {
             return;
         }
         let Some(mut listening) = self.back() else { return };
-        let mono = std::mem::take(&mut self.waiting);
+        let samples = std::mem::take(&mut self.waiting);
         if cores::to_spare() > 1 {
             self.behind = Some(std::thread::spawn(move || {
-                listening.push(&mono);
+                listening.push(&samples);
                 listening
             }));
         } else {
-            listening.push(&mono);
+            listening.push(&samples);
             self.listening = Some(listening);
         }
     }
@@ -205,6 +208,8 @@ impl Listener {
 
 struct Listening {
     rate: u32,
+    channels: usize,
+    judge: Judge,
     tempo: Tempo,
     ear: Ear,
     kernel: Kernel,
@@ -224,7 +229,7 @@ struct Listening {
 }
 
 impl Listening {
-    fn new(rate: u32) -> Listening {
+    fn new(rate: u32, channels: usize) -> Listening {
         // About 0.18 s, so that a bin is narrower than a semitone from 100 Hz up.
         let window = ((rate as f32 * 0.17) as usize).next_power_of_two();
         let bin = rate as f32 / window as f32;
@@ -240,6 +245,8 @@ impl Listening {
             .collect();
         Listening {
             rate,
+            channels,
+            judge: Judge::new(rate, channels),
             tempo: Tempo::new(rate),
             ear: Ear::new(rate),
             kernel: Kernel::best(),
@@ -255,9 +262,12 @@ impl Listening {
         }
     }
 
-    /// The next mono samples, some seconds of them: its beat, how it sounds and its notes, each by itself and the last
-    /// in several stretches.
-    fn push(&mut self, mono: &[f32]) {
+    /// The next interleaved samples, some seconds of them: its beat, how it sounds, how well it is recorded and its
+    /// notes, each by itself and the last in several stretches.
+    fn push(&mut self, samples: &[f32]) {
+        let ch = self.channels as f32;
+        let mono: Vec<f32> = samples.chunks_exact(self.channels).map(|f| f.iter().sum::<f32>() / ch).collect();
+        let mono = mono.as_slice();
         self.frames += mono.len() as u64;
         let step = self.rate as usize * LEVEL_MS / 1000;
         for &x in mono {
@@ -270,7 +280,7 @@ impl Listening {
         self.pending.extend_from_slice(mono);
         let step = self.window / 2;
         let ready = if self.pending.len() < self.window { 0 } else { (self.pending.len() - self.window) / step + 1 };
-        let (tempo, ear) = (&mut self.tempo, &mut self.ear);
+        let (tempo, ear, judge) = (&mut self.tempo, &mut self.ear, &mut self.judge);
         let (kernel, window, pending, classes, band_of) = (self.kernel, self.window, &self.pending, &self.classes, &self.band_of);
         let spare = cores::to_spare();
         let frames: Vec<usize> = (0..ready).collect();
@@ -282,11 +292,13 @@ impl Listening {
             if spare > 1 {
                 s.spawn(|| tempo.push(mono));
                 s.spawn(|| ear.push(mono));
+                s.spawn(|| judge.push(samples));
             } else {
                 tempo.push(mono);
                 ear.push(mono);
+                judge.push(samples);
             }
-            cores::each(&stretches, spare.saturating_sub(2), hear)
+            cores::each(&stretches, spare.saturating_sub(3), hear)
         });
         for (frame, bands) in heard.into_iter().flatten() {
             self.chroma.push(frame);
@@ -350,6 +362,7 @@ impl Listening {
             starts_ms,
             ends_ms,
             sound: self.ear.feel().map(Sound::from),
+            quality: Some(self.judge.finish()),
         })
     }
 

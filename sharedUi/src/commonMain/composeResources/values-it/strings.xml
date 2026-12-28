@@ -612,6 +612,8 @@
     <string name="settings_playback_engine">Motore di riproduzione</string>
     <string name="web_player_backend">Preferisci il lettore web di Spotify (sperimentale)</string>
     <string name="web_player_backend_desc">I brani sono riprodotti dal lettore web di Spotify, guidato dai comandi di Rustify. Ciò che non può riprodurre (file locali, YouTube Music o un brano che la pagina rifiuta di avviare) passa alle sorgenti qui sopra.</string>
+    <string name="web_player_open">Apri la finestra del lettore</string>
+    <string name="web_player_windows_only">Richiede Windows: il browser integrato di questo sistema non ha un DRM accettato dalla pagina di Spotify.</string>
     <string name="wp_test_run">Prova il lettore web</string>
     <string name="wp_test_hint">Controlla ogni requisito in ordine e avvia davvero un brano. Usa quello in riproduzione o i Brani che ti piacciono.</string>
     <string name="notif_save">Salva nella tua libreria</string>

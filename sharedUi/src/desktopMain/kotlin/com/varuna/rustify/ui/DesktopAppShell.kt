@@ -244,6 +244,7 @@ class DesktopAppShell(private val onLanguage: (String) -> Unit = {}) : AppShell 
             }
             SettingsSlot.DEVICES -> {
                 com.varuna.rustify.ui.screens.CastingSection()
+                DesktopWebPlayerSection()
                 DesktopMcpSection()
             }
             SettingsSlot.ADVANCED -> {
