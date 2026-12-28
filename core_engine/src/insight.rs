@@ -518,7 +518,7 @@ mod tests {
                 }
                 let n = (t / beat) as usize;
                 let phase = t - n as f32 * beat;
-                let kick = (std::f32::consts::TAU * 55.0 * phase).sin() * (-phase * 40.0).exp() * if n % 4 == 0 { 0.6 } else { 0.35 };
+                let kick = (std::f32::consts::TAU * 55.0 * phase).sin() * (-phase * 40.0).exp() * if n.is_multiple_of(4) { 0.6 } else { 0.35 };
                 let chord = chords[(n / 4) % chords.len()];
                 let third = if chord < 12 { 4 } else { 3 };
                 let notes: f32 = [0, third, 7]

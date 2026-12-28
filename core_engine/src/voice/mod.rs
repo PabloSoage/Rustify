@@ -254,8 +254,7 @@ impl Separator {
             }
         }
         let mut four = Vec::with_capacity(keep * 4);
-        for i in 0..keep {
-            let (vl, vr) = (voice[0][i], voice[1][i]);
+        for (i, (&vl, &vr)) in voice[0].iter().zip(&voice[1]).take(keep).enumerate() {
             four.extend([self.song[0][i] - vl, self.song[1][i] - vr, vl, vr]);
         }
         if let Some(out) = &mut self.out {

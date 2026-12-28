@@ -89,7 +89,7 @@ extern "C" {
  *   devicesSend {to, body}  devicesLeave {}
  *   ytmTrack {id}
  *   ytmRadio {id}
- *   ytmSignIn {cookie}  ytmSignOut {}  ytmLibrary {}  ytmPlaylist {id}  ytmLike {videoId, liked}
+ *   ytmSignIn {cookie}  ytmSignOut {}  ytmLibrary {}  ytmSyncHistory {}  ytmPlaylist {id}  ytmLike {videoId, liked}
  *   ytmCreatePlaylist {title, videoIds}  ytmAddToPlaylist {id, videoIds}
  *   nonMusic {id}  memories {most}  repeatedSongs {songs}
  *   smartPlaylist {rules, liked}  listeningCalendar {zone, days}

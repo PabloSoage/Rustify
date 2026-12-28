@@ -535,4 +535,7 @@ object CoreRequests {
 
     suspend fun ytmAddToPlaylist(id: String, videoIds: List<String>) =
         done("ytmAddToPlaylist") { put("id", id); put("videoIds", strings(videoIds)) }
+
+    suspend fun ytmSyncHistory(): com.varuna.rustify.metrics.PlayImportReport =
+        decodeCheckedWire(ask("ytmSyncHistory"))
 }
