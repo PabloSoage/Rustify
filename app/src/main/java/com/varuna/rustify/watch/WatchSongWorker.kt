@@ -33,12 +33,13 @@ class WatchSongWorker(context: Context, params: WorkerParameters) : CoroutineWor
         val song = runCatching { RustifyJson.decodeFromString(PlayEvent.serializer(), inputData.getString(SONG)!!) }.getOrNull() ?: return Result.failure()
         val app = applicationContext
         val wire = WatchSide.wire(app)
-        val dir = File(app.cacheDir, "watch").apply { mkdirs() }
+        // Its own folder: another song may still be on its way out.
+        val dir = File(app.cacheDir, "watch/$id").apply { mkdirs() }
         NativeEngine.initCacheDir(app.filesDir.absolutePath)
-        var file: File? = null
         try {
             val track = song.toFullTrack()
-            file = audioOf(app, track, dir)
+            val file = audioOf(app, track, dir)
+            check(file.length() > 0) { "the file is empty" }
             val head = WatchSongHead(song, file.extension, file.length(), lyrics = WatchDesk.lyricsOf(app, track))
             val cover = WatchCover.of(app, track, WatchCover.SCREEN)
             val sent = wire.stream(to, WatchPaths.SONG) { out -> file.inputStream().use { WatchWords.writeSong(out, head, cover, it) } }
@@ -49,7 +50,7 @@ class WatchSongWorker(context: Context, params: WorkerParameters) : CoroutineWor
             Log.w(TAG, "${song.trackId} could not be had", e)
             wire.say(to, WatchPaths.NO_SONG, WatchWords.pack(WatchNoSong(song.trackId, e.message.orEmpty().take(200))))
         } finally {
-            file?.delete()
+            dir.deleteRecursively()
         }
         return Result.success()
     }
@@ -58,23 +59,22 @@ class WatchSongWorker(context: Context, params: WorkerParameters) : CoroutineWor
     private suspend fun audioOf(app: Context, track: FullTrack, dir: File): File {
         val platform = AndroidAppPlatform(app)
         val id = track.id!!
-        val name = StreamRouting.sanitise(id).take(80)
         val here = TrackRef.localUriOf(id)
             ?: LocalLibrary.findLocalMatch(platform.filesDir, track)?.id?.let { TrackRef.localUriOf(it) }
             ?: SmartDownloads.streamFor(platform, track)?.url
         val source = here?.let(Uri::parse) ?: StreamRouting.keptFile(app, id)
         val copy = if (source != null) {
-            File(dir, "$name.copy").also { to ->
+            File(dir, "copy").also { to ->
                 app.contentResolver.openInputStream(source)!!.use { from -> to.outputStream().use(from::copyTo) }
             }
         } else {
             File(SmartDownloads.bring(AppFile(dir.path), track)!!.first.path)
         }
-        val format = DownloadFormat.sniff(copy)?.extension ?: copy.extension.takeIf { it != "copy" } ?: "mp3"
+        val format = DownloadFormat.sniff(copy)?.extension ?: copy.extension.ifEmpty { "mp3" }
         val kbps = if (track.durationMs > 0) copy.length() * 8 / track.durationMs else 0
-        val small = File(dir, "$name.m4a")
+        val small = File(dir, "song.m4a")
         if (kbps > MOST_KBPS || format == "flac" || format == "wav") {
-            val made = File(dir, "$name.small")
+            val made = File(dir, "small")
             if (AudioShrink.toAac(app, Uri.fromFile(copy), made)) {
                 copy.delete()
                 made.renameTo(small)
@@ -82,7 +82,7 @@ class WatchSongWorker(context: Context, params: WorkerParameters) : CoroutineWor
             }
             made.delete()
         }
-        return File(dir, "$name.$format").also { if (it != copy) copy.renameTo(it) }
+        return File(dir, "song.$format").also { if (it != copy) copy.renameTo(it) }
     }
 
     companion object {

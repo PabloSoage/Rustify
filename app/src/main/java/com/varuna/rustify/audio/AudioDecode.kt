@@ -32,6 +32,7 @@ object AudioDecode {
             var take: ((FloatArray, Int) -> Boolean)? = null
             var floatPcm = false
             var pcm = FloatArray(0)
+            var whole = ShortArray(0)
             val info = MediaCodec.BufferInfo()
             var inputDone = false
             while (true) {
@@ -70,7 +71,10 @@ object AudioDecode {
                     val from = buf.asShortBuffer()
                     n = from.remaining()
                     if (pcm.size < n) pcm = FloatArray(n)
-                    for (s in 0 until n) pcm[s] = from.get(s) / 32_768f
+                    // All at once: one by one through the buffer took longer than decoding them.
+                    if (whole.size < n) whole = ShortArray(n)
+                    from.get(whole, 0, n)
+                    for (s in 0 until n) pcm[s] = whole[s] / 32_768f
                 }
                 codec.releaseOutputBuffer(o, false)
                 if (n > 0 && !take(pcm, n)) return false

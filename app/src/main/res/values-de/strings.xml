@@ -230,4 +230,10 @@
     <string name="travel_no_maps_app">Keine App konnte die Route öffnen</string>
     <string name="settings_offload_blocked_karaoke">Beim Mitsingen nicht aktiv: Die Stimme wird in der App wieder beigemischt.</string>
     <string name="settings_karaoke">Karaoke</string>
+    <string name="settings_watch">Uhr</string>
+    <string name="settings_watch_hint">Rustify für Wear OS zeigt, was hier läuft, samt Songtext, und speichert Lieder auf der Uhr für unterwegs ohne Handy.</string>
+    <string name="settings_watch_none">Keine Uhr ist mit diesem Handy verbunden.</string>
+    <string name="settings_watch_ready">Rustify ist installiert</string>
+    <string name="settings_watch_without">Ohne Rustify</string>
+    <string name="settings_watch_how">So installierst du es auf einer Uhr</string>
 </resources>

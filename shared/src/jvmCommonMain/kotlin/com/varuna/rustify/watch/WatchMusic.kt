@@ -77,8 +77,8 @@ class WatchMusic(private val dir: File) {
     fun arrived(head: WatchSongHead, cover: ByteArray?) {
         val id = head.song.trackId
         val part = part(id)
-        // Its list was dropped while it came.
-        if (_kept.value.lists.none { l -> l.songs.any { it.trackId == id } }) { part.delete(); return }
+        // Its list was dropped while it came, or it did not come whole.
+        if (part.length() == 0L || part.length() != head.bytes || _kept.value.lists.none { l -> l.songs.any { it.trackId == id } }) { part.delete(); return }
         val name = nameOf(id)
         val file = File(dir, "$name.${head.type.filter(Char::isLetterOrDigit).ifEmpty { "audio" }}")
         file.delete()

@@ -56,6 +56,17 @@ internal class GmsWire(context: Context, private val other: String) : WatchWire 
     private companion object { const val TAG = "WatchWire" }
 }
 
+/** A watch joined to this phone; [ready] when Rustify is on it. */
+data class NearWatch(val name: String, val ready: Boolean)
+
+internal suspend fun watchesNear(context: Context, capability: String): List<NearWatch> = withContext(Dispatchers.IO) {
+    runCatching {
+        val with = Tasks.await(Wearable.getCapabilityClient(context).getCapability(capability, CapabilityClient.FILTER_ALL), 10, TimeUnit.SECONDS)
+            .nodes.mapTo(HashSet()) { it.id }
+        Tasks.await(Wearable.getNodeClient(context).connectedNodes, 10, TimeUnit.SECONDS).map { NearWatch(it.displayName, it.id in with) }
+    }.getOrDefault(emptyList())
+}
+
 /** Woken by the system with what the other side says, the app open or not. */
 class WatchService : WearableListenerService() {
     override fun onMessageReceived(event: MessageEvent) =

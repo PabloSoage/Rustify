@@ -100,10 +100,10 @@ object AppUpdate {
         for (abi in abis) {
             apks.firstOrNull { it.optString("name").contains(abi, ignoreCase = true) }?.let { return it }
         }
-        // Single universal APK with no ABI in the name.
+        // Single universal APK with no ABI in the name, which is not the watch's.
         return apks.firstOrNull { a ->
             val n = a.optString("name").lowercase()
-            listOf("arm64-v8a", "armeabi", "x86_64", "x86").none { n.contains(it) }
+            listOf("arm64-v8a", "armeabi", "x86_64", "x86", "wear").none { n.contains(it) }
         }
     }
 

@@ -230,4 +230,10 @@
     <string name="travel_no_maps_app">Aucune application n’a pu ouvrir l’itinéraire</string>
     <string name="settings_offload_blocked_karaoke">Désactivé pendant le karaoké : la voix est remixée dans l\'application.</string>
     <string name="settings_karaoke">Karaoké</string>
+    <string name="settings_watch">Montre</string>
+    <string name="settings_watch_hint">Rustify pour Wear OS affiche ce qui joue ici avec les paroles et garde des chansons sur la montre pour sortir sans le téléphone.</string>
+    <string name="settings_watch_none">Aucune montre n\'est connectée à ce téléphone.</string>
+    <string name="settings_watch_ready">Rustify y est installé</string>
+    <string name="settings_watch_without">Sans Rustify</string>
+    <string name="settings_watch_how">Comment l\'installer sur une montre</string>
 </resources>

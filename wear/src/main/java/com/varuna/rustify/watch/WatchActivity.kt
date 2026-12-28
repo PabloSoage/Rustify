@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.wear.compose.foundation.pager.HorizontalPager
+import androidx.wear.compose.foundation.pager.PagerState
 import androidx.wear.compose.foundation.pager.rememberPagerState
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.ColorScheme
@@ -46,7 +47,7 @@ class WatchActivity : ComponentActivity() {
         // Only the notice of the songs that come and of what plays: nothing stops without it.
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         setContent {
-            MaterialTheme(colorScheme = ColorScheme(primary = Green, primaryDim = Color(0xFF17843C), primaryContainer = Color(0xFF123A20), onPrimary = Color.Black, onPrimaryContainer = Color.White)) {
+            MaterialTheme(colorScheme = Colors) {
                 Root(onClose = ::finish)
             }
         }
@@ -54,6 +55,13 @@ class WatchActivity : ComponentActivity() {
 }
 
 internal val Green = Color(0xFF1DB954)
+
+/** The phone's own. */
+private val Colors = ColorScheme(
+    primary = Green, primaryDim = Color(0xFF17843C), primaryContainer = Color(0xFF123A20), onPrimary = Color.Black, onPrimaryContainer = Color.White,
+    surfaceContainerLow = Color(0xFF1A1A1A), surfaceContainer = Color(0xFF262626), surfaceContainerHigh = Color(0xFF333333),
+    onSurface = Color.White, onSurfaceVariant = Color(0xFFB3B3B3), onBackground = Color.White,
+)
 
 /** What is on the player's page, wherever it sounds. */
 internal data class Sounding(
@@ -73,6 +81,8 @@ internal sealed interface Place {
 @Composable
 private fun Root(onClose: () -> Unit) {
     val stack = remember { mutableStateListOf<Place>() }
+    // Here, so that coming back from a folder is to the page it was opened from.
+    val pages = rememberPagerState { 3 }
     BackHandler(stack.isNotEmpty()) { stack.removeAt(stack.lastIndex) }
     AppScaffold {
         SwipeToDismissBox(
@@ -87,16 +97,15 @@ private fun Root(onClose: () -> Unit) {
             when (val place = stack.getOrNull(if (background) stack.lastIndex - 1 else stack.lastIndex)) {
                 is Place.Shelf -> ShelfPage(place) { stack.add(it) }
                 is Place.Kept -> KeptPage(place) { stack.remove(place) }
-                null -> Start { stack.add(it) }
+                null -> Start(pages) { stack.add(it) }
             }
         }
     }
 }
 
 @Composable
-private fun Start(open: (Place) -> Unit) {
+private fun Start(pages: PagerState, open: (Place) -> Unit) {
     val sounding = rememberSounding()
-    val pages = rememberPagerState { 3 }
     HorizontalPagerScaffold(pages) {
         HorizontalPager(pages) { page ->
             when (page) {

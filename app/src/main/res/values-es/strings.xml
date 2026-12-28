@@ -231,4 +231,10 @@
     <string name="travel_no_maps_app">Ninguna aplicación pudo abrir la ruta</string>
     <string name="settings_offload_blocked_karaoke">No se usa mientras cantas: la voz se vuelve a mezclar en la app.</string>
     <string name="settings_karaoke">Karaoke</string>
+    <string name="settings_watch">Reloj</string>
+    <string name="settings_watch_hint">Rustify para Wear OS muestra lo que suena aquí con su letra y guarda canciones en el reloj para salir sin el móvil.</string>
+    <string name="settings_watch_none">No hay ningún reloj conectado a este móvil.</string>
+    <string name="settings_watch_ready">Tiene Rustify</string>
+    <string name="settings_watch_without">Sin Rustify</string>
+    <string name="settings_watch_how">Cómo instalarlo en un reloj</string>
 </resources>

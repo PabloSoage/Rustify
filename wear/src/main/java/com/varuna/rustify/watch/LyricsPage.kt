@@ -66,7 +66,7 @@ internal fun LyricsPage(s: Sounding?) {
     }
     ScreenScaffold(list) {
         ScalingLazyColumn(
-            Modifier.fillMaxSize(), list, contentPadding = PaddingValues(horizontal = 18.dp),
+            Modifier.fillMaxSize(), list, contentPadding = PaddingValues(horizontal = 26.dp),
             scalingParams = ScalingLazyColumnDefaults.scalingParams(edgeScale = 0.75f, edgeAlpha = 0.35f),
         ) {
             itemsIndexed(lines) { i, line ->
