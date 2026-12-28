@@ -220,10 +220,10 @@ final class WalkthroughTests: XCTestCase {
     /// The voice taken out of the local song: the model is downloaded, run here, and the player moves to the copy.
     private func karaoke() {
         guard tap("Library"), tap("Local Music") else { return }
-        guard tap("Walkthrough Ñandú") else { return }
+        guard tap("Sung by nobody") else { return }
         step("karaoke-playing", shows: "Pause", timeout: 20)
         // The song's name is in the list and, below it, in the mini player, which opens the player.
-        let named = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "Walkthrough Ñandú"))
+        let named = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "Sung by nobody"))
         guard let mini = named.allElementsBoundByIndex.filter({ $0.isHittable }).max(by: { $0.frame.minY < $1.frame.minY }) else {
             XCTFail("no mini player")
             return
@@ -234,18 +234,28 @@ final class WalkthroughTests: XCTestCase {
         sleep(3)
         record("karaoke-asked")
         // The slider's name, there only when the copy is ready. "Taking the voice out" has the word too.
-        let ready = exactly("Voice").waitForExistence(timeout: 300)
-        sleep(5)
+        // Asked now and then: this Mac has three cores, the network runs on one of them, and each question reads
+        // the whole tree (with waitForExistence, 49 s of song took it five minutes).
+        var ready = false
+        for _ in 0..<30 where !ready {
+            sleep(20)
+            ready = exactly("Voice").exists
+        }
         record("karaoke-ready")
         XCTAssertTrue(ready, "the voice was not taken out")
         guard tapExactly("Close the lyrics") else { return }
-        step("karaoke-goes-on", shows: "Pause", timeout: 10)
+        // The song ended while its voice was being taken out: from here on it is the copy that plays.
+        let play = exactly("Play")
+        if play.waitForExistence(timeout: 5) { play.tap() }
+        step("karaoke-goes-on", shows: "Pause", timeout: 20)
+        sleep(8)
+        record("karaoke-after-8s")
         _ = back()
     }
 
     /// The music asked for by how it sounds, with the one or two songs there are here.
     private func sounds() {
-        guard tap("Home"), tap("Open menu"), tap("Play something like") else { return }
+        guard tap("Home"), tap("Play something like") else { return }
         step("sounds", shows: "Something calm")
         let now = element("Listen now")
         if now.waitForExistence(timeout: 5) {
