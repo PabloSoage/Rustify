@@ -24,7 +24,10 @@ class AndroidEars(context: Context) : Ears {
     private val scope = CoroutineScope(SupervisorJob() + worker)
 
     override val strongEnough: Boolean
-        get() = app.getSystemService(ActivityManager::class.java)?.isLowRamDevice != true
+        get() = app.getSystemService(ActivityManager::class.java)?.let { system ->
+            // It takes 630 MB while it works, on top of what plays.
+            !system.isLowRamDevice && ActivityManager.MemoryInfo().also(system::getMemoryInfo).totalMem > 2_600_000_000L
+        } ?: true
 
     override suspend fun listen(trackId: String, url: String): SongInsight? = withContext(Dispatchers.IO) {
         if (LocalLoudness.listen(app, trackId, Uri.parse(url)) == null) null else SongInsights.of(trackId)

@@ -92,12 +92,15 @@ impl<W: Write + Seek> Writer<W> {
 
     fn block(&mut self, n: usize) -> io::Result<()> {
         let mut bits = Bits { out: Vec::with_capacity(n * self.channels), held: 0, n: 0 };
-        // Sync code, blocks of one size; the size in 16 bits; the rate, as the header says; independent channels.
+        // Sync code, blocks of one size; the size in 16 bits; the rate; independent channels. The rate could be left to
+        // the header, but Android's decoder forgets the header when the player seeks and plays nothing from there on.
+        let (rate_code, rate_said, rate_bits) = rate_of(self.rate);
         bits.put(0xFFF8, 16);
-        bits.put(0x70, 8);
+        bits.put(0x70 | rate_code, 8);
         bits.put((self.channels as u64 - 1) << 4 | 0b1000, 8);
         utf8(&mut bits.out, self.frames);
         bits.put(n as u64 - 1, 16);
+        bits.put(rate_said, rate_bits);
         let crc = crc8(&bits.out);
         bits.put(u64::from(crc), 8);
         for queue in &self.waiting {
@@ -130,6 +133,17 @@ fn header(rate: u32, channels: usize, samples: u64) -> Vec<u8> {
     bits.put(samples & 0xFFFF_FFFF, 32);
     bits.out.extend([0; 16]); // no MD5
     bits.out
+}
+
+/// A sample rate as a frame says it: its code, and what goes at the end of the frame's header in how many bits.
+fn rate_of(rate: u32) -> (u64, u64, u32) {
+    const KNOWN: [u32; 11] = [88_200, 176_400, 192_000, 8_000, 16_000, 22_050, 24_000, 32_000, 44_100, 48_000, 96_000];
+    match KNOWN.iter().position(|r| *r == rate) {
+        Some(i) => (i as u64 + 1, 0, 0),
+        None if rate <= 0xFFFF => (0b1101, rate.into(), 16),
+        None if rate.is_multiple_of(10) && rate / 10 <= 0xFFFF => (0b1110, u64::from(rate / 10), 16),
+        None => (0, 0, 0),
+    }
 }
 
 /// The frame's number, in UTF-8 as if it were a character.
@@ -213,6 +227,23 @@ mod tests {
             let mut out = Vec::new();
             utf8(&mut out, u64::from(n));
             assert_eq!(out, char::from_u32(n).unwrap().to_string().into_bytes(), "{n:x}");
+        }
+    }
+
+    /// Android's decoder plays silence after a seek in a file whose frames leave their rate to the header.
+    #[test]
+    fn every_frame_says_its_own_rate() {
+        for (rate, code, end) in [(44_100, 9, vec![]), (48_000, 10, vec![]), (12_345, 13, vec![0x30, 0x39]), (384_000, 14, vec![0x96, 0])] {
+            let file = std::env::temp_dir().join(format!("rustify-rate-{rate}-{}.flac", std::process::id()));
+            let mut to = Writer::new(std::fs::File::create(&file).unwrap(), rate, 2).unwrap();
+            to.write(&[0.5; 2 * 3 * BLOCK]).unwrap();
+            to.finish().unwrap();
+            let bytes = std::fs::read(&file).unwrap();
+            std::fs::remove_file(&file).unwrap();
+            // After `fLaC` and the 38 bytes of STREAMINFO: sync, sizes, channels, number, block size and then the rate.
+            assert_eq!(bytes[44] & 0x0F, code, "{rate}");
+            assert_eq!(&bytes[49..49 + end.len()], end, "{rate}");
+            assert_eq!(crc8(&bytes[42..49 + end.len()]), bytes[49 + end.len()], "{rate}");
         }
     }
 
