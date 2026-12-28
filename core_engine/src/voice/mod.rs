@@ -56,7 +56,7 @@ const MODEL_SHA256: &str = "98228931494151762a1c4ab1ec7899a894b1f81fd4a509921a9d
 /// The same bytes in two places: Rustify's own release, and where the conversion was published.
 const MODEL_URLS: [&str; 2] = [
     "https://huggingface.co/audiojs/scnet/resolve/e71bcdb42bce1d62b7fae25ba90fcbcf90f73f46/scnet.int8.onnx",
-    "https://github.com/PabloSoage/Rustify/releases/download/v6.1.0/scnet.int8.onnx",
+    "https://github.com/PabloSoage/Rustify/releases/download/v6.1.0-beta/scnet.int8.onnx",
 ];
 
 /// Four channels as two: the accompaniment and as much of the voice as asked, 0 to 1.
