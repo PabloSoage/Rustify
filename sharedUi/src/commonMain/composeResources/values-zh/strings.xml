@@ -1049,4 +1049,39 @@
     <string name="spotify_plays_last">上次检查：%1$s</string>
     <string name="spotify_plays_now">立即检查</string>
     <string name="support_rustify">支持 Rustify</string>
+    <string name="provider_spotify">Spotify</string>
+    <string name="provider_ytm">YouTube Music</string>
+    <string name="onboarding_title">连接你的音乐</string>
+    <string name="onboarding_subtitle">登录 Spotify、YouTube Music 或同时连接两者。你也可以暂时跳过，随时在设置中连接账号。</string>
+    <string name="onboarding_spotify_desc">访问你的 Spotify 推荐、歌单、专辑和喜欢的歌曲。</string>
+    <string name="onboarding_ytm_desc">访问你的 YouTube Music 媒体库、个性化推荐和收听历史。</string>
+    <string name="onboarding_start_login">立即登录</string>
+    <string name="onboarding_connected">已连接</string>
+    <string name="onboarding_later_hint">你随时可以在设置中添加或切换账号。</string>
+    <string name="onboarding_continue">继续</string>
+    <string name="onboarding_skip">暂时跳过</string>
+
+    <string name="home_tab_all">全部</string>
+    <string name="home_tab_mix">混合</string>
+    <string name="home_spotify_recommendations">Spotify 推荐</string>
+    <string name="home_ytm_recommendations">YouTube Music 推荐</string>
+    <string name="home_refresh_spotify">刷新 Spotify 推荐</string>
+    <string name="home_refresh_ytm">刷新 YouTube Music 推荐</string>
+    <string name="home_spotify_empty">当前暂无可用的 Spotify 推荐。</string>
+    <string name="home_ytm_empty">当前暂无可用的 YouTube Music 推荐。</string>
+    <string name="home_mix_empty">暂时没有可供混合的推荐内容。</string>
+    <string name="home_ytm_connect_title">个性化 YouTube Music</string>
+    <string name="home_ytm_connect_body">连接你的 YouTube Music 账号以获取个人历史记录、收藏和专属推荐。</string>
+    <string name="home_mix_tracks_title">混合精选</string>
+    <string name="home_mix_collections_title">混合歌单与专辑</string>
+    <string name="ytm_home_history">YouTube Music 历史记录</string>
+
+    <string name="update_available_subtitle">Rustify 新版本已准备就绪。你现在可以自动更新到最新版本。</string>
+    <string name="update_version_transition">已安装：%1$s → 新版本：%2$s</string>
+    <string name="update_auto_now">立即自动更新</string>
+    <string name="update_later">稍后</string>
+    <string name="update_verifying">正在校验哈希值…</string>
+    <string name="update_installing">正在安装更新并重启…</string>
+    <string name="update_succeeded_toast">Rustify 已更新至版本 %1$s。</string>
+    <string name="update_failed_toast">未能完成至 %1$s 的更新，已保留原版本。</string>
 </resources>

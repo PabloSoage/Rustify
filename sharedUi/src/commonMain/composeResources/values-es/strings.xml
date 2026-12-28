@@ -1051,4 +1051,39 @@
     <string name="spotify_plays_last">Última consulta: %1$s</string>
     <string name="spotify_plays_now">Consultar ahora</string>
     <string name="support_rustify">Apoya a Rustify</string>
+    <string name="provider_spotify">Spotify</string>
+    <string name="provider_ytm">YouTube Music</string>
+    <string name="onboarding_title">Conecta tu música</string>
+    <string name="onboarding_subtitle">Inicia sesión en Spotify, YouTube Music o en ambos. También puedes omitir este paso y conectar cuentas más tarde en Ajustes.</string>
+    <string name="onboarding_spotify_desc">Accede a tus recomendaciones, playlists, álbumes y canciones favoritas de Spotify.</string>
+    <string name="onboarding_ytm_desc">Accede a tu biblioteca de YouTube Music, sugerencias personalizadas e historial de escucha.</string>
+    <string name="onboarding_start_login">Iniciar sesión</string>
+    <string name="onboarding_connected">Conectado</string>
+    <string name="onboarding_later_hint">Puedes añadir o cambiar cuentas más tarde en Ajustes.</string>
+    <string name="onboarding_continue">Continuar</string>
+    <string name="onboarding_skip">Omitir por ahora</string>
+
+    <string name="home_tab_all">Todo</string>
+    <string name="home_tab_mix">Mix</string>
+    <string name="home_spotify_recommendations">Recomendaciones de Spotify</string>
+    <string name="home_ytm_recommendations">Recomendaciones de YouTube Music</string>
+    <string name="home_refresh_spotify">Actualizar recomendaciones de Spotify</string>
+    <string name="home_refresh_ytm">Actualizar recomendaciones de YouTube Music</string>
+    <string name="home_spotify_empty">No hay recomendaciones de Spotify disponibles ahora mismo.</string>
+    <string name="home_ytm_empty">No hay recomendaciones de YouTube Music disponibles ahora mismo.</string>
+    <string name="home_mix_empty">Todavía no hay recomendaciones disponibles para mezclar.</string>
+    <string name="home_ytm_connect_title">Personaliza YouTube Music</string>
+    <string name="home_ytm_connect_body">Conecta tu cuenta de YouTube Music para ver tu historial, favoritos y recomendaciones personales.</string>
+    <string name="home_mix_tracks_title">Selección mezclada</string>
+    <string name="home_mix_collections_title">Playlists y álbumes mezclados</string>
+    <string name="ytm_home_history">Historial de YouTube Music</string>
+
+    <string name="update_available_subtitle">Hay una nueva versión de Rustify lista. Puedes actualizar automáticamente a la última versión ahora.</string>
+    <string name="update_version_transition">Instalada: %1$s → Nueva: %2$s</string>
+    <string name="update_auto_now">Actualizar automáticamente</string>
+    <string name="update_later">Más tarde</string>
+    <string name="update_verifying">Verificando suma de comprobación…</string>
+    <string name="update_installing">Instalando actualización y reiniciando…</string>
+    <string name="update_succeeded_toast">Rustify se ha actualizado a la versión %1$s.</string>
+    <string name="update_failed_toast">No se pudo completar la actualización a %1$s. Se mantuvo la versión anterior.</string>
 </resources>

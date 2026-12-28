@@ -236,4 +236,7 @@
     <string name="settings_watch_ready">Rustify is on it</string>
     <string name="settings_watch_without">Without Rustify</string>
     <string name="settings_watch_how">How to install it on a watch</string>
+    <string name="update_available_subtitle">A new version of Rustify is ready to download and install.</string>
+    <string name="update_version_transition">Installed: %1$s → New: %2$s</string>
+    <string name="update_later">Later</string>
 </resources>

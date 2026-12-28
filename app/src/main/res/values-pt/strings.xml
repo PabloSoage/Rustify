@@ -236,4 +236,7 @@
     <string name="settings_watch_ready">Tem o Rustify</string>
     <string name="settings_watch_without">Sem o Rustify</string>
     <string name="settings_watch_how">Como instalar num relógio</string>
+    <string name="update_available_subtitle">Uma nova versão do Rustify está pronta para baixar e instalar.</string>
+    <string name="update_version_transition">Instalada: %1$s → Nova: %2$s</string>
+    <string name="update_later">Mais tarde</string>
 </resources>

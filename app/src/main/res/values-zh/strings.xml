@@ -236,4 +236,7 @@
     <string name="settings_watch_ready">已安装 Rustify</string>
     <string name="settings_watch_without">未安装 Rustify</string>
     <string name="settings_watch_how">如何安装到手表</string>
+    <string name="update_available_subtitle">新版本的 Rustify 已准备好下载和安装。</string>
+    <string name="update_version_transition">已安装：%1$s → 新版本：%2$s</string>
+    <string name="update_later">稍后</string>
 </resources>

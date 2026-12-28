@@ -1053,4 +1053,41 @@
     <string name="spotify_plays_last">Last checked: %1$s</string>
     <string name="spotify_plays_now">Check now</string>
     <string name="support_rustify">Support Rustify</string>
+
+    <!-- Equal-provider onboarding, separated/mixed Home feed, and auto-updater -->
+    <string name="provider_spotify">Spotify</string>
+    <string name="provider_ytm">YouTube Music</string>
+    <string name="onboarding_title">Connect your music</string>
+    <string name="onboarding_subtitle">Sign in to Spotify, YouTube Music, or both. You can also skip and connect an account at any time in Settings.</string>
+    <string name="onboarding_spotify_desc">Access your Spotify recommendations, playlists, albums, and liked songs.</string>
+    <string name="onboarding_ytm_desc">Access your YouTube Music library, personalized picks, and listening history.</string>
+    <string name="onboarding_start_login">Sign in</string>
+    <string name="onboarding_connected">Connected</string>
+    <string name="onboarding_later_hint">You can add or switch accounts later in Settings.</string>
+    <string name="onboarding_continue">Continue</string>
+    <string name="onboarding_skip">Skip for now</string>
+
+    <string name="home_tab_all">All</string>
+    <string name="home_tab_mix">Mix</string>
+    <string name="home_spotify_recommendations">Spotify Recommendations</string>
+    <string name="home_ytm_recommendations">YouTube Music Recommendations</string>
+    <string name="home_refresh_spotify">Refresh Spotify recommendations</string>
+    <string name="home_refresh_ytm">Refresh YouTube Music recommendations</string>
+    <string name="home_spotify_empty">No Spotify recommendations available right now.</string>
+    <string name="home_ytm_empty">No YouTube Music recommendations available right now.</string>
+    <string name="home_mix_empty">No recommendations available to mix yet.</string>
+    <string name="home_ytm_connect_title">Personalize YouTube Music</string>
+    <string name="home_ytm_connect_body">Connect your YouTube Music account for your own history, likes, and tailored recommendations.</string>
+    <string name="home_mix_tracks_title">Mixed Picks</string>
+    <string name="home_mix_collections_title">Mixed Playlists &amp; Albums</string>
+    <string name="ytm_home_history">YouTube Music History</string>
+
+    <string name="update_available_subtitle">A new version of Rustify is ready. You can update automatically to the latest release now.</string>
+    <string name="update_version_transition">Installed: %1$s → New: %2$s</string>
+    <string name="update_auto_now">Update automatically now</string>
+    <string name="update_later">Later</string>
+    <string name="update_verifying">Verifying checksum…</string>
+    <string name="update_installing">Installing update and restarting…</string>
+    <string name="update_succeeded_toast">Rustify was updated to version %1$s.</string>
+    <string name="update_failed_toast">Update to %1$s could not be completed. Previous version was kept.</string>
 </resources>

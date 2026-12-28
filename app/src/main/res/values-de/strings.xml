@@ -236,4 +236,7 @@
     <string name="settings_watch_ready">Rustify ist installiert</string>
     <string name="settings_watch_without">Ohne Rustify</string>
     <string name="settings_watch_how">So installierst du es auf einer Uhr</string>
+    <string name="update_available_subtitle">Eine neue Version von Rustify steht zum Herunterladen und Installieren bereit.</string>
+    <string name="update_version_transition">Installiert: %1$s → Neu: %2$s</string>
+    <string name="update_later">Später</string>
 </resources>

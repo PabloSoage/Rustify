@@ -236,4 +236,7 @@
     <string name="settings_watch_ready">Rustify установлен</string>
     <string name="settings_watch_without">Без Rustify</string>
     <string name="settings_watch_how">Как установить на часы</string>
+    <string name="update_available_subtitle">Новая версия Rustify готова к загрузке и установке.</string>
+    <string name="update_version_transition">Установлена: %1$s → Новая: %2$s</string>
+    <string name="update_later">Позже</string>
 </resources>

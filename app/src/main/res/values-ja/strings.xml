@@ -233,4 +233,7 @@
     <string name="settings_watch_ready">Rustifyインストール済み</string>
     <string name="settings_watch_without">Rustifyなし</string>
     <string name="settings_watch_how">時計へのインストール方法</string>
+    <string name="update_available_subtitle">新しいバージョンのRustifyをダウンロードしてインストールできます。</string>
+    <string name="update_version_transition">インストール済み: %1$s → 新規: %2$s</string>
+    <string name="update_later">後で</string>
 </resources>

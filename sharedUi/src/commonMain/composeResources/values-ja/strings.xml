@@ -1050,4 +1050,39 @@
     <string name="spotify_plays_last">最終確認: %1$s</string>
     <string name="spotify_plays_now">今すぐ確認</string>
     <string name="support_rustify">Rustifyを支援する</string>
+    <string name="provider_spotify">Spotify</string>
+    <string name="provider_ytm">YouTube Music</string>
+    <string name="onboarding_title">音楽サービスを連携</string>
+    <string name="onboarding_subtitle">Spotify、YouTube Music、または両方にログインできます。スキップして後から設定で追加することも可能です。</string>
+    <string name="onboarding_spotify_desc">Spotifyのおすすめ、プレイリスト、アルバム、お気に入りの曲にアクセスします。</string>
+    <string name="onboarding_ytm_desc">YouTube Musicのライブラリ、パーソナライズされたおすすめ、再生履歴にアクセスします。</string>
+    <string name="onboarding_start_login">ログイン</string>
+    <string name="onboarding_connected">連携済み</string>
+    <string name="onboarding_later_hint">アカウントは後から設定でいつでも追加・変更できます。</string>
+    <string name="onboarding_continue">続ける</string>
+    <string name="onboarding_skip">今はスキップ</string>
+
+    <string name="home_tab_all">すべて</string>
+    <string name="home_tab_mix">ミックス</string>
+    <string name="home_spotify_recommendations">Spotifyのおすすめ</string>
+    <string name="home_ytm_recommendations">YouTube Musicのおすすめ</string>
+    <string name="home_refresh_spotify">Spotifyのおすすめを更新</string>
+    <string name="home_refresh_ytm">YouTube Musicのおすすめを更新</string>
+    <string name="home_spotify_empty">現在利用可能なSpotifyのおすすめはありません。</string>
+    <string name="home_ytm_empty">現在利用可能なYouTube Musicのおすすめはありません。</string>
+    <string name="home_mix_empty">ミックスできるおすすめがまだありません。</string>
+    <string name="home_ytm_connect_title">YouTube Musicをパーソナライズ</string>
+    <string name="home_ytm_connect_body">YouTube Musicアカウントを連携して、履歴・お気に入り・パーソナライズされたおすすめを表示します。</string>
+    <string name="home_mix_tracks_title">ミックスおすすめ曲</string>
+    <string name="home_mix_collections_title">ミックス プレイリスト＆アルバム</string>
+    <string name="ytm_home_history">YouTube Musicの履歴</string>
+
+    <string name="update_available_subtitle">Rustifyの新しいバージョンが利用可能です。今すぐ自動で最新バージョンに更新できます。</string>
+    <string name="update_version_transition">現在: %1$s → 新規: %2$s</string>
+    <string name="update_auto_now">今すぐ自動更新</string>
+    <string name="update_later">後で</string>
+    <string name="update_verifying">チェックサムを確認中…</string>
+    <string name="update_installing">更新をインストールして再起動中…</string>
+    <string name="update_succeeded_toast">Rustifyをバージョン %1$s に更新しました。</string>
+    <string name="update_failed_toast">%1$s への更新を完了できませんでした。以前のバージョンを維持しています。</string>
 </resources>

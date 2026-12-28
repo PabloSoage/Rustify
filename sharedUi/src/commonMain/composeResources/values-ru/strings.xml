@@ -1061,4 +1061,39 @@
     <string name="spotify_plays_last">Последняя проверка: %1$s</string>
     <string name="spotify_plays_now">Проверить сейчас</string>
     <string name="support_rustify">Поддержать Rustify</string>
+    <string name="provider_spotify">Spotify</string>
+    <string name="provider_ytm">YouTube Music</string>
+    <string name="onboarding_title">Подключите музыку</string>
+    <string name="onboarding_subtitle">Войдите в Spotify, YouTube Music или оба сервиса. Вы также можете пропустить этот шаг и подключить аккаунт позже в Настройках.</string>
+    <string name="onboarding_spotify_desc">Доступ к рекомендациям, плейлистам, альбомам и любимым трекам Spotify.</string>
+    <string name="onboarding_ytm_desc">Доступ к медиатеке YouTube Music, персональным подборкам и истории прослушивания.</string>
+    <string name="onboarding_start_login">Войти</string>
+    <string name="onboarding_connected">Подключено</string>
+    <string name="onboarding_later_hint">Вы всегда сможете добавить или сменить аккаунт позже в Настройках.</string>
+    <string name="onboarding_continue">Продолжить</string>
+    <string name="onboarding_skip">Пропустить</string>
+
+    <string name="home_tab_all">Все</string>
+    <string name="home_tab_mix">Микс</string>
+    <string name="home_spotify_recommendations">Рекомендации Spotify</string>
+    <string name="home_ytm_recommendations">Рекомендации YouTube Music</string>
+    <string name="home_refresh_spotify">Обновить рекомендации Spotify</string>
+    <string name="home_refresh_ytm">Обновить рекомендации YouTube Music</string>
+    <string name="home_spotify_empty">Рекомендации Spotify сейчас недоступны.</string>
+    <string name="home_ytm_empty">Рекомендации YouTube Music сейчас недоступны.</string>
+    <string name="home_mix_empty">Пока нет рекомендаций для объединения.</string>
+    <string name="home_ytm_connect_title">Персонализируйте YouTube Music</string>
+    <string name="home_ytm_connect_body">Подключите аккаунт YouTube Music для вашей истории, избранного и персональных рекомендаций.</string>
+    <string name="home_mix_tracks_title">Смешанная подборка</string>
+    <string name="home_mix_collections_title">Смешанные плейлисты и альбомы</string>
+    <string name="ytm_home_history">История YouTube Music</string>
+
+    <string name="update_available_subtitle">Новая версия Rustify готова. Вы можете автоматически обновиться до последней версии прямо сейчас.</string>
+    <string name="update_version_transition">Установлена: %1$s → Новая: %2$s</string>
+    <string name="update_auto_now">Обновить автоматически</string>
+    <string name="update_later">Позже</string>
+    <string name="update_verifying">Проверка контрольной суммы…</string>
+    <string name="update_installing">Установка обновления и перезапуск…</string>
+    <string name="update_succeeded_toast">Rustify обновлён до версии %1$s.</string>
+    <string name="update_failed_toast">Не удалось завершить обновление до %1$s. Предыдущая версия сохранена.</string>
 </resources>
