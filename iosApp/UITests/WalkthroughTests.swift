@@ -238,7 +238,7 @@ final class WalkthroughTests: XCTestCase {
         sleep(5)
         record("karaoke-ready")
         XCTAssertTrue(ready, "the voice was not taken out")
-        guard tapExactly("Close") else { return }
+        guard tapExactly("Close the lyrics") else { return }
         step("karaoke-goes-on", shows: "Pause", timeout: 10)
         _ = back()
     }
