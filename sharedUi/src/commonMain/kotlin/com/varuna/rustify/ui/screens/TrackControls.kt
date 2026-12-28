@@ -46,7 +46,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -76,6 +75,20 @@ import com.varuna.rustify.util.bouncingMarquee
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collectLatest
 
+/**
+ * Whether the lyrics are open, and over the whole screen. Each song that starts is a player's screen of its own, and
+ * whoever is reading or singing along wants them open in the next one too, until the player is closed.
+ */
+object LyricsOpen {
+    var shown by mutableStateOf(false)
+    var full by mutableStateOf(false)
+
+    fun close() {
+        shown = false
+        full = false
+    }
+}
+
 @Composable
 fun TrackScreenControls(
     track: FullTrack,
@@ -102,7 +115,7 @@ fun TrackScreenControls(
     isError: Boolean = isCurrentTrack && playerState.isError,
     onSearch: (String) -> Unit = {},
 ) {
-    var showLyrics by rememberSaveable { mutableStateOf(false) }
+    val showLyrics = LyricsOpen.shown
     val lyricsListState = rememberLazyListState()
 
     // Per-track manual sync adjustment (the menu dialog persists it and bumps `version`).
@@ -411,7 +424,7 @@ fun TrackScreenControls(
             }
 
             // Lyrics Button (Far Right)
-            IconButton(onClick = { showLyrics = !showLyrics }, modifier = ctlMod) {
+            IconButton(onClick = { LyricsOpen.shown = !showLyrics }, modifier = ctlMod) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.Subject,
                     contentDescription = stringResource(Res.string.cd_lyrics),
@@ -467,10 +480,9 @@ fun TrackScreenControls(
                     Text(stringResource(Res.string.lyrics_follow_resume), color = AccentColor, fontSize = 13.sp)
                 }
             }
-            var fullScreen by rememberSaveable { mutableStateOf(false) }
             var timing by remember(track.id) { mutableStateOf(false) }
             val sung = rememberSungLyrics(track.id, lyricsResult)
-            if (isCurrentTrack) KaraokeChip(Modifier.align(Alignment.CenterHorizontally)) { fullScreen = true }
+            if (isCurrentTrack) KaraokeChip(Modifier.align(Alignment.CenterHorizontally)) { LyricsOpen.full = true }
             @Composable
             fun Lyrics(large: Boolean) = LyricsView(
                 lyricsResult = sung,
@@ -484,12 +496,12 @@ fun TrackScreenControls(
                 playing = isPlaying && isCurrentTrack,
                 onSeek = if (isCurrentTrack) { at -> browsingLyrics = false; audioPlayerService.seekTo(at) } else null,
                 large = large,
-                onExpand = if (large) null else { { fullScreen = true } },
+                onExpand = if (large) null else { { LyricsOpen.full = true } },
                 onEdit = if (large || !isCurrentTrack || track.id == null || TrackRef.isStream(track.id)) null else { { timing = true } },
             )
             if (timing) LyricsTimer(track, lyricsResult, audioPlayerService, onChanged = onLyricsChanged) { timing = false }
             // One list at a time: both follow the song through the same state.
-            if (fullScreen) LyricsFullScreen(track, onDismiss = { fullScreen = false }) { Lyrics(large = true) }
+            if (LyricsOpen.full) LyricsFullScreen(track, onDismiss = { LyricsOpen.full = false }) { Lyrics(large = true) }
             else LyricsProviderSwitcher(track = track, current = lyricsResult, onChange = onLyricsChanged) { Lyrics(large = false) }
         }
     }

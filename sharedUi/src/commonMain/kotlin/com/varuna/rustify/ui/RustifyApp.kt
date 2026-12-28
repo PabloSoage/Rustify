@@ -367,6 +367,9 @@ fun RustifyApp(
         }
     }
 
+    val playerOpen = navigationStack.any { it is Screen.TrackDetail }
+    LaunchedEffect(playerOpen) { if (!playerOpen) com.varuna.rustify.ui.screens.LyricsOpen.close() }
+
     // After the one that goes back a screen, so it is asked first.
     PlatformBackHandler(enabled = com.varuna.rustify.ui.components.TrackSelection.active) { com.varuna.rustify.ui.components.TrackSelection.clear() }
 
