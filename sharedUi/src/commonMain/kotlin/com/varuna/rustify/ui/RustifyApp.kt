@@ -542,6 +542,7 @@ fun RustifyApp(
             is Screen.Metrics -> "Metrics"
             is Screen.SmartPlaylists -> "SmartPlaylists"
             is Screen.Blend -> "Blend"
+            is Screen.Sounds -> "Sounds"
             is Screen.Stations -> "Stations"
             is Screen.Podcasts -> "Podcasts"
             is Screen.ImportPlaylist -> "ImportPlaylist"
@@ -640,6 +641,7 @@ fun RustifyApp(
                             onSettingsClick = {
                                 navigationStack.add(Screen.Settings)
                             },
+                            onSoundsClick = { navigationStack.add(Screen.Sounds()) },
                             onDownloadsClick = {
                                 navigationStack.add(Screen.Downloads)
                             },
@@ -780,6 +782,7 @@ fun RustifyApp(
                             onArtistClick = { id -> navigationStack.add(Screen.ArtistDetail(id)) },
                             onSmartPlaylists = { navigationStack.add(Screen.SmartPlaylists) },
                             onBlend = { navigationStack.add(Screen.Blend) },
+                            onSounds = { navigationStack.add(Screen.Sounds()) },
                             onStations = { navigationStack.add(Screen.Stations) },
                             onPodcasts = { navigationStack.add(Screen.Podcasts) },
                             onImport = { navigationStack.add(Screen.ImportPlaylist) },
@@ -1120,6 +1123,7 @@ fun RustifyApp(
                     onBack = { host.back() },
                 )
                 is Screen.Guess -> com.varuna.rustify.ui.screens.GuessScreen(onBack = { host.back() })
+                is Screen.Sounds -> com.varuna.rustify.ui.screens.SoundsScreen(audioPlayerService, currentScreen.tab, onBack = { host.back() })
                 is Screen.Blend -> com.varuna.rustify.ui.screens.BlendScreen(
                     spotifyRepo = spotifyRepo,
                     onPlay = { tracks, index -> audioPlayerService.loadPlaylist(tracks, index) },

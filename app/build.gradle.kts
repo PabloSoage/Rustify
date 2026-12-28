@@ -134,7 +134,12 @@ android {
             // Rustify's own audio-only ffmpeg/ffprobe for yt-dlp, built by tools/ffmpeg/build.sh
             // and checked in (jniLibs above is the Rust core's build output, and is not).
             jniLibs.directories.add("src/main/ffmpeg")
+            // The link with the watch, compiled into both apps.
+            kotlin.directories.add("../wear/link/main")
         }
+        getByName("debug") { kotlin.directories.add("../wear/link/debug") }
+        getByName("release") { kotlin.directories.add("../wear/link/release") }
+        maybeCreate("benchmark").kotlin.directories.add("../wear/link/release")
     }
 
     packaging {
@@ -200,6 +205,8 @@ dependencies {
     implementation(libs.androidx.profileinstaller)
     // E50 — Google Drive sync (AppData folder + REST v3).
     implementation(libs.play.services.auth)
+    // The watch app's messages (watch/).
+    implementation(libs.play.services.wearable)
     // E50 (B) — AppAuth browser/PKCE backend (cert-independent single client).
     implementation(libs.appauth)
     implementation(libs.androidx.webkit)

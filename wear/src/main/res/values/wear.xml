@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- How the phone finds this watch (WatchPaths.WATCH). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@array/android_wear_capabilities">
+    <string-array name="android_wear_capabilities" translatable="false">
+        <item>rustify_watch</item>
+    </string-array>
+    <color name="ic_launcher_background">#030303</color>
+    <style name="Theme.Watch" parent="@android:style/Theme.DeviceDefault">
+        <item name="android:windowBackground">@android:color/black</item>
+        <!-- The interface has pages: it closes itself, from the first of them. -->
+        <item name="android:windowSwipeToDismiss">false</item>
+    </style>
+</resources>

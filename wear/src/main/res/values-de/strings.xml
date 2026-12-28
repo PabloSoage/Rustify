@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Rustify</string>
+    <string name="looking">Handy wird gesucht …</string>
+    <string name="nothing_plays">Auf dem Handy läuft nichts</string>
+    <string name="phone_far">Handy nicht in Reichweite</string>
+    <string name="phone_far_more">Lieder auf der Uhr laufen trotzdem: nach links wischen.</string>
+    <string name="play">Abspielen</string>
+    <string name="pause">Pause</string>
+    <string name="next">Weiter</string>
+    <string name="previous">Zurück</string>
+    <string name="like">Gefällt mir</string>
+    <string name="unlike">Gefällt mir nicht mehr</string>
+    <string name="mode">Zufall und Wiederholen</string>
+    <string name="see_phone">Zeigen, was auf dem Handy läuft</string>
+    <string name="see_watch">Zeigen, was auf der Uhr läuft</string>
+    <string name="volume">Lautstärke</string>
+    <string name="loading">Wird geladen …</string>
+    <string name="no_lyrics">Kein Songtext zu diesem Lied</string>
+    <string name="on_watch">Auf der Uhr</string>
+    <string name="on_phone">Auf dem Handy</string>
+    <string name="nothing_kept">Speichere hier eine Liste und lass das Handy zu Hause.</string>
+    <string name="kept_of">%1$d von %2$d</string>
+    <string name="keep">Auf der Uhr speichern</string>
+    <string name="keep_new">Neue holen</string>
+    <string name="play_on_phone">Auf dem Handy abspielen</string>
+    <string name="shuffle">Zufällig</string>
+    <string name="bringing">Lieder werden geholt</string>
+    <string name="go_on">Weiter holen</string>
+    <string name="left">Noch %1$d</string>
+    <string name="full">Kein Platz mehr auf der Uhr</string>
+    <string name="refused">%1$d davon fand das Handy nicht</string>
+    <string name="empty">Hier ist nichts</string>
+    <string name="remove">Von der Uhr entfernen</string>
+    <string name="remove_sure">„%1$s“ von der Uhr entfernen?</string>
+</resources>

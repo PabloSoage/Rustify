@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Rustify</string>
+    <string name="looking">Recherche du téléphone…</string>
+    <string name="nothing_plays">Rien ne joue sur le téléphone</string>
+    <string name="phone_far">Téléphone hors de portée</string>
+    <string name="phone_far_more">Les chansons de la montre jouent quand même : balayez à gauche.</string>
+    <string name="play">Lire</string>
+    <string name="pause">Pause</string>
+    <string name="next">Suivant</string>
+    <string name="previous">Précédent</string>
+    <string name="like">J\'aime</string>
+    <string name="unlike">Je n\'aime plus</string>
+    <string name="mode">Aléatoire et répéter</string>
+    <string name="see_phone">Voir ce que joue le téléphone</string>
+    <string name="see_watch">Voir ce que joue la montre</string>
+    <string name="volume">Volume</string>
+    <string name="loading">Chargement…</string>
+    <string name="no_lyrics">Pas de paroles pour cette chanson</string>
+    <string name="on_watch">Sur la montre</string>
+    <string name="on_phone">Sur le téléphone</string>
+    <string name="nothing_kept">Gardez ici une liste et sortez sans le téléphone.</string>
+    <string name="kept_of">%1$d sur %2$d</string>
+    <string name="keep">Garder sur la montre</string>
+    <string name="keep_new">Ajouter les nouvelles</string>
+    <string name="play_on_phone">Lire sur le téléphone</string>
+    <string name="shuffle">Aléatoire</string>
+    <string name="bringing">Transfert des chansons</string>
+    <string name="go_on">Reprendre le transfert</string>
+    <string name="left">Encore %1$d</string>
+    <string name="full">Plus de place sur la montre</string>
+    <string name="refused">Le téléphone n\'en a pas trouvé %1$d</string>
+    <string name="empty">Rien ici</string>
+    <string name="remove">Retirer de la montre</string>
+    <string name="remove_sure">Retirer « %1$s » de la montre ?</string>
+</resources>

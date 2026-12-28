@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Rustify</string>
+    <string name="looking">Cerco il telefono…</string>
+    <string name="nothing_plays">Sul telefono non suona nulla</string>
+    <string name="phone_far">Telefono fuori portata</string>
+    <string name="phone_far_more">Le canzoni sull\'orologio suonano lo stesso: scorri a sinistra.</string>
+    <string name="play">Riproduci</string>
+    <string name="pause">Pausa</string>
+    <string name="next">Successiva</string>
+    <string name="previous">Precedente</string>
+    <string name="like">Mi piace</string>
+    <string name="unlike">Non mi piace più</string>
+    <string name="mode">Casuale e ripeti</string>
+    <string name="see_phone">Mostra cosa suona sul telefono</string>
+    <string name="see_watch">Mostra cosa suona sull\'orologio</string>
+    <string name="volume">Volume</string>
+    <string name="loading">Caricamento…</string>
+    <string name="no_lyrics">Nessun testo per questa canzone</string>
+    <string name="on_watch">Sull\'orologio</string>
+    <string name="on_phone">Sul telefono</string>
+    <string name="nothing_kept">Tieni qui una lista ed esci senza telefono.</string>
+    <string name="kept_of">%1$d di %2$d</string>
+    <string name="keep">Tieni sull\'orologio</string>
+    <string name="keep_new">Porta le nuove</string>
+    <string name="play_on_phone">Riproduci sul telefono</string>
+    <string name="shuffle">Casuale</string>
+    <string name="bringing">Trasferimento canzoni</string>
+    <string name="go_on">Continua il trasferimento</string>
+    <string name="left">Ne mancano %1$d</string>
+    <string name="full">Spazio esaurito sull\'orologio</string>
+    <string name="refused">Il telefono non ne ha trovate %1$d</string>
+    <string name="empty">Qui non c\'è nulla</string>
+    <string name="remove">Rimuovi dall\'orologio</string>
+    <string name="remove_sure">Rimuovere «%1$s» dall\'orologio?</string>
+</resources>

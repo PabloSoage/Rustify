@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Rustify</string>
+    <string name="looking">Поиск телефона…</string>
+    <string name="nothing_plays">На телефоне ничего не играет</string>
+    <string name="phone_far">Телефон вне досягаемости</string>
+    <string name="phone_far_more">Песни на часах доступны: смахните влево.</string>
+    <string name="play">Слушать</string>
+    <string name="pause">Пауза</string>
+    <string name="next">Следующая</string>
+    <string name="previous">Предыдущая</string>
+    <string name="like">Нравится</string>
+    <string name="unlike">Больше не нравится</string>
+    <string name="mode">Перемешать и повтор</string>
+    <string name="see_phone">Показать, что играет на телефоне</string>
+    <string name="see_watch">Показать, что играет на часах</string>
+    <string name="volume">Громкость</string>
+    <string name="loading">Загрузка…</string>
+    <string name="no_lyrics">Нет текста этой песни</string>
+    <string name="on_watch">На часах</string>
+    <string name="on_phone">На телефоне</string>
+    <string name="nothing_kept">Сохраните здесь список и выходите без телефона.</string>
+    <string name="kept_of">%1$d из %2$d</string>
+    <string name="keep">Сохранить на часах</string>
+    <string name="keep_new">Добавить новые</string>
+    <string name="play_on_phone">Играть на телефоне</string>
+    <string name="shuffle">Перемешать</string>
+    <string name="bringing">Передача песен</string>
+    <string name="go_on">Продолжить передачу</string>
+    <string name="left">Осталось: %1$d</string>
+    <string name="full">На часах нет места</string>
+    <string name="refused">Телефон не нашёл: %1$d</string>
+    <string name="empty">Здесь пусто</string>
+    <string name="remove">Удалить с часов</string>
+    <string name="remove_sure">Удалить «%1$s» с часов?</string>
+</resources>

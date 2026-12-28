@@ -167,4 +167,9 @@ private fun ChordsNow(insight: SongInsight, positionMs: Long, onVisualizer: () -
             Icon(Icons.Default.JoinInner, contentDescription = stringResource(Res.string.goes_with_title), tint = Color.White)
         }
     }
+    val words = insight.sound?.words.orEmpty().map { com.varuna.rustify.ui.components.soundWord(it) }
+    if (words.isNotEmpty()) Text(
+        stringResource(Res.string.sounds_like, words.joinToString(", ")), color = Color.Gray, fontSize = 12.sp,
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+    )
 }

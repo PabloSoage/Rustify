@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -58,6 +59,7 @@ import com.varuna.rustify.ui.resources.home_moment_1
 import com.varuna.rustify.ui.resources.home_moment_2
 import com.varuna.rustify.ui.resources.home_moment_3
 import com.varuna.rustify.ui.resources.library_tab_liked_tracks
+import com.varuna.rustify.ui.resources.sounds_home
 import org.jetbrains.compose.resources.stringResource
 
 /** What Home's own rows open: everything in them comes from the history on this device. */
@@ -96,6 +98,20 @@ fun QuickAccess(shortcuts: List<ListenAgain.Shortcut>, actions: HomeAgainActions
                 }
             }
         }
+    }
+}
+
+/** Where one asks for music in one's own words ([SoundsScreen]). */
+@Composable
+fun AskForSound(onClick: () -> Unit) {
+    Row(
+        Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color(0xFF2A2A2A))
+            .clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Default.GraphicEq, contentDescription = null, tint = AccentColor, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(stringResource(Res.string.sounds_home), color = Color.LightGray, fontSize = 15.sp)
     }
 }
 

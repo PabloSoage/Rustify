@@ -83,6 +83,7 @@ fun HomeScreen(
     onMetricsClick: () -> Unit,
     modifier: Modifier = Modifier,
     onDjClick: () -> Unit = {},
+    onSoundsClick: () -> Unit = {},
     onTravelClick: () -> Unit = {},
     onWebPlayerClick: () -> Unit = {},
     /** What you were in the middle of, newest first. Empty is the normal state on a fresh install. */
@@ -237,6 +238,7 @@ fun HomeScreen(
 
                 if (againActions != null) {
                     item(key = "quick-access") { QuickAccess(again.shortcuts, againActions) }
+                    item(key = "sounds") { AskForSound(onSoundsClick) }
                 }
 
                 // "Continue listening" — before the browse sections, because it is the only row

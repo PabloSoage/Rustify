@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Rustify</string>
+    <string name="looking">スマホを探しています…</string>
+    <string name="nothing_plays">スマホで再生中の曲はありません</string>
+    <string name="phone_far">スマホに接続できません</string>
+    <string name="phone_far_more">時計の曲は再生できます。左にスワイプしてください。</string>
+    <string name="play">再生</string>
+    <string name="pause">一時停止</string>
+    <string name="next">次へ</string>
+    <string name="previous">前へ</string>
+    <string name="like">お気に入りに追加</string>
+    <string name="unlike">お気に入りを解除</string>
+    <string name="mode">シャッフルとリピート</string>
+    <string name="see_phone">スマホの再生を表示</string>
+    <string name="see_watch">時計の再生を表示</string>
+    <string name="volume">音量</string>
+    <string name="loading">読み込み中…</string>
+    <string name="no_lyrics">この曲の歌詞はありません</string>
+    <string name="on_watch">時計の曲</string>
+    <string name="on_phone">スマホの曲</string>
+    <string name="nothing_kept">リストを保存すれば、スマホなしで出かけられます。</string>
+    <string name="kept_of">%1$d / %2$d</string>
+    <string name="keep">時計に保存</string>
+    <string name="keep_new">新しい曲を取り込む</string>
+    <string name="play_on_phone">スマホで再生</string>
+    <string name="shuffle">シャッフル</string>
+    <string name="bringing">曲を転送中</string>
+    <string name="go_on">転送を再開</string>
+    <string name="left">残り %1$d 曲</string>
+    <string name="full">時計の空き容量がありません</string>
+    <string name="refused">スマホで %1$d 曲が見つかりませんでした</string>
+    <string name="empty">何もありません</string>
+    <string name="remove">時計から削除</string>
+    <string name="remove_sure">「%1$s」を時計から削除しますか？</string>
+</resources>

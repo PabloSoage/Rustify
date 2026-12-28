@@ -351,6 +351,9 @@ class MainActivity : ComponentActivity() {
             runCatching { com.varuna.rustify.player.AudioPlayerService.getCache(application) }
         }
 
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { com.varuna.rustify.audio.ListenWorker.schedule(application) } }
+        if (com.varuna.rustify.watch.TestWire.on(this)) com.varuna.rustify.watch.WatchSide.wire(this)
+
         // And the installed add-ons (3.0), which are backends too. Without this they would only join
         // the chain once the Settings screen had been opened, so a track played straight after
         // launch would silently skip every add-on the user installed.
