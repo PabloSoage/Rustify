@@ -455,6 +455,9 @@ object CoreRequests {
     /** What [trackId] is made of; null until it has been listened to. */
     suspend fun songInsight(trackId: String): SongInsight? = decodeCheckedWire(ask("songInsight") { put("trackId", trackId) })
 
+    /** What Spotify says one of its songs is made of; null when it has not analysed it. Network, the first time. */
+    suspend fun songTold(trackId: String): SongInsight? = decodeCheckedWire(ask("getSpotifyTrackAnalysis") { put("id", trackId) })
+
     /** The same, listening to [path] (a file or a URL) when it had not been: seconds of CPU. Where the core has its engine. */
     suspend fun songListen(trackId: String, path: String): SongInsight? =
         decodeCheckedWire(ask("songListen") { put("trackId", trackId); put("path", path) })
@@ -479,6 +482,9 @@ object CoreRequests {
     suspend fun soundsHere(ids: List<String>): Int = decodeCheckedWire(ask("soundsHere") { put("ids", strings(ids)) })
 
     /** Which of [ids] have not been listened to. */
+    /** How many heavy things are worth doing side by side where the core runs. */
+    suspend fun coresToSpare(): Int = decodeCheckedWire(ask("coresToSpare"))
+
     suspend fun soundsMissing(ids: List<String>): List<String> = decodeCheckedWire(ask("soundsMissing") { put("ids", strings(ids)) })
 
     /** Songs for what is asked in [text], in any of the app's languages. [others] are songs to choose from besides those played and heard. */
@@ -499,13 +505,16 @@ object CoreRequests {
 
     // --- Songs without their voice (`voice` in the core), kept in a folder. The web's server uses its own. ---
 
-    suspend fun voiceState(dir: String, trackId: String): VoiceState = decodeCheckedWire(ask("voiceState") { put("dir", dir); put("trackId", trackId) })
+    /** [parts]: with every part on its own; otherwise the voice alone will do. */
+    suspend fun voiceState(dir: String, trackId: String, parts: Boolean = false): VoiceState =
+        decodeCheckedWire(ask("voiceState") { put("dir", dir); put("trackId", trackId); put("parts", parts) })
 
     /** Brings the network that does it, 13 MB, when it is not there. */
     suspend fun voiceModel(dir: String) = done("voiceModel") { put("dir", dir) }
 
     /** Starts on the song at [uri], where the core has its engine; [voiceState] says how it goes. */
-    suspend fun voiceStart(dir: String, trackId: String, uri: String) = done("voiceStart") { put("dir", dir); put("trackId", trackId); put("uri", uri) }
+    suspend fun voiceStart(dir: String, trackId: String, uri: String, parts: Boolean) =
+        done("voiceStart") { put("dir", dir); put("trackId", trackId); put("uri", uri); put("parts", parts) }
 
     /** Drops the copy without its voice: another recording is played under that id now. */
     suspend fun voiceForget(dir: String, trackId: String) = done("voiceForget") { put("dir", dir); put("trackId", trackId) }

@@ -86,8 +86,8 @@ struct Track {
     level: Level,
     /// `level`, as a linear gain that moves smoothly when the settings change.
     gain: Ramp,
-    /// How much of the voice is heard, in a song whose voice comes apart ([`crate::voice`]); `None` in any other.
-    voice: Option<Ramp>,
+    /// How much of each part is heard, in a song that comes apart ([`crate::voice`]); `None` in any other.
+    mix: Option<[Ramp; 4]>,
     resampler: Option<Resampler>,
     /// Where the decoder is in the track's own time: `base_ms` plus `frames` at its rate.
     base_ms: u64,
@@ -112,7 +112,7 @@ impl Track {
             decoder,
             gain: Ramp::at(level.linear(cfg)),
             level,
-            voice: None,
+            mix: None,
             resampler: None,
             base_ms: start_ms,
             frames: 0,
@@ -157,7 +157,7 @@ struct Shaping {
     between_ms: u32,
     skip_silence: bool,
     level: LevelConfig,
-    voice: f32,
+    mix: crate::voice::Mix,
 }
 
 /// One decoded block, converted to the device's format.
@@ -517,7 +517,7 @@ impl<E: Env> Player<E> {
             between_ms: self.effects.fades.between_songs_ms,
             skip_silence: self.effects.skip_silence,
             level: self.effects.level,
-            voice: self.effects.voice,
+            mix: self.effects.mix(),
         }
     }
 
@@ -1103,10 +1103,12 @@ fn produce(
     let rate = block.sample_rate.max(1);
     let mut channels = block.channels.max(1);
     let mut samples = block.samples;
-    if channels == 4 && track.sung() {
-        let voice = track.voice.get_or_insert_with(|| Ramp::at(how.voice));
-        voice.set(how.voice, effects::smooth_frames(rate));
-        samples = samples.as_chunks::<4>().0.iter().flat_map(|f| crate::voice::fold(f, voice.tick())).collect();
+    if matches!(channels, 4 | 8) && track.sung() {
+        let mix = track.mix.get_or_insert_with(|| how.mix.map(Ramp::at));
+        for (part, to) in mix.iter_mut().zip(how.mix) {
+            part.set(to, effects::smooth_frames(rate));
+        }
+        samples = samples.chunks_exact(channels).flat_map(|f| crate::voice::fold(f, &std::array::from_fn(|i| mix[i].tick()))).collect();
         channels = 2;
     }
     let frames = (samples.len() / channels) as u64;

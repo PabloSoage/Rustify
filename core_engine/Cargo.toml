@@ -270,3 +270,7 @@ cc = "1"
 rustypipe = { path = "vendor/rustypipe" }
 # rustls-webpki without its advisories: vendor/rumqttc/RUSTIFY.md.
 rumqttc = { path = "vendor/rumqttc" }
+
+[[example]]
+name = "listen_probe"
+required-features = ["engine"]

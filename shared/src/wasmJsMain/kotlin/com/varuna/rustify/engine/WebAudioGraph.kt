@@ -1,6 +1,9 @@
 // shared/src/wasmJsMain/kotlin/com/varuna/rustify/engine/WebAudioGraph.kt
 package com.varuna.rustify.engine
 
+import com.varuna.rustify.bridge.PARTS_ENDING
+import com.varuna.rustify.bridge.SUNG_ENDING
+
 /*
  * The effects the browser can apply, over Web Audio: what the engine does in `engine/effects.rs`,
  * for the part a page has nodes for. Each <audio> goes in through its own gain (its fades), into one
@@ -74,17 +77,23 @@ private fun room(ctx: JsAny, amount: Double): JsAny = js("""(function(){
     return { input: input, output: output };
 })()""")
 
-/** Four channels as two: the song without its voice, and as much of the voice as [level] says (`voice::fold`). */
-private fun voiceBack(ctx: JsAny, level: JsAny): JsAny = js("""(function(){
-    var split = ctx.createChannelSplitter(4), merge = ctx.createChannelMerger(2);
-    level.channelCount = 2; level.channelCountMode = 'explicit'; level.channelInterpretation = 'discrete';
-    var voice = ctx.createChannelMerger(2), voices = ctx.createChannelSplitter(2);
-    split.connect(merge, 0, 0); split.connect(merge, 1, 1);
-    split.connect(voice, 2, 0); split.connect(voice, 3, 1);
-    voice.connect(level); level.connect(voices);
-    voices.connect(merge, 0, 0); voices.connect(merge, 1, 1);
+/** A separated song as two channels, each part through its gain in [levels]: four parts, or the voice and the rest (`voice::fold`). */
+private fun partsBack(ctx: JsAny, levels: JsAny, pairs: Int): JsAny = js("""(function(){
+    var split = ctx.createChannelSplitter(pairs * 2), merge = ctx.createChannelMerger(2);
+    for (var p = 0; p < pairs; p++) {
+        // Of two pairs, the first is everything but the voice, and always whole.
+        var level = pairs == 2 ? (p == 0 ? null : levels[3]) : levels[p];
+        if (!level) { split.connect(merge, p * 2, 0); split.connect(merge, p * 2 + 1, 1); continue; }
+        level.channelCount = 2; level.channelCountMode = 'explicit'; level.channelInterpretation = 'discrete';
+        var into = ctx.createChannelMerger(2), from = ctx.createChannelSplitter(2);
+        split.connect(into, p * 2, 0); split.connect(into, p * 2 + 1, 1);
+        into.connect(level); level.connect(from);
+        from.connect(merge, 0, 0); from.connect(merge, 1, 1);
+    }
     return { input: split, output: merge };
 })()""")
+
+private fun listOfGains(a: JsAny, b: JsAny, c: JsAny, d: JsAny): JsAny = js("[a, b, c, d]")
 
 private fun inputOf(stage: JsAny): JsAny = js("stage.input")
 
@@ -143,8 +152,8 @@ internal class WebAudioGraph {
     private var effects = EffectsConfig()
     private var volume = 1.0
 
-    /** How much is heard of the voice of the song attached last, if it comes apart. */
-    private var voice: JsAny? = null
+    /** How much is heard of each part of the song attached last, if it comes apart. */
+    private var parts: List<JsAny>? = null
     private val attached = mutableListOf<Pair<JsAny, JsAny>>() // element → its own gain
 
     /** The context, made on first use: the browser lets one start only from a gesture (play is one). */
@@ -154,14 +163,14 @@ internal class WebAudioGraph {
         build()
     }
 
-    /** Routes [audio] through the effects; answers its own gain, for its fades. Once per element. [sung]: its voice comes apart. */
-    fun attach(audio: JsAny, sung: Boolean): JsAny {
+    /** Routes [audio] through the effects; answers its own gain, for its fades. Once per element. [url] says whether its parts come apart. */
+    fun attach(audio: JsAny, url: String): JsAny {
         attached.firstOrNull { it.first === audio }?.let { return it.second }
         val c = context()
         val own = gainNode(c, 1.0)
-        if (sung) {
-            val level = gainNode(c, effects.voice.toDouble()).also { voice = it }
-            val back = voiceBack(c, level)
+        if (url.endsWith(SUNG_ENDING)) {
+            val levels = effects.mix.map { gainNode(c, it.toDouble()) }.also { parts = it }
+            val back = partsBack(c, listOfGains(levels[0], levels[1], levels[2], levels[3]), if (url.endsWith(PARTS_ENDING)) 4 else 2)
             connect(sourceOf(c, audio), inputOf(back))
             connect(outputOf(back), own)
         } else {
@@ -178,7 +187,7 @@ internal class WebAudioGraph {
 
     fun apply(new: EffectsConfig) {
         effects = new
-        voice?.let { setGain(it, new.voice.toDouble()) }
+        parts?.zip(new.mix)?.forEach { (gain, level) -> setGain(gain, level.toDouble()) }
         if (ctx != null) build()
     }
 

@@ -11,6 +11,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::cores;
 use crate::dsp::{self, Kernel};
 use crate::nn::{Net, NetError};
 
@@ -243,11 +244,11 @@ impl Ear {
         }
         let pieces = PIECES.min(whole);
         // Spread from a little after the beginning to a little before the end.
-        let these = (0..pieces).map(|i| ((i as f32 + 0.5) / pieces as f32 * whole as f32) as usize);
+        let these: Vec<usize> = (0..pieces).map(|i| ((i as f32 + 0.5) / pieces as f32 * whole as f32) as usize).collect();
         let net = net()?;
         let mut sum = [0f32; 100];
-        for i in these {
-            let out = net.run([1, 1, PIECE, MELS], self.pieces[i].clone())?;
+        for out in cores::each(&these, cores::to_spare(), |i| net.run([1, 1, PIECE, MELS], self.pieces[*i].clone())) {
+            let out = out?;
             // [`crate::nn`] answers in the order of the file: the two sets of tags, then the layer before them.
             for (s, p) in sum.iter_mut().zip(out[0].iter().chain(&out[1])) {
                 *s += p.clamp(1e-6, 1.0 - 1e-6);
@@ -273,7 +274,7 @@ impl Ear {
 
 fn net() -> Result<&'static Net, NetError> {
     static NET: std::sync::OnceLock<Result<Net, NetError>> = std::sync::OnceLock::new();
-    NET.get_or_init(|| Net::from_static(MODEL, 1)).as_ref().map_err(Clone::clone)
+    NET.get_or_init(|| Net::from_static(MODEL, cores::to_spare(), 1)).as_ref().map_err(Clone::clone)
 }
 
 /// Slaney's mel bands up to 8 kHz, each with area one, as the network's training had them (librosa's).

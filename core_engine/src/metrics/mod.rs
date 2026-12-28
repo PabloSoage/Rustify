@@ -192,8 +192,7 @@ pub async fn load_since<E: Env>(from_ms: i64) -> Result<Vec<Event>, EnvError> {
     Ok(all)
 }
 
-/// Threads a year's file is parsed on, and the size below which starting them costs more than it saves.
-const PARSE_THREADS: usize = 4;
+/// The size below which starting threads to parse a year's file costs more than it saves.
 const PARSE_ALONE_BELOW: usize = 256 * 1024;
 
 /// A year's file, a play per line, appended to `into`. In pieces at once when it is long: a decade of
@@ -205,7 +204,7 @@ fn parse_segment(text: &str, from_ms: i64, into: &mut Vec<Event>) {
             .filter_map(|line| serde_json::from_str::<Event>(line).ok())
             .filter(move |e| e.started_at >= from_ms)
     }
-    let threads = std::thread::available_parallelism().map_or(1, |n| n.get()).min(PARSE_THREADS);
+    let threads = crate::cores::all().min(8);
     if threads == 1 || text.len() < PARSE_ALONE_BELOW {
         into.extend(plays(text, from_ms));
         return;

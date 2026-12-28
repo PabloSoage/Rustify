@@ -19,6 +19,7 @@ pub mod addon;
 pub mod audio;
 pub mod autoeq;
 mod dispatch;
+pub mod cores;
 pub mod dsp;
 #[cfg(feature = "engine")]
 pub mod engine;
@@ -63,6 +64,7 @@ pub mod jam;
 pub mod search;
 pub mod server;
 pub mod sounds;
+pub mod structure;
 pub mod spotify;
 pub mod subsonic;
 pub mod types;
@@ -88,7 +90,7 @@ pub(crate) fn get_runtime() -> &'static Runtime {
     RUNTIME.get_or_init(|| {
         // Tokio's default is a thread per core (32 on a big PC) for work that is waiting on the network
         // nearly all of its time; the CPU's own work goes to threads of its own.
-        let workers = std::thread::available_parallelism().map_or(2, |n| n.get()).clamp(2, 4);
+        let workers = std::thread::available_parallelism().map_or(2, |n| n.get()).clamp(2, 8);
         tokio::runtime::Builder::new_multi_thread()
             .worker_threads(workers)
             .thread_name("rustify-core")

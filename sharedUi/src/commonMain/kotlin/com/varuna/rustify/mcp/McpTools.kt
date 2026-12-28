@@ -407,7 +407,7 @@ class McpTools(private val host: McpHost) {
                 putJsonObject("on") { put("type", "boolean"); put("description", "Left out, it only answers how it goes.") }
             },
         ) { args ->
-            args.bool("on")?.let(Karaoke::turn)
+            args.bool("on")?.let { Karaoke.turn(it) }
             buildJsonObject {
                 put("on", Karaoke.on.value)
                 when (val now = Karaoke.state.value) {

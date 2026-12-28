@@ -133,14 +133,16 @@ fn a_song_whose_voice_was_taken_out_plays_as_a_song() {
     // Two seconds of four channels, on a stereo "device": they are folded, not cut to the first two.
     let dir = std::env::temp_dir().join(format!("rustify-sung-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = crate::voice::song_path(&dir, "x");
-    let mut out = crate::voice::flac::Writer::new(std::fs::File::create(&path).unwrap(), 44_100, 4).unwrap();
-    out.write(&vec![0.1; 44_100 * 4 * 2]).unwrap();
-    out.finish().unwrap();
-    let engine = engine(NullOutput::new(Pace::Instant));
-    engine.send(load(5, path.to_string_lossy().into_owned(), true));
-    let events = collect_until(&engine, |e| matches!(e, Event::Ended { .. }));
-    assert!(events.contains(&Event::Ready { token: 5, duration_ms: Some(2_000) }), "{events:?}");
+    for (parts, channels) in [(false, 4), (true, 8)] {
+        let path = crate::voice::song_path(&dir, "x", parts);
+        let mut out = crate::voice::flac::Writer::new(std::fs::File::create(&path).unwrap(), 44_100, channels).unwrap();
+        out.write(&vec![0.1; 44_100 * channels * 2]).unwrap();
+        out.finish().unwrap();
+        let engine = engine(NullOutput::new(Pace::Instant));
+        engine.send(load(5, path.to_string_lossy().into_owned(), true));
+        let events = collect_until(&engine, |e| matches!(e, Event::Ended { .. }));
+        assert!(events.contains(&Event::Ready { token: 5, duration_ms: Some(2_000) }), "{events:?}");
+    }
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -407,10 +409,10 @@ fn commands_deserialise_from_the_shape_the_app_sends() {
 }
 
 /// What `EffectsConfig()` encodes to on the Kotlin side (`EngineModelsTest`): change one, change both.
-const DEFAULT_EFFECTS_JSON: &str = r#"{"eq":{"enabled":false,"preampDb":0.0,"bands":[]},"autoEq":{"enabled":false,"peq":"","bands":[]},"level":{"normalize":true,"replayGain":"auto","preampDb":4.0},"stereo":{"balance":0,"mono":false,"crossfeed":false,"voiceReduction":false,"width":1.0,"reverb":0.0},"fades":{"pauseMs":0,"betweenSongsMs":0,"crossfadeMs":0},"speed":1.0,"pitchSemitones":0.0,"skipSilence":false,"voice":0.0}"#;
+const DEFAULT_EFFECTS_JSON: &str = r#"{"eq":{"enabled":false,"preampDb":0.0,"bands":[]},"autoEq":{"enabled":false,"peq":"","bands":[]},"level":{"normalize":true,"replayGain":"auto","preampDb":4.0},"stereo":{"balance":0,"mono":false,"crossfeed":false,"voiceReduction":false,"width":1.0,"reverb":0.0},"fades":{"pauseMs":0,"betweenSongsMs":0,"crossfadeMs":0},"speed":1.0,"pitchSemitones":0.0,"skipSilence":false,"voice":0.0,"drums":1.0,"bass":1.0,"others":1.0}"#;
 
 /// A fully set one, also decoded on the Kotlin side.
-const FULL_EFFECTS_JSON: &str = r#"{"eq":{"enabled":true,"preampDb":-3.0,"bands":[{"kind":"lowShelf","freqHz":60.0,"gainDb":4.5,"q":0.7},{"kind":"peak","freqHz":910.0,"gainDb":-2.0,"q":0.96},{"kind":"highShelf","freqHz":14000.0,"gainDb":3.0,"q":0.7}]},"autoEq":{"enabled":true,"peq":"Preamp: -6.1 dB","bands":[{"cutoffHz":25.0,"gainDb":-1.5}]},"level":{"normalize":false,"replayGain":"album","preampDb":2.0},"stereo":{"balance":-40,"mono":true,"crossfeed":true,"voiceReduction":true,"width":1.5,"reverb":0.4},"fades":{"pauseMs":300,"betweenSongsMs":4000,"crossfadeMs":6000},"speed":1.25,"pitchSemitones":-2.0,"skipSilence":true,"voice":0.25}"#;
+const FULL_EFFECTS_JSON: &str = r#"{"eq":{"enabled":true,"preampDb":-3.0,"bands":[{"kind":"lowShelf","freqHz":60.0,"gainDb":4.5,"q":0.7},{"kind":"peak","freqHz":910.0,"gainDb":-2.0,"q":0.96},{"kind":"highShelf","freqHz":14000.0,"gainDb":3.0,"q":0.7}]},"autoEq":{"enabled":true,"peq":"Preamp: -6.1 dB","bands":[{"cutoffHz":25.0,"gainDb":-1.5}]},"level":{"normalize":false,"replayGain":"album","preampDb":2.0},"stereo":{"balance":-40,"mono":true,"crossfeed":true,"voiceReduction":true,"width":1.5,"reverb":0.4},"fades":{"pauseMs":300,"betweenSongsMs":4000,"crossfadeMs":6000},"speed":1.25,"pitchSemitones":-2.0,"skipSilence":true,"voice":0.25,"drums":0.5,"bass":0.75,"others":0.125}"#;
 
 #[test]
 fn effects_serialise_in_a_stable_shape_and_read_back() {
@@ -477,6 +479,9 @@ fn effects_serialise_in_a_stable_shape_and_read_back() {
             pitch_semitones: -2.0,
             skip_silence: true,
             voice: 0.25,
+            drums: 0.5,
+            bass: 0.75,
+            others: 0.125,
         }
     );
     // And back to the same string.

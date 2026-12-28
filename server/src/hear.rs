@@ -85,6 +85,7 @@ async fn source(app: &App, uri: &str) -> Option<Source> {
 pub async fn hear(State(app): State<App>, body: Bytes) -> Response {
     let asked: serde_json::Value = serde_json::from_slice(&body).unwrap_or_default();
     let said = |name: &str| asked[name].as_str().unwrap_or_default().to_string();
+    let parts = asked["parts"] == true;
     let (what, track_id, uri) = (said("what"), said("trackId"), said("uri"));
     if !matches!(what.as_str(), "insight" | "voice") || track_id.is_empty() {
         return StatusCode::BAD_REQUEST.into_response();
@@ -105,7 +106,7 @@ pub async fn hear(State(app): State<App>, body: Bytes) -> Response {
     let dir = app.singing_dir();
     let started = std::thread::Builder::new().name("voice".into()).spawn(move || {
         let _turn = turn;
-        if let Err(e) = core_engine::voice::separate::<core_engine::env::android::AndroidEnv>(&dir, &track_id, &source.uri) {
+        if let Err(e) = core_engine::voice::separate::<core_engine::env::android::AndroidEnv>(&dir, &track_id, &source.uri, parts) {
             tracing::warn!("the voice of a song: {e}");
         }
     });

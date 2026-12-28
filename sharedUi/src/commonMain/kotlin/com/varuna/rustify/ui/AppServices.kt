@@ -51,10 +51,10 @@ interface AppServices {
 
     /**
      * Translates lyrics [lines] into the system's language (Android: ML Kit, on the device).
-     * [onProgress] gets partial outcomes (a model downloading, the lines done so far). Without
+     * Those from the one numbered [from], which is being sung, come first. [onProgress] gets partial outcomes (a model downloading, the lines done so far). Without
      * [Feature.TRANSLATION] it answers [LyricsTranslation.Failed] with [LyricsTranslation.UNAVAILABLE].
      */
-    suspend fun translateLyrics(key: String, lines: List<String>, onProgress: (LyricsTranslation) -> Unit): LyricsTranslation
+    suspend fun translateLyrics(key: String, lines: List<String>, from: Int, onProgress: (LyricsTranslation) -> Unit): LyricsTranslation
 
     /** The language [translateLyrics] translates into, as a language code. */
     fun translationTarget(): String

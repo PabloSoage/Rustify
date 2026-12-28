@@ -33,19 +33,19 @@ class AndroidEars(context: Context) : Ears {
         if (LocalLoudness.listen(app, trackId, Uri.parse(url)) == null) null else SongInsights.of(trackId)
     }
 
-    override suspend fun takeVoice(dir: String, trackId: String, url: String) {
+    override suspend fun takeVoice(dir: String, trackId: String, url: String, parts: Boolean) {
         // Its copy in the stream cache, when there is to be one: nothing is fetched twice.
         val kept = StreamRouting.keptFile(app, trackId, if (url.startsWith("http")) KEPT_SOON_MS else 0)
-        scope.launch { separate(dir, trackId, kept ?: Uri.parse(url)) }
+        scope.launch { separate(dir, trackId, kept ?: Uri.parse(url), parts) }
     }
 
-    private suspend fun separate(dir: String, trackId: String, uri: Uri) {
+    private suspend fun separate(dir: String, trackId: String, uri: Uri, parts: Boolean) {
         var work: JniCore.Separating? = null
         var why: String? = null
         var whole = false
         try {
             whole = AudioDecode.decode(app, uri) { rate, channels ->
-                JniCore.Separating(dir, trackId, rate, channels).takeIf { it.started }?.let {
+                JniCore.Separating(dir, trackId, rate, channels, parts).takeIf { it.started }?.let {
                     work = it
                     it::push
                 }
@@ -58,7 +58,7 @@ class AndroidEars(context: Context) : Ears {
         } finally {
             if (whole) work?.end()
             // Nothing was opened: started and given up, so that there is somebody to say why.
-            else (work ?: why?.let { JniCore.Separating(dir, trackId, 44_100, 2).takeIf { w -> w.started } })?.giveUp(why)
+            else (work ?: why?.let { JniCore.Separating(dir, trackId, 44_100, 2, parts).takeIf { w -> w.started } })?.giveUp(why)
         }
     }
 

@@ -33,7 +33,14 @@ data class EffectsConfig(
     val skipSilence: Boolean = false,
     /** How much of the voice is heard in a song whose voice was taken out, 0 to 1. */
     val voice: Float = 0f,
+    /** And of its drums, its bass and the rest, in one with every part on its own. */
+    val drums: Float = 1f,
+    val bass: Float = 1f,
+    val others: Float = 1f,
 ) {
+    /** How much of each part of a separated song is heard: drums, bass, the rest, the voice. */
+    val mix: List<Float> get() = listOf(drums, bass, others, voice)
+
     companion object {
         // Android's preference keys, in its `rustify_settings` file: EqualizerController,
         // AutoEqController, LoudnessStore, LocalReplayGain, StereoTools, PauseFade, TransitionFade,
@@ -59,13 +66,17 @@ data class EffectsConfig(
         const val KEY_SKIP_SILENCE = "skip_silence"
         /** Percent of the voice left when singing along. */
         const val KEY_VOICE = "karaoke_voice"
+        /** Percent of each of the other parts, when practising. */
+        const val KEY_DRUMS = "practice_drums"
+        const val KEY_BASS = "practice_bass"
+        const val KEY_OTHERS = "practice_others"
 
         /** Every key [fromSettings] reads: what to watch to send the effects again. */
         val SETTINGS_KEYS: List<String> = listOf(
             KEY_EQ_ENABLED, KEY_EQ_PRESET, KEY_EQ_BANDS, KEY_AUTOEQ_PROFILES, KEY_NORMALIZE,
             KEY_REPLAYGAIN_MODE, KEY_REPLAYGAIN_PREAMP, KEY_STEREO_CROSSFEED, KEY_STEREO_BALANCE,
             KEY_STEREO_MONO, KEY_STEREO_VOICE, KEY_PAUSE_FADE, KEY_FADE_BETWEEN, KEY_SONG_JOIN, KEY_SPEED, KEY_PITCH,
-            KEY_REVERB, KEY_SKIP_SILENCE, KEY_VOICE,
+            KEY_REVERB, KEY_SKIP_SILENCE, KEY_VOICE, KEY_DRUMS, KEY_BASS, KEY_OTHERS,
         )
 
         /** Android's `PauseFade.DURATION_MS`. */
@@ -123,6 +134,9 @@ data class EffectsConfig(
                 pitchSemitones = settings.getInt(KEY_PITCH, 0).coerceIn(-6, 6).toFloat(),
                 skipSilence = settings.getBoolean(KEY_SKIP_SILENCE, false),
                 voice = settings.getInt(KEY_VOICE, 0).coerceIn(0, 100) / 100f,
+                drums = settings.getInt(KEY_DRUMS, 100).coerceIn(0, 100) / 100f,
+                bass = settings.getInt(KEY_BASS, 100).coerceIn(0, 100) / 100f,
+                others = settings.getInt(KEY_OTHERS, 100).coerceIn(0, 100) / 100f,
             )
         }
 

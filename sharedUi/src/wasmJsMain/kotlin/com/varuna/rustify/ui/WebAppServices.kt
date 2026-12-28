@@ -109,8 +109,8 @@ class WebAppServices(
     private val chat = com.varuna.rustify.dj.DjServiceChatModel(platform, device = "this browser")
     private val translator = ModelLyricsTranslator(client = { chat.client() })
 
-    override suspend fun translateLyrics(key: String, lines: List<String>, onProgress: (LyricsTranslation) -> Unit): LyricsTranslation =
-        translator.translate(key, lines, translationTarget(), onProgress)
+    override suspend fun translateLyrics(key: String, lines: List<String>, from: Int, onProgress: (LyricsTranslation) -> Unit): LyricsTranslation =
+        translator.translate(key, lines, translationTarget(), from, onProgress)
 
     override fun translationTarget(): String = WebLocale.tag.substringBefore('-')
 

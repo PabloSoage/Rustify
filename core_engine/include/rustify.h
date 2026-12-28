@@ -60,6 +60,7 @@ extern "C" {
  *   followPlaylist {id}                unfollowPlaylist {id}              extendPlaylist {id, skip, count}
  *   getSpotifyTrack {id}               saveSpotifyTracks {ids}            unsaveSpotifyTracks {ids}
  *   getSpotifyTrackRadio {id}          getSpotifyLyrics {id}              getTrackCredits {id}
+ *   getSpotifyTrackAnalysis {id}
  *   getSpotifyCanvas {uri}
  *
  * The Spotify writes (save*, unsave*, follow*, unfollow*, updateSpotifyPlaylist, addTracksToPlaylist,
@@ -118,6 +119,7 @@ extern "C" {
  *   feedsExport {}  feedsApply {feeds}  feedsMerge {a, b}
  *   songInsight {trackId}  songListen {trackId, path}  songMix {from, to}  songsFlow {trackIds}   (insight.rs)
  *   songGoesWith {trackId, most}
+ *   coresToSpare {}  (cores.rs)
  *   soundsKeep {songs}  soundsHere {ids}  soundsMissing {ids}  soundsMap {}   (sounds/)
  *   soundsWish {text, others, most, seed}  soundsSession {minutes, shape, first, others, seed}
  *   voiceState {dir, trackId}  voiceModel {dir}  voiceStart {dir, trackId, uri}  voiceStop {trackId}   (voice/)

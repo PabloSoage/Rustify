@@ -3,16 +3,18 @@
 //! Running the two small neural networks Rustify has, on the CPU and in Rust: [`crate::feel`]'s, which is part
 //! of the core, and [`crate::voice`]'s, downloaded the first time somebody sings.
 
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
 use rten::{ModelOptions, NodeId, RunOptions, ThreadPool, ValueOrView};
 use rten_tensor::prelude::*;
 use rten_tensor::NdTensor;
 
-/// A loaded network and the threads it runs on.
+/// A loaded network and the threads it runs on: as many crews as things are asked of it at once.
 pub struct Net {
     model: rten::Model,
-    options: RunOptions,
+    crews: Vec<RunOptions>,
+    turn: AtomicUsize,
     input: NodeId,
     outputs: Vec<NodeId>,
 }
@@ -33,26 +35,27 @@ fn failed(e: impl std::fmt::Display) -> NetError {
 }
 
 impl Net {
-    pub fn from_static(bytes: &'static [u8], threads: usize) -> Result<Net, NetError> {
-        Net::of(options().load_static_slice(bytes).map_err(failed)?, threads)
+    pub fn from_static(bytes: &'static [u8], crews: usize, threads: usize) -> Result<Net, NetError> {
+        Net::of(options().load_static_slice(bytes).map_err(failed)?, crews, threads)
     }
 
-    pub fn from_bytes(bytes: Vec<u8>, threads: usize) -> Result<Net, NetError> {
-        Net::of(options().load(bytes).map_err(failed)?, threads)
+    pub fn from_bytes(bytes: Vec<u8>, crews: usize, threads: usize) -> Result<Net, NetError> {
+        Net::of(options().load(bytes).map_err(failed)?, crews, threads)
     }
 
-    fn of(model: rten::Model, threads: usize) -> Result<Net, NetError> {
+    fn of(model: rten::Model, crews: usize, threads: usize) -> Result<Net, NetError> {
         let input = *model.input_ids().first().ok_or_else(|| failed("no input"))?;
         let outputs = model.output_ids().to_vec();
-        let pool = ThreadPool::with_num_threads(threads.max(1));
-        Ok(Net { model, options: RunOptions::default().with_thread_pool(Some(Arc::new(pool))), input, outputs })
+        let crew = || RunOptions::default().with_thread_pool(Some(Arc::new(ThreadPool::with_num_threads(threads.max(1)))));
+        Ok(Net { model, crews: (0..crews.max(1)).map(|_| crew()).collect(), turn: AtomicUsize::new(0), input, outputs })
     }
 
     /// Runs over one four-dimensional input and answers every output, flat.
     pub fn run(&self, shape: [usize; 4], data: Vec<f32>) -> Result<Vec<Vec<f32>>, NetError> {
         let input = NdTensor::try_from_data(shape, data).map_err(|e| failed(format!("{e:?}")))?;
         let inputs = vec![(self.input, ValueOrView::from(input.view()))];
-        let outputs = self.model.run(inputs, &self.outputs, Some(self.options.clone())).map_err(failed)?;
+        let crew = &self.crews[self.turn.fetch_add(1, Ordering::Relaxed) % self.crews.len()];
+        let outputs = self.model.run(inputs, &self.outputs, Some(crew.clone())).map_err(failed)?;
         outputs
             .into_iter()
             .map(|o| {
@@ -69,10 +72,4 @@ fn options() -> ModelOptions {
         Add, BatchNormalization, Cast, Concat, ConstantOfShape, Conv, ConvTranspose, Div, Erf, Expand, Flatten, LSTM, MatMul, Mul, Pad, Pow,
         ReduceMax, ReduceMean, Relu, Reshape, Shape, Sigmoid, Slice, Split, Sqrt, Sub, Tile, Transpose, Unsqueeze, Squeeze
     ))
-}
-
-/// Threads worth giving to something that runs behind the music: the cores but two, four at most. More of
-/// them on a phone are its slow cores, which the fast ones then wait for.
-pub fn spare_threads() -> usize {
-    std::thread::available_parallelism().map_or(2, |n| n.get()).saturating_sub(2).clamp(1, 4)
 }

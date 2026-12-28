@@ -19,15 +19,15 @@ object WebEars : Ears {
     // Not httpClient(), whose requests leave for other sites: this one is for the server itself.
     private val client by lazy { HttpClient(Js) }
 
-    private suspend fun ask(what: String, trackId: String, url: String): HttpResponse =
+    private suspend fun ask(what: String, trackId: String, url: String, parts: Boolean = false): HttpResponse =
         client.post(pageOrigin() + "api/hear") {
-            setBody(buildJsonObject { put("what", what); put("trackId", trackId); put("uri", url) }.toString())
+            setBody(buildJsonObject { put("what", what); put("trackId", trackId); put("uri", url); put("parts", parts) }.toString())
         }.also { check(it.status.isSuccess()) { "the server answered ${it.status.value}" } }
 
     override suspend fun listen(trackId: String, url: String): SongInsight? =
         RustifyJson.decodeFromString(SongInsight.serializer().nullable, ask("insight", trackId, url).bodyAsText())
 
-    override suspend fun takeVoice(dir: String, trackId: String, url: String) {
-        ask("voice", trackId, url)
+    override suspend fun takeVoice(dir: String, trackId: String, url: String, parts: Boolean) {
+        ask("voice", trackId, url, parts)
     }
 }

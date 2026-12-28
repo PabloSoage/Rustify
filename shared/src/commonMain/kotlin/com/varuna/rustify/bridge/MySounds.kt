@@ -55,8 +55,11 @@ data class VoiceState(val song: VoiceProgress = VoiceProgress(), val model: Bool
 @Serializable
 data class Singing(val stepMs: Int = 0, val levels: List<Int> = emptyList())
 
-/** The ending of a song's file without its voice (`voice::ENDING`): four channels, the last two the voice. */
+/** The ending of a separated song's file (`voice::ENDING`): four channels, the last two the voice, or [PARTS_ENDING]. */
 const val SUNG_ENDING = ".sing.flac"
+
+/** The ending of one with every part on its own: drums, bass, the rest and the voice, two channels each. */
+const val PARTS_ENDING = ".parts.sing.flac"
 
 /** A pause between two words: shorter is within one. */
 private const val QUIET = 0.22f

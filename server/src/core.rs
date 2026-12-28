@@ -75,7 +75,7 @@ const OPEN: &[&str] = &[
     "getArtistAbout", "getSpotifyPlaylist", "getSpotifyPlaylistTracks", "createSpotifyPlaylist",
     "updateSpotifyPlaylist", "addTracksToPlaylist", "removeTracksFromPlaylist", "followPlaylist",
     "unfollowPlaylist", "extendPlaylist", "getSpotifyTrack", "saveSpotifyTracks", "unsaveSpotifyTracks",
-    "getSpotifyTrackRadio", "getSpotifyLyrics", "getTrackCredits", "getSpotifyCanvas", "answer",
+    "getSpotifyTrackRadio", "getSpotifyTrackAnalysis", "getSpotifyLyrics", "getTrackCredits", "getSpotifyCanvas", "answer",
     "searchYtMusic", "getYtmAlbum", "getYtmArtist", "getYtmPlaylist", "getYtmHome", "getYtmGenre",
     "searchYouTube", "resolveInnertubeAudio", "resolveInnertubeVideo", "setInnertubeClients",
     "forgetInnertubeVisitor", "registerTrackMetadata", "resolveYouTubeId", "setAlternativeTrack",
@@ -93,7 +93,7 @@ const OPEN: &[&str] = &[
     "opmlExport", "opmlImport", "feedsExport", "feedsApply", "feedsMerge", "songInsight", "songMix",
     "songsFlow", "songGoesWith", "lyricsKeep", "lyricsKept", "lyricsFind", "tasteWrite", "tasteBlend",
     "tundleExport", "tundleApply", "tundleMerge", "dspInfo", "dspAnalyze", "dspTonal",
-    "soundsKeep", "soundsHere", "soundsMissing", "soundsWish", "soundsSession", "soundsMap", "voiceState", "voiceModel",
+    "coresToSpare", "soundsKeep", "soundsHere", "soundsMissing", "soundsWish", "soundsSession", "soundsMap", "voiceState", "voiceModel",
     "voiceStop", "voiceForget", "voiceTrim", "voiceLevels",
 ];
 

@@ -169,6 +169,7 @@ pub(crate) const METHODS: &[&str] = &[
     "saveSpotifyTracks",
     "unsaveSpotifyTracks",
     "getSpotifyTrackRadio",
+    "getSpotifyTrackAnalysis",
     "getSpotifyLyrics",
     "getTrackCredits",
     "getSpotifyCanvas",
@@ -787,6 +788,10 @@ pub(crate) fn dispatch(method: &str, args: &Value) -> String {
         }
         "getSpotifyTrackRadio" => {
             serialize_result(get_runtime().block_on(client().get_track_radio(&text(args, "id"))))
+        }
+        // No session needed. insight::Insight, or null.
+        "getSpotifyTrackAnalysis" => {
+            serialize_result(get_runtime().block_on(client().get_track_analysis(&text(args, "id"))))
         }
         "getSpotifyLyrics" => {
             serialize_result(get_runtime().block_on(client().get_lyrics(&text(args, "id"))))

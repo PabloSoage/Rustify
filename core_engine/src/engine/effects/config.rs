@@ -21,6 +21,10 @@ pub struct EffectsConfig {
     pub skip_silence: bool,
     /// How much of the voice is heard in a song whose voice was taken out ([`crate::voice`]), 0 to 1.
     pub voice: f32,
+    /// And of its drums, its bass and the rest, in one with every part on its own.
+    pub drums: f32,
+    pub bass: f32,
+    pub others: f32,
 }
 
 impl Default for EffectsConfig {
@@ -35,16 +39,27 @@ impl Default for EffectsConfig {
             pitch_semitones: 0.0,
             skip_silence: false,
             voice: 0.0,
+            drums: 1.0,
+            bass: 1.0,
+            others: 1.0,
         }
     }
 }
 
 impl EffectsConfig {
+    /// How much of each part of a separated song is heard.
+    pub fn mix(&self) -> crate::voice::Mix {
+        [self.drums, self.bass, self.others, self.voice]
+    }
+
     /// The same settings with every number inside what the engine can do: a NaN from a slider or a
     /// band far past Nyquist must not reach a filter.
     pub fn sanitized(mut self) -> Self {
         self.speed = finite_or(self.speed, 1.0).clamp(0.25, 4.0);
         self.voice = finite_or(self.voice, 0.0).clamp(0.0, 1.0);
+        for part in [&mut self.drums, &mut self.bass, &mut self.others] {
+            *part = finite_or(*part, 1.0).clamp(0.0, 1.0);
+        }
         self.pitch_semitones = finite_or(self.pitch_semitones, 0.0).clamp(-12.0, 12.0);
         self.eq.preamp_db = finite_or(self.eq.preamp_db, 0.0).clamp(-24.0, 24.0);
         for band in &mut self.eq.bands {

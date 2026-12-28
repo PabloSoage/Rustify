@@ -59,13 +59,13 @@ object JniCore {
     private external fun hearingPushNative(id: Int, samples: FloatArray, n: Int)
     private external fun hearingEndNative(id: Int, trackId: String): String
 
-    private external fun voiceStartNative(dir: String, trackId: String, sampleRate: Int, channels: Int): Int
+    private external fun voiceStartNative(dir: String, trackId: String, sampleRate: Int, channels: Int, parts: Boolean): Int
     private external fun voicePushNative(id: Int, samples: FloatArray, n: Int): Boolean
     private external fun voiceEndNative(id: Int, why: String?)
 
     /** One song whose voice is being taken out into [dir]: seconds of CPU for every ten of it. [end] or [giveUp] always. */
-    class Separating(dir: String, trackId: String, sampleRate: Int, channels: Int) {
-        private val id = voiceStartNative(dir, trackId, sampleRate, channels)
+    class Separating(dir: String, trackId: String, sampleRate: Int, channels: Int, parts: Boolean) {
+        private val id = voiceStartNative(dir, trackId, sampleRate, channels, parts)
 
         /** False when it is being separated already, or cannot be ([CoreRequests.voiceState] says why). */
         val started: Boolean get() = id != 0

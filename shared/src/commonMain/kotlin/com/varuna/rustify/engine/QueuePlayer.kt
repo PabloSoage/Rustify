@@ -2,6 +2,7 @@
 package com.varuna.rustify.engine
 
 import com.varuna.rustify.bridge.FullTrack
+import com.varuna.rustify.bridge.PARTS_ENDING
 import com.varuna.rustify.bridge.SUNG_ENDING
 import com.varuna.rustify.bridge.SongMix
 import com.varuna.rustify.metrics.PlayEvent
@@ -95,6 +96,7 @@ interface SongEar {
 data class SongSource(val track: FullTrack, val url: String) {
     /** Its voice comes apart ([Singing]). */
     val sung: Boolean get() = url.endsWith(SUNG_ENDING)
+    val inParts: Boolean get() = url.endsWith(PARTS_ENDING)
 }
 
 /** What a screen shows. Top-level rather than nested so Swift sees it as `PlayerUi`. */

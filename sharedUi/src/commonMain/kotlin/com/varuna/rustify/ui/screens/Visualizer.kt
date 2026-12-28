@@ -136,7 +136,7 @@ internal class Look(private val insight: SongInsight) {
         val i = insight.beats.binarySearch(ms).let { if (it >= 0) it else -it - 2 }
         if (i < 0) return 0f
         val since = (ms - insight.beats[i]).toFloat()
-        return exp(-since / 170f) * if ((i - insight.bar).mod(4) == 0) 1f else 0.6f
+        return exp(-since / 170f) * if (insight.beatAt(insight.beats[i]) == 0) 1f else 0.6f
     }
 
     /** How loud it is there, 0 to 1, without steps from one stretch to the next. */
@@ -158,10 +158,10 @@ internal class Look(private val insight: SongInsight) {
     }
 
     private fun of(chord: Int): Color {
-        if (chord !in 0 until SongInsight.NO_CHORD) return Color(0xFF8A8A8A)
-        val minor = chord >= 12
+        val root = SongInsight.rootOf(chord) ?: return Color(0xFF8A8A8A)
+        val minor = SongInsight.isMinor(chord)
         // Fifth by fifth round the hues, a minor chord with its relative major and darker.
-        val hue = (if (minor) (chord + 3) % 12 else chord) * 7 % 12 * 30f
+        val hue = (if (minor) (root + 3) % 12 else root) * 7 % 12 * 30f
         return Color.hsl(hue, 0.75f, if (minor) 0.5f else 0.62f)
     }
 }

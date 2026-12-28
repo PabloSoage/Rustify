@@ -17,8 +17,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withContext
 
 /**
@@ -34,6 +36,9 @@ object LibraryEar {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val one = Mutex()
+
+    /** Each keeps a decoder open, and a phone gives an app only so many. */
+    private const val MOST_AT_ONCE = 6
     private var job: Job? = null
 
     /** The songs on this device nobody has listened to, and where each is. */
@@ -59,16 +64,26 @@ object LibraryEar {
 
     fun likedSongs(): List<PlayEvent> = likes().mapNotNull { it.toSong() }
 
-    /** Listens to all of them, one after another; only one of these at a time. */
+    /** Listens to all of them, as many at once as there are cores to spare; only one of these at a time. */
     suspend fun listen(platform: AppPlatform) {
         if (!one.tryLock()) return
         try {
             val songs = missing(platform)
             _progress.value = Progress(0, songs.size, running = songs.isNotEmpty())
-            for ((track, url) in songs) {
-                // One that cannot be read is not tried again until the next time.
-                if (SongInsights.asked("songListen") { SongInsights.ears.listen(track.id!!, url) } != null) SongInsights.heard(track)
-                _progress.update { it.copy(done = it.done + 1) }
+            val turns = Semaphore((SongInsights.asked("coresToSpare") { CoreRequests.coresToSpare() } ?: 1).coerceIn(1, MOST_AT_ONCE))
+            coroutineScope {
+                for ((track, url) in songs) {
+                    turns.acquire()
+                    launch {
+                        try {
+                            // One that cannot be read is not tried again until the next time.
+                            if (SongInsights.asked("songListen") { SongInsights.ears.listen(track.id!!, url) } != null) SongInsights.heard(track)
+                            _progress.update { it.copy(done = it.done + 1) }
+                        } finally {
+                            turns.release()
+                        }
+                    }
+                }
             }
         } finally {
             _progress.update { it.copy(running = false) }

@@ -95,6 +95,7 @@ pub const METHODS: &[&str] = &[
     "soundsKeep",
     "soundsHere",
     "soundsMissing",
+    "coresToSpare",
     "soundsWish",
     "soundsSession",
     "soundsMap",
@@ -188,8 +189,7 @@ pub fn answer(method: &str, args: &Value) -> Option<String> {
 #[cfg(feature = "engine")]
 fn listen(track_id: &str, path: &str) -> Result<Option<insight::Insight>, crate::engine::EngineError> {
     let rt = get_runtime();
-    // What was heard before 6.1 says nothing of how it sounds.
-    if let Some(known) = rt.block_on(insight::known::<Real>(track_id)).filter(|k| k.sound.is_some()) {
+    if let Some(known) = rt.block_on(insight::known::<Real>(track_id)).filter(|k| k.is_whole()) {
         return Ok(Some(known));
     }
     let heard = crate::engine::bpm::listen::<Real>(path)?;
@@ -241,6 +241,8 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
             let ids: std::collections::HashSet<String> = arg::<Vec<String>>(args, "ids")?.into_iter().collect();
             serialize_result(rt.block_on(sounds::still_here::<Real>(&ids)))
         }
+        // {} → how many heavy things are worth doing side by side here
+        "coresToSpare" => serialize_result::<_, String>(Ok(crate::cores::to_spare())),
         // {ids} → those of them not among one's sounds
         "soundsMissing" => {
             let ids: Vec<String> = arg(args, "ids")?;
@@ -268,11 +270,11 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
             let heard = sounds::with_guesses(&sounds::all::<Real>().await, []);
             sounds::map::draw::<Real>(&heard).await
         }))),
-        // {dir, trackId} → voice::Progress and whether the network is there. Being asked for, the song is not the first to go
+        // {dir, trackId, parts?: every part on its own, or the voice alone} → voice::Progress and whether the network is there. Being asked for, the song is not the first to go
         "voiceState" => {
             let dir: String = arg(args, "dir")?;
             let dir = std::path::Path::new(&dir);
-            let state = voice::progress(dir, &arg::<String>(args, "trackId")?);
+            let state = voice::progress(dir, &arg::<String>(args, "trackId")?, args["parts"] == true);
             if let Some(path) = &state.path {
                 voice::touch(std::path::Path::new(path));
             }
@@ -280,13 +282,14 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
         }
         // {dir}: brings the network (13 MB) when it is not there
         "voiceModel" => done(rt.block_on(voice::fetch_model::<Real>(std::path::Path::new(&arg::<String>(args, "dir")?)))),
-        // {dir, trackId, uri}: starts separating it, on a thread of its own; `voiceState` says how it goes
+        // {dir, trackId, uri, parts?}: starts separating it, on a thread of its own; `voiceState` says how it goes
         #[cfg(feature = "engine")]
         "voiceStart" => {
             let (dir, id, uri): (String, String, String) = (arg(args, "dir")?, arg(args, "trackId")?, arg(args, "uri")?);
+            let parts = args["parts"] == true;
             let started = std::thread::Builder::new().name("voice".into()).spawn(move || {
                 // What went wrong is in its state.
-                let _ = voice::separate::<Real>(std::path::Path::new(&dir), &id, &uri);
+                let _ = voice::separate::<Real>(std::path::Path::new(&dir), &id, &uri, parts);
             });
             done(started.map(|_| ()).map_err(|e| crate::env::EnvError::Other(e.to_string())))
         }
@@ -569,7 +572,7 @@ mod tests {
     fn a_missing_argument_says_which_and_never_panics() {
         for method in METHODS {
             // The ones that would touch the network or the disk need arguments first, or a session.
-            if matches!(*method, "devicesLeave" | "devicesPoll" | "ytmSignOut" | "soundsMap") {
+            if matches!(*method, "devicesLeave" | "devicesPoll" | "ytmSignOut" | "soundsMap" | "coresToSpare") {
                 continue;
             }
             let answer: Value = serde_json::from_str(&answer(method, &json!({})).unwrap()).unwrap();

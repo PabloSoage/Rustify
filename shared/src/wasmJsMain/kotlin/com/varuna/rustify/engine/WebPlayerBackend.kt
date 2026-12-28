@@ -96,13 +96,13 @@ object WebPlayerBackend : PlayerBackend {
         val left = durationOf(audio)?.minus((audio.currentTime * 1000).toLong()) ?: return
         if (left > between) return
         fadingOut = true
-        graph.fade(graph.attach(audio, audio.src.endsWith(SUNG_ENDING)), 0.0, left.toInt().coerceAtLeast(0))
+        graph.fade(graph.attach(audio, audio.src), 0.0, left.toInt().coerceAtLeast(0))
     }
 
     /** A song starting: through the effects, faded in when "fade between songs" asks for it. */
     private fun startSong(audio: HTMLAudioElement) {
         fadingOut = false
-        val own = graph.attach(audio, audio.src.endsWith(SUNG_ENDING))
+        val own = graph.attach(audio, audio.src)
         val between = effects.fades.betweenSongsMs
         if (between > 0) {
             graph.set(own, 0.0)
@@ -136,7 +136,7 @@ object WebPlayerBackend : PlayerBackend {
     private fun play() {
         wanted = true
         graph.resume()
-        val own = graph.attach(current, current.src.endsWith(SUNG_ENDING))
+        val own = graph.attach(current, current.src)
         // Resuming after a faded pause comes back up the same way.
         if (effects.fades.pauseMs > 0 && resumingFromPause) {
             graph.set(own, 0.0)
@@ -195,7 +195,7 @@ object WebPlayerBackend : PlayerBackend {
                 val pausing = current
                 resumingFromPause = true
                 val fade = effects.fades.pauseMs
-                if (fade > 0) graph.fade(graph.attach(pausing, pausing.src.endsWith(SUNG_ENDING)), 0.0, fade) { if (!wanted) pausing.pause() }
+                if (fade > 0) graph.fade(graph.attach(pausing, pausing.src), 0.0, fade) { if (!wanted) pausing.pause() }
                 else pausing.pause()
             }
             is EngineCommand.Seek -> {

@@ -142,7 +142,7 @@ pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_hearingEndNative<'
         let track_id = track_id.mutf8_chars(env)?.to_string();
         let hearing = HEARINGS.lock().unwrap_or_else(std::sync::PoisonError::into_inner).remove(&id).filter(|_| !track_id.is_empty());
         serialize_result::<_, String>(Ok(hearing.and_then(|h| {
-            if let Some(heard) = h.listener.finish() {
+            if let Some(heard) = h.listener.finish(crate::get_runtime().block_on(insight::told_meter::<env::android::AndroidEnv>(&track_id))) {
                 // Not kept, it is heard again another time.
                 let _ = crate::get_runtime().block_on(insight::keep::<env::android::AndroidEnv>(&track_id, &heard));
             }
@@ -166,12 +166,13 @@ pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_voiceStartNative<'
     track_id: JString<'local>,
     sample_rate: jint,
     channels: jint,
+    parts: jboolean,
 ) -> jint {
     let mut id = 0;
     let _ = env_unowned
         .with_env(|env| -> jni::errors::Result<()> {
             let (dir, track_id) = (dir.mutf8_chars(env)?.to_string(), track_id.mutf8_chars(env)?.to_string());
-            let work = voice::Work::start(std::path::Path::new(&dir), &track_id, sample_rate.max(1) as u32, channels.clamp(1, 16) as usize);
+            let work = voice::Work::start(std::path::Path::new(&dir), &track_id, sample_rate.max(1) as u32, channels.clamp(1, 16) as usize, parts);
             let Ok(Some(work)) = work else { return Ok(()) };
             let mut separations = crate::locked(&SEPARATIONS);
             id = separations.last_key_value().map_or(1, |(last, _)| last.wrapping_add(1).max(1));

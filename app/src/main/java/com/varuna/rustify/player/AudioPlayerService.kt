@@ -1291,7 +1291,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
 
                 // For this one's next time, and for the one after it before it starts.
                 if (!isPreview) com.varuna.rustify.audio.LocalLoudness.prepare(
-                    context, mainScope, listOfNotNull(track, _state.value.let { it.queue.getOrNull(currentQueuePosition(it) + 1) })
+                    context, mainScope, listOfNotNull(track, _state.value.let { it.queue.getOrNull(currentQueuePosition(it) + 1) }), { streamUrls[it] }
                 )
 
                 // Loudness normalisation (4.2); local files by their own ReplayGain tags (4.10).
