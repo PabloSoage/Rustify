@@ -544,7 +544,7 @@ fn all_fixtures() -> Vec<String> {
     check(golden(
         "ListenAgain",
         &crate::metrics::again::Again {
-            songs: vec![play],
+            songs: vec![play.clone()],
             shortcuts: vec![crate::metrics::again::Shortcut {
                 kind: "album".to_string(),
                 id: "1DFixLWuPkv3KT3TnV35m3".to_string(),
@@ -562,6 +562,32 @@ fn all_fixtures() -> Vec<String> {
             pending: 3,
         },
     ));
+    let song = crate::sounds::Song::from(&play);
+    check(golden(
+        "WishGranted",
+        &crate::sounds::wish::Granted {
+            wish: crate::sounds::wish::Wish {
+                understood: vec!["calm".to_string()],
+                unknown: Some("Sigur Ros".to_string()),
+                minutes: Some(45),
+                shape: Some(crate::sounds::set::Shape::Up),
+                ..Default::default()
+            },
+            songs: vec![song.clone()],
+        },
+    ));
+    check(golden(
+        "SoundsMap",
+        &crate::sounds::map::Map {
+            songs: vec![crate::sounds::map::Point { song, x: 0.25, y: 0.75, region: 1, energy: 0.5 }],
+            regions: vec![crate::sounds::map::Region { x: 0.5, y: 0.125, words: vec!["jazz"], songs: 9 }],
+        },
+    ));
+    check(golden(
+        "VoiceProgress",
+        &crate::voice::Progress { state: "failed", done_ms: 1_500, path: Some("/x".to_string()), error: Some("no".to_string()) },
+    ));
+    check(golden("Singing", &crate::voice::Singing { step_ms: 50, levels: vec![0, 255], came_from: None }));
     check(golden(
         "BackupKey",
         &crate::backup::BackupKey {

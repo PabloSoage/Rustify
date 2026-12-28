@@ -1,0 +1,58 @@
+# What people ask for, in the nine languages the app has (wish.rs reads this).
+# name | energy wanted, 0 to 1 | beats a minute | tags and their weight | the words, folded as search.rs folds them; a * is the rest of a word
+calm | 0.15 | | mellow 1, chillout 1, chill 1, soft 1, easy listening .5, loud -1, metal -1 | calm*, quiet*, soft*, gentle, relax*, chill*, mellow, peaceful, soothing, slow down, tranquil*, suave*, relajad*, relajante*, calmad*, sosegad*, ruhig*, entspann*, sanft*, leise*, calme*, doux, douce*, tranquille*, detend*, detente, calmo, calma, rilass*, dolce, dolci, morbid*, calmos, calmas, spokojn*, спокойн*, тих*, мягк*, расслаб*, нежн*, 静か, 落ち着, 穏やか, リラックス, ゆったり, 安静, 平静, 放松, 舒缓, 轻柔, 柔和
+lively | 0.85 | | loud 1, fast 1, party .5, drums .5, soft -1, slow -1 | energ*, lively, loud, strong, powerful, intense, upbeat, pumped, hype, fuerte*, potente*, intens*, cañer*, caner*, movid*, marchos*, animad*, energiegeladen, laut*, stark*, kraftvoll*, fort, forte*, puissant*, bruyant*, dynamique*, entrainant*, carica, potenti, vivace*, agitad*, animadas, энергичн*, бодр*, громк*, мощн*, сильн*, 激し, 元気, パワフル, アップテンポ, 強い, 有力, 活力, 劲爆, 激烈, 动感, 强烈
+happy | 0.65 | | happy 1.5, catchy 1, party .5, sad -1.5, 60s .3 | happy, happier, cheerful, joy*, good mood, feel good, feelgood, sunny, alegre*, feliz, felices, content*, buen rollo, buenrollo, frohlich*, glucklich*, gute laune, heiter*, joyeu*, heureu*, gai, bonne humeur, felic*, allegr*, buon umore, solare, contente*, весел*, счастлив*, радостн*, позитивн*, 楽し, 明るい, ハッピー, 嬉し, 快乐, 开心, 欢快, 高兴, 愉快
+sad | 0.2 | | sad 2, beautiful .7, mellow .5, happy -1, party -1 | sad, sadder, sadness, melanchol*, heartbroken, heartbreak, cry, crying, blue mood, trist*, melancoli*, desamor, llorar, bajon, traurig*, weinen, liebeskummer, larmes, pleurer, chagrin, piangere, malinconi*, chorar, fossa, грустн*, печальн*, меланхол*, плакать, тоск*, 悲し, 切ない, 泣ける, 失恋, 伤感, 悲伤, 难过, 忧郁
+night | 0.35 | | chillout 1, electronic .6, ambient .5, chill .5, mellow .5 | night*, late, midnight, evening, dark, noche*, nocturn*, madrugada, medianoche, oscur*, nacht*, abend*, dunkel*, dunkl*, nuit*, soir*, sombre*, notte, notturn*, sera, buio, noite*, noturn*, escur*, ноч*, вечер*, темн*, 夜, 深夜, 晚上, 夜晚, 黑暗
+drive | 0.55 | | classic rock .8, rock .6, electronic .4, 80s .4, indie .3, classical -.6 | driv*, road, road trip, roadtrip, car, highway, conducir, conduciendo, carretera, coche*, viaj*, manejar, auto, autobahn, fahren, fahrt, strasse, unterwegs, conduire, route, voiture, trajet, guida, guidare, strada, macchina, viaggio, dirigir, dirigindo, estrada, carro, viagem, дорог*, машин*, поездк*, езд*, ドライブ, 運転, 車, 开车, 驾车, 公路, 旅行
+sport | 0.92 | 120-185 | dance 1, electro .7, techno .6, party .6, loud .8, fast .8, hip-hop .3, slow -1 | run, running, runner, jog*, gym, workout, train, training, sport*, exercise, cardio, correr, corriendo, gimnasio, entren*, deporte*, laufen, joggen, fitness*, trainieren, courir, course a pied, salle de sport, entrainement, correre, corsa, palestra, allen*, corrida, academia, treino, treinar, бег*, трениров*, спорт*, зал, ランニング, 走る, ジム, 筋トレ, 運動, 跑步, 健身, 运动, 锻炼
+party | 0.85 | 95-135 | party 1.5, dance 1.2, catchy .7, beat .7, drums .3, sad -1, slow -1 | party*, dance, dancing, club, disco, fiesta*, bailar, bailable*, baile, discoteca, tanzen, tanz*, feiern, fete*, danser, dansant*, danse, boite, festa, feste, ballare, balla*, dancar, dancante*, balada, вечерин*, танц*, тусовк*, клуб*, 踊, ダンス, パーティ, クラブ, 跳舞, 派对, 舞曲, 夜店, 蹦迪
+sleep | 0.03 | 40-100 | ambient 1.5, quiet 1.2, soft 1, slow 1, piano .5, new age .7, drums -1.5, loud -1.5, vocals -.4 | sleep*, asleep, bedtime, lullab*, nap, dorm*, sueno, nana*, siesta, schlaf*, einschlafen, wiegenlied*, sommeil, berceuse*, dodo, sonno, ninna*, sono, ninar, спать, сон, сна, засып*, колыбельн*, 眠, 寝, 子守唄, おやすみ, 睡觉, 睡眠, 入睡, 助眠, 催眠
+focus | 0.25 | | instrumental 1.5, ambient .8, classical .6, piano .6, chillout .7, no vocals .8, vocals -1, loud -.7 | study*, focus*, concentrat*, work, working, reading, read, homework, coding, estudi*, concentr*, trabaj*, leer, leyendo, programar, lernen, arbeit*, konzentr*, lesen, etudi*, travail*, lire, reviser, studi*, lavor*, leggere, estudar, trabalh*, ler, уч*, работ*, сосредоточ*, концентр*, чита*, 勉強, 集中, 作業, 仕事, 読書, 学习, 专注, 工作, 看书, 读书
+romantic | 0.3 | | sexy 1, soul 1, beautiful .8, rnb .6, mellow .6, metal -1, techno -.6 | romant*, love, date, sexy, sensual*, kiss*, amor*, cita, enamorad*, besos, liebe*, kuss*, amour*, baiser*, sensuel*, amore, innamorat*, bacio, namor*, beijo*, романт*, любов*, любви, свидан*, 恋, 愛, ロマンチック, 浪漫, 爱情, 恋爱, 情歌, 约会
+morning | 0.45 | | acoustic 1, folk .6, indie .6, happy .7, pop .4, metal -.7, techno -.6 | morning*, breakfast, coffee, sunday, wake*, waking, manana*, desayun*, cafe, domingo, despert*, morgen*, fruhstuck*, kaffee, sonntag, aufwachen, matin*, petit dejeuner, dimanche, reveil*, mattin*, colazione, domenica, sveglia*, manha*, acordar, утр*, завтрак*, кофе, воскресен*, 朝, 朝食, コーヒー, 日曜, 早上, 早晨, 早餐, 咖啡, 起床
+summer | 0.7 | | party .7, happy 1, dance .6, pop .5, chillout .4, catchy .6 | summer*, beach, sun, holiday*, pool, verano*, playa*, sol, vacacion*, piscina, sommer*, strand, sonne, urlaub, ete, plage*, soleil, vacances, estate, estiv*, spiagg*, sole, vacanz*, verao, praia*, ferias, лет*, пляж*, солнц*, отпуск*, море, 夏, 海, ビーチ, 太陽, 夏天, 海边, 沙滩, 阳光, 度假
+rain | 0.2 | | mellow 1, sad .7, acoustic .7, piano .7, jazz .4, party -1 | rain*, autumn, winter, cozy, cosy, lluvi*, llueve, otono, invierno, regen*, regnerisch, herbst, gemutlich*, pluie*, pluvieu*, automne, hiver, piogg*, piove, autunno, inverno, chuv*, chove, outono, aconchegante, дожд*, осен*, зим*, уют*, 雨, 秋, 冬, 下雨, 秋天, 冬天
+angry | 0.97 | | metal 1.5, punk 1, hard rock 1, loud 1, fast .6, soft -1, happy -.4 | angry, rage, furious, aggressive, enfadad*, rabia, cabread*, agresiv*, wut*, aggressiv*, colere, enerve*, agressif*, arrabbiat*, rabbia, aggressiv*, raiva, злост*, злая, злой, агресс*, ярост*, 怒, 激怒, 愤怒, 生气, 暴躁
+epic | 0.75 | | strings 1, choral .8, classical .6, metal .5, beautiful .4, opera .4 | epic*, cinematic, soundtrack*, heroic, majestic, epic*, banda sonora, heroic*, episch*, filmmusik, epique*, bande originale, heroique*, colonna sonora, trilha sonora, эпич*, саундтрек*, героич*, 壮大, 映画, サントラ, 史诗, 电影, 原声, 壮丽
+slow | 0.2 | 40-92 | slow 1.5, fast -1.5, soft .5 | slow, slower, lent*, lento*, langsam*, lentement, ballad*, balad*, медленн*, баллад*, ゆっくり, スロー, バラード, 慢歌, 慢, 抒情
+fast | 0.85 | 125-200 | fast 1.5, slow -1.5 | fast*, quick, speed*, rapid*, veloz, veloces, schnell*, rapide*, vite, veloc*, быстр*, 速い, 早い, 快歌, 快节奏
+rock | | | rock 1.5, classic rock .5, rock (heard) .7 | rock*, рок*, ロック, 摇滚
+pop | | | pop 1.5, catchy .7, pop (heard) .7 | pop, popmusik, поп*, ポップ, 流行
+indie | | | indie 1.5, indie rock 1, alternative .7, indie pop .8 | indie*, инди, インディ, 独立
+alternative | | | alternative 1.5, alternative rock 1.2 | alternativ*, альтернатив*, オルタナ, 另类
+electronic | | | electronic 1.5, electronica 1.2, synth .7, electronic (heard) .8 | electronic*, elektronisch*, electro*, elettronic*, eletronic*, elektro*, synth*, sintetizador*, электрон*, 電子, エレクトロ, テクノポップ, 电子
+house | 0.75 | 112-132 | house 2, dance .8, beat .4 | house*, хаус, ハウス, 浩室
+techno | 0.8 | 118-150 | techno 2, electro .7, beat .6 | techno*, tekno, trance, rave, техно, テクノ, 铁克诺
+ambient | 0.05 | | ambient 2, new age .7, drums -.7 | ambient*, ambiental*, эмбиент, アンビエント, 氛围, 环境音乐
+hiphop | | | hip-hop 2, rnb .4, beats .5 | hip hop, hiphop, rap*, хип хоп, рэп*, ヒップホップ, ラップ, 嘻哈, 说唱
+rnb | | | rnb 2, soul .7 | rnb, r b, r&b, арэнби, 节奏布鲁斯
+soul | | | soul 2, funk .4 | soul, соул, ソウル, 灵魂乐
+funk | | | funk 2, soul .5, dance .3 | funk*, фанк, ファンク, 放克
+jazz | | | jazz 2 | jazz*, джаз*, ジャズ, 爵士
+blues | | | blues 2 | blues*, блюз*, ブルース, 布鲁斯, 蓝调
+classical | | | classical 2, strings .8, violin .5 | classical, clasic* musica, musica clasica, clasica, klassik*, klassische*, classique*, classica, orquest*, orchest*, orchestr*, симфон*, классич*, クラシック, オーケストラ, 古典, 交响
+metal | 0.95 | | metal 2, heavy metal 1.2, metal (heard) .7, hard rock .5 | metal*, heavy, метал*, メタル, 金属
+punk | 0.9 | | punk 2, fast .4 | punk*, панк*, パンク, 朋克
+folk | | | folk 2, acoustic .7, country .3 | folk*, folclor*, cantautor*, фолк*, народн*, フォーク, 民谣
+country | | | country 2, country (heard) 1 | country*, кантри, カントリー, 乡村
+acoustic | 0.25 | | acoustic 2, guitar .5, electronic -.7 | acoustic*, acustic*, akustik*, akustisch*, acoustique*, unplugged, акустич*, アコースティック, 弹唱, 不插电, 原声吉他
+experimental | | | experimental 1.5, weird 1.2, progressive rock .5 | experimental*, experimentell*, weird, strange, rar*, rare musik, seltsam*, bizarre*, etrange*, sperimental*, strano, strana, estranh*, progressive, progresiv*, эксперимент*, странн*, 実験, 変わった, 实验, 前卫, 奇怪
+piano | | | piano 2 | piano*, klavier*, pianoforte, пиан*, фортепиан*, рояль, ピアノ, 钢琴
+guitar | | | guitar 1.2, guitar (heard) 1.2 | guitar*, gitarr*, chitarr*, violao, гитар*, ギター, 吉他
+violin | | | violin 1.5, strings 1.2, cello .7 | violin*, viola, geige*, violon*, cuerda*, strings, streich*, cordes, archi, cordas, cello, chelo, скрипк*, струн*, виолончел*, バイオリン, ヴァイオリン, 弦楽, 小提琴, 弦乐, 大提琴
+flute | | | flute 2 | flut*, flaut*, flote*, флейт*, フルート, 长笛, 笛子
+harp | | | harp 2 | harp, harps, arpa*, harfe*, harpe*, арф*, ハープ, 竖琴
+drums | | | drums 1.5, beat 1, beats .8 | drum*, bateria*, percusi*, schlagzeug, trommel*, batterie, percussion*, batteria, percuss*, барабан*, ドラム, 鼓
+choir | | | choir 1.5, choral 1.5, opera .3 | choir*, choral*, coro*, coral, chor, chore, choeur*, хор, хоров*, 合唱, コーラス
+opera | | | opera 2.5, classical .5 | opera*, oper, opern, aria*, опер*, オペラ, 歌剧
+instrumental | | | no vocals 1.2, instrumental 1.5, no vocal 1, no voice 1, vocals -1, singing -1 | instrumental*, no voc*, no voice*, no singing, no lyrics, without voc*, without voice*, without lyrics, without words, sin voz, sin voces, sin letra, no words, ohne gesang, ohne stimme*, ohne text, sans voix, sans paroles, senza voce, senza voci, senza parole, sem voz, sem letra, без слов, без вокала, без голоса, инструментал*, インスト, 歌なし, 歌のない, ボーカルなし, 纯音乐, 无人声, 没有人声, 器乐
+woman | | | female vocalists 1.2, female vocal 1, female 1, woman 1, female vocalist 1, male vocal -.6 | female voc*, female voice*, female singer*, woman, women, girl*, mujer*, voz femenina, voces femeninas, cantantes femeninas, cantante femenina, chica*, frau*, frauenstimme*, sangerin*, femme*, voix feminine*, chanteuse*, donna, donne, voce femminile, voci femminili, mulher*, voz feminina, vozes femininas, женск*, женщин*, певиц*, 女性, 女声, 女歌手
+man | | | male vocalists 1, male vocal 1.2, man 1, male 1, female vocal -.7 | male voc*, male voice*, male singer*, man, men, hombre*, voz masculina, voces masculinas, cantante masculino, mann, manner*, mannerstimme*, sanger, homme*, voix masculine*, chanteur*, uomo, uomini, voce maschile, voci maschili, homem, homens, voz masculina, мужск*, мужчин*, 男性, 男声, 男歌手
+old | | | oldies 2, 60s 1, 70s .6 | oldies, old, vintage, retro, classics, vieja*, antigu*, viejos, clasicos, alte, alten, altes, vieux, vieille*, ancien*, vecchi*, d epoca, antig*, velh*, стар*, ретро, 懐かし, 昔, 老歌, 怀旧, 复古
+60s | | | 60s 2, oldies .6 | sesenta*, sixties, sechziger*, soixante*, sessanta, sessenta, шестидесят*, 六十年代
+70s | | | 70s 2, classic rock .4 | setenta*, seventies, siebziger*, settanta, семидесят*, 七十年代
+80s | | | 80s 2, synth .3 | ochent*, eighties, achtziger*, ottanta, oitent*, восьмидесят*, 八十年代
+90s | | | 90s 2 | noventa*, nineties, neunziger*, novanta, девяност*, 九十年代
+00s | | | 00s 2 | dosmil*, two thousands, zweitausender*, нулевы*, 千禧

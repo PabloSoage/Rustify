@@ -32,6 +32,8 @@ include(":app")
 include(":shared")
 // The interface Android and the desktop share (docs serie-4.x/26). The app depends on it.
 include(":sharedUi")
+// The app for a Wear OS watch: controls, lyrics and songs of its own. An APK apart, of the same name and key.
+include(":wear")
 // The desktop app (Windows, Linux, macOS) is opt-in while it is new: `-Prustify.desktop=true`, or
 // `rustify.desktop=true` in ~/.gradle/gradle.properties. Its Compose Multiplatform plugin is resolved
 // and configured by every build that includes it, and building the APK must not depend on that.

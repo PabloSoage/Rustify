@@ -105,6 +105,7 @@ fun LibraryScreen(
     modifier: Modifier = Modifier,
     onSmartPlaylists: () -> Unit = {},
     onBlend: () -> Unit = {},
+    onSounds: () -> Unit = {},
     onStations: () -> Unit = {},
     onPodcasts: () -> Unit = {},
     onImport: () -> Unit = {},
@@ -363,6 +364,7 @@ fun LibraryScreen(
                             LibraryMenu(
                                 order = order.takeIf { selectedTab == LibraryTab.PLAYLISTS || selectedTab == LibraryTab.ALBUMS },
                                 onOrder = { order = it; LibraryOrder.write(orderPrefs, it) },
+                                Res.string.sounds to onSounds,
                                 Res.string.smart_playlists to onSmartPlaylists,
                                 Res.string.blend to onBlend,
                                 Res.string.radio_stations to onStations,

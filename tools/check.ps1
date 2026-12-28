@@ -6,7 +6,7 @@
 #   core      cargo test + clippy as ci.yml runs them
 #   features  the same with every feature of the other platforms (multiplatform.yml's core-features)
 #   server    rustify-server's tests + clippy
-#   gradle    the app's tests, the shared modules' desktop tests, and the shared code compiled for
+#   gradle    the app's tests, the shared modules' desktop tests, the watch compiled, and the shared code for
 #             iOS (src/iosCheck stands in for the cinterop, the only thing there that needs a Mac)
 #             and for the browser
 #   deny      cargo-deny over both crates: advisories, licences, sources
@@ -38,7 +38,7 @@ $lanes = [ordered]@{
     gradle = {
         .\gradlew.bat '-Prustify.desktop=true' '-Prustify.ioscheck=true' '-Prustify.web=true' `
             '-Pkotlin.native.enableKlibsCrossCompilation=true' --no-daemon --continue `
-            :app:testDebugUnitTest :shared:desktopTest :sharedUi:desktopTest `
+            :app:testDebugUnitTest :wear:compileDebugKotlin :shared:desktopTest :sharedUi:desktopTest `
             :sharedUi:compileKotlinIosSimulatorArm64 :sharedUi:compileKotlinWasmJs
     }
     deny = {

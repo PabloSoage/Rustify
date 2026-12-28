@@ -228,4 +228,12 @@
     <string name="settings_home_icon_desc">Toque em uma cor para adicionar o Rustify com ela. O ícone de sempre continua na lista de apps.</string>
     <string name="playback_retrying">Tentando de novo (%1$d/2)…</string>
     <string name="travel_no_maps_app">Nenhum app conseguiu abrir a rota</string>
+    <string name="settings_offload_blocked_karaoke">Não é usado no karaoke: a voz volta a ser misturada na aplicação.</string>
+    <string name="settings_karaoke">Karaoke</string>
+    <string name="settings_watch">Relógio</string>
+    <string name="settings_watch_hint">O Rustify para Wear OS mostra o que toca aqui com a letra e guarda canções no relógio para sair sem o telemóvel.</string>
+    <string name="settings_watch_none">Nenhum relógio está ligado a este telemóvel.</string>
+    <string name="settings_watch_ready">Tem o Rustify</string>
+    <string name="settings_watch_without">Sem o Rustify</string>
+    <string name="settings_watch_how">Como instalar num relógio</string>
 </resources>

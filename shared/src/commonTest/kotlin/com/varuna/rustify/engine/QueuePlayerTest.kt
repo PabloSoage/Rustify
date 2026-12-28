@@ -611,4 +611,24 @@ class QueuePlayerTest {
         assertEquals(2, again.size)
         assertEquals(0L, again.last().startMs)
     }
+
+    @Test
+    fun `the copy to sing takes the song's place where it was and not at its very end`() {
+        for ((at, changes) in listOf(60_000L to true, 119_000L to false)) {
+            val backend = FakeBackend()
+            val player = QueuePlayer(CoroutineScope(Dispatchers.Unconfined), backend)
+            player.start()
+            player.playAll(listOf(song), 0)
+            val first = backend.sent.filterIsInstance<EngineCommand.Load>().last().token
+            backend.incoming.tryEmit(EngineEvent.Ready(first, durationMs = 120_000L))
+            backend.incoming.tryEmit(EngineEvent.Position(first, at))
+            player.sungCopy = { "/singing/one.sing.flac" }
+
+            player.changeSource()
+
+            val loads = backend.sent.filterIsInstance<EngineCommand.Load>()
+            assertEquals(changes, loads.size == 2)
+            if (changes) assertEquals(at, loads.last().startMs)
+        }
+    }
 }

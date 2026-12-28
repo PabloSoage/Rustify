@@ -561,6 +561,20 @@ class SpotifyModelsContractTest {
             TopGenres(genres = listOf(TopGenres.Genre(name = "trip hop", percent = 41.7)), pending = 3),
             fixture<TopGenres>("TopGenres")
         )
+        val song = play.copy(startedAt = 0, listenedMs = 0, counted = false, completed = false, source = "", origin = null)
+        assertEquals(
+            WishGranted(Wish(understood = listOf("calm"), unknown = "Sigur Ros", minutes = 45, shape = SetShape.UP), listOf(song)),
+            fixture<WishGranted>("WishGranted")
+        )
+        assertEquals(
+            SoundsMap(
+                songs = listOf(MapSong(song, x = 0.25f, y = 0.75f, region = 1, energy = 0.5f)),
+                regions = listOf(MapRegion(x = 0.5f, y = 0.125f, words = listOf("jazz"), songs = 9)),
+            ),
+            fixture<SoundsMap>("SoundsMap")
+        )
+        assertEquals(VoiceProgress(VoiceProgress.FAILED, doneMs = 1_500, path = "/x", error = "no"), fixture<VoiceProgress>("VoiceProgress"))
+        assertEquals(Singing(stepMs = 50, levels = listOf(0, 255)), fixture<Singing>("Singing"))
         assertEquals(
             BackupKey(key = "a2V5", salt = "c2FsdA==", cost = BackupKey.Cost(memoryKib = 65_536, passes = 3, lanes = 1)),
             fixture<BackupKey>("BackupKey")
@@ -602,7 +616,7 @@ class SpotifyModelsContractTest {
             "YtmSearchResults", "PlayEvent", "PlayImportReport", "PlayStats", "InnertubeAudio", "SpotifyLyrics",
             "TrackCredits", "ArtistAbout", "LocalTags",
             "YtmArtistItem", "YtmMood", "YtmHomeShelf", "YtmHome", "YtmGenre",
-            "ListenAgain", "TopGenres", "BackupKey", "YtmAccount", "YtmAccountLibrary"
+            "ListenAgain", "TopGenres", "WishGranted", "SoundsMap", "VoiceProgress", "Singing", "BackupKey", "YtmAccount", "YtmAccountLibrary"
         )
         val written = fixtures.listFiles { f -> f.extension == "json" }
             ?.map { it.nameWithoutExtension }

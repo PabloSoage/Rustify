@@ -31,6 +31,7 @@ use super::effects::{
 use super::output::{AudioOutput, Format};
 use super::resample::{remix, Resampler};
 use super::ring::{ring, Producer};
+use super::overheard::Overheard;
 use super::{measured, source, Command, EngineError, Event, Token};
 
 /// Messages into the player thread: the caller's commands and the opener threads' answers.
@@ -85,11 +86,15 @@ struct Track {
     level: Level,
     /// `level`, as a linear gain that moves smoothly when the settings change.
     gain: Ramp,
+    /// How much of the voice is heard, in a song whose voice comes apart ([`crate::voice`]); `None` in any other.
+    voice: Option<Ramp>,
     resampler: Option<Resampler>,
     /// Where the decoder is in the track's own time: `base_ms` plus `frames` at its rate.
     base_ms: u64,
     frames: u64,
     silence: SilenceSkipper,
+    /// Where it goes to be listened to as well, while it is played from start to end.
+    overheard: Option<Overheard>,
 }
 
 impl Track {
@@ -107,11 +112,22 @@ impl Track {
             decoder,
             gain: Ramp::at(level.linear(cfg)),
             level,
+            voice: None,
             resampler: None,
             base_ms: start_ms,
             frames: 0,
             silence: SilenceSkipper::default(),
+            overheard: None,
         }
+    }
+
+    /// As it leaves [`produce`]: a song whose voice was taken out is folded into two.
+    fn channels(&self) -> usize {
+        if self.sung() { 2 } else { self.decoder.channels() }
+    }
+
+    fn sung(&self) -> bool {
+        self.uri.ends_with(crate::voice::ENDING)
     }
 
     fn position_ms(&self) -> f64 {
@@ -141,6 +157,7 @@ struct Shaping {
     between_ms: u32,
     skip_silence: bool,
     level: LevelConfig,
+    voice: f32,
 }
 
 /// One decoded block, converted to the device's format.
@@ -170,6 +187,8 @@ pub(crate) struct Player<E: Env> {
     rx: Receiver<Msg>,
     tx: Sender<Msg>,
     events: Sender<Event>,
+    /// The songs asked to be listened to, until they are open.
+    to_hear: Vec<(Token, String)>,
     output: Box<dyn AudioOutput>,
     producer: Option<Producer>,
     format: Option<Format>,
@@ -216,6 +235,7 @@ impl<E: Env> Player<E> {
             rx,
             tx,
             events,
+            to_hear: Vec::new(),
             output,
             producer: None,
             format: None,
@@ -379,6 +399,11 @@ impl<E: Env> Player<E> {
                 };
                 self.open(token, uri, 0, level, Role::Next);
             }
+            Msg::Cmd(Command::Hear { token, track_id }) => {
+                // The one playing and the one after it are all there can be.
+                self.to_hear.truncate(1);
+                self.to_hear.insert(0, (token, track_id));
+            }
             Msg::Cmd(Command::SetMix { token, mix }) => {
                 self.mix = mix.map(|m| (token, m));
                 self.cue_next();
@@ -492,6 +517,7 @@ impl<E: Env> Player<E> {
             between_ms: self.effects.fades.between_songs_ms,
             skip_silence: self.effects.skip_silence,
             level: self.effects.level,
+            voice: self.effects.voice,
         }
     }
 
@@ -514,13 +540,20 @@ impl<E: Env> Player<E> {
             .name("rustify-audio-open".into())
             .spawn(move || {
                 let mut level = level;
+                // A song without its voice is as loud as it was with it.
+                let sung = uri.ends_with(crate::voice::ENDING);
+                let measured_in = if sung {
+                    crate::get_runtime().block_on(crate::voice::came_from::<E>(&uri)).unwrap_or_default()
+                } else {
+                    uri.clone()
+                };
                 if level.replay_gain.is_none() {
-                    level.replay_gain = local_replay_gain(&uri);
+                    level.replay_gain = local_replay_gain(&measured_in);
                 }
                 // No tags: what it measures. `measured` says why only the next song waits for it.
                 let mut measure_after = None;
                 if level.replay_gain.is_none() && evens_out {
-                    if let Some(path) = local_path(&uri) {
+                    if let Some(path) = local_path(&measured_in).filter(|p| !p.is_empty()) {
                         let measured = match role {
                             Role::Next => measured::measure::<E>(path),
                             Role::Current { .. } => measured::cached::<E>(path),
@@ -581,13 +614,19 @@ impl<E: Env> Player<E> {
             }
         };
         let duration_ms = decoder.duration_ms();
-        let track = Track::new(token, uri, decoder, level, start_ms, &self.effects.level);
+        let mut track = Track::new(token, uri, decoder, level, start_ms, &self.effects.level);
+        if let Some(i) = self.to_hear.iter().position(|(t, _)| *t == token) {
+            let (_, id) = self.to_hear.remove(i);
+            if start_ms == 0 && !track.sung() {
+                track.overheard = Overheard::new::<E>(token, id, self.events.clone());
+            }
+        }
         match role {
             Role::Current { play } => {
                 self.loading = None;
                 if let Err(e) = self.ensure_output(Format {
                     sample_rate: track.decoder.sample_rate(),
-                    channels: track.decoder.channels(),
+                    channels: track.channels(),
                 }) {
                     self.emit(Event::error(Some(token), &e));
                     return;
@@ -706,6 +745,7 @@ impl<E: Env> Player<E> {
                 };
                 match track.decoder.seek(position_ms) {
                     Ok(landed) => {
+                        track.overheard = None;
                         if let Some(r) = track.resampler.as_mut() {
                             r.reset();
                         }
@@ -838,7 +878,10 @@ impl<E: Env> Player<E> {
             return;
         }
         match next.decoder.seek(at) {
-            Ok(_) => (next.base_ms, next.frames) = (at, 0),
+            Ok(_) => {
+                (next.base_ms, next.frames) = (at, 0);
+                next.overheard = None;
+            }
             // It cannot be moved: from its start, and joined as if there were no mix.
             Err(_) => self.mix = None,
         }
@@ -1049,11 +1092,23 @@ fn produce(
     how: &Shaping,
 ) -> Result<Option<Produced>, EngineError> {
     let Some(block) = track.decoder.next_block()? else {
+        if let Some(overheard) = track.overheard.take() {
+            overheard.end();
+        }
         return Ok(None);
     };
+    if let Some(overheard) = &track.overheard {
+        overheard.push(&block.samples, block.sample_rate, block.channels);
+    }
     let rate = block.sample_rate.max(1);
-    let channels = block.channels.max(1);
+    let mut channels = block.channels.max(1);
     let mut samples = block.samples;
+    if channels == 4 && track.sung() {
+        let voice = track.voice.get_or_insert_with(|| Ramp::at(how.voice));
+        voice.set(how.voice, effects::smooth_frames(rate));
+        samples = samples.as_chunks::<4>().0.iter().flat_map(|f| crate::voice::fold(f, voice.tick())).collect();
+        channels = 2;
+    }
     let frames = (samples.len() / channels) as u64;
     let dropped = if how.skip_silence {
         track.silence.process(&mut samples, channels, rate)

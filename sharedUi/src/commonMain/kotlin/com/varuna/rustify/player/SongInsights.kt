@@ -12,9 +12,13 @@ import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.SongInsight
 import com.varuna.rustify.bridge.SongMix
 import com.varuna.rustify.bridge.TrackRef
+import com.varuna.rustify.bridge.SUNG_ENDING
+import com.varuna.rustify.engine.QueuePlayer
 import com.varuna.rustify.engine.SongEar
 import com.varuna.rustify.engine.SongJoin
 import com.varuna.rustify.platform.KeyValueStore
+import com.varuna.rustify.metrics.PlayEvent
+import com.varuna.rustify.metrics.playEventOf
 import com.varuna.rustify.platform.Log
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,10 +58,17 @@ object SongInsights {
         return asked("songMix") { CoreRequests.songMix(from.id ?: return null, to.id ?: return null) }
     }
 
-    /** Says a song has been listened to, for what is on the screen. */
-    fun tell() {
+    /** [track] has been listened to: it goes among the songs whose sound is known, and the screen is told. */
+    suspend fun heard(track: FullTrack) {
+        asked("soundsKeep") { CoreRequests.soundsKeep(listOfNotNull(track.toSong())) }
         _heard.value++
     }
+
+    /** Who listens on this platform. */
+    var ears: Ears = CoreEars
+
+    /** Whether [trackId] was listened to for how it sounds too, which those before 6.1 were not. */
+    suspend fun knows(trackId: String): Boolean = of(trackId)?.sound != null
 
     internal suspend inline fun <T> asked(what: String, ask: () -> T?): T? = try {
         ask()
@@ -69,17 +80,48 @@ object SongInsights {
     }
 }
 
-/** [SongInsights] where the core's engine decodes: the desktop and iOS. */
+/** Who opens a song to listen to it or to take its voice out: the core's engine, Android's own decoders, or the web's server. */
+interface Ears {
+    /** Listens to the song at [url] unless it already was; null when nothing could be heard. */
+    suspend fun listen(trackId: String, url: String): SongInsight?
+
+    /** Starts taking the voice out of it, into [dir]; `voiceState` says how it goes. */
+    suspend fun takeVoice(dir: String, trackId: String, url: String)
+
+    /** Whether this device can take a voice out without running out of memory. */
+    val strongEnough: Boolean get() = true
+
+    /** Whether the player can listen to a streamed song while it plays it: then nothing is fetched twice. */
+    val whilePlaying: Boolean get() = false
+}
+
+/** The core's engine: the desktop and iOS. */
+object CoreEars : Ears {
+    override suspend fun listen(trackId: String, url: String) = CoreRequests.songListen(trackId, url)
+    override suspend fun takeVoice(dir: String, trackId: String, url: String) = CoreRequests.voiceStart(dir, trackId, url)
+    override val whilePlaying get() = true
+}
+
+/** The song as the core keeps it. */
+fun FullTrack.toSong(): PlayEvent? = playEventOf(this, 0, 0, completed = false, errored = false)?.copy(source = "")
+
+/** [SongInsights] where [QueuePlayer] plays: the desktop, iOS and the web. */
 class EngineSongEar(private val prefs: KeyValueStore) : SongEar {
     override suspend fun listen(track: FullTrack, url: String) {
         val id = track.id ?: return
-        if (!SongInsights.enabled(prefs) || !SongInsights.worthIt(track) || url.isEmpty()) return
-        // What is not on this device is fetched again to be listened to, so only to mix it.
-        val here = url.startsWith("file:") || !url.startsWith("http")
-        if (!here && SongJoin.of(prefs) != SongJoin.MIX) return
-        if (SongInsights.of(id) != null) return
-        if (SongInsights.asked("songListen") { CoreRequests.songListen(id, url) } != null) SongInsights.tell()
+        if (!wanted(track, url) || overhears(track, url)) return
+        if (SongInsights.knows(id)) return
+        if (SongInsights.asked("songListen") { SongInsights.ears.listen(id, url) } != null) SongInsights.heard(track)
     }
+
+    private fun wanted(track: FullTrack, url: String): Boolean =
+        SongInsights.enabled(prefs) && SongInsights.worthIt(track) && url.isNotEmpty() && !url.endsWith(SUNG_ENDING)
+
+    // What is not on this device would be fetched again to be listened to ahead, so only to mix it.
+    override fun overhears(track: FullTrack, url: String): Boolean =
+        SongInsights.ears.whilePlaying && wanted(track, url) && url.startsWith("http") && SongJoin.of(prefs) != SongJoin.MIX
+
+    override suspend fun overheard(track: FullTrack) = SongInsights.heard(track)
 
     override suspend fun mix(from: FullTrack, to: FullTrack): SongMix? =
         if (SongJoin.of(prefs) == SongJoin.MIX) SongInsights.mix(from, to) else null

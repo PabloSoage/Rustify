@@ -228,4 +228,12 @@
     <string name="settings_home_icon_desc">Tap a colour to add Rustify in it. The usual icon stays in the app list.</string>
     <string name="playback_retrying">Trying again (%1$d/2)…</string>
     <string name="travel_no_maps_app">No app could open the directions</string>
+    <string name="settings_offload_blocked_karaoke">Not used while singing along: the voice is mixed back in the app.</string>
+    <string name="settings_karaoke">Singing along</string>
+    <string name="settings_watch">Watch</string>
+    <string name="settings_watch_hint">Rustify for Wear OS shows what plays here with its lyrics, and keeps songs on the watch to go out without the phone.</string>
+    <string name="settings_watch_none">No watch is connected to this phone.</string>
+    <string name="settings_watch_ready">Rustify is on it</string>
+    <string name="settings_watch_without">Without Rustify</string>
+    <string name="settings_watch_how">How to install it on a watch</string>
 </resources>

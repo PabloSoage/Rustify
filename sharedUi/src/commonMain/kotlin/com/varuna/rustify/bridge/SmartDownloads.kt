@@ -45,23 +45,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlin.concurrent.Volatile
 
-/** The track a play was of, to play it again: what the history kept of it. */
-fun PlayEvent.toFullTrack(): FullTrack = FullTrack(
-    id = trackId,
-    name = trackName,
-    externalUri = TrackRef.youtubeVideoIdOf(trackId)?.let { "https://music.youtube.com/watch?v=$it" }
-        ?: if (TrackRef.isSpotify(trackId)) "https://open.spotify.com/track/$trackId" else "",
-    explicit = false,
-    durationMs = durationMs.toInt(),
-    isrc = isrc,
-    artists = artistNames.mapIndexed { i, name -> SimpleArtist(artistIds.getOrElse(i) { "" }, name, "", null) },
-    album = SimpleAlbum(
-        id = albumId, name = albumName, externalUri = "", releaseDate = null, releaseDatePrecision = null,
-        images = if (imageUrl.isBlank()) emptyList() else listOf(SpotifyImage(imageUrl, 640, 640)),
-        artists = emptyList(), albumType = null,
-    ),
-)
-
 /**
  * Smart downloads: the songs most likely to be wanted next (what is played most lately, then the
  * newest likes) kept on the device under a size the user picks, so there is music with no network.
@@ -304,6 +287,15 @@ object SmartDownloads {
 
     private suspend fun fetch(platform: AppPlatform, dir: AppFile, track: FullTrack): Kept? {
         val id = track.id ?: return null
+        val (file, loudness) = bring(dir, track) ?: return null
+        val bytes = file.byteSize()
+        Log.i(TAG, "kept $id (${bytes / 1024} KB) in ${file.fullPath}")
+        return Kept(id, file.fileName, bytes, currentTimeMillis(), loudness)
+    }
+
+    /** [track]'s audio from whoever has it, into a file of [dir] named by its id, and its loudness when it was said. */
+    suspend fun bring(dir: AppFile, track: FullTrack): Pair<AppFile, Double?>? {
+        val id = track.id ?: return null
         // The resolvers match a Spotify track by its metadata, so they need it first (as QueuePlayer does).
         val artists = kotlinx.serialization.json.JsonArray(track.artists.map { kotlinx.serialization.json.JsonPrimitive(it.name) })
         NativeEngine.registerTrackMetadataNative(id, track.name, artists.toString(), track.durationMs, track.isrc)
@@ -313,10 +305,8 @@ object SmartDownloads {
             fetcher.fetchTo(info.uri, part, null) {}
             val target = dir.child(safeFileName(id) + "." + audioExtensionOf(part.readHeadBytes(16), info.mimeType.orEmpty()))
             if (target.fileExists()) target.deleteFile()
-            val bytes = part.byteSize()
             if (!part.renameToFile(target)) return null
-            Log.i(TAG, "kept $id (${bytes / 1024} KB) in ${target.fullPath}")
-            return Kept(id, target.fileName, bytes, currentTimeMillis(), info.loudnessDb)
+            return target to info.loudnessDb
         } finally {
             if (part.fileExists()) part.deleteFile()
         }

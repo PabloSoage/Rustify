@@ -68,7 +68,7 @@ fn decode<E: Env + 'static>(path: &str) -> Result<Option<Measured>, EngineError>
     let mut decoder = Decoder::open(source, hint.as_deref())?;
     let mut meter: Option<Meter> = None;
     while let Some(block) = decoder.next_block()? {
-        meter.get_or_insert_with(|| Meter::new(decoder.sample_rate(), block.channels)).push(&block.samples);
+        meter.get_or_insert_with(|| Meter::new(block.sample_rate, block.channels)).push(&block.samples);
     }
     Ok(meter.and_then(|m| m.measured()))
 }

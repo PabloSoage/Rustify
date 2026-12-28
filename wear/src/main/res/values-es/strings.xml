@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Rustify</string>
+    <string name="looking">Buscando tu móvil…</string>
+    <string name="nothing_plays">No suena nada en el móvil</string>
+    <string name="phone_far">El móvil no está al alcance</string>
+    <string name="phone_far_more">Las canciones del reloj suenan igual: desliza a la izquierda.</string>
+    <string name="play">Reproducir</string>
+    <string name="pause">Pausar</string>
+    <string name="next">Siguiente</string>
+    <string name="previous">Anterior</string>
+    <string name="like">Me gusta</string>
+    <string name="unlike">Quitar me gusta</string>
+    <string name="mode">Aleatorio y repetir</string>
+    <string name="see_phone">Ver lo que suena en el móvil</string>
+    <string name="see_watch">Ver lo que suena en el reloj</string>
+    <string name="volume">Volumen</string>
+    <string name="loading">Cargando…</string>
+    <string name="no_lyrics">No hay letra de esta canción</string>
+    <string name="on_watch">En el reloj</string>
+    <string name="on_phone">En el móvil</string>
+    <string name="nothing_kept">Guarda aquí una lista y sal sin el móvil.</string>
+    <string name="kept_of">%1$d de %2$d</string>
+    <string name="keep">Guardar en el reloj</string>
+    <string name="keep_new">Traer las nuevas</string>
+    <string name="play_on_phone">Reproducir en el móvil</string>
+    <string name="shuffle">Aleatorio</string>
+    <string name="bringing">Trayendo canciones</string>
+    <string name="go_on">Seguir trayendo</string>
+    <string name="left">Faltan %1$d</string>
+    <string name="full">No queda sitio en el reloj</string>
+    <string name="refused">El móvil no encontró %1$d de ellas</string>
+    <string name="empty">Aquí no hay nada</string>
+    <string name="remove">Quitar del reloj</string>
+    <string name="remove_sure">¿Quitar «%1$s» del reloj?</string>
+</resources>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Rustify</string>
+    <string name="looking">Looking for your phone…</string>
+    <string name="nothing_plays">Nothing is playing on the phone</string>
+    <string name="phone_far">The phone is not in reach</string>
+    <string name="phone_far_more">Your songs on the watch still play: swipe left.</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="next">Next</string>
+    <string name="previous">Previous</string>
+    <string name="like">Like</string>
+    <string name="unlike">Remove like</string>
+    <string name="mode">Shuffle and repeat</string>
+    <string name="see_phone">See what the phone plays</string>
+    <string name="see_watch">See what the watch plays</string>
+    <string name="volume">Volume</string>
+    <string name="loading">Loading…</string>
+    <string name="no_lyrics">No lyrics for this song</string>
+    <string name="on_watch">On the watch</string>
+    <string name="on_phone">On the phone</string>
+    <string name="nothing_kept">Keep a list here and go out without the phone.</string>
+    <string name="kept_of">%1$d of %2$d</string>
+    <string name="keep">Keep on the watch</string>
+    <string name="keep_new">Bring the new ones</string>
+    <string name="play_on_phone">Play on the phone</string>
+    <string name="shuffle">Shuffle</string>
+    <string name="bringing">Bringing songs</string>
+    <string name="go_on">Go on bringing</string>
+    <string name="left">%1$d left</string>
+    <string name="full">No room left on the watch</string>
+    <string name="refused">The phone could not find %1$d of them</string>
+    <string name="empty">Nothing here</string>
+    <string name="remove">Remove from the watch</string>
+    <string name="remove_sure">Remove “%1$s” from the watch?</string>
+</resources>

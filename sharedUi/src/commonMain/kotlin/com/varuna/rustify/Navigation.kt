@@ -46,6 +46,8 @@ sealed class Screen {
     object Metrics : Screen()
     object SmartPlaylists : Screen()
     object Blend : Screen()
+    /** One's own music by how it sounds: asked for, as a session or on a map. */
+    data class Sounds(val tab: com.varuna.rustify.ui.screens.SoundsTab = com.varuna.rustify.ui.screens.SoundsTab.ASK) : Screen()
     object Stations : Screen()
     object Podcasts : Screen()
     object ImportPlaylist : Screen()

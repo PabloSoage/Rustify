@@ -324,6 +324,11 @@ abstract class LocalLibrary(protected val platform: AppPlatform, private val sca
 
     private var scanAgain = false
 
+    /** What is known of how one's songs sound lets go of the files that are not there any more. */
+    private suspend fun stillHere(tracks: List<FullTrack>) {
+        com.varuna.rustify.player.SongInsights.asked("soundsHere") { CoreRequests.soundsHere(tracks.mapNotNull { it.id }) }
+    }
+
     /** Reads the chosen folders. Main thread. */
     fun scanLocalMusic() {
         // Asked during a scan, another one follows it: what the first began with (the folders, what is left out) has changed.
@@ -338,6 +343,7 @@ abstract class LocalLibrary(protected val platform: AppPlatform, private val sca
                         localTracks.clear()
                     }
                     saveLocalTracksToCache(emptyList())
+                    stillHere(emptyList())
                     return@launch
                 }
 
@@ -387,6 +393,8 @@ abstract class LocalLibrary(protected val platform: AppPlatform, private val sca
                     localTracks.addAll(newLocalTracks)
                 }
                 saveLocalTracksToCache(newLocalTracks)
+                // A folder that could not be read is not one whose songs are gone.
+                if (newLocalTracks.isNotEmpty()) stillHere(newLocalTracks)
                 settingsPrefs.putString(SEPARATORS_APPLIED, separators)
                 settingsPrefs.putInt(TAGS_READING, LocalAlbums.READING)
 

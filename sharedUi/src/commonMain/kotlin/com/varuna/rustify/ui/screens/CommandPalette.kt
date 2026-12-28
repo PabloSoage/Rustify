@@ -200,6 +200,7 @@ private fun commandsOf(shell: AppShell, host: ShellHost): List<Command> {
         Res.string.nav_home to Screen.Home, Res.string.nav_library to Screen.Library, Res.string.nav_search to Screen.Search,
         Res.string.dj_title to Screen.Dj, Res.string.metrics_title to Screen.Metrics, Res.string.home_downloads to Screen.Downloads,
         Res.string.new_releases_title to Screen.NewReleases, Res.string.smart_playlists to Screen.SmartPlaylists, Res.string.blend to Screen.Blend,
+        Res.string.sounds_home to Screen.Sounds(), Res.string.sounds_session to Screen.Sounds(SoundsTab.SESSION), Res.string.sounds_map to Screen.Sounds(SoundsTab.MAP),
         Res.string.radio_stations to Screen.Stations, Res.string.podcasts to Screen.Podcasts, Res.string.what_song to Screen.WhatSong(),
         Res.string.import_playlist to Screen.ImportPlaylist, Res.string.minigames to Screen.Minigames,
         Res.string.travel_title to Screen.Travel, Res.string.log_viewer_title to Screen.LogViewer, Res.string.settings_title to Screen.Settings,

@@ -97,7 +97,7 @@ class WebAppServices(
     override fun clearCompleted() = downloader.clearCompleted()
     override fun cancelDownload(trackId: String) = downloader.cancel(trackId)
 
-    override val lyrics: LyricsChain by lazy { LyricsChain(platform.prefs("lyrics"), readLocal = { null }) }
+    override val lyrics: LyricsChain by lazy { LyricsChain(platform.prefs("lyrics"), readLocal = { com.varuna.rustify.bridge.LocalFileLyrics.read(it) }) }
 
     override val audioSettings: AudioSettings = WebAudioSettings(platform)
 

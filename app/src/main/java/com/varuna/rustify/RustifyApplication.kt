@@ -14,6 +14,11 @@ import com.varuna.rustify.ui.newRustifyImageLoader
  * activity came too late then: the default one, without the disk cache, had already been made.
  */
 class RustifyApplication : Application(), coil3.SingletonImageLoader.Factory {
+    override fun onCreate() {
+        super.onCreate()
+        com.varuna.rustify.player.SongInsights.ears = com.varuna.rustify.audio.AndroidEars(this)
+    }
+
     override fun newImageLoader(context: coil3.PlatformContext): coil3.ImageLoader = rustifyImageLoader(context)
 }
 

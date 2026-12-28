@@ -218,6 +218,7 @@ object CoreRequests {
         decodeCheckedWire<JsonObject>(ask(method, build))
     }
 
+    private fun events(songs: List<PlayEvent>) = JsonArray(songs.map { RustifyJson.encodeToJsonElement(PlayEvent.serializer(), it) })
     private fun strings(values: List<String>) = JsonArray(values.map(::JsonPrimitive))
     private fun key(key: BackupKey) = RustifyJson.encodeToJsonElement(BackupKey.serializer(), key)
 
@@ -468,6 +469,54 @@ object CoreRequests {
     /** Of the songs played most, the ones that would follow [trackId] best. */
     suspend fun songGoesWith(trackId: String, most: Int): List<GoesWell> =
         decodeCheckedWire(ask("songGoesWith") { put("trackId", trackId); put("most", most) })
+
+    // --- What one's songs sound like (`sounds` in the core). ---
+
+    /** Puts [songs] among one's sounds, those that have been listened to; answers how many. */
+    suspend fun soundsKeep(songs: List<PlayEvent>): Int = decodeCheckedWire(ask("soundsKeep") { put("songs", events(songs)) })
+
+    /** Says which songs of the device's own are still there, and lets go of the others. */
+    suspend fun soundsHere(ids: List<String>): Int = decodeCheckedWire(ask("soundsHere") { put("ids", strings(ids)) })
+
+    /** Which of [ids] have not been listened to. */
+    suspend fun soundsMissing(ids: List<String>): List<String> = decodeCheckedWire(ask("soundsMissing") { put("ids", strings(ids)) })
+
+    /** Songs for what is asked in [text], in any of the app's languages. [others] are songs to choose from besides those played and heard. */
+    suspend fun soundsWish(text: String, others: List<PlayEvent>, most: Int, seed: Long): WishGranted =
+        decodeCheckedWire(ask("soundsWish") { put("text", text); put("others", events(others)); put("most", most); put("seed", seed) })
+
+    /** A session of [minutes], starting with the song [first] when there is one. */
+    suspend fun soundsSession(minutes: Int, shape: SetShape, first: String?, others: List<PlayEvent>, seed: Long): List<PlayEvent> =
+        decodeCheckedWire(ask("soundsSession") {
+            put("minutes", minutes)
+            put("shape", RustifyJson.encodeToJsonElement(SetShape.serializer(), shape))
+            put("first", first.orEmpty())
+            put("others", events(others))
+            put("seed", seed)
+        })
+
+    suspend fun soundsMap(): SoundsMap = decodeCheckedWire(ask("soundsMap"))
+
+    // --- Songs without their voice (`voice` in the core), kept in a folder. The web's server uses its own. ---
+
+    suspend fun voiceState(dir: String, trackId: String): VoiceState = decodeCheckedWire(ask("voiceState") { put("dir", dir); put("trackId", trackId) })
+
+    /** Brings the network that does it, 13 MB, when it is not there. */
+    suspend fun voiceModel(dir: String) = done("voiceModel") { put("dir", dir) }
+
+    /** Starts on the song at [uri], where the core has its engine; [voiceState] says how it goes. */
+    suspend fun voiceStart(dir: String, trackId: String, uri: String) = done("voiceStart") { put("dir", dir); put("trackId", trackId); put("uri", uri) }
+
+    /** Drops the copy without its voice: another recording is played under that id now. */
+    suspend fun voiceForget(dir: String, trackId: String) = done("voiceForget") { put("dir", dir); put("trackId", trackId) }
+
+    suspend fun voiceStop(trackId: String) = done("voiceStop") { put("trackId", trackId) }
+
+    /** Lets go of the songs sung longest ago until they take [most] bytes; answers what they take. */
+    suspend fun voiceTrim(dir: String, most: Long): Long = decodeCheckedWire(ask("voiceTrim") { put("dir", dir); put("most", most) })
+
+    /** How loud the voice is all through the song; null until it has been taken out once. */
+    suspend fun voiceLevels(trackId: String): Singing? = decodeCheckedWire(ask("voiceLevels") { put("trackId", trackId) })
 
     suspend fun lyricsKeep(words: LyricsWords, lyrics: LyricsResult) = done("lyricsKeep") {
         put("words", RustifyJson.encodeToJsonElement(LyricsWords.serializer(), words))

@@ -1,0 +1,152 @@
+// server/src/hear.rs
+//
+// `POST /api/hear {what, trackId, uri}`: the core listens to a song the page plays (`insight`, what it
+// is made of and sounds like) or takes its voice out (`voice`), here, on the server.
+//
+// The core's own methods take a path or a URL, so a browser may not call them: here the song is one the page
+// can already reach by the server's other doors, and by their rules. A stream of the core's own server is
+// checked as `/api/stream` does, a file as `/api/raw` does, and anything else is fetched first with the client
+// of `/api/fetch`, which judges every address, into a file that is gone when it has been heard.
+
+use std::path::{Path, PathBuf};
+
+use axum::body::Bytes;
+use axum::extract::State;
+use axum::http::{header, StatusCode};
+use axum::response::{IntoResponse, Response};
+
+use crate::{fetch, stream, App};
+
+/// Longer than any song: an hour and a half at 320 kbit/s.
+const MOST_BYTES: usize = 220 * 1024 * 1024;
+
+/// Where the songs without their voice are, seen from the page: a folder of its own files.
+pub const SINGING: &str = "/cache/singing";
+
+/// What the core is given to open, and whether it is to be deleted afterwards.
+struct Source {
+    uri: String,
+    fetched: Option<PathBuf>,
+}
+
+impl Drop for Source {
+    fn drop(&mut self) {
+        if let Some(path) = &self.fetched {
+            let _ = std::fs::remove_file(path);
+        }
+    }
+}
+
+/// `http://127.0.0.1:<port>/stream/<handle>?t=<token>`, put together again from its checked parts.
+fn own_stream(uri: &str, port: Option<u16>) -> Option<String> {
+    let port = port?;
+    let rest = uri.strip_prefix(&format!("http://127.0.0.1:{port}/stream/"))?;
+    let (handle, token) = rest.split_once("?t=")?;
+    (stream::plain(handle) && stream::plain(token)).then(|| format!("http://127.0.0.1:{port}/stream/{handle}?t={token}"))
+}
+
+async fn source(app: &App, uri: &str) -> Option<Source> {
+    if let Some(uri) = own_stream(uri, app.stream_port) {
+        return Some(Source { uri, fetched: None });
+    }
+    if let Some(path) = uri.strip_prefix("file://") {
+        let real = app.roots.readable(path).filter(|p| p.is_file())?;
+        return Some(Source { uri: real.to_string_lossy().into_owned(), fetched: None });
+    }
+    let url = reqwest::Url::parse(uri).ok().filter(fetch::allowed)?;
+    let mut answer = app.fetcher.get(url).send().await.ok().filter(|a| a.status().is_success())?;
+    let kind = answer.headers().get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("");
+    let ending = match kind.split(';').next().unwrap_or("") {
+        "audio/mp4" | "video/mp4" | "audio/aac" | "audio/x-m4a" => "m4a",
+        "audio/mpeg" => "mp3",
+        "audio/flac" | "audio/x-flac" => "flac",
+        "audio/webm" | "video/webm" => "webm",
+        _ => "bin",
+    };
+    let mut name = [0u8; 12];
+    getrandom::getrandom(&mut name).ok()?;
+    let name: String = name.iter().map(|b| format!("{b:02x}")).collect();
+    let path = Path::new(&app.stream_cache).join(format!("hearing-{name}.{ending}"));
+    // From here on it is deleted whatever happens.
+    let source = Source { uri: path.to_string_lossy().into_owned(), fetched: Some(path.clone()) };
+    let mut file = tokio::fs::File::create(&path).await.ok()?;
+    let mut size = 0;
+    while let Some(piece) = answer.chunk().await.ok()? {
+        size += piece.len();
+        if size > MOST_BYTES {
+            return None;
+        }
+        tokio::io::AsyncWriteExt::write_all(&mut file, &piece).await.ok()?;
+    }
+    tokio::io::AsyncWriteExt::flush(&mut file).await.ok()?;
+    Some(source)
+}
+
+pub async fn hear(State(app): State<App>, body: Bytes) -> Response {
+    let asked: serde_json::Value = serde_json::from_slice(&body).unwrap_or_default();
+    let said = |name: &str| asked[name].as_str().unwrap_or_default().to_string();
+    let (what, track_id, uri) = (said("what"), said("trackId"), said("uri"));
+    if !matches!(what.as_str(), "insight" | "voice") || track_id.is_empty() {
+        return StatusCode::BAD_REQUEST.into_response();
+    }
+    // A song at a time: a playlist opened in three pages is not three processors.
+    let Ok(turn) = app.hearing.clone().acquire_owned().await else {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    };
+    let Some(source) = source(&app, &uri).await else {
+        return (StatusCode::BAD_REQUEST, "not a song this server can open").into_response();
+    };
+    if what == "insight" {
+        let args = serde_json::json!({ "trackId": track_id, "path": source.uri }).to_string();
+        let answer = app.core.call("songListen", args).await;
+        return ([(header::CONTENT_TYPE, "application/json")], answer).into_response();
+    }
+    // Longer than a request should last: `voiceState` says how it goes.
+    let dir = app.singing_dir();
+    let started = std::thread::Builder::new().name("voice".into()).spawn(move || {
+        let _turn = turn;
+        if let Err(e) = core_engine::voice::separate::<core_engine::env::android::AndroidEnv>(&dir, &track_id, &source.uri) {
+            tracing::warn!("the voice of a song: {e}");
+        }
+    });
+    match started {
+        Ok(_) => ([(header::CONTENT_TYPE, "application/json")], r#"{"success":true}"#).into_response(),
+        Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+    }
+}
+
+/// The core says where a song is on this machine; the page is told where it is for it.
+pub fn seen_by_the_page(answer: String) -> String {
+    let Ok(mut value) = serde_json::from_str::<serde_json::Value>(&answer) else { return answer };
+    let Some(path) = value["song"]["path"].as_str() else { return answer };
+    let name = Path::new(path).file_name().unwrap_or_default().to_string_lossy().into_owned();
+    value["song"]["path"] = format!("{SINGING}/{name}").into();
+    value.to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_cores_own_streams_are_opened_on_this_machine() {
+        let port = Some(4_123);
+        assert_eq!(own_stream("http://127.0.0.1:4123/stream/ab?t=cd", port).as_deref(), Some("http://127.0.0.1:4123/stream/ab?t=cd"));
+        for bad in [
+            "http://127.0.0.1:4124/stream/ab?t=cd", "http://127.0.0.1:4123/other/ab?t=cd", "http://127.0.0.1:4123/stream/../x?t=cd",
+            "http://127.0.0.1:4123/stream/ab?t=cd&x=http://a", "http://127.0.0.1:4123/stream/ab", "http://127.0.0.1:4123@evil/stream/ab?t=c",
+        ] {
+            assert_eq!(own_stream(bad, port), None, "{bad}");
+        }
+        assert_eq!(own_stream("http://127.0.0.1:4123/stream/ab?t=cd", None), None);
+        assert!(!fetch::allowed(&reqwest::Url::parse("http://127.0.0.1:4123/stream/ab?t=cd").unwrap()));
+    }
+
+    #[test]
+    fn the_page_is_told_where_the_song_is_for_it() {
+        let real = r#"{"model":true,"song":{"state":"ready","path":"/srv/data/web/cache/singing/ab.sing.flac"}}"#;
+        let seen: serde_json::Value = serde_json::from_str(&seen_by_the_page(real.into())).unwrap();
+        assert_eq!(seen["song"]["path"], "/cache/singing/ab.sing.flac");
+        assert_eq!(seen_by_the_page(r#"{"song":{"path":null}}"#.into()), r#"{"song":{"path":null}}"#);
+    }
+}

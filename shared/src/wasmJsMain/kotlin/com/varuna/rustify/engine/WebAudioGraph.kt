@@ -74,6 +74,18 @@ private fun room(ctx: JsAny, amount: Double): JsAny = js("""(function(){
     return { input: input, output: output };
 })()""")
 
+/** Four channels as two: the song without its voice, and as much of the voice as [level] says (`voice::fold`). */
+private fun voiceBack(ctx: JsAny, level: JsAny): JsAny = js("""(function(){
+    var split = ctx.createChannelSplitter(4), merge = ctx.createChannelMerger(2);
+    level.channelCount = 2; level.channelCountMode = 'explicit'; level.channelInterpretation = 'discrete';
+    var voice = ctx.createChannelMerger(2), voices = ctx.createChannelSplitter(2);
+    split.connect(merge, 0, 0); split.connect(merge, 1, 1);
+    split.connect(voice, 2, 0); split.connect(voice, 3, 1);
+    voice.connect(level); level.connect(voices);
+    voices.connect(merge, 0, 0); voices.connect(merge, 1, 1);
+    return { input: split, output: merge };
+})()""")
+
 private fun inputOf(stage: JsAny): JsAny = js("stage.input")
 
 private fun outputOf(stage: JsAny): JsAny = js("stage.output")
@@ -130,6 +142,9 @@ internal class WebAudioGraph {
     private var master: JsAny? = null
     private var effects = EffectsConfig()
     private var volume = 1.0
+
+    /** How much is heard of the voice of the song attached last, if it comes apart. */
+    private var voice: JsAny? = null
     private val attached = mutableListOf<Pair<JsAny, JsAny>>() // element → its own gain
 
     /** The context, made on first use: the browser lets one start only from a gesture (play is one). */
@@ -139,12 +154,19 @@ internal class WebAudioGraph {
         build()
     }
 
-    /** Routes [audio] through the effects; answers its own gain, for its fades. Once per element. */
-    fun attach(audio: JsAny): JsAny {
+    /** Routes [audio] through the effects; answers its own gain, for its fades. Once per element. [sung]: its voice comes apart. */
+    fun attach(audio: JsAny, sung: Boolean): JsAny {
         attached.firstOrNull { it.first === audio }?.let { return it.second }
         val c = context()
         val own = gainNode(c, 1.0)
-        connect(sourceOf(c, audio), own)
+        if (sung) {
+            val level = gainNode(c, effects.voice.toDouble()).also { voice = it }
+            val back = voiceBack(c, level)
+            connect(sourceOf(c, audio), inputOf(back))
+            connect(outputOf(back), own)
+        } else {
+            connect(sourceOf(c, audio), own)
+        }
         connect(own, bus!!)
         attached += audio to own
         // Elements no longer playing or preloaded are let go, or the list would hold every song.
@@ -156,6 +178,7 @@ internal class WebAudioGraph {
 
     fun apply(new: EffectsConfig) {
         effects = new
+        voice?.let { setGain(it, new.voice.toDouble()) }
         if (ctx != null) build()
     }
 

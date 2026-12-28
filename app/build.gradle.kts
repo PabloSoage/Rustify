@@ -26,7 +26,7 @@ android {
         minSdk = 29
         targetSdk = 37
         versionCode = 1
-        versionName = "6.0.0b"
+        versionName = "6.1.0b"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -68,6 +68,8 @@ android {
             keepDebugSymbols.add("**/libpython.zip.so")
             // trimPython's, not the library's own: the project's files come first.
             pickFirsts.add("**/libpython.zip.so")
+            // cargo-ndk copies it beside the core, which has it inside already.
+            excludes.add("**/librten.so")
         }
     }
 
@@ -132,13 +134,19 @@ android {
             // Rustify's own audio-only ffmpeg/ffprobe for yt-dlp, built by tools/ffmpeg/build.sh
             // and checked in (jniLibs above is the Rust core's build output, and is not).
             jniLibs.directories.add("src/main/ffmpeg")
+            // The link with the watch, compiled into both apps.
+            kotlin.directories.add("../wear/link/main")
         }
+        getByName("debug") { kotlin.directories.add("../wear/link/debug") }
+        getByName("release") { kotlin.directories.add("../wear/link/release") }
+        maybeCreate("benchmark").kotlin.directories.add("../wear/link/release")
     }
 
     packaging {
         jniLibs {
             useLegacyPackaging = true
             keepDebugSymbols.add("**/libpython.zip.so")
+            excludes.add("**/librten.so")
         }
     }
 }
@@ -197,6 +205,8 @@ dependencies {
     implementation(libs.androidx.profileinstaller)
     // E50 — Google Drive sync (AppData folder + REST v3).
     implementation(libs.play.services.auth)
+    // The watch app's messages (watch/).
+    implementation(libs.play.services.wearable)
     // E50 (B) — AppAuth browser/PKCE backend (cert-independent single client).
     implementation(libs.appauth)
     implementation(libs.androidx.webkit)

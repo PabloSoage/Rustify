@@ -29,6 +29,7 @@ pub const RESERVED: &[&str] = &[
     "closeCastListener",
     "bpmAnalyze",
     "songListen",
+    "voiceStart",
     "registerLocalFile",
     "decodeToWav",
     // The server's desk, not the browser's; and a connection to whatever address it is told.
@@ -92,6 +93,8 @@ const OPEN: &[&str] = &[
     "opmlExport", "opmlImport", "feedsExport", "feedsApply", "feedsMerge", "songInsight", "songMix",
     "songsFlow", "songGoesWith", "lyricsKeep", "lyricsKept", "lyricsFind", "tasteWrite", "tasteBlend",
     "tundleExport", "tundleApply", "tundleMerge", "dspInfo", "dspAnalyze", "dspTonal",
+    "soundsKeep", "soundsHere", "soundsMissing", "soundsWish", "soundsSession", "soundsMap", "voiceState", "voiceModel",
+    "voiceStop", "voiceForget", "voiceTrim", "voiceLevels",
 ];
 
 /// The methods that read a file and write nothing, which may reach the music the server offers.
@@ -122,14 +125,15 @@ pub fn into_music(method: &str, args: &str, roots: &crate::files::Roots) -> Opti
 }
 
 /// Checks a browser's call before the core sees it. The stream cache's methods take the folder to
-/// work in, and that folder is the server's: whatever the browser named is replaced by it.
-pub fn vet(method: &str, args: String, stream_cache: &str) -> Result<String, &'static str> {
+/// work in, and that folder is the server's: whatever the browser named is replaced by it. So do the voice's.
+pub fn vet(method: &str, args: String, stream_cache: &str, singing: &str) -> Result<String, &'static str> {
     if !OPEN.contains(&method) {
         return Err("the server calls this one itself, or it reaches outside the server's folders");
     }
     let pointer = match method {
         "registerLocalStream" => "/request/cacheRoot",
         "streamCacheSize" | "clearStreamCache" => "/cacheRoot",
+        "voiceState" | "voiceModel" | "voiceForget" | "voiceTrim" => "/dir",
         _ => return Ok(args),
     };
     let mut value: serde_json::Value = serde_json::from_str(&args).map_err(|_| "the arguments are not JSON")?;
@@ -146,6 +150,8 @@ pub fn vet(method: &str, args: String, stream_cache: &str) -> Result<String, &'s
             return Err("the request is not an object");
         }
         request["cacheRoot"] = serde_json::Value::String(stream_cache.to_string());
+    } else if pointer == "/dir" {
+        value["dir"] = serde_json::Value::String(singing.to_string());
     } else {
         value["cacheRoot"] = serde_json::Value::String(stream_cache.to_string());
     }
@@ -236,7 +242,7 @@ mod tests {
         assert_eq!(into_music("writeTags", r#"{"path":"/downloads/missing.m4a"}"#, &roots), None);
         assert_eq!(into_music("readTags", r#"{"path":"/etc/passwd"}"#, &roots), None);
         assert_eq!(into_music("readTags", r#"{"path":"/music/0/../../etc/passwd"}"#, &roots), None);
-        assert!(vet("readTags", r#"{"path":"/etc/passwd"}"#.into(), "/srv/cache").is_err(), "and what is left is refused");
+        assert!(vet("readTags", r#"{"path":"/etc/passwd"}"#.into(), "/srv/cache", "/srv/singing").is_err(), "and what is left is refused");
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -262,32 +268,36 @@ mod tests {
             "bpmAnalyze",
             "registerLocalFile",
             "decodeToWav",
+            "voiceStart",
         ] {
-            assert!(vet(method, "{}".into(), "/srv/cache").is_err());
+            assert!(vet(method, "{}".into(), "/srv/cache", "/srv/singing").is_err());
         }
-        assert_eq!(vet("searchSpotify", r#"{"query":"x"}"#.into(), "/srv/cache").unwrap(), r#"{"query":"x"}"#);
+        assert_eq!(vet("searchSpotify", r#"{"query":"x"}"#.into(), "/srv/cache", "/srv/singing").unwrap(), r#"{"query":"x"}"#);
     }
 
     #[test]
     fn the_stream_cache_is_always_the_servers() {
-        let vetted = vet("clearStreamCache", r#"{"cacheRoot":"/"}"#.into(), "/srv/cache").unwrap();
-        assert_eq!(serde_json::from_str::<serde_json::Value>(&vetted).unwrap()["cacheRoot"], "/srv/cache");
+        let vetted = vet("voiceState", r#"{"dir":"/etc","trackId":"x"}"#.into(), "/srv/cache", "/srv/singing").unwrap();
+        assert_eq!(serde_json::from_str::<serde_json::Value>(&vetted).unwrap()["dir"], "/srv/singing");
+        let vetted = vet("clearStreamCache", r#"{"cacheRoot":"/"}"#.into(), "/srv/cache", "/srv/singing").unwrap();
+        assert_eq!(serde_json::from_str::<serde_json::Value>(&vetted).unwrap()["cacheRoot"], "/srv/cache", "/srv/singing");
 
         let vetted = vet(
             "registerLocalStream",
             r#"{"request":{"upstreamUrl":"https://cdn/x","cacheRoot":"/etc"}}"#.into(),
             "/srv/cache",
+            "/srv/singing",
         )
         .unwrap();
         let value: serde_json::Value = serde_json::from_str(&vetted).unwrap();
-        assert_eq!(value["request"]["cacheRoot"], "/srv/cache");
+        assert_eq!(value["request"]["cacheRoot"], "/srv/cache", "/srv/singing");
         assert_eq!(value["request"]["upstreamUrl"], "https://cdn/x");
 
-        let as_text = vet("registerLocalStream", r#"{"request":"{\"cacheRoot\":\"/etc\"}"}"#.into(), "/srv/cache").unwrap();
+        let as_text = vet("registerLocalStream", r#"{"request":"{\"cacheRoot\":\"/etc\"}"}"#.into(), "/srv/cache", "/srv/singing").unwrap();
         let value: serde_json::Value = serde_json::from_str(&as_text).unwrap();
-        assert_eq!(value["request"]["cacheRoot"], "/srv/cache");
+        assert_eq!(value["request"]["cacheRoot"], "/srv/cache", "/srv/singing");
 
-        assert!(vet("streamCacheSize", "[]".into(), "/srv/cache").is_err());
+        assert!(vet("streamCacheSize", "[]".into(), "/srv/cache", "/srv/singing").is_err());
     }
 
     #[test]
@@ -305,6 +315,6 @@ mod tests {
         for method in OPEN {
             assert!(list.contains(&format!(" {method} {{")), "{method} is not a method of the core any more");
         }
-        assert!(vet("aMethodOfTomorrow", "{}".into(), "/srv/cache").is_err());
+        assert!(vet("aMethodOfTomorrow", "{}".into(), "/srv/cache", "/srv/singing").is_err());
     }
 }

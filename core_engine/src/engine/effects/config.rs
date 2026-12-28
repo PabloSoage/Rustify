@@ -19,6 +19,8 @@ pub struct EffectsConfig {
     pub pitch_semitones: f32,
     /// Android's "skip silence": long silent stretches are cut short (see [`SilenceSkipper`]).
     pub skip_silence: bool,
+    /// How much of the voice is heard in a song whose voice was taken out ([`crate::voice`]), 0 to 1.
+    pub voice: f32,
 }
 
 impl Default for EffectsConfig {
@@ -32,6 +34,7 @@ impl Default for EffectsConfig {
             speed: 1.0,
             pitch_semitones: 0.0,
             skip_silence: false,
+            voice: 0.0,
         }
     }
 }
@@ -41,6 +44,7 @@ impl EffectsConfig {
     /// band far past Nyquist must not reach a filter.
     pub fn sanitized(mut self) -> Self {
         self.speed = finite_or(self.speed, 1.0).clamp(0.25, 4.0);
+        self.voice = finite_or(self.voice, 0.0).clamp(0.0, 1.0);
         self.pitch_semitones = finite_or(self.pitch_semitones, 0.0).clamp(-12.0, 12.0);
         self.eq.preamp_db = finite_or(self.eq.preamp_db, 0.0).clamp(-24.0, 24.0);
         for band in &mut self.eq.bands {

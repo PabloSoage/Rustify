@@ -27,6 +27,15 @@ class StreamResolver(
      */
     var keptCopy: ((FullTrack) -> Stream?)? = null
 
+    /**
+     * The song's own file without its voice, when one is singing along and it is there: a path. The song's, so never with
+     * a hint, and before anything else that could play it.
+     */
+    var sungCopy: (suspend (FullTrack) -> String?)? = null
+
+    /** How loud each song turned out to be, for the same song from another place to be played the same. */
+    private val loudness = mutableMapOf<String, Double>()
+
     /** What `resolveInnertubeAudio` answers (`youtube::innertube::InnertubeAudio`), the fields used here. */
     @Serializable
     data class Stream(
@@ -65,6 +74,12 @@ class StreamResolver(
         localCopy: (suspend (FullTrack) -> String?)? = null,
         hint: String? = null,
     ): Stream? {
+        val id = track.id
+        if (id != null && hint.isNullOrBlank()) sungCopy?.invoke(track)?.let { return Stream(url = it, loudnessDb = loudness[id]) }
+        return elsewhere(track, localCopy, hint)?.also { found -> if (id != null) found.loudnessDb?.let { loudness[id] = it } }
+    }
+
+    private suspend fun elsewhere(track: FullTrack, localCopy: (suspend (FullTrack) -> String?)?, hint: String?): Stream? {
         val id = track.id ?: return null
         val ref = TrackRef.parse(id) ?: return null
         val chosen = hint?.takeIf { it.isNotBlank() }

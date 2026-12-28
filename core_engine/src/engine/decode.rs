@@ -98,6 +98,7 @@ impl Decoder {
         self.sample_rate
     }
 
+    /// As the container's header has it. A mono AAC in an MP4 says two: what counts is each [`Block`]'s.
     pub fn channels(&self) -> usize {
         self.channels
     }
@@ -203,11 +204,13 @@ impl Decoder {
 pub fn decode_to_wav<E: crate::env::Env + 'static>(src_path: &str, dst_path: &str) -> Result<(), EngineError> {
     let (source, hint) = super::source::open::<E>(src_path)?;
     let mut decoder = Decoder::open(source, hint.as_deref())?;
-    let sample_rate = decoder.sample_rate();
-    let channels = decoder.channels() as u16;
+    let mut sample_rate = decoder.sample_rate();
+    let mut channels = decoder.channels() as u16;
 
     let mut all_samples: Vec<i16> = Vec::new();
     while let Ok(Some(block)) = decoder.next_block() {
+        // What the header says is not always so: see [`Decoder::channels`].
+        (sample_rate, channels) = (block.sample_rate, block.channels as u16);
         for s in block.samples {
             let clamped = s.clamp(-1.0, 1.0);
             all_samples.push((clamped * 32_767.0) as i16);
@@ -313,6 +316,25 @@ pub(crate) mod tests {
             .err()
             .expect("refused");
         assert!(matches!(err, EngineError::Unsupported(_)), "{err:?}");
+    }
+
+    /// A second of mono AAC whose MP4 says two channels, as nearly every encoder writes it.
+    #[test]
+    fn a_mono_song_in_an_mp4_lasts_what_it_lasts() {
+        let mut d = open(include_bytes!("../../tests/fixtures/mono.m4a").to_vec());
+        assert_eq!(d.channels(), 2, "the header");
+        let (mut frames, mut channels) = (0, 0);
+        while let Some(block) = d.next_block().unwrap() {
+            channels = block.channels;
+            frames += block.samples.len() / block.channels;
+        }
+        assert_eq!(channels, 1);
+        assert!((44_100..47_000).contains(&frames), "{frames}");
+        let dst = std::env::temp_dir().join(format!("mono_{}.wav", std::process::id()));
+        let src = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/mono.m4a");
+        decode_to_wav::<crate::env::mock::MockEnv>(src, dst.to_str().unwrap()).unwrap();
+        assert_eq!(open(std::fs::read(&dst).unwrap()).channels(), 1);
+        let _ = std::fs::remove_file(dst);
     }
 
     #[test]

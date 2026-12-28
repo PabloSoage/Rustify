@@ -1,6 +1,7 @@
 package com.varuna.rustify.player
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.media3.common.C
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
@@ -163,6 +164,7 @@ class SongJoiner(
     private suspend fun align(end: ExoPlayer, source: MediaSource, takeOverMs: Long, from: String): Boolean {
         fun lost() = !main.isPlaying || host.loaded != from || calledOff
         end.volume = 0f
+        endsVoice.sung = source.mediaItem.localConfiguration?.uri?.toString()?.endsWith(com.varuna.rustify.bridge.SUNG_ENDING) == true
         end.setMediaSource(source, main.currentPosition + AHEAD_MS)
         end.prepare()
         while (end.playbackState != Player.STATE_READY) {
@@ -218,7 +220,15 @@ class SongJoiner(
 
     /** Waits for the place where the next song starts and answers it; null when there is no mixing any more. */
     private suspend fun moment(end: ExoPlayer, mix: SongMix, coming: Arrival): Long? {
-        fun gone() = calledOff || !end.isPlaying || end.playbackState == Player.STATE_ENDED
+        var at = end.currentPosition
+        var movedAt = SystemClock.elapsedRealtime()
+        // A player can say that it plays and be stuck: the next song does not wait for it for ever.
+        fun stuck(): Boolean {
+            val now = SystemClock.elapsedRealtime()
+            if (end.currentPosition != at) { at = end.currentPosition; movedAt = now }
+            return now - movedAt > STUCK_MS
+        }
+        fun gone() = calledOff || !end.isPlaying || end.playbackState == Player.STATE_ENDED || stuck()
         // Up to the next song's tempo by steps, before its first beat.
         val from = end.currentPosition
         while (end.currentPosition < mix.outMs - 300) {
@@ -271,10 +281,12 @@ class SongJoiner(
         }
     }
 
+    private var endsVoice = VoiceBack()
+
     private fun player(): ExoPlayer = ExoPlayer.Builder(context)
         .setRenderersFactory(object : DefaultRenderersFactory(context) {
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink =
-                DefaultAudioSink.Builder(context).setAudioProcessors(arrayOf(StereoTools.Processor())).build()
+                DefaultAudioSink.Builder(context).setAudioProcessors(arrayOf(VoiceBack().also { endsVoice = it }, StereoTools.Processor())).build()
         })
         .setWakeMode(C.WAKE_MODE_LOCAL)
         .build().apply {
@@ -297,6 +309,7 @@ class SongJoiner(
         const val ALIGN_MS = 3_000L
         const val AHEAD_MS = 1_200L
         const val NUDGE_MS = 400L
+        const val STUCK_MS = 700L
         /** From a start until the player's clock can be trusted. */
         const val SETTLE_MS = 700L
         /** From `play()` to sound, more or less; what is left is measured and made up. */

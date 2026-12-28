@@ -349,6 +349,7 @@ private fun CategorySections(slot: SettingsSlot, shell: AppShell, host: ShellHos
 fun BetweenSongs(skipSilence: Boolean = true) {
     SettingsTitle(stringResource(Res.string.settings_between_songs))
     SongJoinSection()
+    KaraokeSection()
     PauseFadeSection()
     if (skipSilence) {
         SkipSilenceSection()

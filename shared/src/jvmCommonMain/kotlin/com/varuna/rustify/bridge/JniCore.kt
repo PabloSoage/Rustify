@@ -59,6 +59,26 @@ object JniCore {
     private external fun hearingPushNative(id: Int, samples: FloatArray, n: Int)
     private external fun hearingEndNative(id: Int, trackId: String): String
 
+    private external fun voiceStartNative(dir: String, trackId: String, sampleRate: Int, channels: Int): Int
+    private external fun voicePushNative(id: Int, samples: FloatArray, n: Int): Boolean
+    private external fun voiceEndNative(id: Int, why: String?)
+
+    /** One song whose voice is being taken out into [dir]: seconds of CPU for every ten of it. [end] or [giveUp] always. */
+    class Separating(dir: String, trackId: String, sampleRate: Int, channels: Int) {
+        private val id = voiceStartNative(dir, trackId, sampleRate, channels)
+
+        /** False when it is being separated already, or cannot be ([CoreRequests.voiceState] says why). */
+        val started: Boolean get() = id != 0
+
+        /** The first [n] of [samples], interleaved, -1..1; false when nobody waits for the song any more. */
+        fun push(samples: FloatArray, n: Int): Boolean = voicePushNative(id, samples, n)
+
+        fun end() = voiceEndNative(id, "")
+
+        /** [why] is what to tell; null when it was given up on and there is nothing to. */
+        fun giveUp(why: String?) = voiceEndNative(id, why?.ifEmpty { "?" })
+    }
+
     /** One song being heard: its loudness (`audio::loudness`) and what it is made of (`insight`). [end] always, or the core keeps it. */
     class Hearing(sampleRate: Int, channels: Int) {
         private val id = hearingStartNative(sampleRate, channels)

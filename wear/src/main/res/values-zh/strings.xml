@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Rustify</string>
+    <string name="looking">正在寻找手机…</string>
+    <string name="nothing_plays">手机上没有播放内容</string>
+    <string name="phone_far">无法连接手机</string>
+    <string name="phone_far_more">手表上的歌曲仍可播放：向左滑动。</string>
+    <string name="play">播放</string>
+    <string name="pause">暂停</string>
+    <string name="next">下一首</string>
+    <string name="previous">上一首</string>
+    <string name="like">喜欢</string>
+    <string name="unlike">取消喜欢</string>
+    <string name="mode">随机与循环</string>
+    <string name="see_phone">查看手机播放内容</string>
+    <string name="see_watch">查看手表播放内容</string>
+    <string name="volume">音量</string>
+    <string name="loading">加载中…</string>
+    <string name="no_lyrics">没有这首歌的歌词</string>
+    <string name="on_watch">手表上</string>
+    <string name="on_phone">手机上</string>
+    <string name="nothing_kept">把歌单存到这里，出门不用带手机。</string>
+    <string name="kept_of">%1$d / %2$d</string>
+    <string name="keep">保存到手表</string>
+    <string name="keep_new">同步新歌曲</string>
+    <string name="play_on_phone">在手机上播放</string>
+    <string name="shuffle">随机播放</string>
+    <string name="bringing">正在传输歌曲</string>
+    <string name="go_on">继续传输</string>
+    <string name="left">剩余 %1$d 首</string>
+    <string name="full">手表空间不足</string>
+    <string name="refused">手机找不到其中 %1$d 首</string>
+    <string name="empty">这里没有内容</string>
+    <string name="remove">从手表移除</string>
+    <string name="remove_sure">从手表移除“%1$s”？</string>
+</resources>

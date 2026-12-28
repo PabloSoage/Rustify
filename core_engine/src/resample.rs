@@ -1,4 +1,4 @@
-// core_engine/src/engine/resample.rs
+// core_engine/src/resample.rs
 //
 // Sample-rate conversion and channel mapping between a track and the output device.
 //

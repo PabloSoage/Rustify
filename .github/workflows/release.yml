@@ -310,7 +310,7 @@ jobs:
             echo "drive_appauth_client_id=$DRIVE_APPAUTH_CLIENT_ID"
             echo "drive_appauth_client_secret=$DRIVE_APPAUTH_CLIENT_SECRET"
           } > local.properties
-          ./gradlew :app:assembleRelease --no-daemon \
+          ./gradlew :app:assembleRelease :wear:assembleRelease --no-daemon \
             -Pandroid.injected.signing.store.file="$RUNNER_TEMP/release.jks" \
             -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
             -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
@@ -319,6 +319,7 @@ jobs:
           for abi in arm64-v8a armeabi-v7a x86_64; do
             cp "app/build/outputs/apk/release/app-$abi-release.apk" "release-out/Rustify-${TAG#v}-android-$abi.apk"
           done
+          cp wear/build/outputs/apk/release/wear-release.apk "release-out/Rustify-${TAG#v}-wear-os.apk"
           rm -f "$RUNNER_TEMP/release.jks"
           ls -l release-out
       - if: env.HAS_KEY == 'true'

@@ -12,7 +12,7 @@
 // `RESERVED` — none of these does.
 
 use crate::env::android::AndroidEnv as Real;
-use crate::{alarm, backup, blend, lyrics, color, lights, devices, feeds, games, get_runtime, insight, matcher, metrics, open_sources, playlists, chromecast, recognize, romanize, serialize_result, youtube};
+use crate::{alarm, backup, blend, lyrics, color, lights, devices, feeds, games, get_runtime, insight, matcher, metrics, open_sources, playlists, chromecast, recognize, romanize, serialize_result, sounds, voice, youtube};
 use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 
@@ -92,6 +92,19 @@ pub const METHODS: &[&str] = &[
     "songMix",
     "songsFlow",
     "songGoesWith",
+    "soundsKeep",
+    "soundsHere",
+    "soundsMissing",
+    "soundsWish",
+    "soundsSession",
+    "soundsMap",
+    "voiceState",
+    "voiceModel",
+    "voiceStart",
+    "voiceStop",
+    "voiceForget",
+    "voiceTrim",
+    "voiceLevels",
     "lyricsKeep",
     "lyricsKept",
     "lyricsFind",
@@ -151,6 +164,14 @@ async fn goes_with(track_id: &str, most: usize) -> Result<Vec<Value>, crate::env
     Ok(found.into_iter().map(|(score, bpm, key, song)| json!({ "song": song, "bpm": bpm, "key": key, "score": score })).collect())
 }
 
+/// One's music by how it sounds: what has been listened to, and what is guessed of the rest of the history and
+/// of the songs the caller has (`others`: one's likes).
+async fn my_sounds(others: Vec<sounds::Song>) -> Result<Vec<sounds::Sound>, crate::env::EnvError> {
+    let heard = sounds::all::<Real>().await;
+    let played = metrics::load_since::<Real>(i64::MIN).await?;
+    Ok(sounds::with_guesses(&heard, others.into_iter().chain(played.iter().rev().map(sounds::Song::from))))
+}
+
 /// `None` when it is not one of [`METHODS`].
 pub fn answer(method: &str, args: &Value) -> Option<String> {
     if !METHODS.contains(&method) {
@@ -167,7 +188,8 @@ pub fn answer(method: &str, args: &Value) -> Option<String> {
 #[cfg(feature = "engine")]
 fn listen(track_id: &str, path: &str) -> Result<Option<insight::Insight>, crate::engine::EngineError> {
     let rt = get_runtime();
-    if let Some(known) = rt.block_on(insight::known::<Real>(track_id)) {
+    // What was heard before 6.1 says nothing of how it sounds.
+    if let Some(known) = rt.block_on(insight::known::<Real>(track_id)).filter(|k| k.sound.is_some()) {
         return Ok(Some(known));
     }
     let heard = crate::engine::bpm::listen::<Real>(path)?;
@@ -212,6 +234,78 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
             let (id, most) = (arg::<String>(args, "trackId")?, arg::<usize>(args, "most")?);
             serialize_result(rt.block_on(goes_with(&id, most)))
         }
+        // {songs: [sounds::Song]} → how many of them had been listened to and are in one's sounds from now on
+        "soundsKeep" => serialize_result(rt.block_on(sounds::keep::<Real>(arg(args, "songs")?))),
+        // {ids} (the device's own songs that are there) → how many others were let go of
+        "soundsHere" => {
+            let ids: std::collections::HashSet<String> = arg::<Vec<String>>(args, "ids")?.into_iter().collect();
+            serialize_result(rt.block_on(sounds::still_here::<Real>(&ids)))
+        }
+        // {ids} → those of them not among one's sounds
+        "soundsMissing" => {
+            let ids: Vec<String> = arg(args, "ids")?;
+            let heard = rt.block_on(sounds::all::<Real>());
+            let heard: std::collections::HashSet<&str> = heard.iter().map(|s| s.song.track_id.as_str()).collect();
+            serialize_result::<_, String>(Ok(ids.into_iter().filter(|id| !heard.contains(id.as_str())).collect::<Vec<_>>()))
+        }
+        // {text, others, most, seed} → sounds::wish::Granted
+        "soundsWish" => {
+            let (text, most, seed): (String, usize, u64) = (arg(args, "text")?, arg(args, "most")?, arg(args, "seed")?);
+            serialize_result(rt.block_on(my_sounds(arg(args, "others")?)).map(|songs| sounds::wish::grant(&text, &songs, most, seed)))
+        }
+        // {minutes, shape, first (a track id, or ""), others, seed} → [sounds::Song]
+        "soundsSession" => {
+            let (minutes, shape, seed): (u32, sounds::set::Shape, u64) = (arg(args, "minutes")?, arg(args, "shape")?, arg(args, "seed")?);
+            let first: String = arg(args, "first")?;
+            serialize_result(rt.block_on(my_sounds(arg(args, "others")?)).map(|songs| {
+                let first = songs.iter().position(|s| s.song.track_id == first);
+                let set = sounds::set::plan(&songs, &vec![0.5; songs.len()], minutes, shape, first, seed);
+                set.into_iter().map(|i| songs[i].song.clone()).collect::<Vec<_>>()
+            }))
+        }
+        // {} → sounds::map::Map, of what has been listened to
+        "soundsMap" => serialize_result::<_, String>(Ok(rt.block_on(async {
+            let heard = sounds::with_guesses(&sounds::all::<Real>().await, []);
+            sounds::map::draw::<Real>(&heard).await
+        }))),
+        // {dir, trackId} → voice::Progress and whether the network is there. Being asked for, the song is not the first to go
+        "voiceState" => {
+            let dir: String = arg(args, "dir")?;
+            let dir = std::path::Path::new(&dir);
+            let state = voice::progress(dir, &arg::<String>(args, "trackId")?);
+            if let Some(path) = &state.path {
+                voice::touch(std::path::Path::new(path));
+            }
+            serialize_result::<_, String>(Ok(json!({ "song": state, "model": voice::has_model(dir), "possible": voice::POSSIBLE })))
+        }
+        // {dir}: brings the network (13 MB) when it is not there
+        "voiceModel" => done(rt.block_on(voice::fetch_model::<Real>(std::path::Path::new(&arg::<String>(args, "dir")?)))),
+        // {dir, trackId, uri}: starts separating it, on a thread of its own; `voiceState` says how it goes
+        #[cfg(feature = "engine")]
+        "voiceStart" => {
+            let (dir, id, uri): (String, String, String) = (arg(args, "dir")?, arg(args, "trackId")?, arg(args, "uri")?);
+            let started = std::thread::Builder::new().name("voice".into()).spawn(move || {
+                // What went wrong is in its state.
+                let _ = voice::separate::<Real>(std::path::Path::new(&dir), &id, &uri);
+            });
+            done(started.map(|_| ()).map_err(|e| crate::env::EnvError::Other(e.to_string())))
+        }
+        #[cfg(not(feature = "engine"))]
+        "voiceStart" => serialize_result::<(), _>(Err("this build has no audio engine (feature engine)")),
+        // {trackId}: gives up on it, or forgets that it failed
+        "voiceStop" => {
+            voice::stop(&arg::<String>(args, "trackId")?);
+            done::<crate::env::EnvError>(Ok(()))
+        }
+        // {dir, trackId}: another recording is played under that id now
+        "voiceForget" => {
+            rt.block_on(voice::forget::<Real>(std::path::Path::new(&arg::<String>(args, "dir")?), &arg::<String>(args, "trackId")?));
+            done::<crate::env::EnvError>(Ok(()))
+        }
+        // {dir, most} → the bytes the songs take after letting go of those sung longest ago
+        "voiceTrim" => serialize_result::<_, String>(Ok(voice::trim(std::path::Path::new(&arg::<String>(args, "dir")?), arg(args, "most")?))),
+        // {trackId} → voice::Singing, or null
+        "voiceLevels" => serialize_result::<_, String>(Ok(rt.block_on(voice::singing::<Real>(&arg::<String>(args, "trackId")?)))),
         // {words: {trackId, title, artist, text}, lyrics: any} ; {trackId} → what was kept, or null ; {query, most} → [lyrics::Line]
         "lyricsKeep" => done(rt.block_on(lyrics::keep::<Real>(&arg(args, "words")?, &arg(args, "lyrics")?))),
         "lyricsKept" => serialize_result::<_, String>(Ok(rt.block_on(lyrics::kept::<Real>(&arg::<String>(args, "trackId")?)))),
@@ -475,7 +569,7 @@ mod tests {
     fn a_missing_argument_says_which_and_never_panics() {
         for method in METHODS {
             // The ones that would touch the network or the disk need arguments first, or a session.
-            if matches!(*method, "devicesLeave" | "devicesPoll" | "ytmSignOut") {
+            if matches!(*method, "devicesLeave" | "devicesPoll" | "ytmSignOut" | "soundsMap") {
                 continue;
             }
             let answer: Value = serde_json::from_str(&answer(method, &json!({})).unwrap()).unwrap();

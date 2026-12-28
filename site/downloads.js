@@ -8,6 +8,7 @@ const KINDS = [
   ['android', 'arm64', 'APK, for almost any phone and Android TV', /android-arm64-v8a\.apk$/],
   ['android', 'arm', 'APK, for old 32-bit phones', /android-armeabi-v7a\.apk$/],
   ['android', 'x64', 'APK, for emulators', /android-x86_64\.apk$/],
+  ['android', '', 'APK, for a Wear OS watch', /wear-os\.apk$/],
   ['windows', 'x64', 'Installer', /windows-x86_64-setup\.exe$/],
   ['windows', 'x64', 'MSI package', /windows-x86_64\.msi$/],
   ['windows', 'x64', 'Portable, keeps its data beside it', /windows-x86_64-portable\.zip$/],
@@ -28,7 +29,7 @@ const KINDS = [
 ];
 const NAMES = { android: 'Android', windows: 'Windows', mac: 'macOS', linux: 'Linux', ios: 'iOS', server: 'Server' };
 const HOW = {
-  android: 'Android 10 or later. Allow your browser or file manager to install apps; later versions install over this one, and the app can update itself.',
+  android: 'Android 10 or later. Allow your browser or file manager to install apps; later versions install over this one, and the app can update itself. The watch is installed from a computer, as the README says.',
   windows: 'Windows 10 or 11. It is not signed with a paid certificate, so SmartScreen asks once: More info, then Run anyway.',
   mac: 'The first time, right-click the app and choose Open: it is not signed with a paid certificate.',
   linux: 'The Spotify sign-in window needs WebKitGTK 4.1. Without it, the cookie can be pasted instead.',
