@@ -101,11 +101,20 @@ class YtMusicRepository(private val filesDir: AppFile) {
             val savedAlbums  = mutableStateListOf<YtmAlbumSlim>()
             val savedArtists = mutableStateListOf<YtmArtistRef>()
             val home = androidx.compose.runtime.mutableStateOf<YtmHome?>(null)
+            val homeLoadingState = androidx.compose.runtime.mutableStateOf(false)
+            val homeErrorState = androidx.compose.runtime.mutableStateOf(false)
             val lock = Lock()
             var file: LatestWrite? = null
             @Volatile var homeFetchedAt = 0L
             @Volatile var homeLoading = false
             @Volatile var loaded = false
+        }
+
+        /** Forces the next [ensureHome] to reload (e.g. after YTM account sign-in/sign-out). */
+        fun invalidateHomeCache(clear: Boolean = false) {
+            State.homeFetchedAt = 0L
+            State.homeErrorState.value = false
+            if (clear) State.home.value = null
         }
     }
 
@@ -274,6 +283,8 @@ class YtMusicRepository(private val filesDir: AppFile) {
 
     /** The home being shown, or null before the first one arrives. */
     val home: YtmHome? get() = State.home.value
+    val isHomeLoading: Boolean get() = State.homeLoadingState.value
+    val homeLoadFailed: Boolean get() = State.homeErrorState.value
 
     /**
      * Shows the cached home at once and fetches a new one when there is none, it is older than the
@@ -285,6 +296,10 @@ class YtMusicRepository(private val filesDir: AppFile) {
         if (!force && State.home.value != null && fresh) return@withContext
         if (State.homeLoading) return@withContext
         State.homeLoading = true
+        withContext(Dispatchers.Main) {
+            State.homeLoadingState.value = true
+            if (force) State.homeErrorState.value = false
+        }
         try {
             val seedsJson = RustifyJson.encodeToString(ListSerializer(String.serializer()), seeds.distinct().take(3))
             val json = NativeEngine.getYtmHome(seedsJson)
@@ -292,15 +307,27 @@ class YtMusicRepository(private val filesDir: AppFile) {
             // An empty answer (offline, every request timed out) does not replace a home that has shelves.
             if (fetched != null && fetched.shelves.isNotEmpty()) {
                 val now = currentTimeMillis()
-                withContext(Dispatchers.Main) { State.home.value = fetched }
+                withContext(Dispatchers.Main) {
+                    State.home.value = fetched
+                    State.homeErrorState.value = false
+                }
                 State.homeFetchedAt = now
                 runCatching {
                     homeFile.writeTextAtomically(
                         buildJsonObject { put("fetchedAt", now); put("home", RustifyJson.parseToJsonElement(json)) }.toString()
                     )
                 }
+            } else {
+                withContext(Dispatchers.Main) { State.homeErrorState.value = true }
             }
-        } finally { State.homeLoading = false }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            withContext(Dispatchers.Main) { State.homeErrorState.value = true }
+        } finally {
+            State.homeLoading = false
+            withContext(Dispatchers.Main) { State.homeLoadingState.value = false }
+        }
     }
 
     private suspend fun loadHomeCache() = withContext(Dispatchers.IO) {

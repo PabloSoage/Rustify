@@ -303,6 +303,8 @@ jobs:
           DRIVE_APPAUTH_CLIENT_SECRET: ${{ secrets.DRIVE_APPAUTH_CLIENT_SECRET }}
         run: |
           set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq libclang-dev
+          export LIBCLANG_PATH="$(dirname "$(find /usr/lib -name 'libclang*.so*' | head -n 1)")"
           cargo install cargo-ndk --locked
           echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/release.jks"
           {
@@ -347,6 +349,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          (cd out && sha256sum * > SHA256SUMS.txt)
           ls -l out
           if gh release view "$TAG" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release upload "$TAG" out/* --clobber -R "$GITHUB_REPOSITORY"

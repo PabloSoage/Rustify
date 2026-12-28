@@ -26,8 +26,10 @@ use rustypipe::client::{RustyPipe, RustyPipeQuery};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha1::{Digest, Sha1};
+use std::collections::HashMap;
 use std::fmt;
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 const ORIGIN: &str = "https://music.youtube.com";
 const USER_AGENT: &str =
@@ -38,6 +40,9 @@ const TIMEOUT_MS: u64 = 15_000;
 /// The most songs read from the account at once: a page is a hundred, and each is a request.
 const LIKED_MAX: usize = 1_000;
 const SHELF_MAX: usize = 200;
+const HISTORY_MAX: usize = 200;
+/// Short-lived cache for `FEmusic_history` so Home and history sync share one network request.
+const HISTORY_CACHE_TTL: Duration = Duration::from_secs(5 * 60);
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum AccountError {
@@ -92,10 +97,18 @@ struct Account {
     page_id: Option<String>,
 }
 
+struct CachedHistory {
+    cookie: String,
+    fetched_at: Instant,
+    items: Vec<rustypipe::model::HistoryItem<rustypipe::model::TrackItem>>,
+}
+
 static ACCOUNT: Mutex<Option<Arc<Account>>> = Mutex::new(None);
 /// The reading half and the cookie it was made for: made on the first read, since it asks the site for
-/// the session once more.
-static READER_PIPE: Mutex<Option<(String, RustyPipe)>> = Mutex::new(None);
+/// the session once more. Async mutex prevents concurrent startup calls from racing auth setup.
+static READER_PIPE: tokio::sync::Mutex<Option<(String, RustyPipe)>> = tokio::sync::Mutex::const_new(None);
+/// Shared short-TTL cache of `music_history` for Home + `sync_history`.
+static HISTORY_CACHE: Mutex<Option<CachedHistory>> = Mutex::new(None);
 
 fn current() -> Result<Arc<Account>, AccountError> {
     ACCOUNT.lock().unwrap_or_else(|e| e.into_inner()).clone().ok_or(AccountError::SignedOut)
@@ -207,13 +220,25 @@ pub async fn sign_in<E: Env>(cookie: &str) -> Result<YtmAccount, AccountError> {
         cookie,
     });
     let menu = post::<E>(&account, "account/account_menu", json!({})).await?;
+    let changed = ACCOUNT
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .is_none_or(|prev| prev.cookie != account.cookie);
     *ACCOUNT.lock().unwrap_or_else(|e| e.into_inner()) = Some(account);
+    if changed {
+        *HISTORY_CACHE.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        *READER_PIPE.lock().await = None;
+    }
     Ok(who(&menu))
 }
 
 pub fn sign_out() {
     *ACCOUNT.lock().unwrap_or_else(|e| e.into_inner()) = None;
-    *READER_PIPE.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    *HISTORY_CACHE.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    if let Ok(mut guard) = READER_PIPE.try_lock() {
+        *guard = None;
+    }
 }
 
 pub fn is_signed_in() -> bool {
@@ -287,9 +312,9 @@ fn read_error(e: rustypipe::error::Error) -> AccountError {
 /// on disk (`no_storage`): the shared one would write the cookie in its cache file.
 async fn reader() -> Result<RustyPipeQuery, AccountError> {
     let account = current()?;
-    let known = READER_PIPE.lock().unwrap_or_else(|e| e.into_inner()).clone();
-    if let Some((cookie, rp)) = known {
-        if cookie == account.cookie {
+    let mut guard = READER_PIPE.lock().await;
+    if let Some((cookie, rp)) = guard.as_ref() {
+        if cookie == &account.cookie {
             return Ok(rp.query().authenticated());
         }
     }
@@ -298,8 +323,154 @@ async fn reader() -> Result<RustyPipeQuery, AccountError> {
         .await
         .ok_or_else(|| AccountError::Network("timed out".into()))?
         .map_err(read_error)?;
-    *READER_PIPE.lock().unwrap_or_else(|e| e.into_inner()) = Some((account.cookie.clone(), rp.clone()));
+    *guard = Some((account.cookie.clone(), rp.clone()));
     Ok(rp.query().authenticated())
+}
+
+/// Fetches the signed-in account's recent `FEmusic_history` items, reusing a 5-minute in-memory
+/// cache per cookie so `ytm_home` and `sync_history` do not issue duplicate network requests.
+async fn fetch_history_items() -> Result<Vec<rustypipe::model::HistoryItem<rustypipe::model::TrackItem>>, AccountError> {
+    let account = current()?;
+    if let Some(cached) = HISTORY_CACHE.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+        if cached.cookie == account.cookie && cached.fetched_at.elapsed() < HISTORY_CACHE_TTL {
+            return Ok(cached.items.clone());
+        }
+    }
+    let q = reader().await?;
+    let mut history = bounded("music_history", q.music_history())
+        .await
+        .ok_or_else(|| AccountError::Network("timed out".into()))?
+        .map_err(read_error)?;
+    let _ = bounded("music_history more", history.extend_limit(&q, HISTORY_MAX)).await;
+    let items = history.items;
+    *HISTORY_CACHE.lock().unwrap_or_else(|e| e.into_inner()) = Some(CachedHistory {
+        cookie: account.cookie.clone(),
+        fetched_at: Instant::now(),
+        items: items.clone(),
+    });
+    Ok(items)
+}
+
+/// Recent YTM account history tracks for Home personalisation (reuses the short-TTL history cache).
+/// Returns an empty list when signed out or unreachable so Home never fails on account errors.
+pub(crate) async fn recent_history_tracks() -> Vec<YtmTrack> {
+    if !is_signed_in() {
+        return Vec::new();
+    }
+    fetch_history_items()
+        .await
+        .map(|items| items.iter().map(|h| map_track(&h.item)).collect())
+        .unwrap_or_default()
+}
+
+/// Syncs the account's recent YouTube Music listening history (`FEmusic_history`, including
+/// autoplay plays from the official YTM app) into Listening Metrics with idempotent multiplicity
+/// reconciliation per `(track_id, day)`.
+pub async fn sync_history<E: Env>() -> Result<crate::metrics::ImportReport, AccountError> {
+    let items = fetch_history_items().await?;
+    let today_day_ms = E::now_ms().div_euclid(86_400_000) * 86_400_000;
+    let candidates: Vec<crate::metrics::Event> = items
+        .iter()
+        .filter_map(|h| history_item_to_event(h, today_day_ms))
+        .collect();
+    let Some(oldest) = candidates.iter().map(|e| e.started_at).min() else {
+        return Ok(crate::metrics::ImportReport::default());
+    };
+    let existing = crate::metrics::load_since::<E>(oldest).await?;
+    let (to_add, skipped) = reconcile_daily_plays(candidates, &existing);
+    let mut report = crate::metrics::add_against::<E>(to_add, &existing).await?;
+    report.read += skipped;
+    report.duplicates += skipped;
+    Ok(report)
+}
+
+/// Reconciles day-granularity YTM history items against already-stored YTM history/takeout plays.
+///
+/// Rustify plays audio unauthenticated and never writes to YouTube Music's watch history, so
+/// local app plays (`origin == None`) are independent and must not suppress official YTM plays.
+/// Within a single day, multiplicity is preserved: if `candidates` contains `k` plays of the same
+/// track on day `D` and `existing` already stores `m` YTM history/takeout plays for `(track, D)`,
+/// exactly `k - m` new events are kept with deterministic sub-day timestamps (`day_ms + slot`)
+/// so repeated plays on the same day are preserved while re-syncing remains 100% idempotent.
+fn reconcile_daily_plays(
+    candidates: Vec<crate::metrics::Event>,
+    existing: &[crate::metrics::Event],
+) -> (Vec<crate::metrics::Event>, usize) {
+    let mut stored_counts: HashMap<(String, i64), usize> = HashMap::new();
+    for e in existing {
+        if e.track_id.is_empty() {
+            continue;
+        }
+        let is_ytm_import = matches!(
+            e.origin.as_deref(),
+            Some(crate::metrics::ORIGIN_YTM_HISTORY) | Some(crate::metrics::ORIGIN_YTM_TAKEOUT)
+        );
+        if is_ytm_import {
+            let day = e.started_at.div_euclid(86_400_000);
+            *stored_counts.entry((e.track_id.clone(), day)).or_default() += 1;
+        }
+    }
+
+    let mut seen_in_batch: HashMap<(String, i64), usize> = HashMap::new();
+    let mut kept = Vec::new();
+    let mut skipped = 0usize;
+    for mut event in candidates {
+        let day = event.started_at.div_euclid(86_400_000);
+        let key = (event.track_id.clone(), day);
+        let slot = *seen_in_batch.entry(key.clone()).or_default();
+        *seen_in_batch.get_mut(&key).unwrap() += 1;
+        let already = stored_counts.get(&key).copied().unwrap_or(0);
+        if slot < already {
+            skipped += 1;
+        } else {
+            // Deterministic offset within the day keeps multiple plays of the same song distinct
+            // in ImportKeys while staying identical across re-syncs.
+            event.started_at = day * 86_400_000 + slot as i64;
+            kept.push(event);
+        }
+    }
+    (kept, skipped)
+}
+
+fn history_item_to_event(
+    h: &rustypipe::model::HistoryItem<rustypipe::model::TrackItem>,
+    fallback_day_ms: i64,
+) -> Option<crate::metrics::Event> {
+    let t = &h.item;
+    if t.name.trim().is_empty() || t.id.trim().is_empty() {
+        return None;
+    }
+    let started_at = match h.playback_date {
+        Some(d) => {
+            crate::calendar::days_from_civil(d.year() as i64, u8::from(d.month()) as u32, d.day() as u32)
+                * 86_400_000
+        }
+        None => fallback_day_ms,
+    };
+    let artist_names: Vec<String> = t.artists.iter().map(|a| a.name.clone()).collect();
+    let artist_ids: Vec<String> = t.artists.iter().map(|a| a.id.clone().unwrap_or_default()).collect();
+    let (album_id, album_name) = match &t.album {
+        Some(a) => (a.id.clone(), a.name.clone()),
+        None => (String::new(), String::new()),
+    };
+    let duration_ms = i64::from(t.duration.unwrap_or(0)) * 1000;
+    Some(crate::metrics::Event {
+        track_id: crate::types::id::TrackId::Ytm(t.id.clone()).to_string(),
+        track_name: t.name.clone(),
+        artist_ids,
+        artist_names,
+        album_id,
+        album_name,
+        image_url: t.cover.last().map(|c| c.url.clone()).unwrap_or_default(),
+        duration_ms,
+        started_at,
+        listened_ms: duration_ms,
+        counted: true,
+        completed: false,
+        source: "ytm".into(),
+        origin: Some(crate::metrics::ORIGIN_YTM_HISTORY.into()),
+        ..crate::metrics::Event::default()
+    })
 }
 
 /// The account's library, in the shapes the app's YouTube Music screens already draw.
@@ -318,32 +489,57 @@ pub async fn library() -> Result<YtmAccountLibrary, AccountError> {
     let q = reader().await?;
     let (tracks, albums, artists, playlists) = tokio::join!(
         async {
-            let mut liked = bounded("music_liked_tracks", q.music_liked_tracks()).await?.map_err(read_error).ok()?.tracks;
+            let mut liked = match bounded("music_liked_tracks", q.music_liked_tracks()).await {
+                Some(Ok(p)) => p.tracks,
+                Some(Err(e)) => return Err(read_error(e)),
+                None => return Err(AccountError::Network("timed out".into())),
+            };
             // Each page is a request of its own: what one of them fails to bring does not lose the others.
             let _ = tokio::time::timeout(std::time::Duration::from_secs(60), liked.extend_limit(&q, LIKED_MAX)).await;
-            Some(liked.items)
+            Ok(liked.items)
         },
         async {
-            let mut p = bounded("music_saved_albums", q.music_saved_albums()).await?.ok()?;
+            let mut p = match bounded("music_saved_albums", q.music_saved_albums()).await {
+                Some(Ok(p)) => p,
+                Some(Err(e)) => return Err(read_error(e)),
+                None => return Err(AccountError::Network("timed out".into())),
+            };
             let _ = bounded("music_saved_albums more", p.extend_limit(&q, SHELF_MAX)).await;
-            Some(p.items)
+            Ok(p.items)
         },
         async {
-            let mut p = bounded("music_saved_artists", q.music_saved_artists()).await?.ok()?;
+            let mut p = match bounded("music_saved_artists", q.music_saved_artists()).await {
+                Some(Ok(p)) => p,
+                Some(Err(e)) => return Err(read_error(e)),
+                None => return Err(AccountError::Network("timed out".into())),
+            };
             let _ = bounded("music_saved_artists more", p.extend_limit(&q, SHELF_MAX)).await;
-            Some(p.items)
+            Ok(p.items)
         },
         async {
-            let mut p = bounded("music_saved_playlists", q.music_saved_playlists()).await?.ok()?;
+            let mut p = match bounded("music_saved_playlists", q.music_saved_playlists()).await {
+                Some(Ok(p)) => p,
+                Some(Err(e)) => return Err(read_error(e)),
+                None => return Err(AccountError::Network("timed out".into())),
+            };
             let _ = bounded("music_saved_playlists more", p.extend_limit(&q, SHELF_MAX)).await;
-            Some(p.items)
+            Ok(p.items)
         },
     );
+    // Auth expiration must surface as SignedOut rather than being masked as a network error.
+    for err in [tracks.as_ref().err(), albums.as_ref().err(), artists.as_ref().err(), playlists.as_ref().err()]
+        .into_iter()
+        .flatten()
+    {
+        if *err == AccountError::SignedOut {
+            return Err(AccountError::SignedOut);
+        }
+    }
     let missing: Vec<String> = [
-        ("tracks", tracks.is_none()),
-        ("albums", albums.is_none()),
-        ("artists", artists.is_none()),
-        ("playlists", playlists.is_none()),
+        ("tracks", tracks.is_err()),
+        ("albums", albums.is_err()),
+        ("artists", artists.is_err()),
+        ("playlists", playlists.is_err()),
     ]
     .into_iter()
     .filter(|(_, gone)| *gone)
@@ -487,5 +683,52 @@ mod tests {
         mock::on_url("https://music.youtube.com/", HttpResponse::ok(r#"{"LOGGED_IN":false}"#));
         assert_eq!(sign_in::<MockEnv>(COOKIE).await, Err(AccountError::SignedOut));
         assert!(!is_signed_in());
+    }
+
+    #[test]
+    fn history_reconcile_preserves_same_day_repeats_and_is_idempotent() {
+        let item: rustypipe::model::HistoryItem<rustypipe::model::TrackItem> = serde_json::from_value(json!({
+            "item": {
+                "id": "dQw4w9WgXcQ",
+                "name": "Never Gonna Give You Up",
+                "duration": 213,
+                "cover": [],
+                "artists": [{"id": "UC1", "name": "Rick Astley"}],
+                "album": {"id": "MPREb_1", "name": "Whenever You Need Somebody"},
+                "artist_id": null,
+                "view_count": null,
+                "track_type": "track",
+                "track_nr": null,
+                "by_va": false
+            },
+            "playback_date": "2025-05-10",
+            "playback_date_txt": "May 2025"
+        }))
+        .expect("valid HistoryItem json");
+        let ev = history_item_to_event(&item, 0).expect("valid track should map");
+        assert_eq!(ev.track_id, "ytm:dQw4w9WgXcQ");
+        assert_eq!(ev.duration_ms, 213_000);
+        assert_eq!(ev.listened_ms, 213_000);
+        assert_eq!(ev.source, "ytm");
+        assert_eq!(ev.origin.as_deref(), Some(crate::metrics::ORIGIN_YTM_HISTORY));
+
+        // Two genuine plays on the same day in YTM must both be kept with distinct timestamps.
+        let (first_batch, skipped1) = reconcile_daily_plays(vec![ev.clone(), ev.clone()], &[]);
+        assert_eq!((first_batch.len(), skipped1), (2, 0));
+        assert_ne!(first_batch[0].started_at, first_batch[1].started_at);
+
+        // Re-syncing the exact same 2 plays must be idempotent (0 kept, 2 skipped).
+        let (resync, skipped2) = reconcile_daily_plays(vec![ev.clone(), ev.clone()], &first_batch);
+        assert_eq!((resync.len(), skipped2), (0, 2));
+
+        // A third play on the same day adds only the 1 new play.
+        let (third, skipped3) = reconcile_daily_plays(vec![ev.clone(), ev.clone(), ev.clone()], &first_batch);
+        assert_eq!((third.len(), skipped3), (1, 2));
+
+        // A local Rustify app play (origin == None) on the same day does not suppress official YTM plays.
+        let mut local_app_play = ev.clone();
+        local_app_play.origin = None;
+        let (with_local, skipped_local) = reconcile_daily_plays(vec![ev], &[local_app_play]);
+        assert_eq!((with_local.len(), skipped_local), (1, 0));
     }
 }

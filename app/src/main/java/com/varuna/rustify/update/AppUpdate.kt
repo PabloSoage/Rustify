@@ -29,8 +29,9 @@ import java.util.concurrent.TimeUnit
  */
 object AppUpdate {
 
-    const val OWNER = "PabloSoage"
-    const val REPO = "Rustify"
+    const val OWNER = UpdateVersion.DEFAULT_OWNER
+    const val REPO = UpdateVersion.DEFAULT_REPO
+    const val FULL_REPO = "$OWNER/$REPO"
     const val RELEASES_PAGE = "https://github.com/$OWNER/$REPO/releases/latest"
     private const val LATEST_API = "https://api.github.com/repos/$OWNER/$REPO/releases/latest"
     // Newest-first list of releases, used to build a cumulative changelog covering every version
@@ -57,54 +58,31 @@ object AppUpdate {
             .build()
     }
 
-    /** Numeric [major, minor, patch] parsed from any version-ish string ("v2.11.4-beta", "2.11.4b"). */
-    private fun parseVersion(s: String): List<Int> {
-        val m = Regex("(\\d+)\\.(\\d+)(?:\\.(\\d+))?").find(s) ?: return emptyList()
-        val patch = m.groupValues.getOrNull(3)?.takeIf { it.isNotEmpty() } ?: "0"
-        return listOf(m.groupValues[1].toInt(), m.groupValues[2].toInt(), patch.toInt())
-    }
+    /** True when [latest] is strictly greater than [current], honoring SemVer and prereleases. */
+    fun isNewer(latest: String, current: String): Boolean = UpdateVersion.isNewer(latest, current)
 
-    /**
-     * Orderable key for a version string, so releases sort by number rather than alphabetically
-     * ("2.12.9" sorts *above* "2.12.10" as text). Unparseable versions sort last.
-     */
-    private fun versionKey(s: String): Long {
-        val v = parseVersion(s)
-        if (v.isEmpty()) return -1L
-        return v.getOrElse(0) { 0 } * 1_000_000L +
-            v.getOrElse(1) { 0 } * 1_000L +
-            v.getOrElse(2) { 0 }
-    }
-
-    /** True when [latest] is strictly greater than [current] component-by-component. */
-    fun isNewer(latest: String, current: String): Boolean {
-        val a = parseVersion(latest)
-        val b = parseVersion(current)
-        if (a.isEmpty() || b.isEmpty()) return false
-        for (i in 0 until maxOf(a.size, b.size)) {
-            val x = a.getOrElse(i) { 0 }
-            val y = b.getOrElse(i) { 0 }
-            if (x != y) return x > y
-        }
-        return false
-    }
-
-    private fun installedVersion(context: Context): String =
+    fun installedVersion(context: Context): String =
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
             .getOrNull() ?: ""
 
-    /** Pick the release APK asset that matches this device's primary ABI. */
-    private fun matchApkAsset(assets: List<JSONObject>): JSONObject? {
-        val abis = Build.SUPPORTED_ABIS?.toList() ?: emptyList()
-        val apks = assets.filter { it.optString("name").endsWith(".apk", ignoreCase = true) }
+    /** Pure name selector for the release APK matching [abis], never picking a Wear OS APK. */
+    internal fun matchApkAssetName(assetNames: List<String>, abis: List<String>): String? {
+        val apks = assetNames.filter { it.endsWith(".apk", ignoreCase = true) }
         for (abi in abis) {
-            apks.firstOrNull { it.optString("name").contains(abi, ignoreCase = true) }?.let { return it }
+            apks.firstOrNull { it.contains(abi, ignoreCase = true) }?.let { return it }
         }
         // Single universal APK with no ABI in the name, which is not the watch's.
-        return apks.firstOrNull { a ->
-            val n = a.optString("name").lowercase()
+        return apks.firstOrNull { name ->
+            val n = name.lowercase()
             listOf("arm64-v8a", "armeabi", "x86_64", "x86", "wear").none { n.contains(it) }
         }
+    }
+
+    /** Pick the release APK asset that matches [abis] (primary ABI first), never picking a Wear OS APK. */
+    internal fun matchApkAsset(assets: List<JSONObject>, abis: List<String> = Build.SUPPORTED_ABIS?.toList() ?: emptyList()): JSONObject? {
+        val pickedName = matchApkAssetName(assets.mapNotNull { it.optString("name").takeIf(String::isNotBlank) }, abis)
+            ?: return null
+        return assets.firstOrNull { it.optString("name") == pickedName }
     }
 
     /** GET [url] as JSON text, throwing on a non-2xx response. */
@@ -170,7 +148,8 @@ object AppUpdate {
 
         val releases = (listOfNotNull(newest) + listed)
             .distinctBy { it.optString("tag_name") }
-            .sortedByDescending { versionKey(it.optString("tag_name")) }
+            .filter { UpdateVersion.parse(it.optString("tag_name")) != null }
+            .sortedWith(compareByDescending { UpdateVersion.parse(it.optString("tag_name")) })
 
         val missed = releases.filter { isNewer(it.optString("tag_name"), installed) }
         if (missed.isEmpty()) return@withContext null
@@ -182,17 +161,27 @@ object AppUpdate {
         val assets = ArrayList<JSONObject>()
         if (assetsArr != null) for (i in 0 until assetsArr.length()) assets.add(assetsArr.getJSONObject(i))
         val apk = matchApkAsset(assets)
+        val apkName = apk?.optString("name")?.takeIf { it.isNotBlank() }
+        val apkUrl = apk?.optString("browser_download_url")?.takeIf { VerifiedDownload.isTrusted(it, FULL_REPO) }
+        val directSha = VerifiedDownload.sha256Of(apk?.optString("digest"))
+        val fallbackSha = if (directSha == null && apkName != null) {
+            val sumsUrl = assets.firstOrNull {
+                it.optString("name").equals("SHA256SUMS.txt", ignoreCase = true) ||
+                    it.optString("name").equals("SHA256SUMS", ignoreCase = true)
+            }?.optString("browser_download_url")?.takeIf { VerifiedDownload.isTrusted(it, FULL_REPO) }
+            sumsUrl?.let { url -> runCatching { getJson(url) }.getOrNull()?.let { VerifiedDownload.parseSha256Sums(it, apkName) } }
+        } else null
 
         UpdateInfo(
             tag = tag,
-            versionName = parseVersion(tag).joinToString(".").ifEmpty { tag },
+            versionName = UpdateVersion.parse(tag)?.coreString ?: tag,
             title = latest.optString("name").ifBlank { tag },
             body = buildCumulativeBody(missed),
             htmlUrl = latest.optString("html_url").ifBlank { RELEASES_PAGE },
-            apkUrl = apk?.optString("browser_download_url")?.takeIf { it.isNotBlank() },
-            apkName = apk?.optString("name")?.takeIf { it.isNotBlank() },
+            apkUrl = apkUrl,
+            apkName = apkName,
             apkSize = apk?.optLong("size") ?: 0L,
-            apkSha256 = VerifiedDownload.sha256Of(apk?.optString("digest")),
+            apkSha256 = directSha ?: fallbackSha,
         )
     }
 
@@ -209,7 +198,7 @@ object AppUpdate {
             // Clear stale downloads so cacheDir doesn't accumulate old APKs.
             dir.listFiles()?.forEach { runCatching { it.delete() } }
             val out = File(dir, VerifiedDownload.safeName(info.apkName, "rustify-update.apk"))
-            VerifiedDownload.fetch(url, sha256, info.apkSize, out, onProgress)
+            VerifiedDownload.fetch(url, sha256, info.apkSize, out, allowedRepo = FULL_REPO, onProgress = onProgress)
             try {
                 verify(context, out)
             } catch (e: Exception) {

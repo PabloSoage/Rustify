@@ -25,8 +25,13 @@ android {
         applicationId = "com.varuna.rustify"
         minSdk = 29
         targetSdk = 37
-        versionCode = 1
         versionName = "6.1.2b"
+        val parsedVer = Regex("""(\d+)\.(\d+)(?:\.(\d+))?""").find(versionName ?: "")
+        val computedVersionCode = parsedVer?.let {
+            it.groupValues[1].toInt() * 10_000 + it.groupValues[2].toInt() * 100 +
+                (it.groupValues[3].takeIf { p -> p.isNotEmpty() }?.toInt() ?: 0)
+        } ?: 1
+        versionCode = providers.gradleProperty("android.versionCode").orNull?.toIntOrNull() ?: computedVersionCode
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -326,10 +331,13 @@ targets.forEach { target ->
         val clangDir = if (isWindows) {
             file("${effectiveNdkDir.absolutePath}/toolchains/llvm/prebuilt/$hostTag/bin")
         } else {
-            file("${effectiveNdkDir.absolutePath}/toolchains/llvm/prebuilt/$hostTag/lib64")
+            listOf("lib64", "lib")
+                .map { file("${effectiveNdkDir.absolutePath}/toolchains/llvm/prebuilt/$hostTag/$it") }
+                .firstOrNull { it.exists() }
+                ?: file("${effectiveNdkDir.absolutePath}/toolchains/llvm/prebuilt/$hostTag/lib64")
         }
 
-        environment("LIBCLANG_PATH", clangDir.absolutePath)
+        environment("LIBCLANG_PATH", System.getenv("LIBCLANG_PATH")?.takeIf { it.isNotBlank() } ?: clangDir.absolutePath)
         if (isWindows) {
             // On Windows, libclang.dll depends on other DLLs in the same folder. We append it to PATH.
             val currentPath = System.getenv("PATH") ?: ""

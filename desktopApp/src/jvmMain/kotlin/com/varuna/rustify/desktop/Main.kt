@@ -94,6 +94,24 @@ fun main(args: Array<String>) {
 
     // Before anything names NativeEngine: on the desktop the library is not on java.library.path.
     CoreLoader.install()
+    // Register the Windows AppUserModelID before creating the window so Windows 11's media overlay
+    // (SMTC) displays "Rustify" and its icon instead of "Unknown app".
+    if (System.getProperty("os.name").orEmpty().startsWith("Windows")) {
+        val iconFile = File(AppDirs.data, "app_icon.png")
+        runCatching {
+            if (!iconFile.isFile || iconFile.length() == 0L) {
+                object {}.javaClass.classLoader.getResourceAsStream("rustify.png")?.use { input ->
+                    iconFile.parentFile?.mkdirs()
+                    iconFile.outputStream().use { input.copyTo(it) }
+                }
+            }
+        }
+        com.varuna.rustify.engine.WindowStyle.registerAppIdentity(
+            aumid = "com.varuna.rustify",
+            displayName = "Rustify",
+            iconPath = iconFile.takeIf { it.isFile }?.absolutePath,
+        )
+    }
     // The log viewer's buffer, from the first line on.
     com.varuna.rustify.util.DesktopLogBook.install()
     com.varuna.rustify.platform.CrashNote.install(AppDirs.data)
@@ -151,12 +169,16 @@ fun main(args: Array<String>) {
         var language by remember {
             mutableStateOf(appPlatform.prefs().getString("app_language") ?: "system").also { applyLocale(it.value) }
         }
+        val quitRef = remember { java.util.concurrent.atomic.AtomicReference<() -> Unit>({}) }
         val shell = remember {
-            com.varuna.rustify.ui.DesktopAppShell(onLanguage = { code ->
-                applyLocale(code)
-                NativeEngine.setLanguageNative(defaultLanguage())
-                language = code
-            })
+            com.varuna.rustify.ui.DesktopAppShell(
+                onLanguage = { code ->
+                    applyLocale(code)
+                    NativeEngine.setLanguageNative(defaultLanguage())
+                    language = code
+                },
+                onQuit = { quitRef.get().invoke() },
+            )
         }
 
         // The computer's name is what the others in a Jam see, unless one is set in the Jam tab. From
@@ -217,6 +239,7 @@ fun main(args: Array<String>) {
             }
             exitApplication()
         }
+        quitRef.set(::quit)
 
         // The screens wait for the core's start-up: restoring the Spotify session before the client
         // knows its cache folder would work, and then forget what it learned.

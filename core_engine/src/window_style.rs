@@ -49,3 +49,66 @@ pub fn dark_frame(hwnd: isize) -> bool {
 pub fn dark_frame(_hwnd: isize) -> bool {
     false
 }
+
+/// Registers an explicit Windows AppUserModelID for this process and writes its `DisplayName` and
+/// optional `IconUri` under `HKCU\Software\Classes\AppUserModelId\<aumid>` so Windows 11's System
+/// Media Transport Controls (SMTC) overlay displays the app name and icon instead of "Unknown app".
+/// Call before creating the main window or starting media controls. No-op outside Windows.
+#[cfg(windows)]
+pub fn register_app_identity(aumid: &str, display_name: &str, icon_path: Option<&str>) -> bool {
+    use windows_sys::Win32::Foundation::ERROR_SUCCESS;
+    use windows_sys::Win32::System::Registry::{
+        RegCloseKey, RegCreateKeyW, RegSetValueExW, HKEY, HKEY_CURRENT_USER, REG_SZ,
+    };
+    use windows_sys::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID;
+
+    if aumid.is_empty() || display_name.is_empty() {
+        return false;
+    }
+
+    fn to_wide(s: &str) -> Vec<u16> {
+        s.encode_utf16().chain(std::iter::once(0)).collect()
+    }
+
+    let subkey = to_wide(&format!("Software\\Classes\\AppUserModelId\\{aumid}"));
+    let mut hkey: HKEY = std::ptr::null_mut();
+    // SAFETY: `subkey` is NUL-terminated UTF-16 and `hkey` receives the opened/created key handle.
+    let reg_ok = unsafe { RegCreateKeyW(HKEY_CURRENT_USER, subkey.as_ptr(), &mut hkey) == ERROR_SUCCESS };
+    if reg_ok && !hkey.is_null() {
+        let set_sz = |name: &str, value: &str| {
+            let name_w = to_wide(name);
+            let value_w = to_wide(value);
+            let bytes = (value_w.len() * std::mem::size_of::<u16>()) as u32;
+            // SAFETY: `hkey` is an open registry key and both UTF-16 buffers are NUL-terminated.
+            unsafe {
+                RegSetValueExW(
+                    hkey,
+                    name_w.as_ptr(),
+                    0,
+                    REG_SZ,
+                    value_w.as_ptr() as *const u8,
+                    bytes,
+                );
+            }
+        };
+        set_sz("DisplayName", display_name);
+        set_sz("IconBackgroundColor", "FF121212");
+        if let Some(icon) = icon_path.filter(|p| !p.is_empty()) {
+            set_sz("IconUri", icon);
+        }
+        // SAFETY: `hkey` was opened by `RegCreateKeyExW` above.
+        unsafe {
+            RegCloseKey(hkey);
+        }
+    }
+
+    let aumid_w = to_wide(aumid);
+    // SAFETY: `aumid_w` is a valid NUL-terminated UTF-16 string.
+    let aumid_ok = unsafe { SetCurrentProcessExplicitAppUserModelID(aumid_w.as_ptr()) >= 0 };
+    reg_ok && aumid_ok
+}
+
+#[cfg(not(windows))]
+pub fn register_app_identity(_aumid: &str, _display_name: &str, _icon_path: Option<&str>) -> bool {
+    false
+}

@@ -39,6 +39,7 @@ class DesktopUpdateTest {
     @Test
     fun newerIsByNumberNotByText() {
         assertTrue(DesktopUpdate.isNewer("v2.12.10-beta", "2.12.9"))
+        assertTrue(DesktopUpdate.isNewer("v5.0.0", "5.0.0b"))
         assertFalse(DesktopUpdate.isNewer("v5.0.0b", "5.0.0"))
         assertFalse(DesktopUpdate.isNewer("v4.9.9", "5.0.0"))
         assertFalse(DesktopUpdate.isNewer("v5.0.1", ""))

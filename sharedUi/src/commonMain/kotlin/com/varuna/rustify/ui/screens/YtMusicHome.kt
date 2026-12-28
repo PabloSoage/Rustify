@@ -94,6 +94,7 @@ internal fun ytmHomeSeeds(currentTrackId: String?, favorites: List<YtmTrack>): L
 /** The title of a shelf the app names itself; null when YouTube Music titled it. */
 private fun shelfTitle(id: String): StringResource? = when (id) {
     "quick_picks" -> Res.string.ytm_home_quick_picks
+    "ytm_history" -> Res.string.ytm_home_history
     "top_songs" -> Res.string.ytm_home_top_songs
     "new_albums" -> Res.string.ytm_home_new_albums
     "top_artists" -> Res.string.ytm_home_top_artists
@@ -207,7 +208,7 @@ private fun ShelfHeader(text: String) {
 }
 
 @Composable
-private fun YtmShelf(
+internal fun YtmShelf(
     shelf: YtmHomeShelf,
     currentTrackId: String?,
     onTrackClick: (List<FullTrack>, Int) -> Unit,

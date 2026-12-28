@@ -6,6 +6,7 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.varuna.rustify.update.UpdateVersion
 import com.varuna.rustify.update.VerifiedDownload
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -24,8 +25,9 @@ import org.json.JSONObject
  * their own, and "update available" with nothing to install would be noise.
  */
 object DesktopUpdate {
-    const val OWNER = "PabloSoage"
-    const val REPO = "Rustify"
+    const val OWNER = UpdateVersion.DEFAULT_OWNER
+    const val REPO = UpdateVersion.DEFAULT_REPO
+    const val FULL_REPO = "$OWNER/$REPO"
     const val RELEASES_PAGE = "https://github.com/$OWNER/$REPO/releases/latest"
     private const val LATEST_API = "https://api.github.com/repos/$OWNER/$REPO/releases/latest"
     private const val RELEASES_API = "https://api.github.com/repos/$OWNER/$REPO/releases?per_page=30"
@@ -95,6 +97,12 @@ object DesktopUpdate {
         val tag = json.optString("tag_name").takeIf { it.isNotBlank() } ?: return null
         val assets = json.optJSONArray("assets")
         val found = if (assets == null) emptyList() else (0 until assets.length()).mapNotNull { assets.optJSONObject(it) }
+        val sumsAsset = found.firstOrNull { it.optString("name").equals("SHA256SUMS.txt", ignoreCase = true) || it.optString("name").equals("SHA256SUMS", ignoreCase = true) }
+        val sumsText by lazy {
+            val url = sumsAsset?.optString("browser_download_url")?.takeIf { VerifiedDownload.isTrusted(it, FULL_REPO) }
+                ?: return@lazy null
+            runCatching { getText(url) }.getOrNull()
+        }
         return Release(
             tag = tag,
             title = json.optString("name").ifBlank { tag },
@@ -102,11 +110,25 @@ object DesktopUpdate {
             htmlUrl = json.optString("html_url").ifBlank { RELEASES_PAGE },
             assets = found.mapNotNull { it.optString("name").takeIf { name -> name.isNotBlank() } },
             files = found.mapNotNull { asset ->
-                val url = asset.optString("browser_download_url").takeIf(VerifiedDownload::isTrusted) ?: return@mapNotNull null
-                val sha256 = VerifiedDownload.sha256Of(asset.optString("digest")) ?: return@mapNotNull null
-                asset.optString("name") to Package(url, sha256, asset.optLong("size"))
+                val name = asset.optString("name").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val url = asset.optString("browser_download_url").takeIf { VerifiedDownload.isTrusted(it, FULL_REPO) } ?: return@mapNotNull null
+                val sha256 = VerifiedDownload.sha256Of(asset.optString("digest"))
+                    ?: sumsText?.let { VerifiedDownload.parseSha256Sums(it, name) }
+                    ?: return@mapNotNull null
+                name to Package(url, sha256, asset.optLong("size"))
             }.toMap(),
         )
+    }
+
+    private fun getText(url: String): String {
+        val request = Request.Builder()
+            .url(url)
+            .header("User-Agent", "Rustify-Updater")
+            .build()
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) error("GitHub HTTP ${response.code}")
+            return response.body.string()
+        }
     }
 
     /**
@@ -115,8 +137,11 @@ object DesktopUpdate {
      * any release counts), [preference] the package endings in the order to offer them.
      */
     fun pick(releases: List<Release>, installed: String, platform: String?, preference: List<String>): UpdateInfo? {
-        val sorted = releases.distinctBy { it.tag }.sortedByDescending { versionKey(it.tag) }
-        val missed = if (parseVersion(installed).isEmpty()) sorted.take(1) else sorted.filter { isNewer(it.tag, installed) }
+        val sorted = releases
+            .distinctBy { it.tag }
+            .filter { UpdateVersion.parse(it.tag) != null }
+            .sortedWith(compareByDescending { UpdateVersion.parse(it.tag) })
+        val missed = if (UpdateVersion.parse(installed) == null) sorted.take(1) else sorted.filter { isNewer(it.tag, installed) }
         val latest = missed.firstOrNull { platform == null || packageFor(it.assets, platform, preference) != null } ?: return null
         val notes = missed.dropWhile { it !== latest }
         val asset = platform?.let { packageFor(latest.assets, it, preference) }
@@ -132,13 +157,23 @@ object DesktopUpdate {
         )
     }
 
-    /** Downloads [info]'s package to the user's Downloads, checked; see [VerifiedDownload.fetch]. */
+    /** Downloads [info]'s verified package into the app's update cache folder (clearing stale files first). */
     suspend fun download(info: UpdateInfo, onProgress: (Float) -> Unit): File = withContext(Dispatchers.IO) {
         val file = info.file ?: error("No package to download")
-        val downloads = File(System.getProperty("user.home").orEmpty(), "Downloads")
-        val folder = if (downloads.isDirectory) downloads else File(AppDirs.cache, "updates").apply { mkdirs() }
+        val folder = if (WindowsAutoUpdater.isWindows()) {
+            WindowsAutoUpdater.updatesDir().also { dir ->
+                dir.listFiles()?.forEach { old ->
+                    if (old.isFile && (old.name.endsWith(".msi", true) || old.name.endsWith(".exe", true) || old.name.endsWith(".zip", true) || old.name.endsWith(".part", true))) {
+                        runCatching { old.delete() }
+                    }
+                }
+            }
+        } else {
+            val downloads = File(System.getProperty("user.home").orEmpty(), "Downloads")
+            if (downloads.isDirectory) downloads else File(AppDirs.cache, "updates").apply { mkdirs() }
+        }
         val target = File(folder, VerifiedDownload.safeName(info.asset, "rustify-update"))
-        VerifiedDownload.fetch(file.url, file.sha256, file.size, target, onProgress)
+        VerifiedDownload.fetch(file.url, file.sha256, file.size, target, allowedRepo = FULL_REPO, onProgress = onProgress)
         target
     }
 
@@ -190,29 +225,11 @@ object DesktopUpdate {
     }
 
     /** `[major, minor, patch]` from "v5.0.0b", "v2.11.4-beta" or "5.1"; empty when there is no number. */
-    fun parseVersion(s: String): List<Int> {
-        val start = s.indexOfFirst { it.isDigit() }
-        if (start < 0) return emptyList()
-        val parts = s.substring(start).takeWhile { it.isDigit() || it == '.' }.split('.').filter { it.isNotEmpty() }.take(3)
-        if (parts.size < 2) return emptyList()
-        val numbers = parts.map { it.toIntOrNull() ?: return emptyList() }
-        return numbers + List(3 - numbers.size) { 0 }
-    }
+    fun parseVersion(s: String): List<Int> =
+        UpdateVersion.parse(s)?.let { listOf(it.major, it.minor, it.patch) } ?: emptyList()
 
-    private fun versionKey(s: String): Long {
-        val v = parseVersion(s)
-        if (v.isEmpty()) return -1L
-        return v[0] * 1_000_000L + v[1] * 1_000L + v[2]
-    }
-
-    /** True when [latest] is strictly greater than [current], number by number. */
-    fun isNewer(latest: String, current: String): Boolean {
-        val a = parseVersion(latest)
-        val b = parseVersion(current)
-        if (a.isEmpty() || b.isEmpty()) return false
-        for (i in 0 until 3) if (a[i] != b[i]) return a[i] > b[i]
-        return false
-    }
+    /** True when [latest] is strictly greater than [current], honoring SemVer and prereleases. */
+    fun isNewer(latest: String, current: String): Boolean = UpdateVersion.isNewer(latest, current)
 
     /** The release notes as plain text: comments gone, heading marks and emphasis dropped. */
     fun plainNotes(markdown: String): String {

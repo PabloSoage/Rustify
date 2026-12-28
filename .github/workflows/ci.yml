@@ -6,6 +6,7 @@ on:
     # main): every step of it has to keep the APK's checks green.
     branches: [main, 'release/**']
   pull_request:
+  workflow_dispatch:
   schedule:
     - cron: '17 6 * * 1'
 

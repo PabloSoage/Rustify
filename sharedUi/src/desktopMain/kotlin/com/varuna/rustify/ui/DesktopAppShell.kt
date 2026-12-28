@@ -69,7 +69,10 @@ private val Accent get() = AccentColor
  * open and for whoever prefers it. The screens not moved yet say so, with a way back. [onLanguage]
  * is the window's: it puts the interface in the language Settings picked.
  */
-class DesktopAppShell(private val onLanguage: (String) -> Unit = {}) : AppShell {
+class DesktopAppShell(
+    private val onLanguage: (String) -> Unit = {},
+    private val onQuit: () -> Unit = {},
+) : AppShell {
     @Composable
     override fun SignIn(onLogin: (String) -> Unit, onCancel: () -> Unit) {
         val helper = remember { LoginHelper.locate() }
@@ -208,7 +211,7 @@ class DesktopAppShell(private val onLanguage: (String) -> Unit = {}) : AppShell 
     // The phone's check for an update on launch; the release page instead of an install.
     @Composable
     override fun StartupEffects(host: ShellHost) {
-        DesktopStartupUpdateCheck(host)
+        DesktopStartupUpdateCheck(host, onQuit = onQuit)
         com.varuna.rustify.ui.screens.DriveAutoSync(host.spotifyRepo, host.ytmRepo)
     }
 
@@ -248,7 +251,7 @@ class DesktopAppShell(private val onLanguage: (String) -> Unit = {}) : AppShell 
                 DesktopMcpSection()
             }
             SettingsSlot.ADVANCED -> {
-                DesktopUpdatesSection()
+                DesktopUpdatesSection(onQuit = onQuit)
                 com.varuna.rustify.ui.screens.DiagnosticsSection(onViewLogs = { host.navigate(Screen.LogViewer) })
                 com.varuna.rustify.ui.screens.SpotifyHashInspectorSection()
             }
@@ -275,7 +278,7 @@ class DesktopAppShell(private val onLanguage: (String) -> Unit = {}) : AppShell 
 
     // The phone's refresh button in Settings' top bar: check for an update now.
     @Composable
-    override fun SettingsActions(host: ShellHost) = DesktopUpdateAction()
+    override fun SettingsActions(host: ShellHost) = DesktopUpdateAction(onQuit = onQuit)
 
     override fun applyLanguage(code: String) = onLanguage(code)
 
