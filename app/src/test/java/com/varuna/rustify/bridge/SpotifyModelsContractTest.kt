@@ -561,7 +561,7 @@ class SpotifyModelsContractTest {
             TopGenres(genres = listOf(TopGenres.Genre(name = "trip hop", percent = 41.7)), pending = 3),
             fixture<TopGenres>("TopGenres")
         )
-        val song = play.copy(startedAt = 0, listenedMs = 0, counted = false, completed = false, source = "")
+        val song = play.copy(startedAt = 0, listenedMs = 0, counted = false, completed = false, source = "", origin = null)
         assertEquals(
             WishGranted(Wish(understood = listOf("calm"), unknown = "Sigur Ros", minutes = 45, shape = SetShape.UP), listOf(song)),
             fixture<WishGranted>("WishGranted")

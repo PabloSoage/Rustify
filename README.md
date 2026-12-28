@@ -21,6 +21,9 @@ browser.
   bit-perfect USB, and speakers and TVs over DLNA or Chromecast.
 - **Knows the song:** synced lyrics with translation and romanisation on the device, credits, and "what song
   is this?" for what sounds around you.
+- **Finds by sound:** ask for "something calm to drive at night", set how many minutes a session lasts, or
+  walk a map of your own songs where the alike are neighbours. Worked out on the device.
+- **Lets you sing:** takes the voice out of a song on the device, with the words filling in as they are sung.
 - **Remembers for you:** statistics, a recap of any year, daily mixes and an AI DJ that can run entirely
   on your phone.
 - **Yours:** no ads, no tracking, no account needed to start. Your data stays on your devices, and can
@@ -42,7 +45,7 @@ docker run -d --name rustify -p 8484:8484 -v rustify:/data ghcr.io/pablosoage/ru
 Rustify is a personal project, released as betas, and is not affiliated with any of the services it can
 play from.
 
-> **Current:** app `6.0.0b` · core `6.0.0` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV
+> **Current:** app `6.1.0b` · core `6.1.0` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV · Wear OS 3+
 >
 > The Rust core is built from the same commit as every app and carries the same version number.
 
@@ -100,11 +103,31 @@ desktop and iOS builds are **not signed** with a paid certificate, so the system
 | Platform | File | Notes |
 | --- | --- | --- |
 | **Android** 10+ | `Rustify-<version>-android-arm64-v8a.apk` (most phones), `-armeabi-v7a` (older 32-bit), `-x86_64` (emulators) | Allow installing from your browser or file manager. Updates install over the previous version, and the app can update itself. |
+| **Wear OS** 3+ | `Rustify-<version>-wear-os.apk` | A companion for the watch, see below. |
 | **Windows** 10/11 x64 | `-windows-x86_64.msi` or `-setup.exe`, or `-portable.zip` | SmartScreen: *More info → Run anyway*. The portable build keeps its data next to itself. |
 | **Linux** x64 / arm64 | `.deb`, `.rpm`, `.AppImage` or `-portable.tar.gz` | The Spotify sign-in window uses WebKitGTK 4.1 (`libwebkit2gtk-4.1-0` on Debian/Ubuntu); without it, paste the cookie instead. Ubuntu 22.04, Debian 12 or newer (glibc 2.35). |
 | **macOS** Apple Silicon / Intel | `-macos-arm64.dmg` / `-macos-x86_64.dmg` | Gatekeeper: right-click the app → *Open* the first time (or `xattr -dr com.apple.quarantine /Applications/Rustify.app`). |
 | **iOS** 16+ | `-ios-unsigned.ipa` | Install with [AltStore](https://altstore.io) or [SideStore](https://sidestore.io), which sign it with your own Apple ID. |
 | **Web** | `rustify-server-<version>-linux-<arch>.tar.gz` (x86_64, aarch64, armv7) | See below. |
+
+### On a Wear OS watch
+
+The watch shows what the phone plays, with its controls and the words in time, looks through the phone's music,
+and keeps the songs you choose to play them on its own, to headphones, with the phone at home. What you hear on
+the run is counted when the two meet again.
+
+A watch cannot open an APK by itself, so it is installed once from a computer with
+[adb](https://developer.android.com/tools/releases/platform-tools):
+
+1. On the watch: *Settings → About → Versions*, tap *Build number* seven times; then *Developer options → Wireless
+   debugging → Pair new device*.
+2. On the computer, on the same Wi-Fi: `adb pair <address:port>` with the code on the watch, `adb connect
+   <address:port>` with the address of the *Wireless debugging* page, and `adb install Rustify-<version>-wear-os.apk`.
+3. Open Rustify on both. The phone's copy has to be the one from these releases too: the two only talk when they are
+   signed with the same key.
+
+It needs a watch paired through Google's Wear OS, version 3 or later. Samsung's watches from the Galaxy Watch4 on
+are; the ones with Tizen, HarmonyOS or watchOS are not.
 
 ### The web interface (`rustify-server`)
 
@@ -312,6 +335,13 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
   has it: with no connection, across restarts, or before you have connected an account at all.
 - **Find anything** — One box, from any screen, for songs, settings, screens and actions.
 - **Several songs at once** — Long-press one, tick the rest, and queue, like, download or add them together.
+- **Play something like…** — Ask for it in your words ("quiet piano for reading", "something calm to drive at
+  night") and it chooses among your songs by how they sound. A small neural network listens to each song once, on
+  the device and with no connection; nothing is sent anywhere.
+- **Sessions** — How many minutes, and from soft to loud, the other way round, or up and down again: your songs in
+  order of energy, each going into the next on the beat and in key.
+- **Map of your music** — Every song a point, the ones that sound alike side by side. Tap a place and it plays from
+  there, or draw a path through it.
 - **Goes well with** — For any song, the ones of yours that follow it best by key, tempo and what you play
   side by side; and *order so it flows* does it for the whole queue.
 - **Blend** — Two people's tastes as one playlist: each shares a line of text, with no server in between.
@@ -388,6 +418,8 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 <summary><b>Outside the App</b></summary>
 
 - **Home-screen widget, Quick Settings tile and launcher shortcuts.**
+- **On your wrist** — A Wear OS app: controls, words, the phone's library, and songs of its own for going out without
+  the phone. See [On a Wear OS watch](#on-a-wear-os-watch).
 - **Headphone button** — Two and three presses do what you choose.
 - **AI agents (MCP, desktop)** — Turn it on in Settings and Claude, Cursor or any MCP client on the
   same computer can see what plays, search, queue, seek, set the volume, read the lyrics and open links in
@@ -414,6 +446,11 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 - **Your colours** — The accent of your choice, the cover's or the system's, and a black background.
 - **Lyrics word by word** — Filled in as they are sung, on the whole screen, with a tap to jump to a line. They stay for
   when there is no connection, a song can be found by a line of it, and you can write and time your own.
+- **Karaoke** — A switch over the lyrics takes the voice out of the song playing, on the device, and leaves you a
+  slider to bring back as much of it as you need. The first time it fetches its model (13 MB). A computer
+  needs about a fifth of the song's length; a phone, longer, and the song goes on playing meanwhile. The copy is kept, so
+  the second time is at once. It uses some 600 MB of memory while it works, so phones with 2 GB are told that they
+  cannot.
 - **Lyrics cards** — Choose some lines and share them as a picture.
 - **Visualiser** — Moves with the song's own beat and takes the colours of its chords and cover.
 - **Undo** — A song taken out of the queue comes back with one tap.
@@ -461,6 +498,7 @@ the same app to Windows, Linux, macOS, iOS and the web:
 | `shared/` | Kotlin Multiplatform: models, the bridge to the core (`NativeEngine`), the queue player for the platforms that use the core's audio engine. |
 | `sharedUi/` | Compose Multiplatform: the screens and `RustifyApp`, the root every platform draws. What only one platform can do goes behind four seams — `PlayerController`, `AppPlatform`, `AppServices`, `AppShell`. |
 | `app/` | Android: Media3, Android Auto, widgets, the DSP offload, Gemini Nano. |
+| `wear/` | The watch: Compose for Wear OS over `:shared`, joined to the phone by Google's Data Layer. No core of its own. |
 | `desktopApp/` | Windows, Linux and macOS: a JVM app with jpackage installers, and `login/`, the Spotify sign-in window over the system webview (wry + tao). |
 | `iosApp/` | The iOS host (XcodeGen), embedding the shared interface as a framework. |
 | `server/` | `rustify-server`: the core behind an HTTP API (axum), the web build of `sharedUi` (Kotlin/Wasm) as static files, and the sessions in front of both. |
@@ -712,6 +750,9 @@ Rustify is made in spare time and given away. If it is useful to you, you can
 
 ## Acknowledgements
 
+- Karaoke runs [SCNet](https://github.com/starrytong/SCNet) (Weinan Tong and others, MIT) as converted by
+  [audiojs](https://huggingface.co/audiojs/scnet), and the songs are heard by [musicnn](https://github.com/jordipons/musicnn)
+  (Jordi Pons, ISC). Both run on [rten](https://github.com/robertknight/rten).
 - The app icon uses the logo of the
   [Lightkeepers](https://genshin-impact.fandom.com/wiki/Lightkeepers) from Genshin Impact.
 

@@ -213,9 +213,9 @@ fn subframe(bits: &mut Bits, x: &[i32]) {
 mod tests {
     use super::*;
 
-    fn written(samples: &[f32], channels: usize) -> Vec<u8> {
+    fn written(samples: &[f32], rate: u32, channels: usize) -> Vec<u8> {
         let mut out = io::Cursor::new(Vec::new());
-        let mut w = Writer::new(&mut out, 44_100, channels).unwrap();
+        let mut w = Writer::new(&mut out, rate, channels).unwrap();
         samples.chunks(1_001 * channels).for_each(|c| w.write(c).unwrap());
         w.finish().unwrap();
         out.into_inner()
@@ -234,12 +234,7 @@ mod tests {
     #[test]
     fn every_frame_says_its_own_rate() {
         for (rate, code, end) in [(44_100, 9, vec![]), (48_000, 10, vec![]), (12_345, 13, vec![0x30, 0x39]), (384_000, 14, vec![0x96, 0])] {
-            let file = std::env::temp_dir().join(format!("rustify-rate-{rate}-{}.flac", std::process::id()));
-            let mut to = Writer::new(std::fs::File::create(&file).unwrap(), rate, 2).unwrap();
-            to.write(&[0.5; 2 * 3 * BLOCK]).unwrap();
-            to.finish().unwrap();
-            let bytes = std::fs::read(&file).unwrap();
-            std::fs::remove_file(&file).unwrap();
+            let bytes = written(&[0.5; 2 * 3 * BLOCK], rate, 2);
             // After `fLaC` and the 38 bytes of STREAMINFO: sync, sizes, channels, number, block size and then the rate.
             assert_eq!(bytes[44] & 0x0F, code, "{rate}");
             assert_eq!(&bytes[49..49 + end.len()], end, "{rate}");
@@ -259,7 +254,7 @@ mod tests {
                 [noise, 0.0, if i / 50 % 2 == 0 { 1.0 } else { -1.0 }, (i as f32 * 0.05).sin() * 0.7]
             })
             .collect();
-        let bytes = written(&samples, 4);
+        let bytes = written(&samples, 44_100, 4);
         assert!(bytes.len() < samples.len() * 2 * 2 / 3, "{} bytes", bytes.len());
         let mut decoder = crate::engine::decode::Decoder::open(Box::new(io::Cursor::new(bytes)), Some("flac")).unwrap();
         assert_eq!((decoder.channels(), decoder.duration_ms()), (4, Some(680)));

@@ -56,6 +56,8 @@ jobs:
       # only here. It did in 4.9 (WorkManager) and again with Ktor 3.2 (a field with spaces in its name,
       # refused below DEX 040, which minSdk 29 is). Also without the NDK: the classes are all it reads.
       - run: ./gradlew :app:minifyBenchmarkWithR8 --no-daemon
+      # The watch, which has no native code: all of it, shrunk as it is published.
+      - run: ./gradlew :wear:assembleBenchmark --no-daemon
 
   # Known vulnerabilities, yanked versions, licences and where the crates come from (deny.toml).
   audit:
