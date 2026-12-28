@@ -38,6 +38,8 @@ final class WalkthroughTests: XCTestCase {
         localMusic()
         settings()
         ownServer()
+        karaoke()
+        sounds()
     }
 
     private func home() {
@@ -213,6 +215,67 @@ final class WalkthroughTests: XCTestCase {
         let toast = element("Track downloaded").waitForExistence(timeout: 30)
         record(toast ? "own-server-downloaded" : "own-server-downloaded-no-toast")
         XCTAssertFalse(element("Download track").exists, "the menu stayed open: the download was never asked for")
+    }
+
+    /// The voice taken out of the local song: the model is downloaded, run here, and the player moves to the copy.
+    private func karaoke() {
+        guard tap("Library"), tap("Local Music") else { return }
+        guard tap("Walkthrough Ñandú") else { return }
+        step("karaoke-playing", shows: "Pause", timeout: 20)
+        // The song's name is in the list and, below it, in the mini player, which opens the player.
+        let named = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "Walkthrough Ñandú"))
+        guard let mini = named.allElementsBoundByIndex.filter({ $0.isHittable }).max(by: { $0.frame.minY < $1.frame.minY }) else {
+            XCTFail("no mini player")
+            return
+        }
+        mini.tap()
+        guard tapExactly("Lyrics"), scrollTo(exactly("Karaoke")) else { return }
+        exactly("Karaoke").tap()
+        sleep(3)
+        record("karaoke-asked")
+        // The slider's name, there only when the copy is ready. "Taking the voice out" has the word too.
+        let ready = exactly("Voice").waitForExistence(timeout: 300)
+        sleep(5)
+        record("karaoke-ready")
+        XCTAssertTrue(ready, "the voice was not taken out")
+        guard tapExactly("Close") else { return }
+        step("karaoke-goes-on", shows: "Pause", timeout: 10)
+        _ = back()
+    }
+
+    /// The music asked for by how it sounds, with the one or two songs there are here.
+    private func sounds() {
+        guard tap("Home"), tap("Open menu"), tap("Play something like") else { return }
+        step("sounds", shows: "Something calm")
+        let now = element("Listen now")
+        if now.waitForExistence(timeout: 5) {
+            now.tap()
+            sleep(20)
+        }
+        guard tap("Happy, for a party") else { return }
+        step("sounds-asked", shows: "Understood", timeout: 20)
+        guard tapExactly("Session") else { return }
+        sleep(2)
+        record("sounds-session")
+        guard tapExactly("Map") else { return }
+        sleep(2)
+        record("sounds-map")
+        _ = back()
+    }
+
+    private func exactly(_ text: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", text)).firstMatch
+    }
+
+    private func tapExactly(_ text: String) -> Bool {
+        let target = exactly(text)
+        guard target.waitForExistence(timeout: 20) else {
+            XCTFail("nothing reads exactly \"\(text)\"")
+            record("missing-\(text)")
+            return false
+        }
+        target.tap()
+        return true
     }
 
     /// Dismisses any system permission alerts (Location, Microphone, Speech) via SpringBoard.
