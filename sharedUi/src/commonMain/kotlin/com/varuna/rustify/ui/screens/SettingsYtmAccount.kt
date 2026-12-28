@@ -99,7 +99,7 @@ fun YtmAccountSection(shell: AppShell, repo: YtMusicRepository) {
             Action(stringResource(Res.string.ytm_account_disconnect)) { session.disconnect() }
         }
     }
-    if (connecting) ConnectDialog(shell, onDone = { connecting = false })
+    if (connecting) YtmConnectDialog(shell, onDone = { connecting = false })
 }
 
 @Composable
@@ -116,7 +116,7 @@ private fun ProblemText() {
 
 /** What it means first; then Google's page, or the cookie by hand for who prefers it. */
 @Composable
-private fun ConnectDialog(shell: AppShell, onDone: () -> Unit) {
+internal fun YtmConnectDialog(shell: AppShell, onDone: () -> Unit) {
     val scope = rememberCoroutineScope()
     val page = shell.ytmSignIn
     var signingIn by remember { mutableStateOf(false) }
