@@ -605,10 +605,10 @@ class QueuePlayer(
         _ui.update { it.copy(loading = true, positionMs = 0, durationMs = null, error = null) }
         scope.launch {
             // No local copy: that is the song's, and this is one recording of it.
-            val audio = resolver.resolve(track, localCopy = null, hint = youtubeId)
+            val audio = resolver.attempt(track, localCopy = null, hint = youtubeId)
             if (token != currentToken) return@launch // Something else started meanwhile.
-            if (audio == null) {
-                endAudition(error = "Could not resolve \"${track.name}\"")
+            if (audio?.plays != true) {
+                endAudition(error = notResolved(track, audio))
                 return@launch
             }
             backend.send(EngineCommand.Load(token, audio.url, 0, gainOf(audio), play = true))
@@ -865,10 +865,10 @@ class QueuePlayer(
                     _ui.update { it.copy(positionMs = place) }
                 }
             }
-            val audio = resolve(track, hint)
+            val audio = resolver.attempt(track, localCopy, hint)
             if (token != currentToken) return@launch // Skipped while resolving.
-            if (audio == null) {
-                failed("Could not resolve \"${track.name}\"")
+            if (audio?.plays != true) {
+                failed(notResolved(track, audio))
                 return@launch
             }
             currentUrl = audio.url
@@ -1021,6 +1021,10 @@ class QueuePlayer(
         _ui.update { it.copy(playing = false, positionMs = 0, durationMs = null) }
         save()
     }
+
+    /** With the reason when there is one: without it, no connection and a song YouTube does not have look the same. */
+    private fun notResolved(track: FullTrack, answer: StreamResolver.Stream?): String =
+        "Could not resolve \"${track.name}\"" + answer?.error?.takeIf { it.isNotBlank() }?.let { ": ${it.take(300)}" }.orEmpty()
 
     private fun failed(message: String) {
         failuresInARow++

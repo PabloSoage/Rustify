@@ -30,7 +30,7 @@ fun AudioSourceRegistry.asStreamSources(): StreamResolver.Sources = object : Str
             },
             onFailure = { e ->
                 Log.w(TAG, "no source for ${track.id}: ${e.message}")
-                null
+                StreamResolver.Stream(success = false, error = (e as? AudioSourceChainException)?.reasons ?: e.message)
             },
         )
     }

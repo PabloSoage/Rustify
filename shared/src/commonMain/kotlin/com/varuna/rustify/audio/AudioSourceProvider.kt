@@ -123,5 +123,12 @@ interface AudioSourceProvider {
  * Carries the per-provider error list for diagnostics.
  */
 class AudioSourceChainException(val errors: List<Throwable>) : Exception(
-    "All audio providers failed: " + errors.joinToString { it.message ?: it::class.simpleName.orEmpty() }
-)
+    "All audio providers failed: " + reasonsOf(errors)
+) {
+    /** What each one said. */
+    val reasons: String get() = reasonsOf(errors)
+
+    private companion object {
+        fun reasonsOf(errors: List<Throwable>) = errors.joinToString { it.message ?: it::class.simpleName.orEmpty() }
+    }
+}

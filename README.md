@@ -45,7 +45,7 @@ docker run -d --name rustify -p 8484:8484 -v rustify:/data ghcr.io/pablosoage/ru
 Rustify is a personal project, released as betas, and is not affiliated with any of the services it can
 play from.
 
-> **Current:** app `6.1.0b` · core `6.1.0` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV · Wear OS 3+
+> **Current:** app `6.1.1b` · core `6.1.1` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV · Wear OS 3+
 >
 > The Rust core is built from the same commit as every app and carries the same version number.
 
@@ -185,7 +185,8 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 - **Spotify to audio** — Your liked tracks, playlists and albums come from Spotify; the Rust resolver
   matches each one against a source using ISRC lookups, folded-title comparison and a duration check,
   with a fallback chain behind it. YouTube audio is resolved by the core itself with one request — seconds
-  instead of the half minute yt-dlp took — with yt-dlp kept as the fallback and for downloads.
+  instead of the half minute yt-dlp took — with yt-dlp kept as the fallback and for downloads. A song
+  YouTube Music does not have is looked for in all of YouTube, and one that cannot start says why.
 - **Backends you can install** — Settings → Audio → **Add-ons**: paste a URL and it joins the same
   list as yt-dlp, Invidious and Deezer, reorderable and switchable, taking part in the same fallback
   chain. An add-on is told the title, the artists, the duration and the identifiers of a track and

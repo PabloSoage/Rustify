@@ -5,6 +5,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.JsonUnquotedLiteral
 
@@ -38,6 +39,11 @@ internal object CoreDispatch {
     fun string(answer: String): String =
         runCatching { (Json.parseToJsonElement(answer) as? JsonPrimitive)?.takeIf { it.isString }?.content }
             .getOrNull() ?: ""
+
+    /** What a failure envelope says went wrong; null when [answer] is not one. */
+    fun failure(answer: String): String? =
+        (value(answer) as? JsonObject)?.takeIf { (it["success"] as? JsonPrimitive)?.content == "false" }
+            ?.let { (it["error"] as? JsonPrimitive)?.content }
 
     /** A JSON number; [default] if not one. */
     fun long(answer: String, default: Long): Long = answer.trim().toLongOrNull() ?: default

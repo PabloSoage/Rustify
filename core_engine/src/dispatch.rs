@@ -892,7 +892,7 @@ pub(crate) fn dispatch(method: &str, args: &Value) -> String {
             );
             ok()
         }
-        // Answers the video id as a JSON string, "" when none was found.
+        // Answers the video id as a JSON string, or a failure envelope saying why there is none.
         "resolveYouTubeId" => {
             let spotify_id = text(args, "spotifyId");
             let hint = text(args, "youtubeId");
@@ -904,7 +904,7 @@ pub(crate) fn dispatch(method: &str, args: &Value) -> String {
                 if hint.is_empty() { None } else { Some(hint.as_str()) },
                 &cache_dir,
             ));
-            Value::String(found.unwrap_or_default()).to_string()
+            serialize_result(found)
         }
         // The write to disk runs in the background.
         "setAlternativeTrack" => {

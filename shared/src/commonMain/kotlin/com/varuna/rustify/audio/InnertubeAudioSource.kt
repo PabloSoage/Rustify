@@ -51,8 +51,9 @@ class InnertubeAudioSource(private val env: AudioSourceEnvironment) : AudioSourc
         requiresToken = false,
         maxQualityKbps = 160,
         // Finding the video (YouTube Music search, when not mapped yet) plus one or two requests.
-        // Short on purpose: if this is slow, something is wrong, and yt-dlp is right behind it.
-        resolveTimeoutMs = 12_000,
+        // Not short: the chain starts the next source beside it when it is slow, and on a computer with a slow
+        // connection there is often none.
+        resolveTimeoutMs = 30_000,
         // It fetches exactly the video the id names.
         honoursYoutubeHint = true
     )
@@ -62,8 +63,7 @@ class InnertubeAudioSource(private val env: AudioSourceEnvironment) : AudioSourc
             runCatching {
                 val trackId = track.id ?: error("track has no id")
                 val videoId = TrackRef.youtubeVideoIdOf(trackId)
-                    ?: NativeEngine.resolveYouTubeId(trackId, hint ?: "")
-                require(videoId.isNotBlank()) { "no YouTube id" }
+                    ?: NativeEngine.findYouTubeId(trackId, hint ?: "")
 
                 val answer = NativeEngine.resolveInnertubeAudio(videoId, prefsJson())
                 failure(answer)?.let { error(it) }

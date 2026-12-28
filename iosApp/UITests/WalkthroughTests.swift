@@ -142,6 +142,10 @@ final class WalkthroughTests: XCTestCase {
         XCTAssertFalse(element("Clear audio").exists, "no audio cache to clear on iOS")
         // The menu is longer than the screen, and what is off it is not in the tree.
         guard back(), scrollTo(element("Advanced")), tap("Advanced") else { return }
+        // A touch while the list is still settling after the scroll does nothing.
+        if !element("Audio lab").waitForExistence(timeout: 10) {
+            guard tap("Advanced") else { return }
+        }
         step("settings-advanced", shows: "Audio lab")
         audioLab()
         guard scrollTo(element("View logs")), tap("View logs") else { return }

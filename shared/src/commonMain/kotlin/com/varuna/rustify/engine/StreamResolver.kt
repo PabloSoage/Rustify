@@ -46,7 +46,9 @@ class StreamResolver(
         val contentLength: Long? = null,
         val success: Boolean? = null,
         val error: String? = null,
-    )
+    ) {
+        val plays: Boolean get() = success != false && url.isNotBlank()
+    }
 
     /**
      * A platform's chain of audio sources (the phone's `AudioSourceChain`, on the desktop).
@@ -55,7 +57,10 @@ class StreamResolver(
      * to. A chain asked with one asks only the sources that can honour it.
      */
     interface Sources {
-        /** The stream for [track], or null when no source had one. Its metadata is registered first. */
+        /**
+         * The stream for [track]; null, or one with `success` false that says why, when no source had one. Its
+         * metadata is registered first.
+         */
         suspend fun resolve(track: FullTrack, hint: String?): Stream?
     }
 
@@ -73,7 +78,10 @@ class StreamResolver(
         track: FullTrack,
         localCopy: (suspend (FullTrack) -> String?)? = null,
         hint: String? = null,
-    ): Stream? {
+    ): Stream? = attempt(track, localCopy, hint)?.takeIf { it.plays }
+
+    /** [resolve], but when a source said why it has none, that comes back: a [Stream] that does not [Stream.plays]. */
+    suspend fun attempt(track: FullTrack, localCopy: (suspend (FullTrack) -> String?)? = null, hint: String? = null): Stream? {
         val id = track.id
         if (id != null && hint.isNullOrBlank()) sungCopy?.invoke(track)?.let { return Stream(url = it, loudnessDb = loudness[id]) }
         return elsewhere(track, localCopy, hint)?.also { found -> if (id != null) found.loudnessDb?.let { loudness[id] = it } }
@@ -115,8 +123,7 @@ class StreamResolver(
         } ?: return null
         // AAC (itag 140): the engine's decoder has no Opus (core_engine/src/engine/decode.rs).
         val raw = backend.resolveAudio(videoId, """{"prefer":"aac","maxKbps":0}""")
-        val audio = runCatching { json.decodeFromString(Stream.serializer(), raw) }.getOrNull()
-        return audio?.takeIf { it.success != false && it.url.isNotBlank() }
+        return runCatching { json.decodeFromString(Stream.serializer(), raw) }.getOrNull()
     }
 
     private companion object {
