@@ -173,7 +173,7 @@ rquickjs-sys = { version = "0.15.0", features = ["bindgen"] }
 [target.'cfg(windows)'.dependencies]
 # DwmSetWindowAttribute for the dark title bar (feature window-style). 0.59 is already in the lock
 # through keyring and cpal.
-windows-sys = { version = "0.59", optional = true, features = ["Win32_Foundation", "Win32_Graphics_Dwm"] }
+windows-sys = { version = "0.59", optional = true, features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_System_Registry", "Win32_UI_Shell"] }
 # Dynamic Lighting is WinRT, which windows-sys does not have. The version cpal already brings.
 windows = { version = "0.54", optional = true, features = ["Devices_Enumeration", "Devices_Lights", "Foundation_Collections", "UI"] }
 

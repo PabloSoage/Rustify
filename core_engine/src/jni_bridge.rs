@@ -448,6 +448,29 @@ pub extern "system" fn Java_com_varuna_rustify_engine_WindowStyle_darkFrameNativ
     window_style::dark_frame(hwnd as isize)
 }
 
+/// JNI Bridge: sets the Windows AppUserModelID and registers `DisplayName` + `IconUri` under HKCU
+/// so Windows 11's media overlay (SMTC) shows "Rustify" with its icon instead of "Unknown app".
+#[cfg(feature = "window-style")]
+#[no_mangle]
+pub extern "system" fn Java_com_varuna_rustify_engine_WindowStyle_registerAppIdentityNative<'local>(
+    mut env_unowned: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    aumid: JString<'local>,
+    display_name: JString<'local>,
+    icon_path: JString<'local>,
+) -> jni::sys::jboolean {
+    let ok = env_unowned
+        .with_env(|env| -> Result<bool, jni::errors::Error> {
+            let aumid_s = aumid.mutf8_chars(env)?.to_string();
+            let name_s = display_name.mutf8_chars(env)?.to_string();
+            let icon_s = icon_path.mutf8_chars(env)?.to_string();
+            let icon = (!icon_s.is_empty()).then_some(icon_s.as_str());
+            Ok(window_style::register_app_identity(&aumid_s, &name_s, icon))
+        })
+        .resolve::<jni::errors::ThrowRuntimeExAndDefault>();
+    ok
+}
+
 #[cfg(test)]
 mod tests {
     /// A name that is on one side only is an `UnsatisfiedLinkError` the first time it is called, and no

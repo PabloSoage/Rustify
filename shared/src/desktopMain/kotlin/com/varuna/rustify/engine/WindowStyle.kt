@@ -11,6 +11,20 @@ import com.varuna.rustify.platform.Log
  */
 object WindowStyle {
     private external fun darkFrameNative(hwnd: Long): Boolean
+    private external fun registerAppIdentityNative(aumid: String, displayName: String, iconPath: String): Boolean
+
+    /**
+     * Registers the Windows AppUserModelID and its display name / icon before creating the window,
+     * so Windows 11's media overlay (SMTC) displays "Rustify" and its icon instead of "Unknown app".
+     */
+    fun registerAppIdentity(aumid: String, displayName: String, iconPath: String? = null) {
+        if (!System.getProperty("os.name").orEmpty().startsWith("Windows")) return
+        val ok = runCatching {
+            NativeLibrary.load()
+            registerAppIdentityNative(aumid, displayName, iconPath.orEmpty())
+        }.onFailure { Log.w("WindowStyle", "no app identity: ${it.message}") }.getOrDefault(false)
+        if (!ok) Log.i("WindowStyle", "app identity registration did not apply")
+    }
 
     /** [windowHandle] is the window's native handle (`ComposeWindow.windowHandle`). */
     fun darkFrame(windowHandle: Long) {
