@@ -150,12 +150,16 @@ fun main(args: Array<String>) {
         var language by remember {
             mutableStateOf(appPlatform.prefs().getString("app_language") ?: "system").also { applyLocale(it.value) }
         }
+        val quitRef = remember { java.util.concurrent.atomic.AtomicReference<() -> Unit>({}) }
         val shell = remember {
-            com.varuna.rustify.ui.DesktopAppShell(onLanguage = { code ->
-                applyLocale(code)
-                NativeEngine.setLanguageNative(defaultLanguage())
-                language = code
-            })
+            com.varuna.rustify.ui.DesktopAppShell(
+                onLanguage = { code ->
+                    applyLocale(code)
+                    NativeEngine.setLanguageNative(defaultLanguage())
+                    language = code
+                },
+                onQuit = { quitRef.get().invoke() },
+            )
         }
 
         // The computer's name is what the others in a Jam see, unless one is set in the Jam tab. From
@@ -216,6 +220,7 @@ fun main(args: Array<String>) {
             }
             exitApplication()
         }
+        quitRef.set(::quit)
 
         // The screens wait for the core's start-up: restoring the Spotify session before the client
         // knows its cache folder would work, and then forget what it learned.

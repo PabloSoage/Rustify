@@ -57,6 +57,8 @@ import com.varuna.rustify.ui.resources.desktop_update_open_folder
 import com.varuna.rustify.ui.resources.desktop_update_package
 import com.varuna.rustify.ui.resources.desktop_update_ready
 import com.varuna.rustify.ui.resources.desktop_window_section
+import com.varuna.rustify.ui.resources.update_auto_now
+import com.varuna.rustify.ui.resources.update_available_subtitle
 import com.varuna.rustify.ui.resources.update_available_title
 import com.varuna.rustify.ui.resources.update_cancel
 import com.varuna.rustify.ui.resources.update_check
@@ -66,12 +68,18 @@ import com.varuna.rustify.ui.resources.update_check_on_start_desc
 import com.varuna.rustify.ui.resources.update_checking
 import com.varuna.rustify.ui.resources.update_download
 import com.varuna.rustify.ui.resources.update_downloading
+import com.varuna.rustify.ui.resources.update_failed_toast
 import com.varuna.rustify.ui.resources.update_install
+import com.varuna.rustify.ui.resources.update_installing
+import com.varuna.rustify.ui.resources.update_later
 import com.varuna.rustify.ui.resources.settings_shortcuts
 import com.varuna.rustify.ui.resources.settings_shortcuts_desc
 import com.varuna.rustify.ui.resources.update_open_github
 import com.varuna.rustify.ui.resources.update_retry
+import com.varuna.rustify.ui.resources.update_succeeded_toast
 import com.varuna.rustify.ui.resources.update_up_to_date
+import com.varuna.rustify.ui.resources.update_verifying
+import com.varuna.rustify.ui.resources.update_version_transition
 import com.varuna.rustify.ui.screens.SettingSwitchRow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -180,12 +188,12 @@ internal fun mcpClientConfig(): String {
  * Advanced: the update check, as on the phone (check on launch, check now).
  */
 @Composable
-internal fun DesktopUpdatesSection() {
+internal fun DesktopUpdatesSection(onQuit: () -> Unit = {}) {
     val platform = LocalAppPlatform.current
     val prefs = platform.prefs()
     var checkOnStart by remember { mutableStateOf(prefs.getBoolean(DesktopSettings.CHECK_UPDATES_ON_START, true)) }
     val check = rememberUpdateCheck()
-    check.found?.let { info -> DesktopUpdateDialog(info, onDismiss = check::dismiss) }
+    check.found?.let { info -> DesktopUpdateDialog(info, onQuit = onQuit, onDismiss = check::dismiss) }
 
     SettingsTitle(stringResource(Res.string.update_check))
     SettingsCard {
@@ -218,9 +226,9 @@ internal fun DesktopUpdatesSection() {
 
 /** Settings' top bar: the phone's refresh button, which checks for an update. */
 @Composable
-internal fun DesktopUpdateAction() {
+internal fun DesktopUpdateAction(onQuit: () -> Unit = {}) {
     val check = rememberUpdateCheck()
-    check.found?.let { info -> DesktopUpdateDialog(info, onDismiss = check::dismiss) }
+    check.found?.let { info -> DesktopUpdateDialog(info, onQuit = onQuit, onDismiss = check::dismiss) }
     if (check.checking) {
         CircularProgressIndicator(color = Green, strokeWidth = 2.dp, modifier = Modifier.size(20.dp).padding(end = 4.dp))
         Spacer(Modifier.width(8.dp))
@@ -233,13 +241,26 @@ internal fun DesktopUpdateAction() {
 
 /**
  * The check on launch, silent unless there is something new, as the phone's; not over the sign-in,
- * where it waits until that closes. Not for a run from Gradle, which has no version to compare.
+ * where it waits until that closes. Also confirms completion (or rollback/error) of a previous
+ * automatic Windows update once after restart.
  */
 @Composable
-internal fun DesktopStartupUpdateCheck(host: ShellHost) {
+internal fun DesktopStartupUpdateCheck(host: ShellHost, onQuit: () -> Unit = {}) {
     val platform = LocalAppPlatform.current
     var pending by remember { mutableStateOf<DesktopUpdate.UpdateInfo?>(null) }
     LaunchedEffect(Unit) {
+        if (platform.appVersion.isNotBlank() && WindowsAutoUpdater.isWindows()) {
+            when (val outcome = WindowsAutoUpdater.consumePostUpdateOutcome(platform.appVersion, platform.prefs())) {
+                is WindowsAutoUpdater.PostUpdateOutcome.Succeeded -> {
+                    platform.toast(appString(Res.string.update_succeeded_toast, outcome.toVersion), long = true)
+                }
+                is WindowsAutoUpdater.PostUpdateOutcome.Failed -> {
+                    Log.w("DesktopUpdate", "previous auto-update failed: ${outcome.detail}")
+                    platform.toast(appString(Res.string.update_failed_toast, outcome.targetVersion), long = true)
+                }
+                null -> {}
+            }
+        }
         if (platform.appVersion.isBlank()) return@LaunchedEffect
         if (!platform.prefs().getBoolean(DesktopSettings.CHECK_UPDATES_ON_START, true)) return@LaunchedEffect
         pending = runCatching { DesktopUpdate.check(platform.appVersion) }
@@ -247,7 +268,7 @@ internal fun DesktopStartupUpdateCheck(host: ShellHost) {
             .getOrNull()
     }
     pending?.let { info ->
-        if (!host.isSigningIn) DesktopUpdateDialog(info, onDismiss = { pending = null })
+        if (!host.isSigningIn) DesktopUpdateDialog(info, onQuit = onQuit, onDismiss = { pending = null })
     }
 }
 
@@ -285,37 +306,63 @@ private fun rememberUpdateCheck(): UpdateCheck {
     return remember(scope, platform) { UpdateCheck(scope, platform) }
 }
 
-/** Where the download of an update is. */
+/** Where the download / installation of an update is. */
 private sealed interface UpdateStep {
     data object Offered : UpdateStep
     data class Downloading(val progress: Float) : UpdateStep
+    data object Verifying : UpdateStep
+    data object Installing : UpdateStep
     data class Ready(val file: java.io.File) : UpdateStep
     data class Failed(val reason: String) : UpdateStep
 }
 
-/** What is new, and the way to it: the checked package, or the release page when there is none to check. */
+/** What is new, and the way to it: verified auto-update on Windows or verified installer elsewhere. */
 @Composable
-internal fun DesktopUpdateDialog(info: DesktopUpdate.UpdateInfo, onDismiss: () -> Unit) {
+internal fun DesktopUpdateDialog(
+    info: DesktopUpdate.UpdateInfo,
+    onQuit: () -> Unit = {},
+    onDismiss: () -> Unit,
+) {
     val platform = LocalAppPlatform.current
     val scope = rememberCoroutineScope()
     var step by remember(info) { mutableStateOf<UpdateStep>(UpdateStep.Offered) }
+    val busy = step is UpdateStep.Downloading || step is UpdateStep.Verifying || step is UpdateStep.Installing
+    val autoCapable = remember(info.asset) {
+        val asset = info.asset
+        info.file != null && asset != null && WindowsAutoUpdater.canAutoInstall(java.io.File(asset))
+    }
     AlertDialog(
-        onDismissRequest = { if (step !is UpdateStep.Downloading) onDismiss() },
+        onDismissRequest = { if (!busy) onDismiss() },
         containerColor = CardColor,
         title = {
             Column {
                 Text(stringResource(Res.string.update_available_title), color = Green, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(2.dp))
                 Text(info.title.ifBlank { info.tag }, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                if (platform.appVersion.isNotBlank()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        stringResource(Res.string.update_version_transition, platform.appVersion, info.tag.removePrefix("v")),
+                        color = Color(0xFF9E9E9E),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
             }
         },
         text = {
             Column {
                 Text(
+                    text = stringResource(Res.string.update_available_subtitle),
+                    color = Color(0xFFB3B3B3),
+                    fontSize = 12.sp,
+                )
+                Spacer(Modifier.height(10.dp))
+                Text(
                     text = DesktopUpdate.plainNotes(info.body).ifBlank { info.tag },
                     color = Color(0xFFDDDDDD),
                     fontSize = 13.sp,
-                    modifier = Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState()),
+                    modifier = Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState()),
                 )
                 info.asset?.let { asset ->
                     Spacer(Modifier.height(12.dp))
@@ -327,9 +374,25 @@ internal fun DesktopUpdateDialog(info: DesktopUpdate.UpdateInfo, onDismiss: () -
                         Spacer(Modifier.height(12.dp))
                         if (now.progress < 0f) {
                             LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Green)
+                            Spacer(Modifier.height(4.dp))
+                            Text(stringResource(Res.string.update_downloading), color = Color.Gray, fontSize = 12.sp)
                         } else {
                             LinearProgressIndicator(progress = { now.progress }, modifier = Modifier.fillMaxWidth(), color = Green)
+                            Spacer(Modifier.height(4.dp))
+                            Text("${stringResource(Res.string.update_downloading)} ${(now.progress * 100).toInt()}%", color = Color.Gray, fontSize = 12.sp)
                         }
+                    }
+                    UpdateStep.Verifying -> {
+                        Spacer(Modifier.height(12.dp))
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Green)
+                        Spacer(Modifier.height(4.dp))
+                        Text(stringResource(Res.string.update_verifying), color = Color.LightGray, fontSize = 12.sp)
+                    }
+                    UpdateStep.Installing -> {
+                        Spacer(Modifier.height(12.dp))
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Green)
+                        Spacer(Modifier.height(4.dp))
+                        Text(stringResource(Res.string.update_installing), color = Color.White, fontSize = 12.sp)
                     }
                     is UpdateStep.Ready -> {
                         Spacer(Modifier.height(12.dp))
@@ -345,23 +408,55 @@ internal fun DesktopUpdateDialog(info: DesktopUpdate.UpdateInfo, onDismiss: () -
         confirmButton = {
             val now = step
             Button(
-                enabled = now !is UpdateStep.Downloading,
+                enabled = !busy,
                 onClick = {
                     when {
                         info.file == null -> {
                             platform.openUrl(info.htmlUrl)
                             onDismiss()
                         }
-                        now is UpdateStep.Ready -> scope.launch { if (DesktopUpdate.open(now.file)) onDismiss() }
+                        now is UpdateStep.Ready -> scope.launch {
+                            if (WindowsAutoUpdater.canAutoInstall(now.file)) {
+                                step = UpdateStep.Installing
+                                runCatching {
+                                    WindowsAutoUpdater.launchAutoInstall(
+                                        verifiedFile = now.file,
+                                        targetVersion = info.tag,
+                                        installedVersion = platform.appVersion,
+                                        prefs = platform.prefs(),
+                                        onQuit = onQuit,
+                                    )
+                                }.onFailure {
+                                    Log.w("DesktopUpdate", "auto-install failed: ${it.message}")
+                                    step = UpdateStep.Failed(it.message ?: "")
+                                }
+                            } else if (DesktopUpdate.open(now.file)) {
+                                onDismiss()
+                            }
+                        }
                         else -> scope.launch {
                             step = UpdateStep.Downloading(-1f)
-                            step = try {
-                                UpdateStep.Ready(DesktopUpdate.download(info) { step = UpdateStep.Downloading(it) })
+                            try {
+                                val file = DesktopUpdate.download(info) { p ->
+                                    step = if (p >= 1f) UpdateStep.Verifying else UpdateStep.Downloading(p)
+                                }
+                                if (WindowsAutoUpdater.canAutoInstall(file)) {
+                                    step = UpdateStep.Installing
+                                    WindowsAutoUpdater.launchAutoInstall(
+                                        verifiedFile = file,
+                                        targetVersion = info.tag,
+                                        installedVersion = platform.appVersion,
+                                        prefs = platform.prefs(),
+                                        onQuit = onQuit,
+                                    )
+                                } else {
+                                    step = UpdateStep.Ready(file)
+                                }
                             } catch (e: kotlinx.coroutines.CancellationException) {
                                 throw e
                             } catch (e: Exception) {
-                                Log.w("DesktopUpdate", "the download failed: ${e.message}")
-                                UpdateStep.Failed(e.message ?: "")
+                                Log.w("DesktopUpdate", "the update failed: ${e.message}")
+                                step = UpdateStep.Failed(e.message ?: "")
                             }
                         }
                     }
@@ -373,14 +468,17 @@ internal fun DesktopUpdateDialog(info: DesktopUpdate.UpdateInfo, onDismiss: () -
                     info.file == null -> Res.string.update_open_github
                     now is UpdateStep.Ready -> if (DesktopUpdate.isInstaller(now.file)) Res.string.update_install else Res.string.desktop_update_open_folder
                     now is UpdateStep.Downloading -> Res.string.update_downloading
+                    now is UpdateStep.Verifying -> Res.string.update_verifying
+                    now is UpdateStep.Installing -> Res.string.update_installing
                     now is UpdateStep.Failed -> Res.string.update_retry
+                    autoCapable -> Res.string.update_auto_now
                     else -> Res.string.update_download
                 }
                 Text(stringResource(label), color = Color.Black, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = step !is UpdateStep.Downloading) { Text(stringResource(Res.string.update_cancel), color = Color.Gray) }
+            TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(Res.string.update_later), color = Color.Gray) }
         },
     )
 }

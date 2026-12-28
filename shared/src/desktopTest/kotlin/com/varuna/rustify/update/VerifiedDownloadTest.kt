@@ -11,9 +11,11 @@ import kotlin.test.assertTrue
 
 class VerifiedDownloadTest {
     @Test
-    fun onlyGitHubOverHttps() {
-        assertTrue(VerifiedDownload.isTrusted("https://github.com/PabloSoage/Rustify/releases/download/v1/a.apk"))
-        assertTrue(VerifiedDownload.isTrusted("https://release-assets.githubusercontent.com/x?sig=1"))
+    fun onlyGitHubOverHttpsAndPinnedRepo() {
+        assertTrue(VerifiedDownload.isTrusted("https://github.com/PabloSoage/Rustify/releases/download/v1/a.apk", "PabloSoage/Rustify"))
+        assertFalse(VerifiedDownload.isTrusted("https://github.com/SomeoneElse/Rustify/releases/download/v1/a.apk", "PabloSoage/Rustify"))
+        assertFalse(VerifiedDownload.isTrusted("https://github.com/PabloSoage/Rustify/blob/main/a.apk", "PabloSoage/Rustify"))
+        assertTrue(VerifiedDownload.isTrusted("https://release-assets.githubusercontent.com/x?sig=1", "PabloSoage/Rustify"))
         for (no in listOf(
             "http://github.com/a.apk",
             "https://github.com.evil.example/a.apk",
@@ -23,7 +25,21 @@ class VerifiedDownloadTest {
             "https://github.com:8443/a.apk",
             "file:///a.apk",
             "",
-        )) assertFalse(VerifiedDownload.isTrusted(no), no)
+        )) assertFalse(VerifiedDownload.isTrusted(no, "PabloSoage/Rustify"), no)
+    }
+
+    @Test
+    fun parsesSha256SumsManifest() {
+        val h1 = "ab".repeat(32)
+        val h2 = "cd".repeat(32)
+        val sums = """
+            # checksums
+            $h1  Rustify-6.1.2-windows-x86_64.msi
+            $h2 *out/Rustify-6.1.2-android-arm64-v8a.apk
+        """.trimIndent()
+        assertEquals(h1, VerifiedDownload.parseSha256Sums(sums, "Rustify-6.1.2-windows-x86_64.msi"))
+        assertEquals(h2, VerifiedDownload.parseSha256Sums(sums, "Rustify-6.1.2-android-arm64-v8a.apk"))
+        assertNull(VerifiedDownload.parseSha256Sums(sums, "missing.exe"))
     }
 
     @Test
