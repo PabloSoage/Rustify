@@ -1,6 +1,5 @@
 package com.varuna.rustify.update
 
-import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -26,22 +25,26 @@ class AppUpdateTest {
 
     @Test
     fun selectsMatchingAbiApkAndNeverPicksWearApk() {
-        val assets = listOf(
-            JSONObject(mapOf("name" to "Rustify-6.2.0-wear-os.apk")),
-            JSONObject(mapOf("name" to "Rustify-6.2.0-android-armeabi-v7a.apk")),
-            JSONObject(mapOf("name" to "Rustify-6.2.0-android-arm64-v8a.apk")),
-            JSONObject(mapOf("name" to "Rustify-6.2.0-windows-x86_64.msi")),
+        val assetNames = listOf(
+            "Rustify-6.2.0-wear-os.apk",
+            "Rustify-6.2.0-android-armeabi-v7a.apk",
+            "Rustify-6.2.0-android-arm64-v8a.apk",
+            "Rustify-6.2.0-windows-x86_64.msi",
         )
         assertEquals(
             "Rustify-6.2.0-android-arm64-v8a.apk",
-            AppUpdate.matchApkAsset(assets, listOf("arm64-v8a", "armeabi-v7a"))?.optString("name"),
+            AppUpdate.matchApkAssetName(assetNames, listOf("arm64-v8a", "armeabi-v7a")),
         )
         assertEquals(
             "Rustify-6.2.0-android-armeabi-v7a.apk",
-            AppUpdate.matchApkAsset(assets, listOf("armeabi-v7a"))?.optString("name"),
+            AppUpdate.matchApkAssetName(assetNames, listOf("armeabi-v7a")),
         )
         // Device ABI missing and only Wear APK left -> must return null rather than picking watch APK.
-        val wearOnly = listOf(JSONObject(mapOf("name" to "Rustify-6.2.0-wear-os.apk")))
-        assertNull(AppUpdate.matchApkAsset(wearOnly, listOf("arm64-v8a")))
+        val wearOnly = listOf("Rustify-6.2.0-wear-os.apk")
+        assertNull(AppUpdate.matchApkAssetName(wearOnly, listOf("arm64-v8a")))
+
+        // Universal APK fallback still works when no ABI-specific APK matches.
+        val universal = listOf("Rustify-6.2.0-wear-os.apk", "Rustify-6.2.0-universal.apk")
+        assertEquals("Rustify-6.2.0-universal.apk", AppUpdate.matchApkAssetName(universal, listOf("x86_64")))
     }
 }

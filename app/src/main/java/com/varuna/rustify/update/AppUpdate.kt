@@ -65,17 +65,24 @@ object AppUpdate {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
             .getOrNull() ?: ""
 
-    /** Pick the release APK asset that matches [abis] (primary ABI first), never picking a Wear OS APK. */
-    internal fun matchApkAsset(assets: List<JSONObject>, abis: List<String> = Build.SUPPORTED_ABIS?.toList() ?: emptyList()): JSONObject? {
-        val apks = assets.filter { it.optString("name").endsWith(".apk", ignoreCase = true) }
+    /** Pure name selector for the release APK matching [abis], never picking a Wear OS APK. */
+    internal fun matchApkAssetName(assetNames: List<String>, abis: List<String>): String? {
+        val apks = assetNames.filter { it.endsWith(".apk", ignoreCase = true) }
         for (abi in abis) {
-            apks.firstOrNull { it.optString("name").contains(abi, ignoreCase = true) }?.let { return it }
+            apks.firstOrNull { it.contains(abi, ignoreCase = true) }?.let { return it }
         }
         // Single universal APK with no ABI in the name, which is not the watch's.
-        return apks.firstOrNull { a ->
-            val n = a.optString("name").lowercase()
+        return apks.firstOrNull { name ->
+            val n = name.lowercase()
             listOf("arm64-v8a", "armeabi", "x86_64", "x86", "wear").none { n.contains(it) }
         }
+    }
+
+    /** Pick the release APK asset that matches [abis] (primary ABI first), never picking a Wear OS APK. */
+    internal fun matchApkAsset(assets: List<JSONObject>, abis: List<String> = Build.SUPPORTED_ABIS?.toList() ?: emptyList()): JSONObject? {
+        val pickedName = matchApkAssetName(assets.mapNotNull { it.optString("name").takeIf(String::isNotBlank) }, abis)
+            ?: return null
+        return assets.firstOrNull { it.optString("name") == pickedName }
     }
 
     /** GET [url] as JSON text, throwing on a non-2xx response. */
