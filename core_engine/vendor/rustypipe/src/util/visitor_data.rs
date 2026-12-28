@@ -10,7 +10,7 @@ use reqwest::{header, Client};
 use time::OffsetDateTime;
 
 use crate::{
-    client::{PoToken, CONSENT_COOKIE, YOUTUBE_MUSIC_HOME_URL},
+    client::{PoToken, CONSENT_COOKIE, YOUTUBE_HOME_URL, YOUTUBE_MUSIC_HOME_URL},
     error::{Error, ExtractionError},
     util,
 };
@@ -58,15 +58,25 @@ impl VisitorDataCache {
         }
     }
 
-    /// Fetch a new visitor data ID from YouTube
+    /// Fetch a new visitor data ID from YouTube Music, or from YouTube where there is no YouTube Music
     async fn fetch_visitor_data(&self) -> Result<String, Error> {
+        match self.fetch_visitor_data_from(YOUTUBE_MUSIC_HOME_URL).await {
+            Ok(vdata) => Ok(vdata),
+            Err(e) => {
+                tracing::warn!("no visitor data from YouTube Music ({e}), asking YouTube");
+                self.fetch_visitor_data_from(YOUTUBE_HOME_URL).await
+            }
+        }
+    }
+
+    async fn fetch_visitor_data_from(&self, home_url: &str) -> Result<String, Error> {
         tracing::debug!("getting YT visitor data");
         let resp = self
             .inner
             .http
-            .get(YOUTUBE_MUSIC_HOME_URL)
-            .header(header::ORIGIN, YOUTUBE_MUSIC_HOME_URL)
-            .header(header::REFERER, YOUTUBE_MUSIC_HOME_URL)
+            .get(home_url)
+            .header(header::ORIGIN, home_url)
+            .header(header::REFERER, home_url)
             .header(header::COOKIE, CONSENT_COOKIE)
             .send()
             .await?;
@@ -110,7 +120,7 @@ impl VisitorDataCache {
 
     /// Fetch a new visitor data ID and store it in the cache
     pub async fn new_visitor_data(&self) -> Result<String, Error> {
-        let vd = self.fetch_visitor_data().await.unwrap();
+        let vd = self.fetch_visitor_data().await?;
 
         self.inner
             .req_counter
