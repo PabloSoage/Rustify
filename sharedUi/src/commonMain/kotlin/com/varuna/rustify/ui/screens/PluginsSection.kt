@@ -142,10 +142,15 @@ internal fun PluginPicture(plugin: Plugin, look: Look, position: State<Long>, in
         var picture by remember(id) { mutableStateOf<ImageBitmap?>(null) }
         LaunchedEffect(id, width, height, look) {
             try {
+                var last = 0L
+                var drawn = -1L
                 while (true) {
-                    // As many a second as it can, and never more than are shown.
-                    withFrameMillis { }
+                    // Thirty a second is smooth and half the work, and a song that is stopped has nothing new to show.
+                    val now = withFrameMillis { it }
                     val ms = position.value
+                    if (now - last < PICTURE_MS || ms == drawn) continue
+                    last = now
+                    drawn = ms
                     val colour = look.colour(ms)
                     picture = CoreRequests.pluginDraw(id, width, height, buildJsonObject {
                         put("ms", ms)
@@ -170,3 +175,6 @@ internal fun PluginPicture(plugin: Plugin, look: Look, position: State<Long>, in
 }
 
 private const val LONG_SIDE = 192
+
+/** A little under a thirtieth of a second, so that a screen of 60 is drawn on every other frame. */
+private const val PICTURE_MS = 30L

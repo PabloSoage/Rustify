@@ -77,7 +77,7 @@ async fn one_that_behaves_is_installed_asked_and_taken_away() {
     set_enabled::<MockEnv>("org.example.p", false).await.unwrap();
     assert!(ask::<MockEnv>("org.example.p", Kind::Lyrics, &song()).await.is_err());
     uninstall::<MockEnv>("org.example.p").await.unwrap();
-    assert!(list::<MockEnv>().await.is_empty());
+    assert!(list::<MockEnv>().await.unwrap().is_empty());
     assert!(!mock::state().storage.contains_key("plugin-file-org.example.p"));
 }
 
@@ -144,7 +144,7 @@ async fn what_never_ends_or_eats_everything_is_stopped() {
     for start in ["(func $s (loop (br 0))) (start $s)", "(func $s (drop (call $fetch (i32.const 0) (i32.const 2)))) (start $s)"] {
         assert!(put(wasm(start)).await.is_err(), "{start}");
     }
-    assert!(list::<MockEnv>().await.is_empty());
+    assert!(list::<MockEnv>().await.unwrap().is_empty());
 }
 
 #[tokio::test]

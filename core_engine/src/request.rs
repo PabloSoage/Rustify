@@ -486,7 +486,7 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
             serialize_result(rt.block_on(plugin::look::<Real>(arg(args, "url")?, file)))
         }
         "pluginInstall" => serialize_result(rt.block_on(plugin::install::<Real>(&arg::<String>(args, "sha256")?))),
-        "plugins" => serialize_result::<_, String>(Ok(rt.block_on(plugin::list::<Real>()))),
+        "plugins" => serialize_result(rt.block_on(plugin::list::<Real>())),
         "pluginEnable" => done(rt.block_on(plugin::set_enabled::<Real>(&arg::<String>(args, "id")?, arg(args, "enabled")?))),
         "pluginUninstall" => done(rt.block_on(plugin::uninstall::<Real>(&arg::<String>(args, "id")?))),
         // {id, kind, song: addon::TrackQuery} → by kind, or null

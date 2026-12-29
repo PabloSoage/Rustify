@@ -1,5 +1,7 @@
 package com.varuna.rustify.audio
 
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.delay
 import com.varuna.rustify.bridge.AddonRepository
 import com.varuna.rustify.bridge.InstalledAddon
 import com.varuna.rustify.bridge.Plugins
@@ -121,10 +123,11 @@ object AudioSourceRegistry {
         // `LaunchedEffect` this would otherwise run on the main thread, which is the ANR shape
         // tracked as point N.
         val env = ensureReady() ?: return@withContext
-        val installed: List<InstalledAddon> = AddonRepository.list()
+        val installed = whenItAnswers { AddonRepository.read() }
+        whenItAnswers { Plugins.read() }
         val addonProviders = installed
             .filter { it.enabled && (it.canStream || it.canDownload) }
-            .map { AddonAudioSource(it) } + Plugins.run { refresh(); sources() }
+            .map { AddonAudioSource(it) } + Plugins.sources()
 
         val rebuiltIds = lock.locked {
             val builtIn = providers.filter { AddonAudioSource.addonIdOf(it.capabilities.id) == null && !Plugins.isOne(it.capabilities.id) }
@@ -199,6 +202,20 @@ object AudioSourceRegistry {
 
     /** Known ids in declaration order (for forward-compat when saving). */
     fun knownIds(): List<String> = knownIds
+
+    /** What is kept in the core, asked for again while its storage is being opened: at start-up that is a race. */
+    private suspend fun <T> whenItAnswers(read: suspend () -> T): T {
+        repeat(40) {
+            try {
+                return read()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                delay(250)
+            }
+        }
+        return read()
+    }
 
     private fun ensureReady(): AudioSourceEnvironment? {
         val env = environment

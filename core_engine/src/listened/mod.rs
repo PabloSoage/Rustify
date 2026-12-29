@@ -196,7 +196,7 @@ pub async fn mark<E: Env>(
     let Some(index) = queue.iter().position(|t| t == track_id) else {
         return Ok(());
     };
-    let mut store: Store = storage::get_json_or_default::<E, _>(STORAGE_KEY).await;
+    let mut store: Store = storage::get_json_to_change::<E, _>(STORAGE_KEY).await?;
     let mut marks = store
         .get(context_id)
         .map(|m| m.realigned_to(queue))
@@ -230,7 +230,7 @@ pub async fn state<E: Env>(context_id: &str, queue: &[String]) -> Vec<bool> {
 
 /// Drops one context's marks, because the user said so.
 pub async fn forget<E: Env>(context_id: &str) -> Result<(), EnvError> {
-    let mut store: Store = storage::get_json_or_default::<E, _>(STORAGE_KEY).await;
+    let mut store: Store = storage::get_json_to_change::<E, _>(STORAGE_KEY).await?;
     store.remove(context_id);
     storage::set_json::<E, _>(STORAGE_KEY, Some(&store)).await
 }

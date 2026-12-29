@@ -18,8 +18,8 @@ fun AudioSourceRegistry.asStreamSources(): StreamResolver.Sources = object : Str
         // is opened by the window's first effect, and the first track comes after it.
         addons.withLock {
             if (!addonsLoaded) {
-                addonsLoaded = true
                 runCatching { refreshAddons() }
+                    .onSuccess { addonsLoaded = true }
                     .onFailure { Log.w(TAG, "could not load the add-ons", it) }
             }
         }

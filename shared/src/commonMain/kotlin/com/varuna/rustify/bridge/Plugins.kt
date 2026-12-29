@@ -53,15 +53,20 @@ object Plugins {
     private val _all = MutableStateFlow<List<Plugin>>(emptyList())
     val all: StateFlow<List<Plugin>> = _all
     private val first = Mutex()
-    private var read = false
+    private var known = false
 
     /** Reads them the first time. The core's storage is not open yet when the app starts to draw. */
-    suspend fun ready() = first.withLock { if (!read) refresh() }
+    suspend fun ready() = first.withLock { if (!known) refresh() }
+
+    /** Fails while the core's storage does not answer. */
+    suspend fun read() {
+        _all.value = CoreRequests.plugins()
+        known = true
+    }
 
     suspend fun refresh() {
         try {
-            _all.value = CoreRequests.plugins()
-            read = true
+            read()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

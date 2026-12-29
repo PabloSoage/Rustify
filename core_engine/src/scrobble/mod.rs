@@ -98,7 +98,7 @@ fn post<T: Serialize>(token: &str, path: &str, body: &T) -> Result<HttpRequest, 
 
 /// Queues `listen` and sends whatever is queued.
 pub async fn submit<E: Env>(token: &str, listen: Listen) -> Result<Report, EnvError> {
-    let mut queue: Vec<Listen> = storage::get_json_or_default::<E, _>(QUEUE_KEY).await;
+    let mut queue: Vec<Listen> = storage::get_json_to_change::<E, _>(QUEUE_KEY).await?;
     queue.push(listen);
     if queue.len() > MAX_QUEUE {
         let excess = queue.len() - MAX_QUEUE;
@@ -110,7 +110,7 @@ pub async fn submit<E: Env>(token: &str, listen: Listen) -> Result<Report, EnvEr
 
 /// Sends the queue in batches, oldest first, keeping what could not be sent.
 pub async fn flush<E: Env>(token: &str) -> Result<Report, EnvError> {
-    let mut queue: Vec<Listen> = storage::get_json_or_default::<E, _>(QUEUE_KEY).await;
+    let mut queue: Vec<Listen> = storage::get_json_to_change::<E, _>(QUEUE_KEY).await?;
     let mut report = Report::default();
     while !queue.is_empty() {
         let n = queue.len().min(BATCH);

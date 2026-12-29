@@ -43,6 +43,8 @@ fn split_into_chunks(body: &[u8], sizes: &[usize]) -> Vec<Bytes> {
 
 #[derive(Debug, Default)]
 pub struct MockState {
+    /// Reading fails, as before the app has said where its files go.
+    storage_shut: bool,
     /// Key → value, exactly as `get_storage`/`set_storage` see it.
     pub storage: HashMap<String, String>,
     /// Exact-URL canned responses, consulted before `response_prefixes`.
@@ -98,6 +100,10 @@ static STATE: OnceLock<Mutex<MockState>> = OnceLock::new();
 /// process-wide, and Rust runs tests in parallel threads by default. Every test that touches
 /// `MockEnv` must hold this guard.
 static TEST_LOCK: Mutex<()> = Mutex::new(());
+
+pub fn storage_answers(yes: bool) {
+    state().storage_shut = !yes;
+}
 
 pub fn state() -> MutexGuard<'static, MockState> {
     STATE
@@ -274,8 +280,10 @@ impl Env for MockEnv {
         })
     }
     fn get_storage(key: &str) -> TryEnvFuture<Option<String>> {
-        let value = state().storage.get(key).cloned();
-        Box::pin(async move { Ok(value) })
+        let state = state();
+        let value = if state.storage_shut { Err(EnvError::Storage("shut".into())) } else { Ok(state.storage.get(key).cloned()) };
+        drop(state);
+        Box::pin(async move { value })
     }
 
     fn set_storage(key: &str, value: Option<&str>) -> TryEnvFuture<()> {

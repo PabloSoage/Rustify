@@ -567,7 +567,9 @@ fun RustifyApp(
         contentWindowInsets = if (isLandscape || isTravelScreen) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets
     ) { paddingValues ->
         val contentModifier = if (isLandscape) {
-            modifier.fillMaxSize()
+            // Above the miniplayer. The song's own screen and the map have none, and take it all.
+            val whole = isTravelScreen || currentScreen is Screen.TrackDetail
+            modifier.fillMaxSize().padding(bottom = if (whole) 0.dp else paddingValues.calculateBottomPadding())
         } else {
             modifier.fillMaxSize().padding(paddingValues)
         }

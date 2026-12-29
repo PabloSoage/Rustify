@@ -114,8 +114,8 @@ fn file_key(id: &str) -> String {
     format!("plugin-file-{id}")
 }
 
-pub async fn list<E: Env>() -> Vec<Installed> {
-    storage::get_json_or_default::<E, Vec<Installed>>(KEY).await
+pub async fn list<E: Env>() -> Result<Vec<Installed>, AddonError> {
+    Ok(storage::get_json_to_change::<E, _>(KEY).await?)
 }
 
 /// Reads a plugin without running anything of it, for the person to see what it is and what it wants.
@@ -147,7 +147,7 @@ pub async fn install<E: Env>(sha256: &str) -> Result<Installed, AddonError> {
     // Here and not when it is wanted: one that does not even start is not kept.
     Cage::new::<E>(&wasm, seen.manifest.clone())?;
     let id = &seen.manifest.id;
-    let mut all = list::<E>().await;
+    let mut all = list::<E>().await?;
     match all.iter().position(|p| p.manifest.id == *id) {
         Some(before) => all[before] = seen.clone(),
         None if all.len() >= MOST => return Err(AddonError::Refused(format!("{MOST} plugins are enough"))),
@@ -160,7 +160,7 @@ pub async fn install<E: Env>(sha256: &str) -> Result<Installed, AddonError> {
 }
 
 pub async fn set_enabled<E: Env>(id: &str, enabled: bool) -> Result<(), AddonError> {
-    let mut all = list::<E>().await;
+    let mut all = list::<E>().await?;
     if let Some(it) = all.iter_mut().find(|p| p.manifest.id == id) {
         it.enabled = enabled;
     }
@@ -169,7 +169,7 @@ pub async fn set_enabled<E: Env>(id: &str, enabled: bool) -> Result<(), AddonErr
 }
 
 pub async fn uninstall<E: Env>(id: &str) -> Result<(), AddonError> {
-    let mut all = list::<E>().await;
+    let mut all = list::<E>().await?;
     all.retain(|p| p.manifest.id != id);
     rest(id);
     storage::set_json::<E, _>(KEY, Some(&all)).await?;
@@ -184,7 +184,7 @@ pub fn rest(id: &str) {
 }
 
 async fn cage<E: Env>(id: &str, kind: Kind) -> Result<Cage, AddonError> {
-    let it = list::<E>().await.into_iter().find(|p| p.manifest.id == id && p.enabled && p.manifest.kinds.contains(&kind));
+    let it = list::<E>().await?.into_iter().find(|p| p.manifest.id == id && p.enabled && p.manifest.kinds.contains(&kind));
     let it = it.ok_or_else(|| AddonError::Refused("no such plugin".into()))?;
     let file = E::get_storage(&file_key(id)).await?.unwrap_or_default();
     let wasm = base64::engine::general_purpose::STANDARD.decode(file.trim()).map_err(|e| AddonError::Storage(e.to_string()))?;

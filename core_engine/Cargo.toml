@@ -141,7 +141,9 @@ rumqttc = { version = "0.25.1", default-features = false, features = ["use-rustl
 rten = { version = "0.28", default-features = false, features = ["onnx_format"] }
 rten-tensor = "0.28"
 # Other people's modules, in a cage (plugin/): an interpreter, because iOS lets nothing be compiled on the way.
-wasmi = { version = "2.0", default-features = false, features = ["std", "validate", "auto-dispatch"] }
+# The portable dispatch is a loop. The default one trusts the compiler to turn each instruction into a tail call,
+# which it does not do for Android: every instruction took stack until the app died.
+wasmi = { version = "2.0", default-features = false, features = ["std", "validate", "portable-dispatch"] }
 
 # --- Desktop/iOS audio engine (features `engine` / `desktop-audio`) ---
 # Pure Rust decoders: FLAC, MP3, AAC/ALAC in MP4, Vorbis in Ogg, WAV, and the Matroska/WebM container.
