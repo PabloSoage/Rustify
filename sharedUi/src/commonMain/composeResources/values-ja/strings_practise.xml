@@ -277,4 +277,13 @@
     <string name="dav_desc">Nextcloud、Synology、その他の WebDAV サーバーのフォルダーを、音楽フォルダーの一つとして使います。曲はそこから再生し、一覧にはタグだけを読み取ります。</string>
     <string name="dav_address">フォルダーのアドレス</string>
     <string name="dav_ok">接続しました。曲を読み取っています。</string>
+    <string name="home_title">Home Assistant と操作</string>
+    <string name="home_desc">MQTT ブローカー経由で、Rustify を Home Assistant のデバイスにします。再生中の曲とジャケット、再生、一時停止、次へ、お気に入り、「これを再生」。そのブローカーを読める人には、聴いている曲が見えます。</string>
+    <string name="home_broker">MQTT ブローカー</string>
+    <string name="home_connected">接続しました。MQTT デバイスに Rustify があります。</string>
+    <string name="home_connecting">接続中…</string>
+    <string name="orders_apps">ほかのアプリからの操作</string>
+    <string name="orders_apps_desc">Tasker や MacroDroid などから、Rustify が開いている間に再生、一時停止、曲の指定ができます。下のブロードキャストに「do」（play、pause、next、previous、like、volume、sleep…）と、必要なら「value」を付けて送ります。</string>
+    <string name="orders_shortcuts">ショートカット App と Siri で「Rustify を操作」と「Rustify で再生」を使い、自分のオートメーションを作れます。</string>
+    <string name="orders_terminal">ターミナルやスクリプトから：rustify play、pause、next、status --json など。一覧は rustify-tui --help で。</string>
 </resources>

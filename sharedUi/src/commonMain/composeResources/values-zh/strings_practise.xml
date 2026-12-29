@@ -277,4 +277,13 @@
     <string name="dav_desc">把 Nextcloud、Synology 或任何 WebDAV 服务器上的文件夹作为你的又一个音乐文件夹。歌曲从那里播放；列出歌曲时只读取标签。</string>
     <string name="dav_address">文件夹地址</string>
     <string name="dav_ok">已连接。正在读取歌曲。</string>
+    <string name="home_title">Home Assistant 与指令</string>
+    <string name="home_desc">通过你的 MQTT 代理，让 Rustify 成为 Home Assistant 中的设备：正在播放的歌曲、封面、播放、暂停、下一首、喜欢和“播放这个”。能读取该代理的人会看到你在听什么。</string>
+    <string name="home_broker">MQTT 代理</string>
+    <string name="home_connected">已连接：Rustify 已在 MQTT 设备中。</string>
+    <string name="home_connecting">正在连接…</string>
+    <string name="orders_apps">其他应用的指令</string>
+    <string name="orders_apps_desc">Tasker、MacroDroid 等可以在 Rustify 打开时播放、暂停或点歌。它们发送下面的广播，带上“do”（play、pause、next、previous、like、volume、sleep…），有些还需要“value”。</string>
+    <string name="orders_shortcuts">在“快捷指令”App 和 Siri 中：“控制 Rustify”和“在 Rustify 中播放”，用于你自己的自动化。</string>
+    <string name="orders_terminal">从终端或脚本：rustify play、pause、next、status --json 等。rustify-tui --help 会列出全部。</string>
 </resources>

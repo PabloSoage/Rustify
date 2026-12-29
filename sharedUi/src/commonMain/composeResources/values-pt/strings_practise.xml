@@ -277,4 +277,13 @@
     <string name="dav_desc">Uma pasta do Nextcloud, de um Synology ou de qualquer servidor WebDAV, como mais uma pasta da tua música. As músicas tocam a partir de lá; para as listar só se leem as etiquetas.</string>
     <string name="dav_address">Endereço da pasta</string>
     <string name="dav_ok">Ligada. As músicas estão a ser lidas.</string>
+    <string name="home_title">Home Assistant e ordens</string>
+    <string name="home_desc">O Rustify como dispositivo no Home Assistant, pelo teu broker MQTT: o que toca, a capa, tocar, pausar, seguinte, gosto e «toca isto». Quem ler esse broker vê o que ouves.</string>
+    <string name="home_broker">Broker MQTT</string>
+    <string name="home_connected">Ligado: o Rustify está entre os dispositivos MQTT.</string>
+    <string name="home_connecting">A ligar…</string>
+    <string name="orders_apps">Ordens de outras apps</string>
+    <string name="orders_apps_desc">O Tasker, o MacroDroid e semelhantes podem tocar, pausar ou pedir uma música enquanto o Rustify está aberto. Enviam o broadcast abaixo, com «do» (play, pause, next, previous, like, volume, sleep…) e, em alguns, «value».</string>
+    <string name="orders_shortcuts">Na app Atalhos e com a Siri: «Controlar o Rustify» e «Tocar no Rustify», para as tuas automatizações.</string>
+    <string name="orders_terminal">De um terminal ou script: rustify play, pause, next, status --json e mais. rustify-tui --help lista-as.</string>
 </resources>

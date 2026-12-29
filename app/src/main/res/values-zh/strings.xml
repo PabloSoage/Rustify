@@ -216,6 +216,8 @@
     <string name="common_total">总计</string>
     <string name="notif_mode_in_order">顺序播放</string>
     <string name="notif_mode_shuffle">随机播放</string>
+    <string name="notif_channel">播放</string>
+    <string name="notif_channel_desc">Rustify 的播放控件</string>
     <string name="notif_mode_repeat">循环播放</string>
     <string name="auto_section_recent">最近播放</string>
     <string name="settings_headphones">耳机和汽车</string>

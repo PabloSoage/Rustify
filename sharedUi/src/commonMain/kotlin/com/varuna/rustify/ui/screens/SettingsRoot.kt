@@ -337,6 +337,7 @@ private fun CategorySections(slot: SettingsSlot, shell: AppShell, host: ShellHos
             MyDevicesSection()
             shell.SettingsSections(slot, host)
             MyServerSection(host.spotifyRepo, host.ytmRepo)
+            if (here) HomeAssistantSection()
         }
         SettingsSlot.BACKUP -> {
             DriveSyncSection(host.spotifyRepo, host.ytmRepo)

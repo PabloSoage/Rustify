@@ -76,10 +76,10 @@ class RustifyForegroundService : MediaLibraryService() {
             if (manager.getNotificationChannel(NOTIFICATION_CHANNEL_ID) == null) {
                 val channel = NotificationChannel(
                     NOTIFICATION_CHANNEL_ID,
-                    "Reproducción",
+                    getString(R.string.notif_channel),
                     NotificationManager.IMPORTANCE_LOW
                 ).apply {
-                    description = "Controles de reproducción de Rustify"
+                    description = getString(R.string.notif_channel_desc)
                     setShowBadge(false)
                     lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
                 }
@@ -478,6 +478,14 @@ class RustifyForegroundService : MediaLibraryService() {
         ): ListenableFuture<MutableList<MediaItem>> {
             val svc = AudioPlayerService.getInstance(this@RustifyForegroundService)
             val first = mediaItems.firstOrNull()?.mediaId
+            // "Play X", said to the car: words and no id. With no words it is "play music".
+            mediaItems.firstOrNull()?.requestMetadata?.searchQuery?.let { asked ->
+                if (asked.isBlank()) svc.play() else autoScope.launch(Dispatchers.Main) {
+                    val found = withContext(Dispatchers.IO) { AndroidAutoBrowse.search(asked) }.mapNotNull { it.track }
+                    if (found.isNotEmpty()) svc.loadPlaylist(found, 0)
+                }
+                return Futures.immediateFuture(mutableListOf())
+            }
             // A "queue" section item jumps to that point without reloading the list.
             if (first != null && first.startsWith("queue:")) {
                 svc.playSpecificTrackInQueue(first.removePrefix("queue:"))

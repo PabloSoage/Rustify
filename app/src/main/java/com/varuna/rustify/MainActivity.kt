@@ -267,6 +267,9 @@ class MainActivity : ComponentActivity() {
             }
         } else if (intent?.action == com.varuna.rustify.util.AppShortcuts.ACTION) {
             return intent.getStringExtra(com.varuna.rustify.util.AppShortcuts.EXTRA_TARGET)?.let { "shortcut:$it" }
+        } else if (intent?.action == android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) {
+            // With nothing said it is "play music".
+            return "say:" + intent.getStringExtra(android.app.SearchManager.QUERY).orEmpty()
         } else if (intent?.action == "com.varuna.rustify.action.VIEW_NOW_PLAYING") {
             return "NOW_PLAYING"
         }

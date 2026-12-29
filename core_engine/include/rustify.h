@@ -88,6 +88,7 @@ extern "C" {
  *   backupKey {passphrase, copy}  backupSeal {key, text}  backupOpen {key, text}
  *   devicesNewKey {}  devicesJoin {config}  devicesPoll {timeoutMs}  devicesPublish {status}
  *   devicesSend {to, body}  devicesLeave {}
+ *   homeJoin {config}  homeState {state}  homePoll {timeoutMs}  homeLeave {forget}
  *   ytmTrack {id}
  *   ytmRadio {id}
  *   ytmSignIn {cookie}  ytmSignOut {}  ytmLibrary {}  ytmSyncHistory {zone}  ytmPlaylist {id}  ytmLike {videoId, liked}

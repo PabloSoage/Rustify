@@ -125,6 +125,8 @@ fun navigateDeepLink(
             ShortcutTarget.DJ -> if (navigationStack.lastOrNull() != Screen.Dj) navigationStack.add(Screen.Dj)
         }
         "server" -> com.varuna.rustify.sync.MyServer.invite(parts[1])
+        // What was asked of the assistant.
+        "say" -> com.varuna.rustify.mcp.Orders.said(parts[1])
         "travel" -> {
             val inner = parts[1].split(",", limit = 3)
             if (inner.size >= 2) {

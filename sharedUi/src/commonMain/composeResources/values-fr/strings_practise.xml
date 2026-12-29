@@ -277,4 +277,13 @@
     <string name="dav_desc">Un dossier de Nextcloud, d’un Synology ou de tout serveur WebDAV, comme un dossier de plus de ta musique. Les morceaux sont lus de là-bas ; pour les lister, seuls leurs tags sont lus.</string>
     <string name="dav_address">Adresse du dossier</string>
     <string name="dav_ok">Connecté. Lecture de ses morceaux en cours.</string>
+    <string name="home_title">Home Assistant et ordres</string>
+    <string name="home_desc">Rustify comme appareil dans Home Assistant, via ton broker MQTT : ce qui joue, sa pochette, lecture, pause, suivant, j’aime et « joue ça ». Qui lit ce broker voit ce que tu écoutes.</string>
+    <string name="home_broker">Broker MQTT</string>
+    <string name="home_connected">Connecté : Rustify est parmi les appareils MQTT.</string>
+    <string name="home_connecting">Connexion…</string>
+    <string name="orders_apps">Ordres d’autres applis</string>
+    <string name="orders_apps_desc">Tasker, MacroDroid et consorts peuvent lire, mettre en pause ou demander un morceau tant que Rustify est ouvert. Ils envoient la diffusion ci-dessous, avec « do » (play, pause, next, previous, like, volume, sleep…) et parfois « value ».</string>
+    <string name="orders_shortcuts">Dans l’app Raccourcis et avec Siri : « Contrôler Rustify » et « Lire dans Rustify », pour tes automatisations.</string>
+    <string name="orders_terminal">Depuis un terminal ou un script : rustify play, pause, next, status --json et plus. rustify-tui --help les liste.</string>
 </resources>

@@ -13,6 +13,7 @@ import com.varuna.rustify.engine.CorePlayerBackend
 import com.varuna.rustify.engine.QueuePlayer
 import com.varuna.rustify.mcp.Commands
 import com.varuna.rustify.mcp.McpHost
+import com.varuna.rustify.mcp.Orders
 import com.varuna.rustify.platform.AppDirs
 import com.varuna.rustify.platform.CrashNote
 import com.varuna.rustify.platform.FileStore
@@ -57,7 +58,7 @@ fun main(args: Array<String>) {
     if ("--version" in args) return out.println("rustify-tui $version")
     val background = "--background" in args
     if (args.any { it != "--background" }) {
-        out.println(USAGE + Commands.HELP.prependIndent("  "))
+        out.println(USAGE + Orders.HELP.prependIndent("  "))
         exitProcess(if ("--help" in args || "-h" in args) 0 else 64)
     }
     val instance = SingleInstance.claim(AppDirs.data)
@@ -117,7 +118,7 @@ private suspend fun run(instance: SingleInstance?, background: Boolean, version:
     val repo = SpotifyRepository(platform, DesktopLocalMusicScanner())
     YtmAccountSession.start(platform)
     val tui = Tui(platform, services, queue, player, repo, scope) { code -> language(code); NativeEngine.setLanguageNative(Locale.getDefault().language) }
-    Commands.host = TerminalHost(player, queue, repo, { url -> LinkTarget.parse(url)?.let { tui.follow(it) } ?: false }) { services.downloadToFolder(it, platform) }
+    Orders.host = TerminalHost(player, queue, repo, { url -> LinkTarget.parse(url)?.let { tui.follow(it) } ?: false }) { services.downloadToFolder(it, platform) }
     instance?.listen(onCommand = Commands::answer) { links -> scope.launch { links.forEach { link -> LinkTarget.parse(link)?.let(tui::follow) } } }
     scope.launch { tui.spotify = runCatching { repo.restoreSession()?.success }.getOrNull() == true; if (tui.spotify) tui.again() }
     val over = CompletableDeferred<Unit>()

@@ -14,6 +14,7 @@ pub mod backup;
 pub mod blend;
 pub mod dav;
 pub mod devices;
+pub mod home;
 pub mod request;
 pub mod romanize;
 mod sealed;

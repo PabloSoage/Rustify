@@ -447,6 +447,12 @@ object CoreRequests {
     suspend fun devicesSend(to: String, body: JsonElement) = done("devicesSend") { put("to", to); put("body", body) }
     suspend fun devicesLeave() = done("devicesLeave")
 
+    /** Home Assistant, over the house's broker (`core_engine/src/home.rs`): [config] is a `home::Config`. */
+    suspend fun homeJoin(config: JsonObject) = done("homeJoin") { put("config", config) }
+    suspend fun homeState(state: JsonObject) = done("homeState") { put("state", state) }
+    suspend fun homePoll(timeoutMs: Int): JsonObject = decodeCheckedWire(ask("homePoll") { put("timeoutMs", timeoutMs) })
+    suspend fun homeLeave(forget: Boolean) = done("homeLeave") { put("forget", forget) }
+
     /** One song by its video id. */
     suspend fun ytmTrack(id: String): YtmTrack = decodeCheckedWire(ask("ytmTrack") { put("id", id) })
 

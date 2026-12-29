@@ -277,4 +277,13 @@
     <string name="dav_desc">Папка Nextcloud, Synology или любого сервера WebDAV как ещё одна папка с вашей музыкой. Песни играют оттуда; для списка читаются только их теги.</string>
     <string name="dav_address">Адрес папки</string>
     <string name="dav_ok">Подключено. Песни считываются.</string>
+    <string name="home_title">Home Assistant и команды</string>
+    <string name="home_desc">Rustify как устройство в Home Assistant через ваш MQTT-брокер: что играет, обложка, воспроизведение, пауза, следующая, «нравится» и «включи это». Кто читает этот брокер, видит, что вы слушаете.</string>
+    <string name="home_broker">MQTT-брокер</string>
+    <string name="home_connected">Подключено: Rustify есть среди устройств MQTT.</string>
+    <string name="home_connecting">Подключение…</string>
+    <string name="orders_apps">Команды других приложений</string>
+    <string name="orders_apps_desc">Tasker, MacroDroid и подобные могут включать, ставить на паузу или просить песню, пока Rustify открыт. Они отправляют broadcast ниже с «do» (play, pause, next, previous, like, volume, sleep…) и иногда с «value».</string>
+    <string name="orders_shortcuts">В приложении «Команды» и с Siri: «Управлять Rustify» и «Включить в Rustify» для ваших автоматизаций.</string>
+    <string name="orders_terminal">Из терминала или скрипта: rustify play, pause, next, status --json и другие. rustify-tui --help их перечисляет.</string>
 </resources>

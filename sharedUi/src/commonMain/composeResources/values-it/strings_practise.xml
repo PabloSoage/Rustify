@@ -277,4 +277,13 @@
     <string name="dav_desc">Una cartella di Nextcloud, di un Synology o di qualsiasi server WebDAV, come una cartella in più della tua musica. I brani suonano da lì; per elencarli si leggono solo i tag.</string>
     <string name="dav_address">Indirizzo della cartella</string>
     <string name="dav_ok">Collegata. Lettura dei brani in corso.</string>
+    <string name="home_title">Home Assistant e comandi</string>
+    <string name="home_desc">Rustify come dispositivo in Home Assistant, tramite il tuo broker MQTT: cosa suona, la copertina, riproduci, pausa, successivo, mi piace e «metti questo». Chi legge quel broker vede cosa ascolti.</string>
+    <string name="home_broker">Broker MQTT</string>
+    <string name="home_connected">Collegato: Rustify è tra i dispositivi MQTT.</string>
+    <string name="home_connecting">Collegamento…</string>
+    <string name="orders_apps">Comandi da altre app</string>
+    <string name="orders_apps_desc">Tasker, MacroDroid e simili possono riprodurre, mettere in pausa o chiedere un brano mentre Rustify è aperto. Inviano il broadcast qui sotto, con «do» (play, pause, next, previous, like, volume, sleep…) e, per alcuni, «value».</string>
+    <string name="orders_shortcuts">Nell’app Comandi Rapidi e con Siri: «Controlla Rustify» e «Riproduci in Rustify», per le tue automazioni.</string>
+    <string name="orders_terminal">Da un terminale o uno script: rustify play, pause, next, status --json e altri. rustify-tui --help li elenca.</string>
 </resources>

@@ -216,6 +216,8 @@
     <string name="common_total">Всего</string>
     <string name="notif_mode_in_order">По порядку</string>
     <string name="notif_mode_shuffle">Вперемешку</string>
+    <string name="notif_channel">Воспроизведение</string>
+    <string name="notif_channel_desc">Управление воспроизведением Rustify</string>
     <string name="notif_mode_repeat">Повтор</string>
     <string name="auto_section_recent">Недавно прослушанное</string>
     <string name="settings_headphones">Наушники и машина</string>

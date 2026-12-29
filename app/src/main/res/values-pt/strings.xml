@@ -216,6 +216,8 @@
     <string name="common_total">Total</string>
     <string name="notif_mode_in_order">Em ordem</string>
     <string name="notif_mode_shuffle">Aleatório</string>
+    <string name="notif_channel">Reprodução</string>
+    <string name="notif_channel_desc">Controlos de reprodução do Rustify</string>
     <string name="notif_mode_repeat">Repetir</string>
     <string name="auto_section_recent">Ouvidas recentemente</string>
     <string name="settings_headphones">Fones e carro</string>

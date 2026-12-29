@@ -166,7 +166,7 @@ fun main(args: Array<String>) {
         // AI agents' tools over the same player (off until Settings turns the endpoint on).
         val mcpHost = remember {
             DesktopMcpHost(controller, player).also { host ->
-                com.varuna.rustify.mcp.Commands.host = host
+                com.varuna.rustify.mcp.Orders.host = host
                 com.varuna.rustify.mcp.DesktopMcp.install(AppDirs.data) {
                     com.varuna.rustify.mcp.rustifyMcpServer(host, appPlatform.appVersion)
                 }

@@ -213,6 +213,8 @@
     <string name="common_total">合計</string>
     <string name="notif_mode_in_order">順番に再生</string>
     <string name="notif_mode_shuffle">シャッフル</string>
+    <string name="notif_channel">再生</string>
+    <string name="notif_channel_desc">Rustify の再生コントロール</string>
     <string name="notif_mode_repeat">リピート</string>
     <string name="auto_section_recent">最近再生した曲</string>
     <string name="settings_headphones">ヘッドホンと車</string>

@@ -32,6 +32,10 @@ pub const METHODS: &[&str] = &[
     "devicesPublish",
     "devicesSend",
     "devicesLeave",
+    "homeJoin",
+    "homeState",
+    "homePoll",
+    "homeLeave",
     "ytmTrack",
     "ytmRadio",
     "ytmSignIn",
@@ -741,6 +745,15 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
             json!({ "success": true }).to_string()
         }
 
+        // Home Assistant over one's own broker (`home`).
+        "homeJoin" => done(rt.block_on(crate::home::join(arg(args, "config")?))),
+        "homeState" => done(rt.block_on(crate::home::state(&args["state"]))),
+        "homePoll" => serialize_result::<_, String>(Ok(rt.block_on(crate::home::poll(arg(args, "timeoutMs")?)))),
+        "homeLeave" => {
+            rt.block_on(crate::home::leave(args["forget"].as_bool().unwrap_or(false)));
+            json!({ "success": true }).to_string()
+        }
+
         // {id} → YtmTrack, for a link that carries nothing else
         "ytmTrack" => serialize_result(rt.block_on(youtube::ytmusic::ytm_track(&arg::<String>(args, "id")?))),
         // {id} → [YtmTrack]
@@ -780,7 +793,7 @@ mod tests {
     fn a_missing_argument_says_which_and_never_panics() {
         for method in METHODS {
             // The ones that would touch the network or the disk need arguments first, or a session.
-            if matches!(*method, "giveMemoryBack" | "devicesLeave" | "devicesPoll" | "ytmSignOut" | "soundsMap" | "coresToSpare" | "sessionStop" | "scrobblesState" | "scrobblesStop") {
+            if matches!(*method, "giveMemoryBack" | "devicesLeave" | "devicesPoll" | "homeLeave" | "homePoll" | "ytmSignOut" | "soundsMap" | "coresToSpare" | "sessionStop" | "scrobblesState" | "scrobblesStop") {
                 continue;
             }
             let answer: Value = serde_json::from_str(&answer(method, &json!({})).unwrap()).unwrap();

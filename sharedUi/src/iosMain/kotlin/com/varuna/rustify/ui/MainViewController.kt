@@ -26,7 +26,13 @@ import com.varuna.rustify.ui.theme.RustifyTheme
 import com.varuna.rustify.util.AppLinksHosts
 import com.varuna.rustify.util.IosLogBook
 import com.varuna.rustify.util.LinkTarget
+import com.varuna.rustify.mcp.Orders
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.receiveAsFlow
 import platform.UIKit.UIDevice
 import platform.UIKit.UIViewController
@@ -52,6 +58,25 @@ object IosLinks {
         }
         pending.trySend(token)
     }
+}
+
+/** The Shortcuts' and Siri's orders (`Orders.swift`): what was wrong with one, or null when it is done. */
+object IosOrders {
+    suspend fun run(order: String, value: String?): String? = withContext(Dispatchers.Main) {
+        try {
+            // The app may have been opened for this.
+            withTimeoutOrNull(20_000) { while (Orders.host?.repository() == null) delay(200) }
+            Orders.run(listOfNotNull(order, value))
+            null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            e.message ?: "?"
+        }
+    }
+
+    /** The song playing, to answer with. */
+    fun playing(): String? = Orders.host?.player?.state?.value?.currentTrack?.let { "${it.name} – ${it.artists.joinToString { a -> a.name }}" }
 }
 
 /**

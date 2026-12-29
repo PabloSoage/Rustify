@@ -216,6 +216,8 @@
     <string name="common_total">Total</string>
     <string name="notif_mode_in_order">In order</string>
     <string name="notif_mode_shuffle">Shuffle</string>
+    <string name="notif_channel">Playback</string>
+    <string name="notif_channel_desc">Rustify\'s playback controls</string>
     <string name="notif_mode_repeat">Repeat</string>
     <string name="auto_section_recent">Recently played</string>
     <string name="settings_headphones">Headphones and car</string>
