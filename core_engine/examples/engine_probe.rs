@@ -74,4 +74,8 @@ fn main() {
         t.elapsed().as_secs_f64(),
         audio_s / t.elapsed().as_secs_f64()
     );
+    let t = Instant::now();
+    let landed = decoder.seek(90_000);
+    let next = decoder.next_block().map(|b| b.map(|b| b.samples.len()));
+    println!("seek to 90 s in {} ms: {landed:?} {next:?}", t.elapsed().as_millis());
 }
