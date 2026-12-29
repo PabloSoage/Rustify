@@ -53,6 +53,7 @@ pub mod games;
 pub mod alarm;
 pub mod chromecast;
 pub mod collection;
+pub mod convolve;
 pub mod color;
 pub mod lights;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]

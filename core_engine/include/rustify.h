@@ -128,6 +128,7 @@ extern "C" {
  *   djExport {format, name, songs}   (export/dj.rs)
  *   sessionStart {ask, uri}  sessionState {trackId}  sessionStop {}  chapters {trackId}  chaptersKeep {trackId, chapters}   (session.rs)
  *   noisePlay {sound, level}  noiseFile {dir, sound}  toneFile {dir, hz, db, ear}   (noise.rs)
+ *   eqRead {text}   (autoeq.rs)          impulseRead {wav}   (convolve.rs)
  *   abxMake {dir, uri, atMs, take}   (abx.rs)    humFind {notes, stepMs, songs, most}   (hum.rs)
  *   scrobblesBring {from, user, key}  scrobblesState {}  scrobblesStop {}   (scrobble/past.rs)
  *   collectionRead {text}  recordSides {releaseId}  usualSetlist {artist, key}   (collection.rs)

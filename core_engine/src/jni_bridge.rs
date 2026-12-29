@@ -87,6 +87,61 @@ pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_tempoOfNative<'loc
     })
 }
 
+/// The impulse responses in Android's chain of effects, by id, as [`HEARINGS`].
+static CONVOLVERS: std::sync::Mutex<std::collections::BTreeMap<i32, crate::convolve::Convolver>> =
+    std::sync::Mutex::new(std::collections::BTreeMap::new());
+
+/// JNI Bridge: the impulse response in the file `path`, for songs at `sample_rate`; 0 if it is none. Reads a file.
+#[no_mangle]
+pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_convolveStartNative<'local>(
+    mut env_unowned: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    path: JString<'local>,
+    sample_rate: jint,
+) -> jint {
+    let made = env_unowned.with_env(|env| -> jni::errors::Result<jint> {
+        let path: String = path.try_to_string(env)?;
+        let wav = std::fs::read(path).ok().and_then(|bytes| crate::convolve::read(&bytes).ok());
+        let Some(wav) = wav else { return Ok(0) };
+        let convolver = crate::convolve::Convolver::new(&wav, sample_rate.max(1) as u32);
+        let mut all = crate::locked(&CONVOLVERS);
+        let id = all.last_key_value().map_or(1, |(last, _)| last.wrapping_add(1).max(1));
+        all.insert(id, convolver);
+        Ok(id)
+    });
+    match made.into_outcome() {
+        Outcome::Ok(id) => id,
+        _ => 0,
+    }
+}
+
+/// JNI Bridge: the first `n` of `samples`, interleaved stereo, through it, in place. CPU only.
+#[no_mangle]
+pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_convolveNative<'local>(
+    mut env_unowned: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    id: jint,
+    samples: jni::objects::JFloatArray<'local>,
+    n: jint,
+) {
+    let _ = env_unowned
+        .with_env(|env| -> jni::errors::Result<()> {
+            let mut buf = vec![0f32; (n.max(0) as usize).min(samples.len(env)?)];
+            samples.get_region(env, 0, &mut buf)?;
+            if let Some(convolver) = crate::locked(&CONVOLVERS).get_mut(&id) {
+                convolver.process(&mut buf);
+            }
+            samples.set_region(env, 0, &buf)
+        })
+        .into_outcome();
+}
+
+/// JNI Bridge: lets go of it.
+#[no_mangle]
+pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_convolveEndNative<'local>(_env: EnvUnowned<'local>, _class: JClass<'local>, id: jint) {
+    crate::locked(&CONVOLVERS).remove(&id);
+}
+
 /// The songs Android is decoding to measure, by the id it holds. A map and not a pointer handed to
 /// Kotlin: an id used after its end finds nothing.
 static HEARINGS: std::sync::Mutex<std::collections::BTreeMap<i32, insight::Hearing>> =

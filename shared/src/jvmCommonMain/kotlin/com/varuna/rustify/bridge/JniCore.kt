@@ -59,6 +59,10 @@ object JniCore {
     private external fun hearingPushNative(id: Int, samples: FloatArray, n: Int)
     private external fun hearingEndNative(id: Int, trackId: String): String
 
+    private external fun convolveStartNative(path: String, sampleRate: Int): Int
+    private external fun convolveNative(id: Int, samples: FloatArray, n: Int)
+    private external fun convolveEndNative(id: Int)
+
     private external fun voiceStartNative(dir: String, trackId: String, sampleRate: Int, channels: Int, parts: Boolean): Int
     private external fun voicePushNative(id: Int, samples: FloatArray, n: Int): Boolean
     private external fun voiceEndNative(id: Int, why: String?)
@@ -84,6 +88,16 @@ object JniCore {
 
         /** [why] is what to tell; null when it was given up on and there is nothing to. */
         fun giveUp(why: String?) = voiceEndNative(id, why?.ifEmpty { "?" })
+    }
+
+    /** The impulse response in [path] over songs at [sampleRate]. [end] always, or the core keeps it. */
+    class Convolver(path: String, sampleRate: Int) {
+        private val id = convolveStartNative(path, sampleRate)
+
+        /** The first [n] of [samples], interleaved stereo, in place; as they were when the file could not be read. */
+        fun process(samples: FloatArray, n: Int) { if (id != 0) convolveNative(id, samples, n) }
+
+        fun end() = convolveEndNative(id)
     }
 
     /** One song being heard: its loudness (`audio::loudness`) and what it is made of (`insight`). [end] always, or the core keeps it. */

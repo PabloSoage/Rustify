@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.varuna.rustify.bridge.CoreRequests
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.engine.EffectsConfig
 import com.varuna.rustify.engine.ReplayGainMode
@@ -35,11 +36,24 @@ import com.varuna.rustify.engine.SongJoin
 import com.varuna.rustify.engine.StereoConfig
 import com.varuna.rustify.player.AlbumShuffle
 import com.varuna.rustify.player.AutoEqEntry
+import com.varuna.rustify.player.AutoEqProfile
 import com.varuna.rustify.player.AutoEqProfiles
 import com.varuna.rustify.player.Blocklist
 import com.varuna.rustify.player.SongInsights
 import com.varuna.rustify.ui.LocalAppPlatform
 import com.varuna.rustify.ui.LocalAppServices
+import com.varuna.rustify.studio.Impulse
+import com.varuna.rustify.ui.rememberOpenFile
+import com.varuna.rustify.ui.resources.autoeq_open
+import com.varuna.rustify.ui.resources.autoeq_open_desc
+import com.varuna.rustify.ui.resources.autoeq_from_file
+import com.varuna.rustify.ui.resources.autoeq_not_one
+import com.varuna.rustify.ui.resources.impulse
+import com.varuna.rustify.ui.resources.impulse_desc
+import com.varuna.rustify.ui.resources.impulse_open
+import com.varuna.rustify.ui.resources.impulse_remove
+import com.varuna.rustify.ui.resources.impulse_not_one
+import com.varuna.rustify.ui.resources.impulse_about
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.ui.theme.RustifySwitch
 import kotlinx.coroutines.launch
@@ -317,6 +331,8 @@ fun AutoEqSection() {
     var busy by remember { mutableStateOf(false) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val failed = stringResource(Res.string.settings_autoeq_failed)
+    val fromFile = stringResource(Res.string.autoeq_from_file)
+    val notOne = stringResource(Res.string.autoeq_not_one)
     LaunchedEffect(Unit) {
         ae.refreshOutput()
         device = ae.currentOutput()
@@ -349,6 +365,14 @@ fun AutoEqSection() {
                 busy = true
                 scope.launch { results = AutoEqProfiles.search(query); busy = false }
             }) { Text(stringResource(Res.string.settings_autoeq_find), color = AccentColor) }
+            val open = rememberOpenFile(listOf("text/plain", "application/octet-stream"), read = { name, bytes ->
+                AutoEqProfile(name?.substringBeforeLast('.').orEmpty(), fromFile, "", CoreRequests.eqRead(bytes.decodeToString()))
+            }) { read ->
+                val p = read?.getOrNull()
+                if (p != null) { ae.setAutoEqProfile(key, p); profiles = AutoEqProfiles.all(ae.prefs) } else if (read != null) platform.toast(notOne)
+            }
+            androidx.compose.material3.TextButton(onClick = open) { Text(stringResource(Res.string.autoeq_open), color = AccentColor) }
+            Hint(stringResource(Res.string.autoeq_open_desc))
             results.forEach { entry ->
                 Row(
                     modifier = Modifier.fillMaxWidth().clickable(enabled = !busy) {
@@ -368,6 +392,33 @@ fun AutoEqSection() {
                 }
             }
         }
+    }
+}
+
+/** A room, or a pair of headphones, taken from a recording of how it answers (`convolve.rs`). */
+@Composable
+fun ImpulseSection() {
+    val ae = LocalAppServices.current.audioSettings
+    val platform = LocalAppPlatform.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var name by remember { mutableStateOf(ae.impulse()) }
+    var about by remember { mutableStateOf<Impulse?>(null) }
+    val notOne = stringResource(Res.string.impulse_not_one)
+    val open = rememberOpenFile(listOf("audio/wav", "audio/x-wav", "audio/vnd.wave", "application/octet-stream"), read = { picked, bytes ->
+        ae.setImpulse(platform.filesDir, picked ?: "WAV", bytes)
+    }) { read ->
+        if (read?.isFailure == true) platform.toast(notOne) else if (read != null) { about = read.getOrNull(); name = ae.impulse() }
+    }
+    SettingsCard {
+        SettingName(stringResource(Res.string.impulse))
+        Hint(stringResource(Res.string.impulse_desc))
+        name?.let { n ->
+            Text(about?.let { stringResource(Res.string.impulse_about, n, it.ms, it.channels) } ?: n, color = AccentColor, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+            androidx.compose.material3.TextButton(onClick = { scope.launch { ae.setImpulse(platform.filesDir, "", null); name = null } }) {
+                Text(stringResource(Res.string.impulse_remove), color = Color(0xFFCC2200))
+            }
+        }
+        androidx.compose.material3.TextButton(onClick = open) { Text(stringResource(Res.string.impulse_open), color = AccentColor) }
     }
 }
 

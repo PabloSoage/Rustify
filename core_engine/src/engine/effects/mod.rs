@@ -10,7 +10,7 @@
 //
 // Then once, over whatever the device is about to hear:
 //
-//   equaliser + AutoEq (one biquad cascade) → stereo tools → time-stretch (speed) → ring
+//   equaliser + AutoEq (one biquad cascade) → impulse response → stereo tools → time-stretch (speed) → ring
 //
 // The pause fade and the anti-click ramps live in the ring (`ring::Consumer::fill`), because they
 // have to act on what is already queued, not on what is decoded next.
@@ -24,6 +24,7 @@ use std::f64::consts::{FRAC_PI_2, PI};
 use serde::{Deserialize, Serialize};
 
 use crate::autoeq;
+use crate::convolve::{self, Convolver};
 
 /// How long a change of gain, filter or stereo setting takes to arrive.
 pub const SMOOTH_MS: u32 = 20;
@@ -59,6 +60,8 @@ pub struct Chain {
     eq: Equalizer,
     /// What the cascade was designed from, so the same settings again redesign nothing.
     eq_from: Option<(EqConfig, AutoEqConfig)>,
+    /// And the file it was made from; one that cannot be read is not tried again.
+    impulse: (String, Option<Convolver>),
     stereo: Stereo,
     reverb: Reverb,
     stretch: Option<Stretch>,
@@ -72,6 +75,7 @@ impl Chain {
             channels,
             eq: Equalizer::new(channels, rate),
             eq_from: None,
+            impulse: Default::default(),
             stereo: Stereo::new(rate),
             reverb: Reverb::new(rate),
             stretch: None,
@@ -86,6 +90,10 @@ impl Chain {
             let (coeffs, preamp_db) = eq_filters(cfg, self.rate);
             self.eq.set(coeffs, preamp_db);
             self.eq_from = Some(from);
+        }
+        if self.impulse.0 != cfg.impulse {
+            let read = std::fs::read(&cfg.impulse).ok().and_then(|bytes| convolve::read(&bytes).ok());
+            self.impulse = (cfg.impulse.clone(), read.map(|wav| Convolver::new(&wav, self.rate)));
         }
         self.stereo.set(&cfg.stereo);
         self.reverb.set(cfg.stereo.reverb);
@@ -104,6 +112,9 @@ impl Chain {
     pub fn process(&mut self, mut samples: Vec<f32>) -> Vec<f32> {
         self.eq.process(&mut samples);
         if self.channels == 2 {
+            if let Some(convolver) = &mut self.impulse.1 {
+                convolver.process(&mut samples);
+            }
             self.stereo.process(&mut samples);
             self.reverb.process(&mut samples);
         }
@@ -127,6 +138,9 @@ impl Chain {
     /// A seek or a new track: forget the signal before it.
     pub fn reset(&mut self) {
         self.eq.reset();
+        if let Some(convolver) = &mut self.impulse.1 {
+            convolver.reset();
+        }
         self.stereo.reset();
         self.reverb.reset();
         if let Some(stretch) = self.stretch.as_mut() {

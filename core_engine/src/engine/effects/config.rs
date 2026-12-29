@@ -11,6 +11,8 @@ pub struct EffectsConfig {
     pub auto_eq: AutoEqConfig,
     pub level: LevelConfig,
     pub stereo: StereoConfig,
+    /// The impulse response everything goes through ([`crate::convolve`]), by its path; none is empty.
+    pub impulse: String,
     pub fades: FadeConfig,
     /// Playback rate without a change of pitch. Android's slider goes 0.5 to 2; the engine takes
     /// 0.25 to 4.
@@ -34,6 +36,7 @@ impl Default for EffectsConfig {
             auto_eq: AutoEqConfig::default(),
             level: LevelConfig::default(),
             stereo: StereoConfig::default(),
+            impulse: String::new(),
             fades: FadeConfig::default(),
             speed: 1.0,
             pitch_semitones: 0.0,

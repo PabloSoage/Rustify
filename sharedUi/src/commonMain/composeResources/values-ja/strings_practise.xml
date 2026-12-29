@@ -240,4 +240,14 @@
     <string name="obs_files">再生中の曲をファイルに</string>
     <string name="obs_files_desc">曲名とジャケットをフォルダーに書き出します。OBSのブラウザソースに使えるページも付きます。</string>
     <string name="sleep_timer_at">時刻を指定…</string>
+    <string name="autoeq_open">ファイルを開く</string>
+    <string name="autoeq_open_desc">Equalizer APO、Peace、REW、Wavelet(GraphicEQ)のテキスト。</string>
+    <string name="autoeq_from_file">ファイルから</string>
+    <string name="autoeq_not_one">このファイルにイコライザーはありません。</string>
+    <string name="impulse">インパルス応答</string>
+    <string name="impulse_desc">部屋、スピーカー、ヘッドホンの響きを録音したものを通して再生します。1、2、4チャンネルのWAVまたはIRSファイル。21または23ミリ秒遅れます。</string>
+    <string name="impulse_open">ファイルを開く</string>
+    <string name="impulse_remove">外す</string>
+    <string name="impulse_not_one">インパルス応答のファイルではありません。</string>
+    <string name="impulse_about">%1$s · %2$d ms · チャンネル: %3$d</string>
 </resources>

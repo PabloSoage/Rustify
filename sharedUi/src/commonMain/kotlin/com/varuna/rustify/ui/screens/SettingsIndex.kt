@@ -36,6 +36,7 @@ internal val SETTINGS_INDEX = listOf(
     Indexed(Res.string.settings_replaygain, SettingsSlot.SOUND, HERE),
     Indexed(Res.string.settings_equalizer, SettingsSlot.SOUND, ALL),
     Indexed(Res.string.settings_autoeq, SettingsSlot.SOUND, ALL),
+    Indexed(Res.string.impulse, SettingsSlot.SOUND, ALL),
     Indexed(Res.string.settings_stereo, SettingsSlot.SOUND, ALL),
     Indexed(Res.string.settings_audio_backends, SettingsSlot.SOURCES, ALL),
     Indexed(Res.string.settings_addons, SettingsSlot.SOURCES, ALL),

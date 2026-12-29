@@ -24,6 +24,8 @@ data class EffectsConfig(
     val autoEq: AutoEqConfig = AutoEqConfig(),
     val level: LevelConfig = LevelConfig(),
     val stereo: StereoConfig = StereoConfig(),
+    /** The impulse response everything goes through (`convolve.rs`), by its path; none is empty. */
+    val impulse: String = "",
     val fades: FadeConfig = FadeConfig(),
     /** Playback rate without a change of pitch; the engine takes 0.25 to 4. */
     val speed: Float = 1f,
@@ -59,6 +61,7 @@ data class EffectsConfig(
         const val KEY_STEREO_VOICE = "stereo_voice_reduction"
         /** What each ear needs, as [Hearing.write] writes it. */
         const val KEY_EARS = "stereo_ears"
+        const val KEY_IMPULSE = "impulse_file"
         const val KEY_PAUSE_FADE = "pause_fade"
         const val KEY_FADE_BETWEEN = "fade_between_songs_seconds"
         const val KEY_SONG_JOIN = "song_join"
@@ -77,7 +80,7 @@ data class EffectsConfig(
         val SETTINGS_KEYS: List<String> = listOf(
             KEY_EQ_ENABLED, KEY_EQ_PRESET, KEY_EQ_BANDS, KEY_AUTOEQ_PROFILES, KEY_NORMALIZE,
             KEY_REPLAYGAIN_MODE, KEY_REPLAYGAIN_PREAMP, KEY_STEREO_CROSSFEED, KEY_STEREO_BALANCE,
-            KEY_STEREO_MONO, KEY_STEREO_VOICE, KEY_EARS, KEY_PAUSE_FADE, KEY_FADE_BETWEEN, KEY_SONG_JOIN, KEY_SPEED, KEY_PITCH,
+            KEY_STEREO_MONO, KEY_STEREO_VOICE, KEY_EARS, KEY_IMPULSE, KEY_PAUSE_FADE, KEY_FADE_BETWEEN, KEY_SONG_JOIN, KEY_SPEED, KEY_PITCH,
             KEY_REVERB, KEY_SKIP_SILENCE, KEY_VOICE, KEY_DRUMS, KEY_BASS, KEY_OTHERS,
         )
 
@@ -127,6 +130,7 @@ data class EffectsConfig(
                     reverb = settings.getInt(KEY_REVERB, 0).coerceIn(0, 100) / 100f,
                     ears = Hearing.read(settings.getString(KEY_EARS)) ?: StereoConfig.NO_EARS,
                 ),
+                impulse = settings.getString(KEY_IMPULSE).orEmpty(),
                 fades = FadeConfig(
                     pauseMs = if (settings.getBoolean(KEY_PAUSE_FADE, true)) PAUSE_FADE_MS else 0,
                     betweenSongsMs = if (join == SongJoin.FADE) betweenMs else 0,

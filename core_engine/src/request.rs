@@ -12,7 +12,7 @@
 // `RESERVED` — none of these does.
 
 use crate::env::android::AndroidEnv as Real;
-use crate::{abx, alarm, backup, blend, collection, hum, noise, lyrics, color, lights, devices, feeds, games, get_runtime, insight, matcher, metrics, open_sources, playlists, chromecast, recognize, romanize, serialize_result, session, sounds, voice, youtube};
+use crate::{abx, alarm, autoeq, backup, blend, collection, convolve, hum, noise, lyrics, color, lights, devices, feeds, games, get_runtime, insight, matcher, metrics, open_sources, playlists, chromecast, recognize, romanize, serialize_result, session, sounds, voice, youtube};
 use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 
@@ -113,6 +113,8 @@ pub const METHODS: &[&str] = &[
     "noiseFile",
     "toneFile",
     "abxMake",
+    "eqRead",
+    "impulseRead",
     "humFind",
     "scrobblesBring",
     "scrobblesState",
@@ -412,6 +414,14 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
         ),
         // {dir, uri, atMs, take: abx::Taken} → abx::Pair
         "abxMake" => serialize_result(abx::make::<Real>(std::path::Path::new(&arg::<String>(args, "dir")?), &arg::<String>(args, "uri")?, arg(args, "atMs")?, arg(args, "take")?)),
+        // {text} → a ParametricEQ.txt
+        "eqRead" => serialize_result(autoeq::read(&arg::<String>(args, "text")?)),
+        // {wav: base64} → convolve::About
+        "impulseRead" => serialize_result(
+            base64::Engine::decode(&base64::engine::general_purpose::STANDARD, arg::<String>(args, "wav")?)
+                .map_err(|e| e.to_string())
+                .and_then(|bytes| convolve::about(&bytes)),
+        ),
         // {notes, stepMs, songs, most} → [hum::Hummed]
         "humFind" => serialize_result::<_, String>(Ok(rt.block_on(hum::find::<Real>(
             &arg::<Vec<u16>>(args, "notes")?,

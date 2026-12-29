@@ -240,4 +240,14 @@
     <string name="obs_files">What plays, in files</string>
     <string name="obs_files_desc">Writes the song and its cover in a folder, with a page to add to OBS as a browser source.</string>
     <string name="sleep_timer_at">At a time…</string>
+    <string name="autoeq_open">Open a file</string>
+    <string name="autoeq_open_desc">Equalizer APO, Peace, REW or Wavelet (GraphicEQ), as text.</string>
+    <string name="autoeq_from_file">from a file</string>
+    <string name="autoeq_not_one">There is no equaliser in that file.</string>
+    <string name="impulse">Impulse response</string>
+    <string name="impulse_desc">Everything goes through a recording of how a room, some speakers or some headphones sound: a WAV or IRS file of one, two or four channels. It plays 21 or 23 ms later.</string>
+    <string name="impulse_open">Open a file</string>
+    <string name="impulse_remove">Remove</string>
+    <string name="impulse_not_one">That file is not an impulse response.</string>
+    <string name="impulse_about">%1$s · %2$d ms · channels: %3$d</string>
 </resources>

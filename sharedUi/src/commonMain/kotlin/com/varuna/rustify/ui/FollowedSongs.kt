@@ -19,6 +19,7 @@ internal object FollowedSongs {
     suspend fun start(player: PlayerController, platform: AppPlatform, services: AppServices) {
         if (started) return
         started = true
+        services.audioSettings.findImpulse(platform.filesDir)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         SongWays(player, MySongNotes.of(platform), services.audioSettings, platform.prefs()).follow(scope)
         scope.launch { RecordSides.follow(player) }

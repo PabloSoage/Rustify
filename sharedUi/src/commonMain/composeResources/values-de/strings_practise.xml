@@ -240,4 +240,14 @@
     <string name="obs_files">Der laufende Song als Dateien</string>
     <string name="obs_files_desc">Schreibt den Song und sein Cover in einen Ordner, mit einer Seite, die OBS als Browserquelle nimmt.</string>
     <string name="sleep_timer_at">Um eine Uhrzeit…</string>
+    <string name="autoeq_open">Datei öffnen</string>
+    <string name="autoeq_open_desc">Equalizer APO, Peace, REW oder Wavelet (GraphicEQ), als Text.</string>
+    <string name="autoeq_from_file">aus einer Datei</string>
+    <string name="autoeq_not_one">In dieser Datei ist kein Equalizer.</string>
+    <string name="impulse">Impulsantwort</string>
+    <string name="impulse_desc">Alles läuft durch eine Aufnahme davon, wie ein Raum, Lautsprecher oder Kopfhörer klingen: eine WAV- oder IRS-Datei mit einem, zwei oder vier Kanälen. Kommt 21 oder 23 ms später.</string>
+    <string name="impulse_open">Datei öffnen</string>
+    <string name="impulse_remove">Entfernen</string>
+    <string name="impulse_not_one">Diese Datei ist keine Impulsantwort.</string>
+    <string name="impulse_about">%1$s · %2$d ms · Kanäle: %3$d</string>
 </resources>

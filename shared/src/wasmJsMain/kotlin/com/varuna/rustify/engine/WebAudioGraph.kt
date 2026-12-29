@@ -66,6 +66,24 @@ private fun apart(ctx: JsAny, left: JsAny?, leftEnd: JsAny?, right: JsAny?, righ
     return { input: both, output: merge };
 })()""")
 
+/** The song through the impulse response in the server's file [path]; as it is until that has arrived, and if it is none. */
+private fun answer(ctx: JsAny, path: String): JsAny = js("""(function(){
+    var input = ctx.createGain(), output = ctx.createGain();
+    input.connect(output);
+    var kept = window.__impulse;
+    if (!kept || kept.path !== path) {
+        kept = window.__impulse = { path: path, sound: fetch('api/raw/' + path.split('/').filter(Boolean).map(encodeURIComponent).join('/'))
+            .then(function(r) { if (!r.ok) throw new Error('impulse ' + r.status); return r.arrayBuffer(); })
+            .then(function(b) { return ctx.decodeAudioData(b); }) };
+    }
+    kept.sound.then(function(sound) {
+        var convolver = ctx.createConvolver();
+        convolver.buffer = sound;
+        input.disconnect(output); input.connect(convolver); convolver.connect(output);
+    }).catch(function(e) { console.warn('Rustify', e); });
+    return { input: input, output: output };
+})()""")
+
 /** A room: the song through two and a half seconds of noise that dies away, softer the higher it is. As the engine's reverb, by ear. */
 private fun room(ctx: JsAny, amount: Double): JsAny = js("""(function(){
     var rate = ctx.sampleRate, n = Math.floor(rate * 2.4), answer = ctx.createBuffer(2, n, rate);
@@ -270,6 +288,7 @@ internal class WebAudioGraph {
             if (preamp != 0.0) add(gainNode(c, dbToGain(preamp)))
             filters.forEach { add(biquad(c, it.type, it.freqHz, it.gainDb, it.q)) }
         }
+        if (effects.impulse.isNotEmpty()) addStage(answer(c, effects.impulse))
         val stereo = effects.stereo
         if (stereo.voiceReduction) addStage(voiceReduction(c))
         else if (stereo.mono) add(monoNode(c))

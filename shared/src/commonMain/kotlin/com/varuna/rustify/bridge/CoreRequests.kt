@@ -2,6 +2,7 @@
 package com.varuna.rustify.bridge
 
 import com.varuna.rustify.studio.AbxPair
+import com.varuna.rustify.studio.Impulse
 import com.varuna.rustify.studio.NoiseSound
 import com.varuna.rustify.studio.Taken
 import kotlinx.serialization.json.JsonNull
@@ -591,6 +592,14 @@ object CoreRequests {
     /** Three soft pulses of [hz] in one ear, 0 the left, [db] under all there is. */
     suspend fun toneFile(dir: String, hz: Int, db: Float, ear: Int): String =
         decodeCheckedWire(ask("toneFile") { put("dir", dir); put("hz", hz); put("db", db); put("ear", ear) })
+
+    /** An equaliser somebody wrote elsewhere (Equalizer APO, Peace, REW, Wavelet) as a `ParametricEQ.txt`; throws for what is none. */
+    suspend fun eqRead(text: String): String = decodeCheckedWire(ask("eqRead") { put("text", text) })
+
+    /** What an impulse response is, from the bytes of its `.wav`; throws for what is none. */
+    @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
+    suspend fun impulseRead(wav: ByteArray): Impulse =
+        decodeCheckedWire(ask("impulseRead") { put("wav", kotlin.io.encoding.Base64.encode(wav)) })
 
     suspend fun abxMake(dir: String, uri: String, atMs: Long, take: Taken): AbxPair = decodeCheckedWire(
         ask("abxMake") { put("dir", dir); put("uri", uri); put("atMs", atMs); put("take", RustifyJson.encodeToJsonElement(Taken.serializer(), take)) },

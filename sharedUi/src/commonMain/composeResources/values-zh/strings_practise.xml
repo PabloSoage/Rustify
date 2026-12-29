@@ -240,4 +240,14 @@
     <string name="obs_files">把正在播放的写入文件</string>
     <string name="obs_files_desc">把歌曲和封面写入文件夹，并附带可作为浏览器源添加到 OBS 的页面。</string>
     <string name="sleep_timer_at">指定时间…</string>
+    <string name="autoeq_open">打开文件</string>
+    <string name="autoeq_open_desc">Equalizer APO、Peace、REW 或 Wavelet（GraphicEQ）的文本文件。</string>
+    <string name="autoeq_from_file">来自文件</string>
+    <string name="autoeq_not_one">该文件中没有均衡器。</string>
+    <string name="impulse">脉冲响应</string>
+    <string name="impulse_desc">所有声音都会经过一段录音，它记录了房间、音箱或耳机的声响：一、二或四声道的 WAV 或 IRS 文件。会延迟 21 或 23 毫秒。</string>
+    <string name="impulse_open">打开文件</string>
+    <string name="impulse_remove">移除</string>
+    <string name="impulse_not_one">该文件不是脉冲响应。</string>
+    <string name="impulse_about">%1$s · %2$d 毫秒 · 声道：%3$d</string>
 </resources>

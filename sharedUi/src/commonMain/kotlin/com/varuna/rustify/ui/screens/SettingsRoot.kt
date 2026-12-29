@@ -400,6 +400,7 @@ fun EngineSettings(slot: SettingsSlot, web: Boolean = false) {
             if (!web) NormalizeVolumeSection()
             EqualizerSection()
             AutoEqSection()
+            ImpulseSection()
             StereoToolsSection()
         }
         SettingsSlot.SOURCES -> {

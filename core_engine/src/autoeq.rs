@@ -45,13 +45,17 @@ pub fn parse(text: &str) -> Result<Peq, String> {
     for line in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
         let words: Vec<&str> = line.split_whitespace().collect();
         if words.first() == Some(&"Preamp:") {
-            peq.preamp_db = words.get(1).and_then(|v| v.parse().ok()).ok_or(format!("bad pre-amp: {line}"))?;
+            peq.preamp_db = words.get(1).and_then(|v| v.replace(',', ".").parse().ok()).ok_or(format!("bad pre-amp: {line}"))?;
             continue;
         }
         if !words.first().is_some_and(|w| w.starts_with("Filter")) || !words.contains(&"ON") {
             continue;
         }
-        let after = |key: &str| words.iter().position(|w| *w == key).and_then(|i| words.get(i + 1)).and_then(|v| v.parse::<f64>().ok());
+        // A place left empty, as REW writes it.
+        if words.contains(&"None") {
+            continue;
+        }
+        let after = |key: &str| words.iter().position(|w| *w == key).and_then(|i| words.get(i + 1)).and_then(|v| v.replace(',', ".").parse::<f64>().ok());
         let kind = if words.contains(&"PK") || words.contains(&"PEQ") {
             Kind::Peak
         } else if words.contains(&"LSC") || words.contains(&"LS") {
@@ -68,6 +72,66 @@ pub fn parse(text: &str) -> Result<Peq, String> {
     }
     if peq.filters.is_empty() {
         return Err("no filters".into());
+    }
+    Ok(peq)
+}
+
+/// A correction somebody wrote elsewhere, as `ParametricEQ.txt` writes it: Equalizer APO's and Peace's `config.txt`, REW's
+/// filters, or the curve of points (`GraphicEQ: 20 -3.1; 25 -2.8; …`) of Wavelet and of AutoEq.
+pub fn read(text: &str) -> Result<String, String> {
+    let points = text.lines().find_map(|l| l.trim().strip_prefix("GraphicEQ:"));
+    let peq = match points {
+        Some(points) => fitted(points)?,
+        None => parse(text)?,
+    };
+    let mut out = format!("Preamp: {:.1} dB\n", peq.preamp_db);
+    for (n, f) in peq.filters.iter().enumerate() {
+        let kind = match f.kind {
+            Kind::Peak => "PK",
+            Kind::LowShelf => "LSC",
+            Kind::HighShelf => "HSC",
+        };
+        out += &format!("Filter {}: ON {kind} Fc {:.1} Hz Gain {:.2} dB Q {:.3}\n", n + 1, f.fc, f.gain_db, f.q);
+    }
+    Ok(out)
+}
+
+/// A third of an octave from one filter to the next.
+const FITTED: usize = 30;
+const FITTED_Q: f64 = 4.318;
+
+/// The filters whose sum goes through the points of a curve.
+fn fitted(points: &str) -> Result<Peq, String> {
+    let mut curve: Vec<(f64, f64)> = points
+        .split(';')
+        .filter_map(|p| {
+            let mut two = p.split_whitespace().map(|v| v.replace(',', ".").parse::<f64>());
+            Some((two.next()?.ok()?, two.next()?.ok()?))
+        })
+        .filter(|(hz, db)| *hz > 0.0 && hz.is_finite() && db.is_finite())
+        .collect();
+    curve.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let (Some(first), Some(last)) = (curve.first().copied(), curve.last().copied()) else {
+        return Err("no points".into());
+    };
+    let at = |hz: f64| {
+        let n = curve.partition_point(|p| p.0 < hz);
+        match (n.checked_sub(1).map(|n| curve[n]), curve.get(n)) {
+            (Some((h0, d0)), Some((h1, d1))) => d0 + (d1 - d0) * (hz / h0).ln() / (h1 / h0).ln(),
+            (None, _) => first.1,
+            _ => last.1,
+        }
+    };
+    // Nothing may come out louder than it went in, as with AutoEq's own.
+    let most = curve.iter().map(|p| p.1).fold(f64::MIN, f64::max);
+    let mut peq = Peq { preamp_db: -most.abs(), filters: Vec::new() };
+    let wanted: Vec<(f64, f64)> = (0..FITTED).map(|n| 25.0 * 2f64.powf(n as f64 / 3.0)).map(|hz| (hz, at(hz) - most.min(0.0))).collect();
+    peq.filters = wanted.iter().map(|(hz, db)| Filter { kind: Kind::Peak, fc: *hz, gain_db: *db, q: FITTED_Q }).collect();
+    for _ in 0..40 {
+        let missing: Vec<f64> = wanted.iter().map(|(hz, db)| db + peq.preamp_db - response_db(&peq, *hz)).collect();
+        for (f, by) in peq.filters.iter_mut().zip(missing) {
+            f.gain_db = (f.gain_db + by * 0.6).clamp(-24.0, 24.0);
+        }
     }
     Ok(peq)
 }
@@ -289,6 +353,23 @@ mod tests {
         assert_eq!(found[0].path, "oratory1990/over-ear/Sony%20WH-1000XM4");
         assert_eq!(found[1].source, "crinacle on GRAS 43AG-7");
         assert!(search(index, "", 10).is_empty());
+    }
+
+    #[test]
+    fn what_was_written_elsewhere_becomes_a_parametric_one() {
+        let apo = "Device: all\nPreamp: -6,5 dB\nFilter  1: ON  PK       Fc    50,0 Hz  Gain  -3,0 dB  Q  2,000\nFilter 2: ON None\nFilter: ON LS 12dB Fc 100 Hz Gain 2 dB\n";
+        let peq = parse(&read(apo).unwrap()).unwrap();
+        assert_eq!((peq.preamp_db, peq.filters.len(), peq.filters[0].fc, peq.filters[1].kind), (-6.5, 2, 50.0, Kind::LowShelf));
+
+        for (up, points) in [(0.0, "20 -3; 100 -6; 1000 0; 3000 -4; 10000 -1; 20000 -8"), (5.0, "20 2; 100 -1; 1000 5; 3000 1; 10000 4; 20000 -3")] {
+            let peq = parse(&read(&format!("GraphicEQ: {points}\n")).unwrap()).unwrap();
+            for (hz, db) in [(100.0, -6.0), (1_000.0, 0.0), (3_000.0, -4.0), (10_000.0, -1.0)] {
+                let got = response_db(&peq, hz);
+                assert!((got - db).abs() < 0.8, "{up} {hz}: {got} and not {db}");
+            }
+        }
+        assert!(read("GraphicEQ: x").is_err());
+        assert!(read("a letter").is_err());
     }
 
     #[tokio::test]

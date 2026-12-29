@@ -240,4 +240,14 @@
     <string name="obs_files">Текущая песня в файлах</string>
     <string name="obs_files_desc">Записывает песню и обложку в папку вместе со страницей, которую можно добавить в OBS как источник «Браузер».</string>
     <string name="sleep_timer_at">В определённое время…</string>
+    <string name="autoeq_open">Открыть файл</string>
+    <string name="autoeq_open_desc">Equalizer APO, Peace, REW или Wavelet (GraphicEQ), текстом.</string>
+    <string name="autoeq_from_file">из файла</string>
+    <string name="autoeq_not_one">В этом файле нет эквалайзера.</string>
+    <string name="impulse">Импульсный отклик</string>
+    <string name="impulse_desc">Всё проходит через запись того, как звучит комната, колонки или наушники: файл WAV или IRS с одним, двумя или четырьмя каналами. Добавляет 21 или 23 мс.</string>
+    <string name="impulse_open">Открыть файл</string>
+    <string name="impulse_remove">Убрать</string>
+    <string name="impulse_not_one">Этот файл не импульсный отклик.</string>
+    <string name="impulse_about">%1$s · %2$d мс · каналов: %3$d</string>
 </resources>

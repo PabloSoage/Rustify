@@ -240,4 +240,14 @@
     <string name="obs_files">Lo que suena, en archivos</string>
     <string name="obs_files_desc">Escribe la canción y su portada en una carpeta, con una página para añadir a OBS como fuente de navegador.</string>
     <string name="sleep_timer_at">A una hora…</string>
+    <string name="autoeq_open">Abrir un archivo</string>
+    <string name="autoeq_open_desc">De Equalizer APO, Peace, REW o Wavelet (GraphicEQ), en texto.</string>
+    <string name="autoeq_from_file">de un archivo</string>
+    <string name="autoeq_not_one">En ese archivo no hay un ecualizador.</string>
+    <string name="impulse">Respuesta al impulso</string>
+    <string name="impulse_desc">Todo pasa por una grabación de cómo suena una sala, unos altavoces o unos auriculares: un archivo WAV o IRS de uno, dos o cuatro canales. Añade 21 o 23 ms.</string>
+    <string name="impulse_open">Abrir un archivo</string>
+    <string name="impulse_remove">Quitar</string>
+    <string name="impulse_not_one">Ese archivo no es una respuesta al impulso.</string>
+    <string name="impulse_about">%1$s · %2$d ms · canales: %3$d</string>
 </resources>

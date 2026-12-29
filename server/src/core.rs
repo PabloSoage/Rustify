@@ -99,7 +99,7 @@ const OPEN: &[&str] = &[
     "coresToSpare", "soundsKeep", "soundsHere", "soundsMissing", "soundsWish", "soundsSession", "soundsMap", "voiceState", "voiceModel",
     "voiceStop", "voiceForget", "voiceTrim", "voiceLevels", "voicePart", "mashup", "djExport",
     "sessionState", "sessionStop", "chapters", "chaptersKeep", "cueRead", "cueWrite", "noiseFile", "toneFile", "humFind",
-    "scrobblesBring", "scrobblesState", "scrobblesStop", "collectionRead", "recordSides", "usualSetlist",
+    "scrobblesBring", "scrobblesState", "scrobblesStop", "collectionRead", "eqRead", "impulseRead", "recordSides", "usualSetlist",
 ];
 
 /// The methods that read a file and write nothing, which may reach the music the server offers.

@@ -4,6 +4,7 @@
 package com.varuna.rustify.player
 
 import android.content.Context
+import com.varuna.rustify.bridge.JniCore
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
@@ -42,8 +43,10 @@ object StereoTools {
         val reverb: Float = 0f,
         /** What each ear needs, by the hearing test ([Hearing]); null for nothing. */
         val ears: List<List<Float>>? = null,
+        /** The impulse response everything goes through, by its path. */
+        val impulse: String = "",
     ) {
-        val active: Boolean get() = crossfeed || balance != 0 || mono || voiceReduction || reverb > 0f || ears != null
+        val active: Boolean get() = crossfeed || balance != 0 || mono || voiceReduction || reverb > 0f || ears != null || impulse.isNotEmpty()
     }
 
     @Volatile var settings = Settings()
@@ -58,13 +61,14 @@ object StereoTools {
             voiceReduction = p.getBoolean("stereo_voice_reduction", false),
             reverb = p.getInt(com.varuna.rustify.engine.EffectsConfig.KEY_REVERB, 0).coerceIn(0, 100) / 100f,
             ears = Hearing.read(p.getString(com.varuna.rustify.engine.EffectsConfig.KEY_EARS, null)),
+            impulse = p.getString(com.varuna.rustify.engine.EffectsConfig.KEY_IMPULSE, null).orEmpty(),
         )
         return settings
     }
 
     fun save(context: Context, s: Settings) {
-        // The room has its own place (speed and pitch), and the ears theirs: they are not this screen's to change.
-        settings = s.copy(reverb = settings.reverb, ears = settings.ears)
+        // The room has its own place (speed and pitch), the ears and the impulse response theirs: they are not this screen's to change.
+        settings = s.copy(reverb = settings.reverb, ears = settings.ears, impulse = settings.impulse)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putBoolean("stereo_crossfeed", s.crossfeed)
             .putInt("stereo_balance", s.balance.coerceIn(-100, 100))
@@ -135,6 +139,7 @@ object StereoTools {
         private var state = State()
         private var room: Reverb? = null
         private var ears: Pair<List<List<Float>>, EarFilter>? = null
+        private var convolver: Pair<String, JniCore.Convolver>? = null
         private var applied = Settings()
         private var scratch = FloatArray(0)
 
@@ -156,6 +161,11 @@ object StereoTools {
             else for (k in 0 until n) scratch[k] = inBuf.short / 32768f
             // Read live: while the processor is in the chain, a change applies at once.
             applied = settings
+            if (applied.impulse != convolver?.first.orEmpty()) {
+                letGo()
+                convolver = applied.impulse.takeIf { it.isNotEmpty() }?.let { it to JniCore.Convolver(it, format.sampleRate) }
+            }
+            convolver?.second?.process(scratch, n)
             process(scratch, format.sampleRate, applied, state, n)
             if (applied.reverb > 0f || room != null) {
                 (room ?: Reverb(format.sampleRate).also { room = it }).process(scratch, applied.reverb, n)
@@ -174,6 +184,14 @@ object StereoTools {
             state = State()
             room = null
             ears = null
+            letGo()
+        }
+
+        override fun onReset() = letGo()
+
+        private fun letGo() {
+            convolver?.second?.end()
+            convolver = null
         }
     }
 

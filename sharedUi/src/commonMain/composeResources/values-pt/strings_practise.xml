@@ -240,4 +240,14 @@
     <string name="obs_files">O que toca, em arquivos</string>
     <string name="obs_files_desc">Grava a música e a capa em uma pasta, com uma página para adicionar ao OBS como fonte de navegador.</string>
     <string name="sleep_timer_at">Em um horário…</string>
+    <string name="autoeq_open">Abrir um arquivo</string>
+    <string name="autoeq_open_desc">Equalizer APO, Peace, REW ou Wavelet (GraphicEQ), em texto.</string>
+    <string name="autoeq_from_file">de um arquivo</string>
+    <string name="autoeq_not_one">Não há equalizador nesse arquivo.</string>
+    <string name="impulse">Resposta ao impulso</string>
+    <string name="impulse_desc">Tudo passa por uma gravação de como soa uma sala, caixas ou fones: um arquivo WAV ou IRS de um, dois ou quatro canais. Acrescenta 21 ou 23 ms.</string>
+    <string name="impulse_open">Abrir um arquivo</string>
+    <string name="impulse_remove">Remover</string>
+    <string name="impulse_not_one">Esse arquivo não é uma resposta ao impulso.</string>
+    <string name="impulse_about">%1$s · %2$d ms · canais: %3$d</string>
 </resources>

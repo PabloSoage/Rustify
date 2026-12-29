@@ -240,4 +240,14 @@
     <string name="obs_files">Le titre en cours, en fichiers</string>
     <string name="obs_files_desc">Écrit le titre et sa pochette dans un dossier, avec une page à ajouter à OBS comme source navigateur.</string>
     <string name="sleep_timer_at">À une heure…</string>
+    <string name="autoeq_open">Ouvrir un fichier</string>
+    <string name="autoeq_open_desc">Equalizer APO, Peace, REW ou Wavelet (GraphicEQ), en texte.</string>
+    <string name="autoeq_from_file">d’un fichier</string>
+    <string name="autoeq_not_one">Ce fichier ne contient pas d’égaliseur.</string>
+    <string name="impulse">Réponse impulsionnelle</string>
+    <string name="impulse_desc">Tout passe par un enregistrement du son d’une pièce, d’enceintes ou d’un casque : un fichier WAV ou IRS d’un, deux ou quatre canaux. Ajoute 21 ou 23 ms.</string>
+    <string name="impulse_open">Ouvrir un fichier</string>
+    <string name="impulse_remove">Retirer</string>
+    <string name="impulse_not_one">Ce fichier n’est pas une réponse impulsionnelle.</string>
+    <string name="impulse_about">%1$s · %2$d ms · canaux : %3$d</string>
 </resources>
