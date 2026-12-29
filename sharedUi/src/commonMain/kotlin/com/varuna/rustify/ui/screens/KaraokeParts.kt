@@ -58,6 +58,17 @@ internal fun KaraokeChip(modifier: Modifier = Modifier, onOn: () -> Unit = {}) {
     )
 }
 
+/** How the taking apart of a song goes, in words; null when there is nothing to say. */
+@Composable
+internal fun karaokeSaid(state: Karaoke.State): String? = when (state) {
+    Karaoke.State.Off, Karaoke.State.Ready -> null
+    Karaoke.State.FetchingModel -> stringResource(Res.string.karaoke_model)
+    is Karaoke.State.Working -> stringResource(Res.string.karaoke_working, "${(state.part * 100).toInt()} %")
+    Karaoke.State.NotThis -> stringResource(Res.string.karaoke_not_this)
+    Karaoke.State.Impossible -> stringResource(Res.string.karaoke_impossible)
+    is Karaoke.State.Failed -> stringResource(Res.string.karaoke_failed, state.why)
+}
+
 /** Singing along with the song playing: how the voice's leaving goes, and then how much of it is heard. */
 @Composable
 internal fun KaraokeBar(modifier: Modifier = Modifier, onOn: () -> Unit = {}) {
@@ -67,14 +78,7 @@ internal fun KaraokeBar(modifier: Modifier = Modifier, onOn: () -> Unit = {}) {
     Column(modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             KaraokeChip(onOn = onOn)
-            val said = when (val now = state) {
-                Karaoke.State.Off, Karaoke.State.Ready -> null
-                Karaoke.State.FetchingModel -> stringResource(Res.string.karaoke_model)
-                is Karaoke.State.Working -> stringResource(Res.string.karaoke_working, "${(now.part * 100).toInt()} %")
-                Karaoke.State.NotThis -> stringResource(Res.string.karaoke_not_this)
-                Karaoke.State.Impossible -> stringResource(Res.string.karaoke_impossible)
-                is Karaoke.State.Failed -> stringResource(Res.string.karaoke_failed, now.why)
-            }
+            val said = karaokeSaid(state)
             if (on && said != null) Text(said, color = Color.LightGray, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.weight(1f))
             if (on && state == Karaoke.State.Ready) {
                 val level = Karaoke.mix.collectAsState().value.voice

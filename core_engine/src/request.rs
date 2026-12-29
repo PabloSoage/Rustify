@@ -107,6 +107,7 @@ pub const METHODS: &[&str] = &[
     "voiceForget",
     "voiceTrim",
     "voiceLevels",
+    "voicePart",
     "lyricsKeep",
     "lyricsKept",
     "lyricsFind",
@@ -308,6 +309,12 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
         }
         // {dir, most} → the bytes the songs take after letting go of those sung longest ago
         "voiceTrim" => serialize_result::<_, String>(Ok(voice::trim(std::path::Path::new(&arg::<String>(args, "dir")?), arg(args, "most")?))),
+        // {dir, trackId, part: 0 drums, 1 bass, 2 the rest, 3 the voice} → the path of its own stereo file, for whoever asks to keep and delete
+        "voicePart" => serialize_result(voice::part_alone(
+            std::path::Path::new(&arg::<String>(args, "dir")?),
+            &arg::<String>(args, "trackId")?,
+            arg::<usize>(args, "part")?.min(3),
+        )),
         // {trackId} → voice::Singing, or null
         "voiceLevels" => serialize_result::<_, String>(Ok(rt.block_on(voice::singing::<Real>(&arg::<String>(args, "trackId")?)))),
         // {words: {trackId, title, artist, text}, lyrics: any} ; {trackId} → what was kept, or null ; {query, most} → [lyrics::Line]

@@ -2,11 +2,14 @@ package com.varuna.rustify.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,10 +24,12 @@ import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -40,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -64,6 +70,7 @@ import com.varuna.rustify.ui.LocalAppPlatform
 import com.varuna.rustify.ui.ShellHost
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.ui.theme.AccentColor
+import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.toast
 import com.varuna.rustify.util.LocalSearch
 import kotlinx.coroutines.launch
@@ -73,6 +80,10 @@ import org.jetbrains.compose.resources.stringResource
 object Overlays {
     var palette by mutableStateOf(false)
     var visualizer by mutableStateOf(false)
+
+    /** The song playing on a stand, and the tuner. */
+    var practise by mutableStateOf(false)
+    var tuner by mutableStateOf(false)
 
     /** The song to show what goes well with. */
     var goesWith by mutableStateOf<FullTrack?>(null)
@@ -87,6 +98,13 @@ object Overlays {
     var setting by mutableStateOf<String?>(null)
 }
 
+/** A screen over whatever there is, which does not go dark while it is used. */
+@Composable
+private fun WholeScreen(onDismiss: () -> Unit, content: @Composable () -> Unit) =
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(Modifier.fillMaxSize().background(AppBackground).keepScreenOn().safeDrawingPadding()) { content() }
+    }
+
 @Composable
 fun AppOverlays(shell: AppShell, host: ShellHost) {
     if (Overlays.palette) CommandPalette(shell, host) { Overlays.palette = false }
@@ -94,6 +112,8 @@ fun AppOverlays(shell: AppShell, host: ShellHost) {
     Overlays.story?.let { SongStorySheet(it) { Overlays.story = null } }
     Overlays.day?.let { ListeningDaySheet(it, host.player) { Overlays.day = null } }
     if (Overlays.visualizer) Visualizer(host.player) { Overlays.visualizer = false }
+    if (Overlays.practise) WholeScreen({ Overlays.practise = false }) { PractiseScreen(host.player, { Overlays.tuner = true }) { Overlays.practise = false } }
+    if (Overlays.tuner) WholeScreen({ Overlays.tuner = false }) { TunerScreen(host.player) { Overlays.tuner = false } }
 }
 
 private class Command(val name: String, val detail: String, val icon: ImageVector, val run: () -> Unit)
@@ -194,6 +214,8 @@ private fun commandsOf(shell: AppShell, host: ShellHost): List<Command> {
         Command(stringResource(Res.string.settings_headset_next), "", Icons.Default.PlayArrow) { player.skipToNext() },
         Command(stringResource(Res.string.settings_headset_previous), "", Icons.Default.PlayArrow) { player.skipToPrevious() },
         Command(stringResource(Res.string.visualizer), "", Icons.Default.GraphicEq) { Overlays.visualizer = true }.takeIf { listens },
+        Command(stringResource(Res.string.practise), stringResource(Res.string.practise_what), Icons.Default.MusicNote) { Overlays.practise = true },
+        Command(stringResource(Res.string.tuner), "", Icons.Default.Tune) { Overlays.tuner = true },
         Command(stringResource(Res.string.queue_flow), stringResource(Res.string.queue_title), Icons.AutoMirrored.Filled.QueueMusic) { scope.launch { flow() } }.takeIf { listens },
     )
     val screens = listOf(

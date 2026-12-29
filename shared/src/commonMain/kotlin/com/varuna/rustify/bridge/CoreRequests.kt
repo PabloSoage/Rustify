@@ -524,6 +524,10 @@ object CoreRequests {
     /** Lets go of the songs sung longest ago until they take [most] bytes; answers what they take. */
     suspend fun voiceTrim(dir: String, most: Long): Long = decodeCheckedWire(ask("voiceTrim") { put("dir", dir); put("most", most) })
 
+    /** One of the four parts of a song already apart, as a file of its own: whoever asks deletes it once kept. */
+    suspend fun voicePart(dir: String, trackId: String, part: Int): String =
+        decodeCheckedWire(ask("voicePart") { put("dir", dir); put("trackId", trackId); put("part", part) })
+
     /** How loud the voice is all through the song; null until it has been taken out once. */
     suspend fun voiceLevels(trackId: String): Singing? = decodeCheckedWire(ask("voiceLevels") { put("trackId", trackId) })
 

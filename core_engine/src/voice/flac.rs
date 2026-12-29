@@ -4,7 +4,7 @@
 //! fixed predictors and one Rice parameter for every 256 samples. A few per cent larger than what the
 //! reference encoder does with its linear prediction, and a hundred lines.
 
-use std::io::{self, Seek, SeekFrom, Write};
+use std::io::{self, Read, Seek, SeekFrom, Write};
 
 const BLOCK: usize = 4096;
 /// 2⁴ parts of 256 samples.
@@ -209,6 +209,131 @@ fn subframe(bits: &mut Bits, x: &[i32]) {
     }
 }
 
+struct BitsIn<R: Read> {
+    from: R,
+    held: u64,
+    n: u32,
+}
+
+impl<R: Read> BitsIn<R> {
+    fn get(&mut self, bits: u32) -> io::Result<u64> {
+        while self.n < bits {
+            let mut byte = [0];
+            self.from.read_exact(&mut byte)?;
+            self.held = self.held << 8 | u64::from(byte[0]);
+            self.n += 8;
+        }
+        self.n -= bits;
+        Ok(self.held >> self.n & ((1u64 << bits) - 1))
+    }
+
+    fn signed16(&mut self) -> io::Result<i64> {
+        Ok(i64::from(self.get(16)? as u16 as i16))
+    }
+
+    fn zeros(&mut self) -> io::Result<u64> {
+        let mut zeros = 0;
+        while self.get(1)? == 0 {
+            zeros += 1;
+        }
+        Ok(zeros)
+    }
+
+    /// Undoes [`subframe`].
+    fn subframe(&mut self, n: usize, out: &mut Vec<i64>) -> io::Result<()> {
+        out.clear();
+        let kind = self.get(8)? >> 1;
+        if kind == 0 {
+            let v = self.signed16()?;
+            out.resize(n, v);
+            return Ok(());
+        }
+        let order = match kind {
+            8..=12 => kind as usize - 8,
+            _ => return Err(not_ours()),
+        };
+        for _ in 0..order {
+            let v = self.signed16()?;
+            out.push(v);
+        }
+        if self.get(2)? != 1 {
+            return Err(not_ours());
+        }
+        let partitions = self.get(4)? as u32;
+        for p in 0..1usize << partitions {
+            let k = self.get(5)? as u32;
+            for _ in if p == 0 { order } else { 0 }..n >> partitions {
+                let v = self.zeros()? << k | self.get(k)?;
+                let r = (v >> 1) as i64 ^ -((v & 1) as i64);
+                let back = |i: usize| out[out.len() - i];
+                let x = match order {
+                    0 => r,
+                    1 => r + back(1),
+                    2 => r + 2 * back(1) - back(2),
+                    3 => r + 3 * back(1) - 3 * back(2) + back(3),
+                    _ => r + 4 * back(1) - 6 * back(2) + 4 * back(3) - back(4),
+                };
+                out.push(x);
+            }
+        }
+        Ok(())
+    }
+}
+
+fn not_ours() -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidData, "not a file written here")
+}
+
+/// Copies two channels of a file written by [`Writer`], those from `first`, to a file of their own. The phone's core has
+/// no decoder, and this is the only thing it would want one for.
+pub fn pair_of<W: Write + Seek>(file: impl Read, first: usize, out: W) -> io::Result<()> {
+    let mut bits = BitsIn { from: file, held: 0, n: 0 };
+    let mut start = [0; 42];
+    bits.from.read_exact(&mut start)?;
+    // STREAMINFO is all the metadata there is.
+    if &start[..5] != b"fLaC\x80" {
+        return Err(not_ours());
+    }
+    let rate = u32::from_be_bytes([0, start[18], start[19], start[20]]) >> 4;
+    let channels = usize::from(start[20] >> 1 & 7) + 1;
+    let mut left = u64::from(start[21] & 15) << 32 | u64::from(u32::from_be_bytes([start[22], start[23], start[24], start[25]]));
+    if first + 2 > channels || left == 0 {
+        return Err(not_ours());
+    }
+    let mut writer = Writer::new(out, rate, 2)?;
+    let mut one = Vec::with_capacity(BLOCK);
+    let mut pair = Vec::with_capacity(BLOCK * 2);
+    while left > 0 {
+        if bits.get(16)? != 0xFFF8 {
+            return Err(not_ours());
+        }
+        let rate_code = bits.get(8)? & 15;
+        bits.get(8)?;
+        let number = bits.get(8)? as u8;
+        for _ in 1..number.leading_ones().max(1) {
+            bits.get(8)?;
+        }
+        let n = bits.get(16)? as usize + 1;
+        bits.get(if rate_code >= 0b1100 { 24 } else { 8 })?;
+        pair.clear();
+        pair.resize(n * 2, 0.0);
+        for channel in 0..channels {
+            bits.subframe(n, &mut one)?;
+            if channel >= first && channel < first + 2 {
+                for (i, x) in one.iter().enumerate() {
+                    pair[i * 2 + channel - first] = *x as f32 / 32_767.0;
+                }
+            }
+        }
+        // The bits up to a whole byte, and the frame's sum.
+        bits.n -= bits.n % 8;
+        bits.get(16)?;
+        writer.write(&pair)?;
+        left = left.saturating_sub(n as u64);
+    }
+    writer.finish()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -240,6 +365,29 @@ mod tests {
             assert_eq!(&bytes[49..49 + end.len()], end, "{rate}");
             assert_eq!(crc8(&bytes[42..49 + end.len()]), bytes[49 + end.len()], "{rate}");
         }
+    }
+
+    #[test]
+    fn two_channels_come_out_as_they_went_in() {
+        // A long one, so that the frames' numbers take two bytes; -32 768 cannot come from a sample of -1.
+        let mut seed = 7u32;
+        let samples: Vec<f32> = (0..BLOCK * 130 + 77)
+            .flat_map(|i| {
+                seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+                let noise = ((seed >> 16 & 0x7FFF) as f32 - 16_000.0).round() / 32_767.0;
+                let tone = ((i as f32 * 0.03).sin() * 20_000.0).round() / 32_767.0;
+                [0.0, 1.0, noise, tone, tone, noise, -1.0, 0.0]
+            })
+            .collect();
+        let whole = written(&samples, 44_100, 8);
+        for first in [0, 2, 4, 6] {
+            let mut out = io::Cursor::new(Vec::new());
+            pair_of(&whole[..], first, &mut out).unwrap();
+            let two: Vec<f32> = samples.chunks(8).flat_map(|f| [f[first], f[first + 1]]).collect();
+            assert!(out.into_inner() == written(&two, 44_100, 2), "from {first}");
+        }
+        assert!(pair_of(&whole[..], 7, io::Cursor::new(Vec::new())).is_err());
+        assert!(pair_of(&whole[..5_000], 0, io::Cursor::new(Vec::new())).is_err());
     }
 
     #[cfg(feature = "engine")]

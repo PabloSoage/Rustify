@@ -119,9 +119,11 @@ pub async fn hear(State(app): State<App>, body: Bytes) -> Response {
 /// The core says where a song is on this machine; the page is told where it is for it.
 pub fn seen_by_the_page(answer: String) -> String {
     let Ok(mut value) = serde_json::from_str::<serde_json::Value>(&answer) else { return answer };
-    let Some(path) = value["song"]["path"].as_str() else { return answer };
-    let name = Path::new(path).file_name().unwrap_or_default().to_string_lossy().into_owned();
-    value["song"]["path"] = format!("{SINGING}/{name}").into();
+    // `voiceState` says it with the rest, and `voicePart` alone.
+    let path = if value.is_string() { &mut value } else { &mut value["song"]["path"] };
+    let Some(real) = path.as_str() else { return answer };
+    let name = Path::new(real).file_name().unwrap_or_default().to_string_lossy().into_owned();
+    *path = format!("{SINGING}/{name}").into();
     value.to_string()
 }
 

@@ -250,7 +250,7 @@ fun TrackScreenControls(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        TrackSeekBar(currentPosition, totalDuration, rememberSongInsight(track.id), onVisualizer = { Overlays.visualizer = true }, onGoesWith = { Overlays.goesWith = track }) {
+        TrackSeekBar(currentPosition, totalDuration, rememberSongInsight(track.id), onVisualizer = { Overlays.visualizer = true }, onGoesWith = { Overlays.goesWith = track }, onPractise = { Overlays.practise = true }) {
             if (isCurrentTrack) audioPlayerService.seekTo(it)
         }
 
@@ -501,7 +501,7 @@ fun TrackScreenControls(
             )
             if (timing) LyricsTimer(track, lyricsResult, audioPlayerService, onChanged = onLyricsChanged) { timing = false }
             // One list at a time: both follow the song through the same state.
-            if (LyricsOpen.full) LyricsFullScreen(track, onDismiss = { LyricsOpen.full = false }) { Lyrics(large = true) }
+            if (LyricsOpen.full) LyricsFullScreen(track, sung?.synced.orEmpty(), onDismiss = { LyricsOpen.full = false }) { Lyrics(large = true) }
             else LyricsProviderSwitcher(track = track, current = lyricsResult, onChange = onLyricsChanged) { Lyrics(large = false) }
         }
     }

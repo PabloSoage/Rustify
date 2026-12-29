@@ -124,6 +124,7 @@ extern "C" {
  *   soundsWish {text, others, most, seed}  soundsSession {minutes, shape, first, others, seed}
  *   voiceState {dir, trackId}  voiceModel {dir}  voiceStart {dir, trackId, uri}  voiceStop {trackId}   (voice/)
  *   voiceForget {dir, trackId}  voiceTrim {dir, most}  voiceLevels {trackId}
+ *   voicePart {dir, trackId, part}
  *   lyricsKeep {words: {trackId, title, artist, text}, lyrics}  lyricsKept {trackId}  lyricsFind {query, most}
  *   tasteWrite {name}  tasteBlend {text}   (blend.rs)
  *   tundleExport {}  tundleApply {games}  tundleMerge {a, b}

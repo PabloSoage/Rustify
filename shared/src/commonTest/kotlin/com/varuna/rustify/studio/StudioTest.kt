@@ -130,4 +130,25 @@ class StudioTest {
         assertEquals(listOf(1, 0, 0, 0, 2, 0, 0, 0, 1), clicks.kinds.take(9))
         assertNull(Clicks.of(SongInsight(), 0.5f))
     }
+
+    @Test
+    fun `two singers take a pair of lines each`() {
+        val lines = (0 until 6).map { com.varuna.rustify.bridge.LyricLine(it * 1_000L, "line") }
+        assertEquals(listOf(0, 0, 1, 1, 0, 0), lines.map { singerAt(lines, it.timeMs) })
+        assertEquals(0, singerAt(emptyList(), 5_000))
+    }
+
+    @Test
+    fun `the notes of a song come back and what is empty is not kept`() {
+        var kept = ""
+        val notes = SongNotes(null) { kept = it }
+        notes.change("a") { it.copy(capo = 3, loops = listOf(SavedLoop("solo", 1_000, 9_000))) }
+        notes.change("b") { it.withSung(0, 60).withSung(0, 80) }
+        notes.change("c") { it }
+        val again = SongNotes(kept) {}
+        assertEquals(3, again.of("a").capo)
+        assertEquals("solo", again.of("a").loops.single().name)
+        assertEquals(listOf(80, 60), again.of("b").sung.map { it.score })
+        assertEquals(setOf("a", "b"), again.all.value.keys)
+    }
 }

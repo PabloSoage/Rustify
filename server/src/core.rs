@@ -94,7 +94,7 @@ const OPEN: &[&str] = &[
     "songsFlow", "songGoesWith", "lyricsKeep", "lyricsKept", "lyricsFind", "tasteWrite", "tasteBlend",
     "tundleExport", "tundleApply", "tundleMerge", "dspInfo", "dspAnalyze", "dspTonal",
     "coresToSpare", "soundsKeep", "soundsHere", "soundsMissing", "soundsWish", "soundsSession", "soundsMap", "voiceState", "voiceModel",
-    "voiceStop", "voiceForget", "voiceTrim", "voiceLevels",
+    "voiceStop", "voiceForget", "voiceTrim", "voiceLevels", "voicePart",
 ];
 
 /// The methods that read a file and write nothing, which may reach the music the server offers.
@@ -133,7 +133,7 @@ pub fn vet(method: &str, args: String, stream_cache: &str, singing: &str) -> Res
     let pointer = match method {
         "registerLocalStream" => "/request/cacheRoot",
         "streamCacheSize" | "clearStreamCache" => "/cacheRoot",
-        "voiceState" | "voiceModel" | "voiceForget" | "voiceTrim" => "/dir",
+        "voiceState" | "voiceModel" | "voiceForget" | "voiceTrim" | "voicePart" => "/dir",
         _ => return Ok(args),
     };
     let mut value: serde_json::Value = serde_json::from_str(&args).map_err(|_| "the arguments are not JSON")?;

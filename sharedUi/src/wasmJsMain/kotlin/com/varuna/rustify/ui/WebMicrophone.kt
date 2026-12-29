@@ -2,32 +2,36 @@
 
 package com.varuna.rustify.ui
 
-import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.buffer
+import kotlinx.coroutines.flow.callbackFlow
 
 private fun microphoneHere(): Boolean = js("!!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)")
 
-/** [onDone] gets the samples as numbers with commas between, or "" when it was refused, and the rate. */
-private fun record(ms: Int, onDone: (String, Int) -> Unit): Unit = js(
+/** [onPiece] gets the samples as numbers with commas between, or "" when it was refused, and the rate. What it returns closes it. */
+private fun open(onPiece: (String, Int) -> Unit): () -> Unit = js(
     """{
+    var over = false, close = function() { over = true; };
     navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function(stream) {
         var context = new AudioContext({ sampleRate: 16000 });
-        var node = context.createScriptProcessor(4096, 1, 1);
-        var wanted = context.sampleRate * ms / 1000, have = 0, pieces = [];
+        var node = context.createScriptProcessor(1024, 1, 1);
+        close = function() {
+            if (over) return;
+            over = true;
+            node.onaudioprocess = null;
+            stream.getTracks().forEach(function(t) { t.stop(); });
+            context.close();
+        };
+        if (over) { over = false; close(); return; }
         node.onaudioprocess = function(e) {
-            if (have >= wanted) return;
-            var piece = Array.from(e.inputBuffer.getChannelData(0), function(x) { return Math.max(-32768, Math.min(32767, Math.round(x * 32767))); });
-            pieces.push(piece.join(','));
-            have += piece.length;
-            if (have >= wanted) {
-                stream.getTracks().forEach(function(t) { t.stop(); });
-                var rate = context.sampleRate;
-                context.close();
-                onDone(pieces.join(','), rate);
-            }
+            onPiece(Array.from(e.inputBuffer.getChannelData(0), function(x) { return Math.max(-32768, Math.min(32767, Math.round(x * 32767))); }).join(','), context.sampleRate);
         };
         context.createMediaStreamSource(stream).connect(node);
         node.connect(context.destination);
-    }).catch(function() { onDone('', 0); });
+    }).catch(function() { onPiece('', 0); });
+    return function() { close(); };
 }""",
 )
 
@@ -35,11 +39,10 @@ private fun record(ms: Int, onDone: (String, Int) -> Unit): Unit = js(
 object WebMicrophone : Microphone {
     val available: Boolean get() = microphoneHere()
 
-    override suspend fun record(ms: Int): Sound? {
-        val answer = CompletableDeferred<Sound?>()
-        record(ms) { text, rate ->
-            answer.complete(if (text.isEmpty()) null else Sound(text.split(',').map { it.toInt().toShort() }.toShortArray(), rate))
+    override fun hear(): Flow<Sound> = callbackFlow {
+        val close = open { text, rate ->
+            if (text.isEmpty()) channel.close() else trySend(Sound(text.split(',').map { it.toInt().toShort() }.toShortArray(), rate))
         }
-        return answer.await()
-    }
+        awaitClose { close() }
+    }.buffer(Channel.UNLIMITED)
 }

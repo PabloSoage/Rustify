@@ -453,7 +453,7 @@ private fun sungPath(text: TextLayoutResult, sung: Float): Path {
 
 /** The lyrics on the whole screen, which stays on while they are there. */
 @Composable
-internal fun LyricsFullScreen(track: FullTrack, onDismiss: () -> Unit, lyrics: @Composable () -> Unit) {
+internal fun LyricsFullScreen(track: FullTrack, lines: List<LyricLine>, onDismiss: () -> Unit, lyrics: @Composable () -> Unit) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
             Modifier.fillMaxSize().background(com.varuna.rustify.ui.theme.AppBackground).keepScreenOn()
@@ -469,6 +469,7 @@ internal fun LyricsFullScreen(track: FullTrack, onDismiss: () -> Unit, lyrics: @
                 }
             }
             KaraokeBar(Modifier.padding(top = 4.dp))
+            KaraokeScore(track.id, lines)
             Box(Modifier.weight(1f).fillMaxWidth()) { lyrics() }
         }
     }

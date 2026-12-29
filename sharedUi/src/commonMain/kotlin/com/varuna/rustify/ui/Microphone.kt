@@ -1,12 +1,31 @@
 package com.varuna.rustify.ui
 
-/** The microphone, to ask what song is playing around ([com.varuna.rustify.ui.components.WhatSongDialog]). */
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.transformWhile
+import kotlinx.coroutines.flow.collect
+
+/** The microphone: to ask what song is playing around, to tune an instrument, or to hear somebody sing. */
 interface Microphone {
     /**
-     * [ms] of sound, mono at whatever [Sound.rate] the device gave, or null when it was refused.
-     * Asks for the permission first where there is one.
+     * What it hears, mono and in pieces of a tenth of a second or so at whatever [Sound.rate] the device gave, until nobody
+     * collects it. It ends at once, with nothing, when it was refused. Asks for the permission first where there is one.
      */
-    suspend fun record(ms: Int): Sound?
+    fun hear(): Flow<Sound>
+
+    /** [ms] of sound, or null when it was refused. */
+    suspend fun record(ms: Int): Sound? {
+        var samples: ShortArray? = null
+        var rate = 0
+        var have = 0
+        hear().transformWhile<Sound, Unit> { piece ->
+            val all = samples ?: ShortArray((piece.rate.toLong() * ms / 1_000).toInt()).also { samples = it; rate = piece.rate }
+            val taken = minOf(piece.samples.size, all.size - have)
+            piece.samples.copyInto(all, have, 0, taken)
+            have += taken
+            have < all.size
+        }.collect()
+        return samples?.takeIf { have == it.size }?.let { Sound(it, rate) }
+    }
 }
 
 class Sound(val samples: ShortArray, val rate: Int) {

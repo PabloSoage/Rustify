@@ -136,6 +136,22 @@ pub fn made(dir: &Path, track_id: &str, parts: bool) -> Option<PathBuf> {
     Some(song_path(dir, track_id, false)).filter(|p| !parts && p.is_file())
 }
 
+/// One part of a song taken apart (drums, bass, the rest, the voice) as a stereo file of its own, beside the song's: whoever
+/// asked for it takes it from there and deletes it.
+pub fn part_alone(dir: &Path, track_id: &str, part: usize) -> Result<PathBuf, String> {
+    let whole = song_path(dir, track_id, true);
+    let to = dir.join(format!("{}.{part}.alone{ENDING}", crate::insight::hash_of(track_id)));
+    let write = || {
+        let from = std::io::BufReader::with_capacity(1 << 20, std::fs::File::open(&whole)?);
+        flac::pair_of(from, part * 2, std::io::BufWriter::new(std::fs::File::create(&to)?))
+    };
+    write().map_err(|e: std::io::Error| {
+        let _ = std::fs::remove_file(&to);
+        e.to_string()
+    })?;
+    Ok(to)
+}
+
 /// How loud the voice is every [`LEVEL_MS`], 0 to 255: what says when each word of a line is sung.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]

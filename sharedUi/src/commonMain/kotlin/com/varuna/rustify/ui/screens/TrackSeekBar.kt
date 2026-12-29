@@ -19,6 +19,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.JoinInner
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
@@ -55,7 +56,7 @@ import kotlin.math.roundToInt
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun TrackSeekBar(positionMs: Long, durationMs: Long, insight: SongInsight?, onVisualizer: () -> Unit = {}, onGoesWith: () -> Unit = {}, onSeek: (Long) -> Unit) {
+internal fun TrackSeekBar(positionMs: Long, durationMs: Long, insight: SongInsight?, onVisualizer: () -> Unit = {}, onGoesWith: () -> Unit = {}, onPractise: () -> Unit = {}, onSeek: (Long) -> Unit) {
     var dragged by remember { mutableStateOf<Float?>(null) }
     var chords by rememberSaveable { mutableStateOf(false) }
     val end = durationMs.toFloat().coerceAtLeast(1f)
@@ -104,7 +105,7 @@ internal fun TrackSeekBar(positionMs: Long, durationMs: Long, insight: SongInsig
         Text(clock(durationMs), color = Color.LightGray, fontSize = 12.sp)
     }
     AnimatedVisibility(chords && insight?.chords?.isNotEmpty() == true) {
-        insight?.let { ChordsNow(it, shown.toLong(), onVisualizer, onGoesWith) }
+        insight?.let { ChordsNow(it, shown.toLong(), onVisualizer, onGoesWith, onPractise) }
     }
 }
 
@@ -141,7 +142,7 @@ private fun Wave(wave: List<Int>, played: Float, modifier: Modifier) {
 
 /** The chord sounding, the one that comes, and the beat of the bar. */
 @Composable
-private fun ChordsNow(insight: SongInsight, positionMs: Long, onVisualizer: () -> Unit, onGoesWith: () -> Unit) {
+private fun ChordsNow(insight: SongInsight, positionMs: Long, onVisualizer: () -> Unit, onGoesWith: () -> Unit, onPractise: () -> Unit) {
     val (now, next) = insight.chordsAt(positionMs)
     val beat = insight.beatAt(positionMs)
     val count = insight.meter ?: 4
@@ -170,6 +171,9 @@ private fun ChordsNow(insight: SongInsight, positionMs: Long, onVisualizer: () -
             Text(next ?: "–", color = Color(0xFFB8B8B8), fontSize = 18.sp)
         }
         Spacer(Modifier.width(12.dp))
+        IconButton(onClick = onPractise) {
+            Icon(Icons.Default.MusicNote, contentDescription = stringResource(Res.string.practise), tint = Color.White)
+        }
         IconButton(onClick = onVisualizer) {
             Icon(Icons.Default.GraphicEq, contentDescription = stringResource(Res.string.visualizer), tint = Color.White)
         }

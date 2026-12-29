@@ -1,5 +1,7 @@
 package com.varuna.rustify.player
 
+import com.varuna.rustify.ui.AppFile
+import com.varuna.rustify.ui.appFileAt
 import com.varuna.rustify.bridge.CoreRequests
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.LyricsResult
@@ -150,6 +152,11 @@ object Karaoke {
     }
 
     /** Another recording is played as [trackId] now: the copy of the last one goes. */
+    private var folder: String? = null
+
+    /** [part] of the song apart now (in the order of [Mix]) as a stereo FLAC, for whoever asks to copy and delete. */
+    suspend fun alone(trackId: String, part: Int): AppFile = appFileAt(CoreRequests.voicePart(checkNotNull(folder), trackId, part))
+
     suspend fun forget(dir: String, trackId: String) {
         SongInsights.asked("voiceForget") { CoreRequests.voiceForget(dir, trackId) }
     }
@@ -160,6 +167,7 @@ object Karaoke {
 
     /** What takes the voice out of what [stage] plays, for as long as it is collected. */
     suspend fun follow(stage: Stage, dir: String, prefs: KeyValueStore) {
+        folder = dir
         store = prefs
         settle(prefs)
         _mix.value = stored(prefs)
