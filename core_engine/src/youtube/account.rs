@@ -32,8 +32,13 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 const ORIGIN: &str = "https://music.youtube.com";
+/// Chromium desktop UA matching WebView2/Android WebView so Google does not flag a browser-family
+/// mismatch between login cookies and subsequent API requests.
 const USER_AGENT: &str =
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0";
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+/// "Only what is needed", said to the EU's consent page, the same as rustypipe says it. Without an answer
+/// `music.youtube.com` redirects there, and that page has no `LOGGED_IN`: the session read as expired.
+const CONSENT_COOKIE: &str = "SOCS=CAISAiAD";
 /// Used until the site's own page says which one it runs.
 const CLIENT_VERSION: &str = "1.20261201.01.00";
 const TIMEOUT_MS: u64 = 15_000;
@@ -183,6 +188,108 @@ fn config<'a>(page: &'a str, key: &str) -> Option<&'a str> {
     .filter(|v| !v.is_empty())
 }
 
+/// Short-lived Google rotation cookies that expire quickly (hours) while master auth cookies
+/// (`SAPISID`, `SID`, `__Secure-*PSID`, `LOGIN_INFO`) stay valid for months.
+const ROTATION_COOKIES: &[&str] = &[
+    "__Secure-1PSIDTS",
+    "__Secure-3PSIDTS",
+    "SIDCC",
+    "__Secure-1PSIDCC",
+    "__Secure-3PSIDCC",
+];
+
+const ROTATE_COOKIES_URL: &str = "https://accounts.google.com/RotateCookies";
+
+/// Merges any `Set-Cookie` headers from an HTTP response into an existing `Cookie` header string,
+/// updating short-lived rotation cookies without dropping valid master auth cookies.
+fn merge_set_cookies(cookie: &str, headers: &[(String, String)]) -> String {
+    let mut pairs: Vec<(String, String)> = cookie
+        .split(';')
+        .filter_map(|part| {
+            let (k, v) = part.trim().split_once('=')?;
+            let k = k.trim();
+            if k.is_empty() {
+                None
+            } else {
+                Some((k.to_string(), v.trim().to_string()))
+            }
+        })
+        .collect();
+    let mut changed = false;
+    for (hname, hval) in headers {
+        if !hname.eq_ignore_ascii_case("set-cookie") {
+            continue;
+        }
+        let first = hval.split(';').next().unwrap_or("").trim();
+        let Some((name, val)) = first.split_once('=') else { continue };
+        let name = name.trim();
+        let val = val.trim();
+        if name.is_empty() || name.contains(['\r', '\n']) || val.contains(['\r', '\n']) {
+            continue;
+        }
+        let expired = val.is_empty()
+            || val.eq_ignore_ascii_case("deleted")
+            || hval.to_ascii_lowercase().contains("max-age=0");
+        if expired {
+            if ROTATION_COOKIES.iter().any(|r| r.eq_ignore_ascii_case(name)) {
+                let before = pairs.len();
+                pairs.retain(|(k, _)| k != name);
+                if pairs.len() != before {
+                    changed = true;
+                }
+            }
+            continue;
+        }
+        if let Some((_, existing)) = pairs.iter_mut().find(|(k, _)| k == name) {
+            if existing != val {
+                *existing = val.to_string();
+                changed = true;
+            }
+        } else {
+            pairs.push((name.to_string(), val.to_string()));
+            changed = true;
+        }
+    }
+    if !changed {
+        return cookie.to_string();
+    }
+    pairs.into_iter().map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>().join("; ")
+}
+
+/// Drops expired short-lived rotation cookies so `music.youtube.com` can re-authenticate using the
+/// long-lived master auth cookies (`SAPISID`, `SID`, `__Secure-*PSID`, `LOGIN_INFO`).
+fn strip_stale_rotation_cookies(cookie: &str) -> String {
+    cookie
+        .split(';')
+        .filter_map(|part| {
+            let trimmed = part.trim();
+            let (k, _) = trimmed.split_once('=')?;
+            let k = k.trim();
+            if ROTATION_COOKIES.iter().any(|r| r.eq_ignore_ascii_case(k)) {
+                None
+            } else {
+                Some(trimmed)
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
+/// Calls Google's standard `RotateCookies` endpoint to refresh short-lived `*PSIDTS` cookies.
+async fn rotate_cookies<E: Env>(cookie: &str) -> Option<String> {
+    let req = HttpRequest::post(ROTATE_COOKIES_URL)
+        .header("User-Agent", USER_AGENT)
+        .header("Origin", ORIGIN)
+        .header("Referer", format!("{ORIGIN}/"))
+        .header("Content-Type", "application/json")
+        .header("Cookie", cookie.to_string())
+        .body_bytes(br#"[000,"-0000000000000000000"]"#.to_vec())
+        .timeout_ms(TIMEOUT_MS);
+    let resp = E::fetch(req).await.ok()?;
+    let merged = merge_set_cookies(cookie, &resp.headers);
+    (merged != cookie).then_some(merged)
+}
+
 /// Who the account is, for Settings to say.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -190,49 +297,100 @@ pub struct YtmAccount {
     pub name: String,
     pub handle: String,
     pub image_url: String,
+    /// Present when Google rotated/refreshed cookies during sign-in so the app can persist them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub refreshed_cookie: Option<String>,
 }
 
-/// Signs in with `cookie`: asks the site whether it still knows it, and answers who it is.
-pub async fn sign_in<E: Env>(cookie: &str) -> Result<YtmAccount, AccountError> {
-    let cookie = normalise(cookie).ok_or(AccountError::SignedOut)?;
-    let sapisid = sapisid(&cookie).ok_or(AccountError::SignedOut)?;
+async fn fetch_home_page<E: Env>(cookie: &str) -> Result<(String, String), AccountError> {
+    let cookie_with_consent = if value_of(cookie, "SOCS=").is_some() {
+        cookie.to_string()
+    } else {
+        format!("{cookie}; {CONSENT_COOKIE}")
+    };
     let req = HttpRequest::new(Method::Get, format!("{ORIGIN}/"))
         .header("User-Agent", USER_AGENT)
-        .header("Cookie", cookie.clone())
+        .header("Cookie", cookie_with_consent)
         .header("Accept-Language", "en")
         .timeout_ms(TIMEOUT_MS);
-    let page = E::fetch(req).await?;
-    if !page.is_success() {
-        return Err(AccountError::Status(page.status));
+    let resp = E::fetch(req).await?;
+    if !resp.is_success() {
+        return Err(AccountError::Status(resp.status));
     }
-    let page = page.text();
+    let updated_cookie = merge_set_cookies(cookie, &resp.headers);
+    Ok((resp.text(), updated_cookie))
+}
+
+/// Signs in with `cookie`: asks the site whether it still knows it, automatically rotates
+/// short-lived Google `*PSIDTS` cookies when needed, and answers who it is.
+pub async fn sign_in<E: Env>(cookie: &str) -> Result<YtmAccount, AccountError> {
+    let original = normalise(cookie).ok_or(AccountError::SignedOut)?;
+    let (mut page, mut active_cookie) = fetch_home_page::<E>(&original).await?;
+
+    if config(&page, "LOGGED_IN") != Some("true") {
+        // Short-lived `__Secure-*PSIDTS` cookies often expire overnight while master auth cookies
+        // are still valid: rotate via Google's endpoint first, then retry once without stale tokens.
+        if let Some(rotated) = rotate_cookies::<E>(&active_cookie).await {
+            if let Ok((p, c)) = fetch_home_page::<E>(&rotated).await {
+                page = p;
+                active_cookie = c;
+            }
+        }
+        if config(&page, "LOGGED_IN") != Some("true") {
+            let stripped = strip_stale_rotation_cookies(&active_cookie);
+            if stripped != active_cookie && sapisid(&stripped).is_some() {
+                if let Ok((p, c)) = fetch_home_page::<E>(&stripped).await {
+                    page = p;
+                    active_cookie = c;
+                }
+            }
+        }
+    }
+
     if config(&page, "LOGGED_IN") != Some("true") {
         return Err(AccountError::SignedOut);
     }
+    let key = sapisid(&active_cookie).ok_or(AccountError::SignedOut)?;
     // "<channel>||<user>" for a brand account, "<user>||" for the person's own.
     let page_id = config(&page, "DATASYNC_ID")
         .and_then(|id| id.split_once("||"))
         .filter(|(_, user)| !user.is_empty())
         .map(|(channel, _)| channel.to_string());
     let account = Arc::new(Account {
-        sapisid,
+        sapisid: key,
         client_version: config(&page, "INNERTUBE_CLIENT_VERSION").unwrap_or(CLIENT_VERSION).to_string(),
         session_index: config(&page, "SESSION_INDEX").unwrap_or("0").to_string(),
         page_id,
-        cookie,
+        cookie: active_cookie.clone(),
     });
-    let menu = post::<E>(&account, "account/account_menu", json!({})).await?;
+    let (menu, menu_headers) = post_with_headers::<E>(&account, "account/account_menu", json!({})).await?;
+    let final_cookie = merge_set_cookies(&active_cookie, &menu_headers);
+    let final_account = if final_cookie != active_cookie {
+        Arc::new(Account {
+            sapisid: sapisid(&final_cookie).unwrap_or_else(|| account.sapisid.clone()),
+            client_version: account.client_version.clone(),
+            session_index: account.session_index.clone(),
+            page_id: account.page_id.clone(),
+            cookie: final_cookie.clone(),
+        })
+    } else {
+        account
+    };
     let changed = ACCOUNT
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .as_ref()
-        .is_none_or(|prev| prev.cookie != account.cookie);
-    *ACCOUNT.lock().unwrap_or_else(|e| e.into_inner()) = Some(account);
+        .is_none_or(|prev| prev.cookie != final_account.cookie);
+    *ACCOUNT.lock().unwrap_or_else(|e| e.into_inner()) = Some(final_account);
     if changed {
         *HISTORY_CACHE.lock().unwrap_or_else(|e| e.into_inner()) = None;
         *READER_PIPE.lock().await = None;
     }
-    Ok(who(&menu))
+    let mut info = who(&menu);
+    if final_cookie != original {
+        info.refreshed_cookie = Some(final_cookie);
+    }
+    Ok(info)
 }
 
 pub fn sign_out() {
@@ -270,10 +428,20 @@ fn who(menu: &Value) -> YtmAccount {
             .and_then(|t| t["url"].as_str())
             .unwrap_or_default()
             .to_string(),
+        refreshed_cookie: None,
     }
 }
 
-async fn post<E: Env>(account: &Account, path: &str, mut body: Value) -> Result<Value, AccountError> {
+async fn post<E: Env>(account: &Account, path: &str, body: Value) -> Result<Value, AccountError> {
+    let (val, _) = post_with_headers::<E>(account, path, body).await?;
+    Ok(val)
+}
+
+async fn post_with_headers<E: Env>(
+    account: &Account,
+    path: &str,
+    mut body: Value,
+) -> Result<(Value, Vec<(String, String)>), AccountError> {
     body["context"] = json!({
         "client": { "clientName": "WEB_REMIX", "clientVersion": account.client_version, "hl": "en" },
     });
@@ -295,7 +463,10 @@ async fn post<E: Env>(account: &Account, path: &str, mut body: Value) -> Result<
     match answer.status {
         401 | 403 => Err(AccountError::SignedOut),
         s if !(200..300).contains(&s) => Err(AccountError::Status(s)),
-        _ => Ok(answer.json::<Value>().unwrap_or(Value::Null)),
+        _ => {
+            let headers = answer.headers.clone();
+            Ok((answer.json::<Value>().unwrap_or(Value::Null), headers))
+        }
     }
 }
 
@@ -683,6 +854,80 @@ mod tests {
         mock::on_url("https://music.youtube.com/", HttpResponse::ok(r#"{"LOGGED_IN":false}"#));
         assert_eq!(sign_in::<MockEnv>(COOKIE).await, Err(AccountError::SignedOut));
         assert!(!is_signed_in());
+    }
+
+    #[test]
+    fn merge_and_strip_rotation_cookies_keep_master_auth_intact() {
+        let base = "SAPISID=master_key; SID=master_sid; __Secure-1PSIDTS=old_ts; SIDCC=old_cc";
+        let headers = vec![
+            ("Set-Cookie".into(), "__Secure-1PSIDTS=fresh_ts; Path=/; Secure; HttpOnly".into()),
+            ("set-cookie".into(), "__Secure-3PSIDTS=fresh_3ts; Path=/; Secure".into()),
+            ("Set-Cookie".into(), "SIDCC=deleted; Max-Age=0".into()),
+        ];
+        let merged = merge_set_cookies(base, &headers);
+        assert!(merged.contains("SAPISID=master_key"));
+        assert!(merged.contains("SID=master_sid"));
+        assert!(merged.contains("__Secure-1PSIDTS=fresh_ts"));
+        assert!(merged.contains("__Secure-3PSIDTS=fresh_3ts"));
+        assert!(!merged.contains("old_ts"));
+        assert!(!merged.contains("SIDCC="));
+
+        let stripped = strip_stale_rotation_cookies(&merged);
+        assert!(stripped.contains("SAPISID=master_key"));
+        assert!(stripped.contains("SID=master_sid"));
+        assert!(!stripped.contains("PSIDTS"));
+    }
+
+    #[tokio::test]
+    async fn sign_in_rotates_expired_psidts_cookie_and_returns_refreshed_cookie() {
+        let _guard = mock::lock_and_reset();
+        let stale = "SAPISID=secret/key; __Secure-1PSID=master_1p; __Secure-1PSIDTS=expired_ts";
+
+        // 1. When music.youtube.com returns a rotated Set-Cookie header during sign-in, it is returned.
+        let mut ok_home = HttpResponse::ok(
+            r#"{"LOGGED_IN":true,"INNERTUBE_CLIENT_VERSION":"1.20261201","SESSION_INDEX":"0"}"#,
+        );
+        ok_home.headers.push((
+            "Set-Cookie".into(),
+            "__Secure-1PSIDTS=fresh_from_home; Path=/; Secure; HttpOnly".into(),
+        ));
+        mock::on_url("https://music.youtube.com/", ok_home);
+        mock::on_url(
+            "https://music.youtube.com/youtubei/v1/account/account_menu?prettyPrint=false",
+            HttpResponse::ok(r#"{"activeAccountHeaderRenderer":{"accountName":{"simpleText":"Ada"}}}"#),
+        );
+        let who = sign_in::<MockEnv>(stale).await.expect("sign-in with refreshed header should succeed");
+        assert_eq!(who.name, "Ada");
+        let refreshed = who.refreshed_cookie.expect("refreshed cookie should be returned");
+        assert!(refreshed.contains("__Secure-1PSIDTS=fresh_from_home"));
+        assert!(refreshed.contains("SAPISID=secret/key"));
+        sign_out();
+
+        // 2. When music.youtube.com reports LOGGED_IN:false, sign_in calls RotateCookies and retries
+        //    with the fresh cookie (and then once more with stale rotation cookies stripped).
+        {
+            let mut st = mock::state();
+            st.responses.clear();
+            st.requests.clear();
+        }
+        mock::on_url("https://music.youtube.com/", HttpResponse::ok(r#"{"LOGGED_IN":false}"#));
+        let mut rotate_resp = HttpResponse::ok(r#"["-1"]"#);
+        rotate_resp.headers.push((
+            "Set-Cookie".into(),
+            "__Secure-1PSIDTS=fresh_from_rotate; Path=/; Secure; HttpOnly".into(),
+        ));
+        mock::on_url(ROTATE_COOKIES_URL, rotate_resp);
+        assert_eq!(sign_in::<MockEnv>(stale).await, Err(AccountError::SignedOut));
+
+        let reqs = mock::state().requests.clone();
+        assert!(reqs.iter().any(|r| r.url == ROTATE_COOKIES_URL));
+        let home_cookies: Vec<&str> = reqs
+            .iter()
+            .filter(|r| r.url == "https://music.youtube.com/")
+            .filter_map(|r| r.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("cookie")).map(|(_, v)| v.as_str()))
+            .collect();
+        assert!(home_cookies.iter().any(|c| c.contains("__Secure-1PSIDTS=fresh_from_rotate")));
+        assert!(home_cookies.iter().any(|c| !c.contains("PSIDTS") && c.contains("SAPISID=secret/key")));
     }
 
     #[test]

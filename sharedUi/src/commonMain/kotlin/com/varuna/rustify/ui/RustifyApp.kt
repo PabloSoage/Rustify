@@ -176,7 +176,13 @@ fun RustifyApp(
     var listenAgain by remember { mutableStateOf(com.varuna.rustify.bridge.ListenAgain()) }
     LaunchedEffect(Unit) { services.resumeDownloads() }
     LaunchedEffect(Unit) { com.varuna.rustify.bridge.SmartDownloads.start(platform, ytmRepo, services.lyrics) }
-    LaunchedEffect(Unit) { com.varuna.rustify.bridge.YtmAccountSession.start(platform) }
+    LaunchedEffect(Unit) {
+        com.varuna.rustify.bridge.YtmAccountSession.start(
+            platform = platform,
+            refreshCookie = shell::refreshYtmCookie,
+            clearProfile = shell::clearYtmLoginProfile,
+        )
+    }
     com.varuna.rustify.ui.screens.MyDevicesPresence(spotifyRepo, ytmRepo)
     com.varuna.rustify.ui.screens.FriendsPresence()
     /** The row being resumed, if any — it refetches the context, which is not instant. */

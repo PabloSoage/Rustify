@@ -197,7 +197,12 @@ data class BackupKey(val key: String = "", val salt: String = "", val cost: Cost
 
 /** Whose YouTube Music account it is. */
 @Serializable
-data class YtmAccount(val name: String = "", val handle: String = "", val imageUrl: String = "")
+data class YtmAccount(
+    val name: String = "",
+    val handle: String = "",
+    val imageUrl: String = "",
+    val refreshedCookie: String? = null,
+)
 
 /** The account's library; [missing] names the parts that could not be read this time. */
 @Serializable
