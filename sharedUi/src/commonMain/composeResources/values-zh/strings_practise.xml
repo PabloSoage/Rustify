@@ -84,7 +84,7 @@
     <string name="tools">工具</string>
     <string name="tools_what">噪声、听力、语言、演出、唱片、派对…</string>
     <string name="noise">背景噪声</string>
-    <string name="noise_what">雨声、海浪、噪声和双耳节拍</string>
+    <string name="noise_what">雨声、海浪、噪声、双耳节拍和工作计时器</string>
     <string name="noise_white">白噪声</string>
     <string name="noise_pink">粉红噪声</string>
     <string name="noise_brown">棕噪声</string>
@@ -92,6 +92,13 @@
     <string name="noise_sea">海浪</string>
     <string name="noise_level">音量</string>
     <string name="noise_stop">静音</string>
+    <string name="work_title">工作与休息</string>
+    <string name="work_desc">每次休息时声音会停下，结束后恢复。</string>
+    <string name="work_left">工作：%1$s</string>
+    <string name="work_rest_left">休息：%1$s</string>
+    <string name="work_rest_now">该休息了</string>
+    <string name="work_again">继续工作</string>
+    <string name="work_stop">停止计时</string>
     <string name="beats">双耳节拍</string>
     <string name="beats_desc">两只耳朵各听一个略有不同的音，节拍在脑中产生。需要耳机。它们是否有效，研究结论不一。</string>
     <string name="beats_beat">节拍：%1$s Hz</string>

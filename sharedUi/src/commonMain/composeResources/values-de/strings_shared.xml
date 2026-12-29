@@ -161,7 +161,6 @@
     <string name="my_devices_problem_room">Sie ließen sich nicht zum gemeinsamen Spielen verbinden.</string>
     <string name="my_devices_previous">Zurück</string>
     <string name="my_devices_next_song">Weiter</string>
-    <string name="my_devices_play_pause">Abspielen oder pausieren</string>
     <string name="my_devices_close">Schließen</string>
     <string name="ytm_account">YouTube-Music-Konto</string>
     <string name="ytm_account_desc">Optional. Zeigt die Bibliothek deines Kontos neben der auf diesem Gerät und speichert Likes und Ergänzungen zu Playlists auch dort. Songs laufen weiterhin ohne dein Konto.</string>

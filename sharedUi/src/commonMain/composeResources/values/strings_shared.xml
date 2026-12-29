@@ -161,7 +161,6 @@
     <string name="my_devices_problem_room">They could not be joined to play together.</string>
     <string name="my_devices_previous">Previous</string>
     <string name="my_devices_next_song">Next</string>
-    <string name="my_devices_play_pause">Play or pause</string>
     <string name="my_devices_close">Close</string>
     <string name="ytm_account">YouTube Music account</string>
     <string name="ytm_account_desc">Optional. Shows your account's library next to the one on this device, and saves your likes and additions to playlists there too. Songs are still played without your account.</string>

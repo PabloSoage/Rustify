@@ -161,7 +161,6 @@
     <string name="my_devices_problem_room">Non è stato possibile unirli per suonare insieme.</string>
     <string name="my_devices_previous">Precedente</string>
     <string name="my_devices_next_song">Successivo</string>
-    <string name="my_devices_play_pause">Riproduci o metti in pausa</string>
     <string name="my_devices_close">Chiudi</string>
     <string name="ytm_account">Account YouTube Music</string>
     <string name="ytm_account_desc">Facoltativo. Mostra la libreria del tuo account accanto a quella di questo dispositivo e vi salva anche i tuoi “Mi piace” e le aggiunte alle playlist. I brani vengono comunque riprodotti senza il tuo account.</string>

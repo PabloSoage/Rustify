@@ -84,7 +84,7 @@
     <string name="tools">Tools</string>
     <string name="tools_what">Noise, hearing, languages, concerts, records, parties…</string>
     <string name="noise">Background noise</string>
-    <string name="noise_what">Rain, sea, noise and binaural beats</string>
+    <string name="noise_what">Rain, sea, noise, binaural beats and a work timer</string>
     <string name="noise_white">White</string>
     <string name="noise_pink">Pink</string>
     <string name="noise_brown">Brown</string>
@@ -92,6 +92,13 @@
     <string name="noise_sea">Sea</string>
     <string name="noise_level">Volume</string>
     <string name="noise_stop">Silence</string>
+    <string name="work_title">Work and rest</string>
+    <string name="work_desc">What sounds goes quiet in each rest and comes back when it is over.</string>
+    <string name="work_left">Work: %1$s</string>
+    <string name="work_rest_left">Rest: %1$s</string>
+    <string name="work_rest_now">Time to rest</string>
+    <string name="work_again">Back to work</string>
+    <string name="work_stop">Stop the timer</string>
     <string name="beats">Binaural beats</string>
     <string name="beats_desc">A tone in each ear, a little apart: what beats is made in your head. They need headphones. Studies do not agree on whether they do anything.</string>
     <string name="beats_beat">Beat: %1$s Hz</string>

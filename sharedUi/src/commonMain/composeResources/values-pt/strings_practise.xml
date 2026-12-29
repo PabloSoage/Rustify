@@ -84,7 +84,7 @@
     <string name="tools">Ferramentas</string>
     <string name="tools_what">Ruído, audição, idiomas, shows, discos, festas…</string>
     <string name="noise">Ruído de fundo</string>
-    <string name="noise_what">Chuva, mar, ruído e batidas binaurais</string>
+    <string name="noise_what">Chuva, mar, ruído, batidas binaurais e um temporizador de trabalho</string>
     <string name="noise_white">Branco</string>
     <string name="noise_pink">Rosa</string>
     <string name="noise_brown">Marrom</string>
@@ -92,6 +92,13 @@
     <string name="noise_sea">Mar</string>
     <string name="noise_level">Volume</string>
     <string name="noise_stop">Silêncio</string>
+    <string name="work_title">Trabalho e descanso</string>
+    <string name="work_desc">O que toca cala-se em cada descanso e volta quando ele acaba.</string>
+    <string name="work_left">Trabalho: %1$s</string>
+    <string name="work_rest_left">Descanso: %1$s</string>
+    <string name="work_rest_now">Hora de descansar</string>
+    <string name="work_again">De volta ao trabalho</string>
+    <string name="work_stop">Parar o temporizador</string>
     <string name="beats">Batidas binaurais</string>
     <string name="beats_desc">Um tom em cada ouvido, um pouco diferentes: a batida se forma na sua cabeça. Precisam de fones. Os estudos não concordam se fazem algum efeito.</string>
     <string name="beats_beat">Batida: %1$s Hz</string>

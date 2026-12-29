@@ -161,7 +161,6 @@
     <string name="my_devices_problem_room">Não foi possível juntá-los para tocar ao mesmo tempo.</string>
     <string name="my_devices_previous">Anterior</string>
     <string name="my_devices_next_song">Próxima</string>
-    <string name="my_devices_play_pause">Tocar ou pausar</string>
     <string name="my_devices_close">Fechar</string>
     <string name="ytm_account">Conta do YouTube Music</string>
     <string name="ytm_account_desc">Opcional. Mostra a biblioteca da sua conta ao lado da deste aparelho, e salva lá também suas curtidas e o que você adiciona às playlists. As músicas continuam tocando sem a sua conta.</string>

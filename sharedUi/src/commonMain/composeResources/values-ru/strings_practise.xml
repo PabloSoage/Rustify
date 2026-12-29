@@ -84,7 +84,7 @@
     <string name="tools">Инструменты</string>
     <string name="tools_what">Шум, слух, языки, концерты, пластинки, вечеринки…</string>
     <string name="noise">Фоновый шум</string>
-    <string name="noise_what">Дождь, море, шум и бинауральные ритмы</string>
+    <string name="noise_what">Дождь, море, шум, бинауральные ритмы и рабочий таймер</string>
     <string name="noise_white">Белый</string>
     <string name="noise_pink">Розовый</string>
     <string name="noise_brown">Коричневый</string>
@@ -92,6 +92,13 @@
     <string name="noise_sea">Море</string>
     <string name="noise_level">Громкость</string>
     <string name="noise_stop">Тишина</string>
+    <string name="work_title">Работа и отдых</string>
+    <string name="work_desc">На каждом перерыве звук стихает, а потом возвращается.</string>
+    <string name="work_left">Работа: %1$s</string>
+    <string name="work_rest_left">Отдых: %1$s</string>
+    <string name="work_rest_now">Пора отдохнуть</string>
+    <string name="work_again">Пора за работу</string>
+    <string name="work_stop">Остановить таймер</string>
     <string name="beats">Бинауральные ритмы</string>
     <string name="beats_desc">В каждом ухе свой тон, чуть отличающийся: биение возникает в голове. Нужны наушники. Исследования расходятся в том, есть ли от них эффект.</string>
     <string name="beats_beat">Биение: %1$s Гц</string>

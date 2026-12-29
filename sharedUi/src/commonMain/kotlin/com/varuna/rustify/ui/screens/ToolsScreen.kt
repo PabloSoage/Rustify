@@ -60,7 +60,7 @@ fun ToolsScreen(tool: Tool?, host: ShellHost, bottomPadding: Dp) {
             }
             Tool.CADENCE -> CadenceTool(host.player)
             Tool.TWINS -> TwinsTool(host.player)
-            Tool.NOISE -> NoiseTool()
+            Tool.NOISE -> NoiseTool(host.player)
             Tool.HEARING -> HearingTool(host.player)
             Tool.ABX -> AbxTool(host.player)
             Tool.HUM -> HumTool(host)

@@ -17,6 +17,7 @@ import com.varuna.rustify.engine.Hearing
 import com.varuna.rustify.platform.Log
 import com.varuna.rustify.player.PlayerController
 import com.varuna.rustify.player.SongInsights
+import com.varuna.rustify.player.WorkTimer
 import com.varuna.rustify.player.shownState
 import com.varuna.rustify.studio.Abx
 import com.varuna.rustify.studio.AbxPair
@@ -78,7 +79,7 @@ private fun oneDecimal(x: Float): String = ((x * 10).roundToInt() / 10f).let { i
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ColumnScope.NoiseTool() {
+internal fun ColumnScope.NoiseTool(player: PlayerController) {
     val services = LocalAppServices.current
     val sound = Noise.sound
     SettingsCard {
@@ -99,6 +100,7 @@ internal fun ColumnScope.NoiseTool() {
         if (Noise.failed) Text(stringResource(Res.string.common_something_wrong), color = Color(0xFFE57373), fontSize = 12.sp)
         if (!sound.isSilent) TextButton({ Noise.set(services, NoiseSound()) }) { Text(stringResource(Res.string.noise_stop), color = AccentColor) }
     }
+    WorkAndRest(player)
     SettingsTitle(stringResource(Res.string.beats))
     SettingsCard {
         Hint(stringResource(Res.string.beats_desc))
@@ -141,6 +143,48 @@ internal fun ColumnScope.NoiseTool() {
             SettingSwitchRow(stringResource(Res.string.beats_pulsed), stringResource(Res.string.beats_pulsed_desc), beats.pulsed) { change(beats.copy(pulsed = it)) }
             val audio = services.audioSettings
             if (!beats.pulsed && (audio.stereo().let { it.mono || it.crossfeed })) Text(stringResource(Res.string.beats_undone), color = Color(0xFFFFB74D), fontSize = 12.sp)
+        }
+    }
+}
+
+/** [WorkTimer], which quiets the music and the noise in the rests, and brings back what it quieted. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ColumnScope.WorkAndRest(player: PlayerController) {
+    val services = LocalAppServices.current
+    val platform = LocalAppPlatform.current
+    val toWork = stringResource(Res.string.work_again)
+    val toRest = stringResource(Res.string.work_rest_now)
+    SettingsTitle(stringResource(Res.string.work_title))
+    SettingsCard {
+        Hint(stringResource(Res.string.work_desc))
+        Spacer(Modifier.height(8.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            WorkTimer.PLANS.forEach { plan ->
+                val on = WorkTimer.plan == plan
+                FilterChip(on, {
+                    if (on) return@FilterChip WorkTimer.stop()
+                    var quieted: NoiseSound? = null
+                    var paused = false
+                    WorkTimer.start(plan) { working ->
+                        platform.toast(if (working) toWork else toRest, long = true)
+                        if (working) {
+                            quieted?.let { if (Noise.sound.isSilent) Noise.set(services, it) }
+                            if (paused) player.play()
+                        } else {
+                            paused = player.state.value.isPlaying
+                            if (paused) player.pause()
+                            quieted = Noise.sound.takeIf { !it.isSilent }
+                            if (quieted != null) Noise.set(services, NoiseSound())
+                        }
+                    }
+                }, { Text("${plan.workMs / 60_000} + ${plan.restMs / 60_000} min") })
+            }
+        }
+        WorkTimer.now?.let {
+            val left = formatMinSec(it.leftMs / 60_000, it.leftMs / 1000 % 60)
+            Text(stringResource(if (it.working) Res.string.work_left else Res.string.work_rest_left, left), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            TextButton({ WorkTimer.stop() }) { Text(stringResource(Res.string.work_stop), color = AccentColor) }
         }
     }
 }

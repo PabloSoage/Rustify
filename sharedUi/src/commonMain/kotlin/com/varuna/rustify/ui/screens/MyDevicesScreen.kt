@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/MyDevicesScreen.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.playPauseLabel
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -79,7 +80,6 @@ import com.varuna.rustify.ui.resources.my_devices_next
 import com.varuna.rustify.ui.resources.my_devices_next_song
 import com.varuna.rustify.ui.resources.my_devices_none
 import com.varuna.rustify.ui.resources.my_devices_nothing
-import com.varuna.rustify.ui.resources.my_devices_play_pause
 import com.varuna.rustify.ui.resources.my_devices_previous
 import com.varuna.rustify.ui.resources.my_devices_problem_answer
 import com.varuna.rustify.ui.resources.my_devices_problem_file
@@ -253,7 +253,7 @@ private fun DeviceCard(d: DeviceStatus, ui: MyDevices.Ui) {
                     IconButton(onClick = { MyDevices.control(d.id, if (d.playing) "pause" else "play") }) {
                         Icon(
                             if (d.playing) Icons.Default.Pause else Icons.Default.PlayArrow,
-                            contentDescription = stringResource(Res.string.my_devices_play_pause), tint = Color.White, modifier = Modifier.size(32.dp),
+                            contentDescription = playPauseLabel(d.playing), tint = Color.White, modifier = Modifier.size(32.dp),
                         )
                     }
                     IconButton(onClick = { MyDevices.control(d.id, "next") }) {

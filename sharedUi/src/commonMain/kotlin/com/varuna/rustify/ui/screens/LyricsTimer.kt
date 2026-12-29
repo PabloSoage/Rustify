@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.varuna.rustify.ui.playPauseLabel
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.LyricTiming
 import com.varuna.rustify.bridge.LyricsChain
@@ -138,7 +139,7 @@ internal fun LyricsTimer(track: FullTrack, lyrics: LyricsResult?, player: Player
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     IconButton(onClick = { player.seekTo((position.value - 5_000).coerceAtLeast(0)) }) { Icon(Icons.Default.Replay5, "-5 s", tint = Color.White) }
                     IconButton(onClick = { player.togglePlayPause() }) {
-                        Icon(if (state.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, stringResource(Res.string.palette_play_pause), tint = Color.White)
+                        Icon(if (state.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, playPauseLabel(state.isPlaying), tint = Color.White)
                     }
                     TextButton(enabled = now.at > 0, onClick = {
                         val back = now.back()

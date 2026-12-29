@@ -87,7 +87,7 @@ internal fun CarScreen(host: ShellHost, onLeave: () -> Unit) {
         fun Buttons(modifier: Modifier) = Column(modifier, verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
                 Big(Icons.Default.SkipPrevious, stringResource(Res.string.settings_headset_previous), button * 0.85f) { player.skipToPrevious() }
-                Big(if (state.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, stringResource(Res.string.palette_play_pause), button, AccentColor, Color.Black) { player.togglePlayPause() }
+                Big(if (state.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, playPauseLabel(state.isPlaying), button, AccentColor, Color.Black) { player.togglePlayPause() }
                 Big(Icons.Default.SkipNext, stringResource(Res.string.settings_headset_next), button * 0.85f) { player.skipToNext() }
             }
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly, Alignment.CenterVertically) {

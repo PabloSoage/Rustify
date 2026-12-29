@@ -224,7 +224,7 @@ internal fun Practising(player: PlayerController, insight: SongInsight?, onTuner
                 IconButton(onClick = player::skipToPrevious) { Icon(Icons.Default.SkipPrevious, stringResource(Res.string.widget_previous), tint = Color.White) }
                 IconButton(onClick = ::startOver) { Icon(Icons.Default.Replay, stringResource(Res.string.practise_start_over), tint = Color.White) }
                 FilledIconButton(onClick = player::togglePlayPause, colors = IconButtonDefaults.filledIconButtonColors(AccentColor, Color.Black)) {
-                    Icon(if (st.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, stringResource(Res.string.palette_play_pause))
+                    Icon(if (st.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, playPauseLabel(st.isPlaying))
                 }
                 IconButton(onClick = player::skipToNext) { Icon(Icons.Default.SkipNext, stringResource(Res.string.widget_next), tint = Color.White) }
                 if (player.can(PlayerFeature.SPEED)) Stepper(stringResource(Res.string.practise_speed), "${(speed * 100).toInt()} %", { change(speed - PlaybackSpeed.SPEED_STEP, key) }, { change(speed + PlaybackSpeed.SPEED_STEP, key) })
@@ -391,7 +391,8 @@ private fun Metronome(settings: PractiseSettings) {
         FilterChip(settings.countIn, { settings.countIn = !settings.countIn }, { Text(stringResource(Res.string.practise_count_in)) })
         if (settings.clicks) FilterChip(settings.dance, { settings.dance = !settings.dance }, { Text(stringResource(Res.string.practise_dance)) })
     }
-    if (settings.clicks) Slider(settings.level, { settings.level = it }, Modifier.semantics { contentDescription = "metronome" }, valueRange = 0.1f..1f)
+    val metronome = stringResource(Res.string.practise_metronome)
+    if (settings.clicks) Slider(settings.level, { settings.level = it }, Modifier.semantics { contentDescription = metronome }, valueRange = 0.1f..1f)
 }
 
 /** In the order of [Karaoke.Mix]. */

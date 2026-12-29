@@ -159,7 +159,6 @@
     <string name="my_devices_problem_room">No se han podido unir para sonar a la vez.</string>
     <string name="my_devices_previous">Anterior</string>
     <string name="my_devices_next_song">Siguiente</string>
-    <string name="my_devices_play_pause">Reproducir o pausar</string>
     <string name="my_devices_close">Cerrar</string>
     <string name="ytm_account">Cuenta de YouTube Music</string>
     <string name="ytm_account_desc">Opcional. Muestra la biblioteca de tu cuenta junto a la de este dispositivo y guarda también allí tus Me gusta y lo que añadas a listas. Las canciones se siguen reproduciendo sin tu cuenta.</string>

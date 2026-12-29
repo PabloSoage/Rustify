@@ -161,7 +161,6 @@
     <string name="my_devices_problem_room">无法将它们连接起来一起播放。</string>
     <string name="my_devices_previous">上一首</string>
     <string name="my_devices_next_song">下一首</string>
-    <string name="my_devices_play_pause">播放或暂停</string>
     <string name="my_devices_close">关闭</string>
     <string name="ytm_account">YouTube Music 账号</string>
     <string name="ytm_account_desc">可选。在此设备的音乐库旁显示你账号的音乐库，并将你的喜欢和歌单添加也保存到账号中。播放歌曲仍不使用你的账号。</string>

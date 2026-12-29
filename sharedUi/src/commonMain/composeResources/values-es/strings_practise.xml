@@ -84,7 +84,7 @@
     <string name="tools">Herramientas</string>
     <string name="tools_what">Ruido, oído, idiomas, conciertos, discos, fiestas…</string>
     <string name="noise">Ruido de fondo</string>
-    <string name="noise_what">Lluvia, mar, ruido y pulsos binaurales</string>
+    <string name="noise_what">Lluvia, mar, ruido, pulsos binaurales y un temporizador de trabajo</string>
     <string name="noise_white">Blanco</string>
     <string name="noise_pink">Rosa</string>
     <string name="noise_brown">Marrón</string>
@@ -92,6 +92,13 @@
     <string name="noise_sea">Mar</string>
     <string name="noise_level">Volumen</string>
     <string name="noise_stop">Silencio</string>
+    <string name="work_title">Trabajo y descanso</string>
+    <string name="work_desc">Lo que suena calla en cada descanso y vuelve cuando termina.</string>
+    <string name="work_left">Trabajo: %1$s</string>
+    <string name="work_rest_left">Descanso: %1$s</string>
+    <string name="work_rest_now">Hora de descansar</string>
+    <string name="work_again">De vuelta al trabajo</string>
+    <string name="work_stop">Parar el temporizador</string>
     <string name="beats">Pulsos binaurales</string>
     <string name="beats_desc">Un tono en cada oído, un poco distintos: el pulso se forma en tu cabeza. Necesitan auriculares. Los estudios no se ponen de acuerdo en si sirven de algo.</string>
     <string name="beats_beat">Pulso: %1$s Hz</string>

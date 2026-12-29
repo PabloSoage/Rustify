@@ -159,7 +159,6 @@
     <string name="my_devices_problem_room">同時再生のための接続ができませんでした。</string>
     <string name="my_devices_previous">前へ</string>
     <string name="my_devices_next_song">次へ</string>
-    <string name="my_devices_play_pause">再生／一時停止</string>
     <string name="my_devices_close">閉じる</string>
     <string name="ytm_account">YouTube Music アカウント</string>
     <string name="ytm_account_desc">任意。アカウントのライブラリをこのデバイスのものと並べて表示し、「いいね」やプレイリストへの追加をアカウントにも保存します。曲の再生にアカウントは使いません。</string>

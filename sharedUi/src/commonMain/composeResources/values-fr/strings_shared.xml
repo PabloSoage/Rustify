@@ -161,7 +161,6 @@
     <string name="my_devices_problem_room">Impossible de les réunir pour lire ensemble.</string>
     <string name="my_devices_previous">Précédent</string>
     <string name="my_devices_next_song">Suivant</string>
-    <string name="my_devices_play_pause">Lecture ou pause</string>
     <string name="my_devices_close">Fermer</string>
     <string name="ytm_account">Compte YouTube Music</string>
     <string name="ytm_account_desc">Facultatif. Affiche la bibliothèque de votre compte à côté de celle de cet appareil, et y enregistre aussi vos likes et vos ajouts aux playlists. Les titres sont toujours lus sans votre compte.</string>

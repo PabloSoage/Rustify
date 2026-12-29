@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.playPauseLabel
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -469,7 +470,7 @@ internal fun LyricsFullScreen(track: FullTrack, lines: List<LyricLine>, playing:
                 IconButton(onClick = onPlayPause) {
                     Icon(
                         if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, tint = Color.White,
-                        contentDescription = stringResource(Res.string.palette_play_pause),
+                        contentDescription = playPauseLabel(playing),
                     )
                 }
                 IconButton(onClick = onDismiss) {

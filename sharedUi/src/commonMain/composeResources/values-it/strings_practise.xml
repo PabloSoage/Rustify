@@ -84,7 +84,7 @@
     <string name="tools">Strumenti</string>
     <string name="tools_what">Rumore, udito, lingue, concerti, dischi, feste…</string>
     <string name="noise">Rumore di fondo</string>
-    <string name="noise_what">Pioggia, mare, rumore e battiti binaurali</string>
+    <string name="noise_what">Pioggia, mare, rumore, battiti binaurali e un timer di lavoro</string>
     <string name="noise_white">Bianco</string>
     <string name="noise_pink">Rosa</string>
     <string name="noise_brown">Marrone</string>
@@ -92,6 +92,13 @@
     <string name="noise_sea">Mare</string>
     <string name="noise_level">Volume</string>
     <string name="noise_stop">Silenzio</string>
+    <string name="work_title">Lavoro e riposo</string>
+    <string name="work_desc">Ciò che suona tace a ogni pausa e torna quando finisce.</string>
+    <string name="work_left">Lavoro: %1$s</string>
+    <string name="work_rest_left">Riposo: %1$s</string>
+    <string name="work_rest_now">È ora di riposare</string>
+    <string name="work_again">Si torna al lavoro</string>
+    <string name="work_stop">Ferma il timer</string>
     <string name="beats">Battiti binaurali</string>
     <string name="beats_desc">Un tono in ogni orecchio, poco diversi: il battito si forma nella testa. Servono le cuffie. Gli studi non concordano sul fatto che abbiano effetto.</string>
     <string name="beats_beat">Battito: %1$s Hz</string>

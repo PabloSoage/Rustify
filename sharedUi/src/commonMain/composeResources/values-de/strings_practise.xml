@@ -84,7 +84,7 @@
     <string name="tools">Werkzeuge</string>
     <string name="tools_what">Rauschen, Gehör, Sprachen, Konzerte, Platten, Partys…</string>
     <string name="noise">Hintergrundrauschen</string>
-    <string name="noise_what">Regen, Meer, Rauschen und binaurale Beats</string>
+    <string name="noise_what">Regen, Meer, Rauschen, binaurale Beats und ein Arbeitstimer</string>
     <string name="noise_white">Weiß</string>
     <string name="noise_pink">Rosa</string>
     <string name="noise_brown">Braun</string>
@@ -92,6 +92,13 @@
     <string name="noise_sea">Meer</string>
     <string name="noise_level">Lautstärke</string>
     <string name="noise_stop">Stille</string>
+    <string name="work_title">Arbeit und Pause</string>
+    <string name="work_desc">Was läuft, verstummt in jeder Pause und kommt danach zurück.</string>
+    <string name="work_left">Arbeit: %1$s</string>
+    <string name="work_rest_left">Pause: %1$s</string>
+    <string name="work_rest_now">Zeit für eine Pause</string>
+    <string name="work_again">Zurück an die Arbeit</string>
+    <string name="work_stop">Timer stoppen</string>
     <string name="beats">Binaurale Beats</string>
     <string name="beats_desc">Ein Ton in jedem Ohr, leicht verschieden: Der Puls entsteht im Kopf. Kopfhörer sind nötig. Studien sind sich nicht einig, ob sie etwas bewirken.</string>
     <string name="beats_beat">Puls: %1$s Hz</string>

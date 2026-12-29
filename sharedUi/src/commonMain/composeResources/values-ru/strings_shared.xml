@@ -161,7 +161,6 @@
     <string name="my_devices_problem_room">Не удалось соединить устройства для совместного воспроизведения.</string>
     <string name="my_devices_previous">Назад</string>
     <string name="my_devices_next_song">Вперёд</string>
-    <string name="my_devices_play_pause">Играть или пауза</string>
     <string name="my_devices_close">Закрыть</string>
     <string name="ytm_account">Аккаунт YouTube Music</string>
     <string name="ytm_account_desc">Необязательно. Показывает медиатеку аккаунта рядом с медиатекой устройства и сохраняет туда ваши лайки и добавления в плейлисты. Сами треки по-прежнему играют без вашего аккаунта.</string>

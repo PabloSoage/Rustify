@@ -84,7 +84,7 @@
     <string name="tools">ツール</string>
     <string name="tools_what">ノイズ、聴力、語学、ライブ、レコード、パーティー…</string>
     <string name="noise">背景ノイズ</string>
-    <string name="noise_what">雨、海、ノイズ、バイノーラルビート</string>
+    <string name="noise_what">雨、海、ノイズ、バイノーラルビート、作業タイマー</string>
     <string name="noise_white">ホワイト</string>
     <string name="noise_pink">ピンク</string>
     <string name="noise_brown">ブラウン</string>
@@ -92,6 +92,13 @@
     <string name="noise_sea">海</string>
     <string name="noise_level">音量</string>
     <string name="noise_stop">消音</string>
+    <string name="work_title">作業と休憩</string>
+    <string name="work_desc">休憩のたびに音が止まり、終わると戻ります。</string>
+    <string name="work_left">作業：%1$s</string>
+    <string name="work_rest_left">休憩：%1$s</string>
+    <string name="work_rest_now">休憩の時間です</string>
+    <string name="work_again">作業に戻りましょう</string>
+    <string name="work_stop">タイマーを止める</string>
     <string name="beats">バイノーラルビート</string>
     <string name="beats_desc">左右の耳にわずかに違う音を流すと、頭の中でうなりが生まれます。ヘッドホンが必要です。効果があるかどうか、研究の結論は分かれています。</string>
     <string name="beats_beat">うなり: %1$s Hz</string>

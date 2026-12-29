@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.playPauseLabel
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.bridge.TrackRef
 import androidx.compose.foundation.Canvas
@@ -363,7 +364,7 @@ fun TrackScreenControls(
                         } else {
                             Icon(
                                 imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                contentDescription = stringResource(Res.string.palette_play_pause),
+                                contentDescription = playPauseLabel(isPlaying),
                                 tint = Color.Black,
                                 modifier = Modifier.size(40.dp)
                             )

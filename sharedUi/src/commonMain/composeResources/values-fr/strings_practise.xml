@@ -84,7 +84,7 @@
     <string name="tools">Outils</string>
     <string name="tools_what">Bruit, audition, langues, concerts, disques, fêtes…</string>
     <string name="noise">Bruit de fond</string>
-    <string name="noise_what">Pluie, mer, bruit et battements binauraux</string>
+    <string name="noise_what">Pluie, mer, bruit, battements binauraux et un minuteur de travail</string>
     <string name="noise_white">Blanc</string>
     <string name="noise_pink">Rose</string>
     <string name="noise_brown">Brun</string>
@@ -92,6 +92,13 @@
     <string name="noise_sea">Mer</string>
     <string name="noise_level">Volume</string>
     <string name="noise_stop">Silence</string>
+    <string name="work_title">Travail et repos</string>
+    <string name="work_desc">Ce qui joue se tait à chaque pause et revient quand elle finit.</string>
+    <string name="work_left">Travail : %1$s</string>
+    <string name="work_rest_left">Repos : %1$s</string>
+    <string name="work_rest_now">C’est l’heure de la pause</string>
+    <string name="work_again">Retour au travail</string>
+    <string name="work_stop">Arrêter le minuteur</string>
     <string name="beats">Battements binauraux</string>
     <string name="beats_desc">Un son dans chaque oreille, légèrement différent : le battement se forme dans votre tête. Il faut un casque. Les études ne s’accordent pas sur leur effet.</string>
     <string name="beats_beat">Battement : %1$s Hz</string>
