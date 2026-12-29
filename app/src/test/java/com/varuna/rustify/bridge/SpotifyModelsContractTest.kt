@@ -568,8 +568,14 @@ class SpotifyModelsContractTest {
         )
         assertEquals(
             SoundsMap(
-                songs = listOf(MapSong(song, x = 0.25f, y = 0.75f, region = 1, energy = 0.5f)),
-                regions = listOf(MapRegion(x = 0.5f, y = 0.125f, words = listOf("jazz"), songs = 9)),
+                songs = listOf(
+                    MapSong(
+                        song, at = listOf(0.25f, 0.75f), deep = listOf(0.25f, 0.75f, 0.5f), room = listOf(0.125f, 0.25f), region = 1, energy = 0.5f,
+                        near = listOf(2, 3), mixes = listOf(3), bpm = 120f, key = 3,
+                    )
+                ),
+                regions = listOf(MapRegion(at = listOf(0.5f, 0.125f), deep = listOf(0.5f, 0.125f, 0.25f), words = listOf("jazz"), songs = 9)),
+                gap = listOf(0.0625f, 0.125f),
             ),
             fixture<SoundsMap>("SoundsMap")
         )

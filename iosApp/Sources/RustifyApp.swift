@@ -36,7 +36,10 @@ struct SharedInterface: UIViewControllerRepresentable {
 /// Starts the core and keeps the session and the lock screen following the player.
 @MainActor
 final class PlayerModel: ObservableObject {
-    let controller = IosController(secrets: KeychainStore())
+    let controller: IosController = {
+        let keychain = KeychainStore()
+        return IosController(keychain: keychain, everySecret: { keychain.all() })
+    }()
     private var observation: Kotlinx_coroutines_coreJob?
     private var audio: AudioSession?
     private var nowPlaying: NowPlaying?

@@ -103,4 +103,27 @@ class SecretKeyValueStoreTest {
         assertNull(store.getString("access_token"))
         assertTrue(keychain.values.isEmpty())
     }
+
+    @Test
+    fun theKeychainIsAskedOnceAndFollowedAfter() {
+        val keychain = FakeKeychain().apply { values["sp_dc_cookie"] = "cookie" }
+        var locked = true
+        var questions = 0
+        val secrets = RememberedSecrets(keychain) { questions++; if (locked) null else keychain.values.toMap() }
+        assertEquals("cookie", secrets.secretFor("sp_dc_cookie"), "a locked phone is asked key by key")
+
+        locked = false
+        questions = 0
+        repeat(5) { assertNull(secrets.secretFor("access_token")) }
+        assertEquals(1, questions)
+        secrets.storeSecret("access_token", "token")
+        secrets.removeSecret("sp_dc_cookie")
+        assertEquals("token", secrets.secretFor("access_token"))
+        assertNull(secrets.secretFor("sp_dc_cookie"))
+        assertEquals(mapOf("access_token" to "token"), keychain.values.toMap())
+
+        keychain.refuse = true
+        assertFalse(secrets.storeSecret("access_token", "other"))
+        assertEquals("token", secrets.secretFor("access_token"), "what was refused is not remembered")
+    }
 }

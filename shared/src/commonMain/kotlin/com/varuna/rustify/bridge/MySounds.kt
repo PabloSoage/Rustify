@@ -25,16 +25,40 @@ data class Wish(
 @Serializable
 data class WishGranted(val wish: Wish = Wish(), val songs: List<PlayEvent> = emptyList())
 
-/** A song on the map; [x], [y] and [energy] are 0 to 1, and [region] an index into the map's. */
+/**
+ * A song on the map: [at] seen from above and [deep] to turn around, 0 to 1 all of it. On either, no song shown before it is closer
+ * than its [room]. [region] is an index into the map's; [near] into its songs, the most alike first, and [mixes] those of them whose
+ * tempo and key go with its own.
+ */
 @Serializable
-data class MapSong(val song: PlayEvent, val x: Float = 0f, val y: Float = 0f, val region: Int = 0, val energy: Float = 0f)
+data class MapSong(
+    val song: PlayEvent,
+    val at: List<Float> = listOf(0.5f, 0.5f),
+    val deep: List<Float> = listOf(0.5f, 0.5f, 0.5f),
+    val room: List<Float> = listOf(0f, 0f),
+    val region: Int = 0,
+    val energy: Float = 0f,
+    val near: List<Int> = emptyList(),
+    val mixes: List<Int> = emptyList(),
+    val bpm: Float? = null,
+    val key: Int? = null,
+) {
+    val x: Float get() = at[0]
+    val y: Float get() = at[1]
+}
 
 /** Where songs of a kind are, named by what sets them apart ([SongSound.words]'s tags). */
 @Serializable
-data class MapRegion(val x: Float = 0f, val y: Float = 0f, val words: List<String> = emptyList(), val songs: Int = 0)
+data class MapRegion(
+    val at: List<Float> = listOf(0.5f, 0.5f),
+    val deep: List<Float> = listOf(0.5f, 0.5f, 0.5f),
+    val words: List<String> = emptyList(),
+    val songs: Int = 0,
+)
 
+/** [gap]: from one song to the next, seen from above and turned around. */
 @Serializable
-data class SoundsMap(val songs: List<MapSong> = emptyList(), val regions: List<MapRegion> = emptyList())
+data class SoundsMap(val songs: List<MapSong> = emptyList(), val regions: List<MapRegion> = emptyList(), val gap: List<Float> = listOf(0.1f, 0.1f))
 
 /** How taking the voice out of a song is going. */
 @Serializable

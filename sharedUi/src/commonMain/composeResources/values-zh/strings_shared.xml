@@ -559,7 +559,12 @@ Ctrl + ↑ ↓：音量</string>
     <string name="sounds_play">播放</string>
     <string name="sounds_again">换一批</string>
     <string name="sounds_like">听起来像：%1$s</string>
-    <string name="sounds_map_desc">声音相近的歌曲聚在一起。点按某处即可播放，或画一条线，队列会沿线播放。</string>
+    <string name="sounds_map_desc">听起来相似的歌曲聚在一起。点按一个区域进入，点按一首歌查看哪些歌与它相配。</string>
+    <string name="sounds_map_deep">以3D查看</string>
+    <string name="sounds_map_flat">从上方查看</string>
+    <string name="sounds_map_mixes">绿线：节奏和调性相合，适合混音衔接。</string>
+    <string name="sounds_map_songs">%1$d 首歌曲</string>
+    <string name="sounds_map_go">前往区域 %1$s</string>
     <string name="sounds_map_drawing">在地图上画一条线：沿线的歌曲会按顺序播放。</string>
     <string name="sounds_map_draw">画线播放</string>
     <string name="sounds_map_whole">查看整张地图</string>

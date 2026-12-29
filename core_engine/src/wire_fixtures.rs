@@ -579,8 +579,20 @@ fn all_fixtures() -> Vec<String> {
     check(golden(
         "SoundsMap",
         &crate::sounds::map::Map {
-            songs: vec![crate::sounds::map::Point { song, x: 0.25, y: 0.75, region: 1, energy: 0.5 }],
-            regions: vec![crate::sounds::map::Region { x: 0.5, y: 0.125, words: vec!["jazz"], songs: 9 }],
+            songs: vec![crate::sounds::map::Point {
+                song,
+                at: [0.25, 0.75],
+                deep: [0.25, 0.75, 0.5],
+                room: [0.125, 0.25],
+                region: 1,
+                energy: 0.5,
+                near: vec![2, 3],
+                mixes: vec![3],
+                bpm: Some(120.0),
+                key: Some(3),
+            }],
+            regions: vec![crate::sounds::map::Region { at: [0.5, 0.125], deep: [0.5, 0.125, 0.25], words: vec!["jazz"], songs: 9 }],
+            gap: [0.0625, 0.125],
         },
     ));
     check(golden(

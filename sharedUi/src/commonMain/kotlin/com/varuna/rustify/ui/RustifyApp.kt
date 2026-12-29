@@ -75,6 +75,7 @@ import com.varuna.rustify.ui.screens.HomeScreen
 import com.varuna.rustify.ui.screens.LibraryScreen
 import com.varuna.rustify.ui.screens.MetricsScreen
 import com.varuna.rustify.ui.screens.NewReleasesScreen
+import com.varuna.rustify.ui.screens.Overlays
 import com.varuna.rustify.ui.screens.PlaylistScreen
 import com.varuna.rustify.ui.screens.RadioScreen
 import com.varuna.rustify.ui.screens.SearchScreen
@@ -802,6 +803,7 @@ fun RustifyApp(
                         )
                     }
                     is Screen.Library -> {
+                        val localMusic = stringResource(Res.string.settings_local_music)
                         LibraryScreen(
                             spotifyRepo = spotifyRepo,
                             isSignedIn = isLoggedIn,
@@ -838,7 +840,7 @@ fun RustifyApp(
                             onImport = { navigationStack.add(Screen.ImportPlaylist) },
                             onWhatSong = { navigationStack.add(Screen.WhatSong(listen = false)) },
                             onGoToRadio = { id, name -> navigationStack.add(Screen.RadioDetail(id, name)) },
-                            onOpenSettings = { settingsCategory = SettingsSlot.SOURCES.name; navigationStack.add(Screen.Settings) },
+                            onOpenSettings = { Overlays.setting = localMusic; settingsCategory = SettingsSlot.SOURCES.name; navigationStack.add(Screen.Settings) },
                             ytmRepo = ytmRepo,
                             onYtmOpenSearch = { navigationStack.add(Screen.YtmSearch) },
                             onYtmOpenAlbum = { id, title -> navigationStack.add(Screen.YtmAlbumDetail(id, title)) },

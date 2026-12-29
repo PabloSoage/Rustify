@@ -559,7 +559,12 @@ Ctrl + ↑ ↓: volume</string>
     <string name="sounds_play">Play</string>
     <string name="sounds_again">Others</string>
     <string name="sounds_like">Sounds like: %1$s</string>
-    <string name="sounds_map_desc">Songs that sound alike are together. Tap a place to play what is there, or draw a line and your queue follows it.</string>
+    <string name="sounds_map_desc">Songs that sound alike are together. Tap an area to go in, and a song to see which ones go with it.</string>
+    <string name="sounds_map_deep">See it in 3D</string>
+    <string name="sounds_map_flat">See it from above</string>
+    <string name="sounds_map_mixes">Green lines: their tempo and key go together, so they mix well.</string>
+    <string name="sounds_map_songs">%1$d songs</string>
+    <string name="sounds_map_go">Go to the area %1$s</string>
     <string name="sounds_map_drawing">Draw a line over the map: the songs beside it play in that order.</string>
     <string name="sounds_map_draw">Draw a line to play</string>
     <string name="sounds_map_whole">See the whole map</string>

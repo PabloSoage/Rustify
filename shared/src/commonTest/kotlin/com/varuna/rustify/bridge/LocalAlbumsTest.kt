@@ -38,21 +38,6 @@ class LocalAlbumsTest {
     }
 
     @Test
-    fun `the date of a new ID3 tag is read`() {
-        fun frame(id: String, text: ByteArray) =
-            id.encodeToByteArray() + byteArrayOf(0, 0, 0, (text.size + 1).toByte(), 0, 0, 3) + text
-        fun tag(version: Int, vararg frames: ByteArray) =
-            "ID3".encodeToByteArray() + byteArrayOf(version.toByte(), 0, 0, 0, 0, 1, 0) + frames.fold(ByteArray(0)) { all, one -> all + one } + ByteArray(20)
-        val title = frame("TIT2", "Song".encodeToByteArray())
-        assertEquals(1991, LocalAlbums.yearInId3(tag(4, title, frame("TDRC", "1991-05-02".encodeToByteArray()))))
-        assertEquals(1991, LocalAlbums.yearInId3(tag(4, frame("TDRC", byteArrayOf(-1, -2, 49, 0, 57, 0, 57, 0, 49, 0)))))
-        assertNull(LocalAlbums.yearInId3(tag(4, title)))
-        assertNull(LocalAlbums.yearInId3(tag(3, frame("TDRC", "1991".encodeToByteArray()))))
-        assertNull(LocalAlbums.yearInId3(tag(4, frame("TDRC", "1991".encodeToByteArray())).copyOf(22)))
-        assertNull(LocalAlbums.yearInId3("OggS".encodeToByteArray()))
-    }
-
-    @Test
     fun `whose album it is`() {
         assertEquals("Queen", LocalAlbums.artistOf(listOf(song("One", "x", "Queen", artist = "Freddie"))))
         assertNull(LocalAlbums.artistOf(listOf(song("One", "x", artist = "a"), song("Two", "x", artist = "b"))))

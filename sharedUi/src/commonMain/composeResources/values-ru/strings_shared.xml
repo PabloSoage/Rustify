@@ -559,7 +559,12 @@ Ctrl + ↑ ↓: громкость</string>
     <string name="sounds_play">Слушать</string>
     <string name="sounds_again">Другие</string>
     <string name="sounds_like">Звучит как: %1$s</string>
-    <string name="sounds_map_desc">Похожие песни рядом. Коснитесь места, чтобы услышать его, или проведите линию, и очередь пойдёт по ней.</string>
+    <string name="sounds_map_desc">Похожие по звучанию песни лежат рядом. Нажмите на область, чтобы войти в неё, и на песню, чтобы увидеть, какие к ней подходят.</string>
+    <string name="sounds_map_deep">Показать в 3D</string>
+    <string name="sounds_map_flat">Показать сверху</string>
+    <string name="sounds_map_mixes">Зелёные линии: темп и тональность подходят, такие песни хорошо сводятся.</string>
+    <string name="sounds_map_songs">Песен: %1$d</string>
+    <string name="sounds_map_go">К области %1$s</string>
     <string name="sounds_map_drawing">Проведите линию по карте: песни вдоль неё прозвучат по порядку.</string>
     <string name="sounds_map_draw">Нарисовать линию для прослушивания</string>
     <string name="sounds_map_whole">Вся карта</string>

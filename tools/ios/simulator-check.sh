@@ -31,7 +31,7 @@ trap 'xcrun simctl shutdown "$device" || true' EXIT
 xcrun simctl location "$device" set 43.3709,-8.3959
 
 xcrun simctl install "$device" "$app"
-xcrun simctl spawn "$device" log stream --level info --predicate 'processImagePath CONTAINS "Rustify"' >"$out/app.log" 2>&1 &
+xcrun simctl spawn "$device" log stream --level info --predicate 'processImagePath CONTAINS "Rustify" AND NOT senderImagePath CONTAINS "XCTAutomationSupport"' >"$out/app.log" 2>&1 &
 logger=$!
 trap 'kill "$logger" 2>/dev/null || true; xcrun simctl shutdown "$device" || true' EXIT
 

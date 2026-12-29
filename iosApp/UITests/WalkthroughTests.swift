@@ -251,6 +251,11 @@ final class WalkthroughTests: XCTestCase {
         record("karaoke-ready")
         XCTAssertTrue(ready, "the voice was not taken out")
         guard tapExactly("Close the lyrics") else { return }
+        // A tap the simulator drops leaves the lyrics open, and their button plays too (CI for 6.2.0).
+        for _ in 0..<3 where exactly("Close the lyrics").exists {
+            sleep(3)
+            if exactly("Close the lyrics").exists { exactly("Close the lyrics").tap() }
+        }
         // From here on it is the copy that plays.
         guard tapExactly("Play") else { return }
         step("karaoke-goes-on", shows: "Pause", timeout: 20)

@@ -557,7 +557,12 @@ Ctrl + ↑ ↓：音量</string>
     <string name="sounds_play">再生</string>
     <string name="sounds_again">別の曲</string>
     <string name="sounds_like">音の特徴：%1$s</string>
-    <string name="sounds_map_desc">似た音の曲が近くに集まります。場所をタップすると再生、線を描くとキューがそれをたどります。</string>
+    <string name="sounds_map_desc">音の似た曲が集まっています。エリアをタップすると中に入り、曲をタップするとその曲に合う曲が見えます。</string>
+    <string name="sounds_map_deep">3Dで見る</string>
+    <string name="sounds_map_flat">上から見る</string>
+    <string name="sounds_map_mixes">緑の線：テンポとキーが合うので、きれいにつながります。</string>
+    <string name="sounds_map_songs">%1$d曲</string>
+    <string name="sounds_map_go">エリア「%1$s」へ</string>
     <string name="sounds_map_drawing">マップに線を描くと、その近くの曲が順番に再生されます。</string>
     <string name="sounds_map_draw">線を描いて再生</string>
     <string name="sounds_map_whole">全体を表示</string>

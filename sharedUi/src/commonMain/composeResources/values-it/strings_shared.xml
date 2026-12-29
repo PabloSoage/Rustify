@@ -559,7 +559,12 @@ Ctrl + ↑ ↓: volume</string>
     <string name="sounds_play">Riproduci</string>
     <string name="sounds_again">Altre</string>
     <string name="sounds_like">Suona come: %1$s</string>
-    <string name="sounds_map_desc">Le canzoni che si somigliano stanno vicine. Tocca un punto per ascoltarlo, o disegna una linea e la coda la seguirà.</string>
+    <string name="sounds_map_desc">I brani che si somigliano stanno insieme. Tocca una zona per entrarci, e un brano per vedere quali gli stanno bene accanto.</string>
+    <string name="sounds_map_deep">Vedi in 3D</string>
+    <string name="sounds_map_flat">Vedi dall’alto</string>
+    <string name="sounds_map_mixes">Linee verdi: tempo e tonalità vanno d’accordo, quindi si mixano bene.</string>
+    <string name="sounds_map_songs">%1$d brani</string>
+    <string name="sounds_map_go">Vai alla zona %1$s</string>
     <string name="sounds_map_drawing">Disegna una linea sulla mappa: le canzoni lungo di essa suoneranno in quell'ordine.</string>
     <string name="sounds_map_draw">Disegna una linea da ascoltare</string>
     <string name="sounds_map_whole">Vedi tutta la mappa</string>

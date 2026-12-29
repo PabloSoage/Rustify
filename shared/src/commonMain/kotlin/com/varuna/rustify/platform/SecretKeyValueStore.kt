@@ -2,6 +2,8 @@
 package com.varuna.rustify.platform
 
 import com.varuna.rustify.spotify.SpotifyLibrary
+import com.varuna.rustify.util.Lock
+import com.varuna.rustify.util.locked
 
 /**
  * Where a phone keeps its secrets. On iOS the Keychain, implemented in Swift
@@ -21,6 +23,27 @@ interface SecretStorage {
 
     /** True when [key] is gone afterwards, including when it was never there. */
     fun removeSecret(key: String): Boolean
+}
+
+/**
+ * [under], asked once: every secret there is at the first question ([readAll]), and from memory after. A Keychain
+ * question is a trip to another process, and the settings asked two dozen of them, most for what is not there.
+ * While [readAll] cannot answer (null: the phone has not been unlocked yet), each is asked for as before.
+ */
+class RememberedSecrets(private val under: SecretStorage, private val readAll: () -> Map<String, String>?) : SecretStorage {
+    private val lock = Lock()
+    private var known: MutableMap<String, String>? = null
+
+    private fun known(): MutableMap<String, String>? = known ?: readAll()?.toMutableMap()?.also { known = it }
+
+    override fun secretFor(key: String): String? = lock.locked { known()?.let { return@locked it[key] } ?: under.secretFor(key) }
+
+    override fun storeSecret(key: String, value: String): Boolean = lock.locked {
+        if (known()?.get(key) == value) return@locked true
+        under.storeSecret(key, value).also { if (it) known?.put(key, value) }
+    }
+
+    override fun removeSecret(key: String): Boolean = lock.locked { under.removeSecret(key).also { if (it) known?.remove(key) } }
 }
 
 /**
