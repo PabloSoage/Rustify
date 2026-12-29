@@ -1,6 +1,14 @@
 // sharedUi/src/iosMain/kotlin/com/varuna/rustify/ui/IosAppServices.kt
 package com.varuna.rustify.ui
 
+import platform.darwin.dispatch_get_main_queue
+import platform.darwin.dispatch_async
+import platform.UIKit.UIImpactFeedbackStyle
+import platform.UIKit.UIImpactFeedbackGenerator
+import platform.Foundation.NSOperationQueue
+import platform.CoreMotion.CMMotionManager
+import kotlinx.cinterop.useContents
+import kotlinx.coroutines.channels.awaitClose
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -26,7 +34,6 @@ import com.varuna.rustify.platform.UserDefaultsStore
 import com.varuna.rustify.player.AudioSettings
 import com.varuna.rustify.ui.resources.Res
 import com.varuna.rustify.ui.resources.feature_not_on_platform
-import com.varuna.rustify.ui.screens.JamSection
 import com.varuna.rustify.jam.JamSession
 import com.varuna.rustify.util.IosLogBook
 import com.varuna.rustify.util.LogBook
@@ -63,9 +70,27 @@ private class IosAudioSettings(platform: AppPlatform) : AudioSettings(platform.p
  */
 class IosAppServices(
     private val platform: AppPlatform,
-    private val jam: JamSession,
+    override val jam: JamSession,
     onVoice: (speaking: Boolean) -> Unit,
 ) : AppServices {
+    override val pulse: ((Boolean) -> Unit)? by lazy {
+        val light = UIImpactFeedbackGenerator(UIImpactFeedbackStyle.UIImpactFeedbackStyleLight)
+        val hard = UIImpactFeedbackGenerator(UIImpactFeedbackStyle.UIImpactFeedbackStyleHeavy);
+        { strong: Boolean -> dispatch_async(dispatch_get_main_queue()) { (if (strong) hard else light).impactOccurred() } }
+    }
+
+    @OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+    override val motion: kotlinx.coroutines.flow.Flow<Float>? by lazy {
+        val manager = CMMotionManager()
+        if (!manager.accelerometerAvailable) null else kotlinx.coroutines.flow.callbackFlow {
+            manager.accelerometerUpdateInterval = 0.02
+            manager.startAccelerometerUpdatesToQueue(NSOperationQueue()) { data, _ ->
+                data?.acceleration?.useContents { trySend(kotlin.math.sqrt(x * x + y * y + z * z).toFloat()) }
+            }
+            awaitClose { manager.stopAccelerometerUpdates() }
+        }
+    }
+
     override fun can(feature: AppServices.Feature): Boolean = when (feature) {
         AppServices.Feature.DJ, AppServices.Feature.DJ_VOICE, AppServices.Feature.DOWNLOADS, AppServices.Feature.VIDEO, AppServices.Feature.BPM, AppServices.Feature.TRANSLATION, AppServices.Feature.AUDIO_LAB -> true
         else -> false
@@ -80,6 +105,9 @@ class IosAppServices(
     override suspend fun bpmAnalyze(trackId: String, durationMs: Long): Float? = bpm.analyze(trackId)
 
     // The player's sources, so the file is the recording that plays. Made here, on the main queue.
+    override fun writeFolder(name: String): String? =
+        platform.prefs().getString("download_directory")?.let(IosFolders::folderOf)?.child(name)?.fullPath
+
     private val downloader = EngineDownloads(
         platform,
         StreamResolver(CorePlayerBackend, IosAudioSources.install(platform.prefs())),
@@ -110,8 +138,8 @@ class IosAppServices(
     private val chat = com.varuna.rustify.dj.DjServiceChatModel(platform, device = "this phone")
     private val translator = ModelLyricsTranslator(client = { chat.client() })
 
-    override suspend fun translateLyrics(key: String, lines: List<String>, onProgress: (LyricsTranslation) -> Unit): LyricsTranslation =
-        translator.translate(key, lines, translationTarget(), onProgress)
+    override suspend fun translateLyrics(key: String, lines: List<String>, from: Int, onProgress: (LyricsTranslation) -> Unit): LyricsTranslation =
+        translator.translate(key, lines, translationTarget(), from, onProgress)
 
     override fun translationTarget(): String = IosLocale.languageCode
 
@@ -123,20 +151,6 @@ class IosAppServices(
 
     @Composable
     override fun PlayerVideo(video: Pair<String, String?>) = IosPlayerVideo(video.first)
-
-    @Composable
-    override fun JamDialog(onDismiss: () -> Unit) {
-        androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
-            androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)) {
-                JamSection(jam)
-            }
-        }
-    }
-
-    @Composable
-    override fun inJam(): Boolean = jam.ui.collectAsState().value.role != JamSession.Role.NONE
-
-    override val jamRoom: com.varuna.rustify.jam.JamRoom get() = jam
 
     @Composable
     override fun djActive(): Boolean = DjAutoController.state.collectAsState().value != null

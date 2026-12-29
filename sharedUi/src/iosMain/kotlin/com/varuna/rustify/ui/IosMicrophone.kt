@@ -4,6 +4,8 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.get
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import platform.AVFAudio.AVAudioEngine
 import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionCategoryOptionAllowBluetooth
@@ -15,11 +17,11 @@ import platform.AVFAudio.AVAudioSessionModeDefault
 /** The microphone through AVAudioEngine; the session goes back to playback when it ends, as the DJ's does. */
 @OptIn(ExperimentalForeignApi::class)
 class IosMicrophone : Microphone {
-    override suspend fun record(ms: Int): Sound? {
+    override fun hear(): Flow<Sound> = flow {
         val session = AVAudioSession.sharedInstance()
         val granted = CompletableDeferred<Boolean>()
         session.requestRecordPermission { granted.complete(it) }
-        if (!granted.await()) return null
+        if (!granted.await()) return@flow
         val options = AVAudioSessionCategoryOptionDefaultToSpeaker or AVAudioSessionCategoryOptionAllowBluetooth
         session.setCategory(AVAudioSessionCategoryPlayAndRecord, AVAudioSessionModeDefault, options, null)
         val engine = AVAudioEngine()
@@ -28,7 +30,7 @@ class IosMicrophone : Microphone {
         val rate = format.sampleRate.toInt()
         val pieces = Channel<ShortArray>(Channel.UNLIMITED)
         try {
-            if (rate <= 0) return null
+            if (rate <= 0) return@flow
             input.installTapOnBus(0u, bufferSize = 4_096u, format = format) { buffer, _ ->
                 val channel = buffer?.floatChannelData?.get(0)
                 if (buffer != null && channel != null) {
@@ -36,16 +38,8 @@ class IosMicrophone : Microphone {
                 }
             }
             engine.prepare()
-            if (!engine.startAndReturnError(null)) return null
-            val samples = ShortArray((rate.toLong() * ms / 1_000).toInt())
-            var have = 0
-            while (have < samples.size) {
-                val piece = pieces.receive()
-                val taken = minOf(piece.size, samples.size - have)
-                piece.copyInto(samples, have, 0, taken)
-                have += taken
-            }
-            return Sound(samples, rate)
+            if (!engine.startAndReturnError(null)) return@flow
+            for (piece in pieces) emit(Sound(piece, rate))
         } finally {
             input.removeTapOnBus(0u)
             engine.stop()

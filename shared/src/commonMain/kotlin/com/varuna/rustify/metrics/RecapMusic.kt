@@ -99,8 +99,8 @@ object RecapMusic {
 
     private fun typicalLengthMs(row: TopRow): Long = if (row.plays > 0) row.ms / row.plays else 0L
 
-    /** False for a row the history only knows by name. */
-    fun hasId(row: TopRow): Boolean = !row.key.startsWith(NAME_KEY)
+    /** False for a row the history only knows by name, or by a file's tags: no service has that one. */
+    fun hasId(row: TopRow): Boolean = !row.key.startsWith(NAME_KEY) && !row.key.startsWith("local")
 
     /** How the core keys a row with no id (`metrics::stats::Identities`): not a track id at all. */
     private const val NAME_KEY = "n:"

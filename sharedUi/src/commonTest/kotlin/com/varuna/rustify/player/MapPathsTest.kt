@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class MapPathsTest {
-    private fun song(id: String, x: Float, y: Float) = MapSong(PlayEvent(trackId = id), x, y)
+    private fun song(id: String, x: Float, y: Float) = MapSong(PlayEvent(trackId = id), listOf(x, y))
 
     private val grid = (0..20).flatMap { i -> (0..20).map { j -> song("$i.$j", i / 20f, j / 20f) } }
 

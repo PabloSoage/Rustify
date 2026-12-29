@@ -12,17 +12,25 @@
 //!   Tracking by Dynamic Programming*, 2007): the sequence of beats that falls on the strongest onsets while
 //!   keeping close to the tempo. A single phase for the whole song would drift: a tempo off by 0.05 BPM is a
 //!   tenth of a second out after four minutes.
-//! - **Bars**: of the four ways to count in fours, the one whose first beats are strongest and where the
-//!   harmony changes. Songs in three are counted in four, and nothing that uses the bars minds.
+//! - **Bars**: in threes or in fours, as the accents repeat: a strong onset, or the harmony changing
+//!   ([`count_bars`]).
 //! - **Key and chords**: a chromagram (12 pitch classes, about ten frames a second), averaged for the key
-//!   ([`crate::tonal::key_of`]) and compared with the 24 major and minor triads for the chords, smoothed by
+//!   ([`crate::tonal::key_of`]) and compared with triads, sevenths and the like for the chords, smoothed by
 //!   Viterbi so that a passing note is not a chord.
+//! - **Parts**: [`crate::structure`].
+//!
+//! Until a song has been listened to there is what Spotify says of it ([`crate::spotify::analysis`]), in this same
+//! shape and marked [`Insight::told`]: right away, but of its own recording, which may start a moment sooner or
+//! later than the one that plays. So nothing is mixed by it.
 
 use serde::{Deserialize, Serialize};
 
+use crate::cores;
 use crate::dsp::{self, Kernel};
 use crate::env::{storage, Env, EnvError};
 use crate::feel::{Ear, Feel};
+use crate::quality::{Judge, Quality};
+use crate::structure::{self, Bar, Part};
 use crate::tempo::Tempo;
 use crate::tonal;
 
@@ -36,12 +44,17 @@ const MIN_CONFIDENCE: f32 = 2.0;
 const TIGHTNESS: f32 = 60.0;
 /// The chromagram's range: below, a bin is wider than a semitone; above, it is mostly overtones.
 const CHROMA_HZ: std::ops::RangeInclusive<f32> = 100.0..=2_000.0;
+/// How many bins on each side a peak is compared with.
+const NEAR: usize = 6;
 /// What the score of "no chord" is: a flat spectrum matches any triad 0.5, a clean triad above 0.8.
 const NO_CHORD: f32 = 0.6;
 /// What changing chord costs, in frames' worth of score.
 const CHANGE_COST: f32 = 0.8;
 /// The chord index that means none.
 pub const NONE: u8 = 24;
+/// Stretches of the spectrum whose loudness tells one part of a song from another, and where each ends.
+const BANDS: usize = 4;
+const BAND_ENDS_HZ: [f32; BANDS] = [150.0, 800.0, 4_000.0, 20_000.0];
 
 /// What was heard. Serialised for the app and for the store.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -52,13 +65,22 @@ pub struct Insight {
     pub bpm: Option<f32>,
     /// Where each beat falls.
     pub beats: Vec<u32>,
-    /// Which of the first four beats starts a bar.
+    /// Which of the first beats starts a bar.
     pub bar: u8,
+    /// Beats in a bar; none in what was heard before 6.2, counted in fours.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub meter: Option<u8>,
+    /// Where each bar starts.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub bars: Vec<u32>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub parts: Vec<Part>,
     /// 0–11 major on C…B, 12–23 minor.
     pub key: Option<u8>,
     /// The loudest moment of each of [`WAVE`] stretches of the song, 0–255.
     pub wave: Vec<u8>,
-    /// Each chord's start and which it is, as [`Insight::key`]; [`NONE`] for none.
+    /// Each chord's start and which it is: as [`Insight::key`], [`NONE`] for none, and from 25 on, by twelves from C,
+    /// 7, maj7, m7, sus2, sus4, dim and aug.
     pub chords: Vec<(u32, u8)>,
     /// Where it starts to sound, and where what comes after is only its fading out.
     pub starts_ms: u32,
@@ -66,6 +88,19 @@ pub struct Insight {
     /// What it sounds like. None in what was heard before 6.1, which is why such a song is listened to again.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sound: Option<Sound>,
+    /// How well it is recorded. None in what was heard before 6.2.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub quality: Option<Quality>,
+    /// It was not listened to: this is what Spotify says of it.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub told: bool,
+}
+
+impl Insight {
+    /// Whether it was listened to for all there is to hear now: what was before 6.2 had no bars nor parts.
+    pub fn is_whole(&self) -> bool {
+        self.sound.is_some() && self.meter.is_some() && !self.told
+    }
 }
 
 /// [`crate::feel`], and what follows from it for a screen.
@@ -87,10 +122,94 @@ impl From<Feel> for Sound {
     }
 }
 
-/// Fed with a song's PCM, then asked once.
+/// The notes and the bands of a frame.
+type Heard = ([f32; 12], [f32; BANDS]);
+
+/// How much is listened to at once: enough for starting threads to cost nothing.
+const TOGETHER_S: usize = 10;
+
+fn hear_frame(kernel: Kernel, samples: &[f32], classes: &[Option<(usize, f32)>], band_of: &[usize]) -> Heard {
+    let power = dsp::power_spectrum(kernel, samples);
+    let mut frame = [0f32; 12];
+    // A note is a peak that stands over what is around it; a drum or a breath is everything at once, and with it counted
+    // a song with a loud kit had no chords at all.
+    for (k, class) in classes.iter().enumerate() {
+        let Some((pitch, weight)) = class else { continue };
+        if k < NEAR || k + NEAR >= power.len() || power[k] < power[k - 1] || power[k] < power[k + 1] {
+            continue;
+        }
+        let around = power[k - NEAR..=k + NEAR].iter().sum::<f32>() - power[k - 1] - power[k] - power[k + 1];
+        let stands = power[k].sqrt() - 2.0 * (around / (2 * NEAR - 2) as f32).sqrt();
+        if stands > 0.0 {
+            frame[*pitch] += stands * weight;
+        }
+    }
+    let mut bands = [0f32; BANDS];
+    for (p, band) in power.iter().zip(band_of) {
+        if let Some(b) = bands.get_mut(*band) {
+            *b += p;
+        }
+    }
+    (frame, bands)
+}
+
+/// Fed with a song's PCM, then asked once. What it is fed is heard behind, by several cores, while whoever feeds it
+/// decodes the next.
 pub struct Listener {
     rate: u32,
     channels: usize,
+    /// Samples not listened to yet, as they came.
+    waiting: Vec<f32>,
+    /// `None` only while [`Listener::behind`] has it.
+    listening: Option<Box<Listening>>,
+    behind: Option<std::thread::JoinHandle<Box<Listening>>>,
+}
+
+impl Listener {
+    pub fn new(sample_rate: u32, channels: usize) -> Listener {
+        let rate = sample_rate.max(8_000);
+        Listener { rate, channels: channels.max(1), waiting: Vec::new(), listening: Some(Box::new(Listening::new(rate, channels.max(1)))), behind: None }
+    }
+
+    /// The next interleaved samples, -1..1.
+    pub fn push(&mut self, samples: &[f32]) {
+        self.waiting.extend_from_slice(samples);
+        if self.waiting.len() < self.rate as usize * self.channels * TOGETHER_S {
+            return;
+        }
+        let Some(mut listening) = self.back() else { return };
+        let samples = std::mem::take(&mut self.waiting);
+        if cores::to_spare() > 1 {
+            self.behind = Some(std::thread::spawn(move || {
+                listening.push(&samples);
+                listening
+            }));
+        } else {
+            listening.push(&samples);
+            self.listening = Some(listening);
+        }
+    }
+
+    /// Once it has heard all it was given; `None` if it broke down over it.
+    fn back(&mut self) -> Option<Box<Listening>> {
+        match self.behind.take() {
+            Some(behind) => behind.join().ok(),
+            None => self.listening.take(),
+        }
+    }
+
+    /// Everything about the song; `None` with under six seconds of it. `meter`, when it is known how many beats a bar has.
+    pub fn finish(mut self, meter: Option<u8>) -> Option<Insight> {
+        let mut listening = self.back()?;
+        listening.push(&self.waiting);
+        listening.finish(meter)
+    }
+}
+
+struct Listening {
+    rate: u32,
+    channels: usize,
+    judge: Judge,
     tempo: Tempo,
     ear: Ear,
     kernel: Kernel,
@@ -100,15 +219,17 @@ pub struct Listener {
     /// Pitch class of each FFT bin and its weight; `None` outside [`CHROMA_HZ`].
     classes: Vec<Option<(usize, f32)>>,
     chroma: Vec<[f32; 12]>,
+    /// Which of [`BAND_ENDS_HZ`] each FFT bin is in, and how loud each was with every frame of the chromagram.
+    band_of: Vec<usize>,
+    bands: Vec<[f32; BANDS]>,
     /// (peak, sum of squares, samples) of each [`LEVEL_MS`].
     levels: Vec<(f32, f32)>,
     level: (f32, f32, usize),
     frames: u64,
 }
 
-impl Listener {
-    pub fn new(sample_rate: u32, channels: usize) -> Listener {
-        let rate = sample_rate.max(8_000);
+impl Listening {
+    fn new(rate: u32, channels: usize) -> Listening {
         // About 0.18 s, so that a bin is narrower than a semitone from 100 Hz up.
         let window = ((rate as f32 * 0.17) as usize).next_power_of_two();
         let bin = rate as f32 / window as f32;
@@ -122,9 +243,10 @@ impl Listener {
                 })
             })
             .collect();
-        Listener {
+        Listening {
             rate,
-            channels: channels.max(1),
+            channels,
+            judge: Judge::new(rate, channels),
             tempo: Tempo::new(rate),
             ear: Ear::new(rate),
             kernel: Kernel::best(),
@@ -132,47 +254,65 @@ impl Listener {
             window,
             classes,
             chroma: Vec::new(),
+            band_of: (0..window / 2).map(|k| BAND_ENDS_HZ.iter().position(|end| (k as f32 * bin) < *end).unwrap_or(BANDS)).collect(),
+            bands: Vec::new(),
             levels: Vec::new(),
             level: (0.0, 0.0, 0),
             frames: 0,
         }
     }
 
-    /// The next interleaved samples, -1..1.
-    pub fn push(&mut self, samples: &[f32]) {
+    /// The next interleaved samples, some seconds of them: its beat, how it sounds, how well it is recorded and its
+    /// notes, each by itself and the last in several stretches.
+    fn push(&mut self, samples: &[f32]) {
         let ch = self.channels as f32;
         let mono: Vec<f32> = samples.chunks_exact(self.channels).map(|f| f.iter().sum::<f32>() / ch).collect();
+        let mono = mono.as_slice();
         self.frames += mono.len() as u64;
         let step = self.rate as usize * LEVEL_MS / 1000;
-        for &x in &mono {
+        for &x in mono {
             self.level = (self.level.0.max(x.abs()), self.level.1 + x * x, self.level.2 + 1);
             if self.level.2 >= step {
                 self.levels.push((self.level.0, self.level.1 / step as f32));
                 self.level = (0.0, 0.0, 0);
             }
         }
-        self.tempo.push(&mono);
-        self.ear.push(&mono);
-        self.pending.extend_from_slice(&mono);
-        while self.pending.len() >= self.window {
-            let power = dsp::power_spectrum(self.kernel, &self.pending[..self.window]);
-            let mut frame = [0f32; 12];
-            for (p, class) in power.iter().zip(&self.classes) {
-                if let Some((pitch, weight)) = class {
-                    frame[*pitch] += p.sqrt() * weight;
-                }
+        self.pending.extend_from_slice(mono);
+        let step = self.window / 2;
+        let ready = if self.pending.len() < self.window { 0 } else { (self.pending.len() - self.window) / step + 1 };
+        let (tempo, ear, judge) = (&mut self.tempo, &mut self.ear, &mut self.judge);
+        let (kernel, window, pending, classes, band_of) = (self.kernel, self.window, &self.pending, &self.classes, &self.band_of);
+        let spare = cores::to_spare();
+        let frames: Vec<usize> = (0..ready).collect();
+        let stretches: Vec<&[usize]> = frames.chunks(ready.div_ceil(spare).max(1)).collect();
+        let hear = |some: &&[usize]| -> Vec<Heard> {
+            some.iter().map(|i| hear_frame(kernel, &pending[i * step..i * step + window], classes, band_of)).collect()
+        };
+        let heard = std::thread::scope(|s| {
+            if spare > 1 {
+                s.spawn(|| tempo.push(mono));
+                s.spawn(|| ear.push(mono));
+                s.spawn(|| judge.push(samples));
+            } else {
+                tempo.push(mono);
+                ear.push(mono);
+                judge.push(samples);
             }
+            cores::each(&stretches, spare.saturating_sub(3), hear)
+        });
+        for (frame, bands) in heard.into_iter().flatten() {
             self.chroma.push(frame);
-            self.pending.drain(..self.window / 2);
+            self.bands.push(bands);
         }
+        self.pending.drain(..ready * step);
     }
 
     fn duration_ms(&self) -> u32 {
         (self.frames * 1000 / u64::from(self.rate)) as u32
     }
 
-    /// Everything about the song; `None` with under six seconds of it.
-    pub fn finish(self) -> Option<Insight> {
+    /// See [`Listener::finish`].
+    fn finish(self, meter: Option<u8>) -> Option<Insight> {
         let duration_ms = self.duration_ms();
         if duration_ms < 6_000 {
             return None;
@@ -183,7 +323,22 @@ impl Listener {
         let beats = tempo.map(|t| track_beats(&self.tempo, t.bpm)).unwrap_or_default();
         // The beats say the tempo better than the autocorrelation that led to them.
         let bpm = tempo.map(|t| steady_bpm(&beats).unwrap_or(t.bpm));
-        let bar = first_of_bar(&beats, &chords);
+        // What makes a beat the first of its bar: that it is struck, and that the harmony changes there.
+        let notes: Vec<[f32; 12]> = beats
+            .iter()
+            .enumerate()
+            .map(|(i, b)| self.notes(b.0, beats.get(i + 1).map_or(duration_ms, |n| n.0)))
+            .collect();
+        let struck = beats.iter().map(|b| b.1).sum::<f32>() / beats.len().max(1) as f32;
+        let accents: Vec<f32> = (0..beats.len())
+            .map(|i| {
+                let moved = if i == 0 { 0.0 } else { 1.0 - notes[i].iter().zip(&notes[i - 1]).map(|(a, b)| a * b).sum::<f32>() };
+                (beats[i].1 / struck.max(1e-6)).min(3.0) + moved * 6.0
+            })
+            .collect();
+        let (meter, first) = count_bars(&accents, meter);
+        let bars: Vec<u32> = first.iter().map(|i| beats[*i].0).collect();
+        let parts = self.parts(&bars, duration_ms);
         let mut sum = [0f32; 12];
         for frame in &self.chroma {
             // Each moment counts the same, however loud.
@@ -196,13 +351,18 @@ impl Listener {
             duration_ms,
             bpm,
             beats: beats.iter().map(|b| b.0).collect(),
-            bar,
+            bar: first.first().map_or(0, |i| *i as u8),
+            meter: Some(meter),
+            bars,
+            parts,
+            told: false,
             key: tonal::key_of(&sum).filter(|(_, sure)| *sure > 0.3).map(|(key, _)| key as u8),
             wave: self.wave(),
             chords,
             starts_ms,
             ends_ms,
             sound: self.ear.feel().map(Sound::from),
+            quality: Some(self.judge.finish()),
         })
     }
 
@@ -244,47 +404,15 @@ impl Listener {
         ((first * LEVEL_MS) as u32, ((last * LEVEL_MS) as u32).min(duration_ms))
     }
 
+    /// The middle of the frames of the chromagram, in milliseconds each.
+    fn hop_ms(&self) -> f64 {
+        self.window as f64 / 2.0 * 1000.0 / f64::from(self.rate)
+    }
+
     fn chords(&self) -> Vec<(u32, u8)> {
-        let n = self.chroma.len();
-        if n == 0 {
-            return Vec::new();
-        }
-        let loudest = self.chroma.iter().map(|f| f.iter().sum::<f32>()).fold(0.0, f32::max);
-        // Viterbi: staying is free, changing costs the same whichever chord it is to.
-        let mut best = [0f32; 25];
-        let mut from: Vec<[u8; 25]> = Vec::with_capacity(n);
-        for frame in &self.chroma {
-            let (top, top_score) = best.iter().copied().enumerate().fold((0, f32::MIN), |a, b| if b.1 > a.1 { b } else { a });
-            let norm = frame.iter().map(|x| x * x).sum::<f32>().sqrt();
-            let silent = frame.iter().sum::<f32>() < loudest * 0.01 || norm <= 0.0;
-            let mut back = [0u8; 25];
-            let mut next = [0f32; 25];
-            for chord in 0..25usize {
-                let fits = if chord == 24 {
-                    if silent { 1.0 } else { NO_CHORD }
-                } else if silent {
-                    0.0
-                } else {
-                    let (root, third) = (chord % 12, if chord < 12 { 4 } else { 3 });
-                    let sum = frame[root] + frame[(root + third) % 12] + frame[(root + 7) % 12];
-                    sum / (norm * 3f32.sqrt())
-                };
-                let (prev, score) = if best[chord] >= top_score - CHANGE_COST { (chord, best[chord]) } else { (top, top_score - CHANGE_COST) };
-                back[chord] = prev as u8;
-                next[chord] = score + fits;
-            }
-            best = next;
-            from.push(back);
-        }
-        let mut state = best.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).map_or(24, |(i, _)| i);
-        let mut path = vec![0u8; n];
-        for i in (0..n).rev() {
-            path[i] = state as u8;
-            state = usize::from(from[i][state]);
-        }
-        let hop_ms = self.window as f64 / 2.0 * 1000.0 / f64::from(self.rate);
+        let hop_ms = self.hop_ms();
         let mut out: Vec<(u32, u8)> = Vec::new();
-        for (i, &chord) in path.iter().enumerate() {
+        for (i, chord) in chords_of(&self.chroma).into_iter().enumerate() {
             if out.last().is_none_or(|(_, last)| *last != chord) {
                 // A frame hears from its start to two hops later: what is new in it began about its middle.
                 let at = if i == 0 { 0.0 } else { (i as f64 + 0.5) * hop_ms };
@@ -293,6 +421,168 @@ impl Listener {
         }
         out
     }
+
+    /// The notes sounding from one moment to the next, each moment counting the same however loud.
+    fn notes(&self, from_ms: u32, to_ms: u32) -> [f32; 12] {
+        let hop = self.hop_ms();
+        let from = ((f64::from(from_ms) / hop) as usize).min(self.chroma.len());
+        let to = ((f64::from(to_ms) / hop) as usize).clamp(from, self.chroma.len());
+        let mut sum = [0f32; 12];
+        for frame in &self.chroma[from..to] {
+            sum.iter_mut().zip(frame).for_each(|(s, x)| *s += x);
+        }
+        let size = sum.iter().map(|x| x * x).sum::<f32>().sqrt().max(1e-9);
+        sum.map(|x| x / size)
+    }
+
+    fn parts(&self, bars: &[u32], duration_ms: u32) -> Vec<Part> {
+        // Without a beat, every two seconds are a bar.
+        let every: Vec<u32> = if bars.len() >= 8 { bars.to_vec() } else { (0..duration_ms / 2_000).map(|i| i * 2_000).collect() };
+        let hop = self.hop_ms();
+        let bars: Vec<Bar> = every
+            .iter()
+            .enumerate()
+            .map(|(i, &start_ms)| {
+                let end = every.get(i + 1).copied().unwrap_or(duration_ms).max(start_ms + 1);
+                let mut sound = self.notes(start_ms, end).to_vec();
+                let from = ((f64::from(start_ms) / hop) as usize).min(self.bands.len());
+                let to = ((f64::from(end) / hop) as usize).clamp(from, self.bands.len());
+                for band in 0..BANDS {
+                    let mean = self.bands[from..to].iter().map(|b| b[band]).sum::<f32>() / (to - from).max(1) as f32;
+                    sound.push((mean + 1e-9).log10());
+                }
+                let levels = &self.levels[(start_ms as usize / LEVEL_MS).min(self.levels.len())..(end as usize / LEVEL_MS).min(self.levels.len())];
+                let power = levels.iter().map(|l| l.1).sum::<f32>() / levels.len().max(1) as f32;
+                Bar { start_ms, sound, loud: 10.0 * (power + 1e-6).log10() }
+            })
+            .collect();
+        structure::parts(&bars, None)
+    }
+}
+
+/// How the chord of each number is built: semitones over its root, and what it costs to say it rather than a plain
+/// triad, which is what most songs are made of; more with four notes, which any noise has more of.
+const SHAPES: [(&[usize], f32); 9] = [
+    (&[0, 4, 7], 0.0),
+    (&[0, 3, 7], 0.0),
+    (&[0, 4, 7, 10], 0.07),
+    (&[0, 4, 7, 11], 0.07),
+    (&[0, 3, 7, 10], 0.07),
+    (&[0, 2, 7], 0.05),
+    (&[0, 5, 7], 0.05),
+    (&[0, 3, 6], 0.03),
+    (&[0, 4, 8], 0.05),
+];
+const CHORDS: usize = SHAPES.len() * 12 + 1;
+
+/// The chord sounding in each frame, by its number ([`Insight::chords`]).
+fn chords_of(frames: &[[f32; 12]]) -> Vec<u8> {
+    let loudest = frames.iter().map(|f| f.iter().sum::<f32>()).fold(0.0, f32::max);
+    // Viterbi: staying is free, changing costs the same whichever chord it is to.
+    let mut best = [0f32; CHORDS];
+    let mut from: Vec<[u8; CHORDS]> = Vec::with_capacity(frames.len());
+    for frame in frames {
+        let (top, top_score) = best.iter().copied().enumerate().fold((0, f32::MIN), |a, b| if b.1 > a.1 { b } else { a });
+        let norm = frame.iter().map(|x| x * x).sum::<f32>().sqrt();
+        let silent = frame.iter().sum::<f32>() < loudest * 0.01 || norm <= 0.0;
+        let mut back = [0u8; CHORDS];
+        let mut next = [0f32; CHORDS];
+        for chord in 0..CHORDS {
+            let fits = if chord == usize::from(NONE) {
+                if silent { 1.0 } else { NO_CHORD }
+            } else if silent {
+                0.0
+            } else {
+                // None is in the middle, where it was when there were only triads.
+                let place = if chord > usize::from(NONE) { chord - 1 } else { chord };
+                let (shape, costs) = SHAPES[place / 12];
+                let sum: f32 = shape.iter().map(|s| frame[(place % 12 + s) % 12]).sum();
+                sum / (norm * (shape.len() as f32).sqrt()) - costs
+            };
+            let (prev, score) = if best[chord] >= top_score - CHANGE_COST { (chord, best[chord]) } else { (top, top_score - CHANGE_COST) };
+            back[chord] = prev as u8;
+            next[chord] = score + fits;
+        }
+        best = next;
+        from.push(back);
+    }
+    let mut state = best.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).map_or(usize::from(NONE), |(i, _)| i);
+    let mut path = vec![0u8; frames.len()];
+    for i in (0..frames.len()).rev() {
+        path[i] = state as u8;
+        state = usize::from(from[i][state]);
+    }
+    path
+}
+
+/// The chords of a song told in moments, each with when it starts, its notes and how loud it is.
+pub(crate) fn chords_at(moments: &[(u32, [f32; 12], f32)], duration_ms: u32) -> Vec<(u32, u8)> {
+    /// As often as [`Listener`] looks.
+    const EVERY_MS: u32 = 93;
+    let mut at = 0;
+    let frames: Vec<[f32; 12]> = (0..if moments.is_empty() { 0 } else { duration_ms / EVERY_MS })
+        .map(|i| {
+            while moments.get(at + 1).is_some_and(|m| m.0 <= i * EVERY_MS) {
+                at += 1;
+            }
+            // Their loudest note is always 1 there, which would make a chord of any noise.
+            moments[at].1.map(|x| x * x * moments[at].2)
+        })
+        .collect();
+    let mut out: Vec<(u32, u8)> = Vec::new();
+    for (i, chord) in chords_of(&frames).into_iter().enumerate() {
+        if out.last().is_none_or(|(_, last)| *last != chord) {
+            out.push((i as u32 * EVERY_MS, chord));
+        }
+    }
+    out
+}
+
+/// How many beats a bar has, three or four, and where each bar starts. `accents` is how much each beat stands out.
+/// The accents repeat with the bar; and a song that drops or adds a beat is followed, because the bars are counted
+/// along it and not from its start.
+fn count_bars(accents: &[f32], known: Option<u8>) -> (u8, Vec<usize>) {
+    if accents.len() < 12 {
+        let meter = known.unwrap_or(4).max(1);
+        return (meter, (0..accents.len()).step_by(usize::from(meter)).collect());
+    }
+    let mean = accents.iter().sum::<f32>() / accents.len() as f32;
+    let spread = (accents.iter().map(|x| (x - mean).powi(2)).sum::<f32>() / accents.len() as f32).sqrt().max(1e-6);
+    // One crash is not to weigh as much as a whole verse.
+    let accents: Vec<f32> = accents.iter().map(|x| ((x - mean) / spread).clamp(-2.0, 2.0)).collect();
+    let again = |every: usize| {
+        let pairs = accents.len().saturating_sub(every);
+        accents.iter().zip(&accents[every..]).map(|(a, b)| a * b).sum::<f32>() / pairs.max(1) as f32
+    };
+    let (threes, fours) = (again(3) + again(6), again(4) + again(8));
+    let meter = known.map_or(if threes > fours + 0.1 { 3 } else { 4 }, |m| usize::from(m).clamp(2, 7));
+    // Viterbi over which beat of the bar each one is; to lose count costs.
+    const LOST: f32 = 6.0;
+    let gain = |phase: usize, x: f32| if phase == 0 { x } else { -x / (meter - 1) as f32 };
+    let mut best = vec![0f32; meter];
+    let mut from: Vec<Vec<usize>> = Vec::with_capacity(accents.len());
+    for x in &accents {
+        let (top, top_score) = best.iter().copied().enumerate().fold((0, f32::MIN), |a, b| if b.1 > a.1 { b } else { a });
+        let (mut back, mut next) = (vec![0; meter], vec![0.0; meter]);
+        for phase in 0..meter {
+            let counted = (phase + meter - 1) % meter;
+            let (prev, score) = if best[counted] >= top_score - LOST { (counted, best[counted]) } else { (top, top_score - LOST) };
+            back[phase] = prev;
+            next[phase] = score + gain(phase, *x);
+        }
+        best = next;
+        from.push(back);
+    }
+    let mut phase = best.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).map_or(0, |(i, _)| i);
+    let mut bars = Vec::new();
+    for i in (0..accents.len()).rev() {
+        if phase == 0 {
+            bars.push(i);
+        }
+        phase = from[i][phase];
+    }
+    bars.reverse();
+    (meter as u8, bars)
 }
 
 /// Each beat's time and how strong the onset there is.
@@ -350,24 +640,6 @@ fn steady_bpm(beats: &[(u32, f32)]) -> Option<f32> {
     (mean > 0.0).then(|| (600_000.0 / mean).round() / 10.0)
 }
 
-/// Which of the first four beats starts a bar.
-fn first_of_bar(beats: &[(u32, f32)], chords: &[(u32, u8)]) -> u8 {
-    let mut votes = [0f32; 4];
-    for (i, (_, strength)) in beats.iter().enumerate() {
-        votes[i % 4] += strength / beats.len() as f32 * 4.0;
-    }
-    if beats.len() > 1 && !chords.is_empty() {
-        let half = (beats[1].0.saturating_sub(beats[0].0) / 2).max(1);
-        for (at, _) in chords.iter().skip(1) {
-            let i = beats.partition_point(|b| b.0 + half < *at);
-            if i < beats.len() {
-                votes[i % 4] += 4.0 / chords.len() as f32;
-            }
-        }
-    }
-    votes.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).map_or(0, |(i, _)| i as u8)
-}
-
 /// What a song's files are called by: an id is no file name, and a local one says where the file is.
 pub(crate) fn hash_of(track_id: &str) -> String {
     use sha2::Digest;
@@ -378,12 +650,22 @@ fn key_of(track_id: &str) -> String {
     format!("insight.{}", hash_of(track_id))
 }
 
+pub(crate) fn told_key(track_id: &str) -> String {
+    format!("told.{}", hash_of(track_id))
+}
+
+/// How many beats a bar of the song has by what Spotify says, if it was asked: it has heard more waltzes.
+pub async fn told_meter<E: Env>(track_id: &str) -> Option<u8> {
+    storage::get_json::<E, Insight>(&told_key(track_id)).await.ok().flatten()?.meter
+}
+
 /// What was heard of `track_id`, when it has been listened to.
 pub async fn known<E: Env>(track_id: &str) -> Option<Insight> {
     storage::get_json::<E, Insight>(&key_of(track_id)).await.ok().flatten()
 }
 
 pub async fn keep<E: Env>(track_id: &str, heard: &Insight) -> Result<(), EnvError> {
+    crate::memory::give_back_soon();
     storage::set_json::<E, Insight>(&key_of(track_id), Some(heard)).await
 }
 
@@ -426,34 +708,79 @@ const MAX_STRETCH: f32 = 0.08;
 /// A mix without a common beat is short: two rhythms at once.
 const PLAIN_MIX_MS: u32 = 4_000;
 
-/// `None` when either is too short to give up any of itself.
-pub fn mix(out: &Insight, into: &Insight) -> Option<Mix> {
+/// How much of a song may go unheard for a better place to leave it, or to come into the next one.
+const GIVE_UP_MS: u32 = 40_000;
+
+/// Whether somebody sings in most of a stretch, where that is known.
+pub type Sings<'a> = &'a dyn Fn(u32, u32) -> Option<bool>;
+
+/// `None` when either is too short to give up any of itself. [`Sings`] of each keep two voices from sounding at once.
+pub fn mix(out: &Insight, into: &Insight, sings: [Sings; 2]) -> Option<Mix> {
     if out.duration_ms < 40_000 || into.duration_ms < 40_000 {
         return None;
     }
-    matched(out, into).or_else(|| {
+    matched(out, into, sings).or_else(|| {
         let length_ms = PLAIN_MIX_MS;
         Some(Mix { out_ms: out.ends_ms.checked_sub(length_ms)?, in_ms: into.starts_ms, length_ms, rate: 1.0 })
     })
 }
 
-fn matched(out: &Insight, into: &Insight) -> Option<Mix> {
+fn matched(out: &Insight, into: &Insight, sings: [Sings; 2]) -> Option<Mix> {
     // A song at 70 and one at 140 share a beat.
     let ratio = into.bpm? / out.bpm?;
     let (fold, rate) = [1.0f32, 2.0, 0.5].into_iter().map(|f| (f, ratio * f)).find(|(_, r)| (r - 1.0).abs() <= MAX_STRETCH)?;
     // How many of the outgoing song's beats go in the mix, and how long they last as it is played.
     let beats = if fold == 0.5 { MIX_BEATS / 2 } else { MIX_BEATS };
-    let bars = |s: &Insight| -> Vec<u32> { s.beats.iter().skip(usize::from(s.bar)).step_by(4).copied().collect() };
-    let last = out.beats.partition_point(|b| *b <= out.ends_ms).checked_sub(1)?;
-    let start = (0..=last.checked_sub(beats)?).rev().find(|i| i % 4 == usize::from(out.bar))?;
-    let out_ms = out.beats[start];
-    let in_ms = bars(into).into_iter().find(|b| *b >= into.starts_ms)?;
-    // A song that takes its time to have a beat is let in from its start instead.
-    if in_ms > into.starts_ms + 15_000 {
+    let counted = |s: &Insight| usize::from(s.meter.unwrap_or(4)).max(1);
+    // A waltz over a march falls together once every twelve beats.
+    if counted(out) != counted(into) {
         return None;
     }
-    let length_ms = ((out.beats[start + beats] - out_ms) as f32 / rate) as u32;
-    (2_000..=16_000).contains(&length_ms).then_some(Mix { out_ms, in_ms, length_ms, rate })
+    let bars = |s: &Insight| -> Vec<u32> {
+        if !s.bars.is_empty() {
+            return s.bars.clone();
+        }
+        s.beats.iter().skip(usize::from(s.bar)).step_by(4).copied().collect()
+    };
+    // Whole bars, the four of a song in four being the four of one in three.
+    let beats = beats / 4 * counted(out);
+    let firsts = bars(out);
+    let last = out.beats.partition_point(|b| *b <= out.ends_ms).checked_sub(1)?;
+    let latest = (0..=last.checked_sub(beats)?).rev().find(|i| firsts.binary_search(&out.beats[*i]).is_ok())?;
+    let first = bars(into).into_iter().find(|b| *b >= into.starts_ms)?;
+    // A song that takes its time to have a beat is let in from its start instead.
+    if first > into.starts_ms + 15_000 {
+        return None;
+    }
+    // Never more than an eighth of a song is given up.
+    let give_up = |s: &Insight| GIVE_UP_MS.min(s.duration_ms / 8);
+    let starts_a_part = |s: &Insight, at: u32| s.parts.iter().skip(1).any(|p| p.start_ms.abs_diff(at) < 400);
+    let outs = (0..=latest).rev().filter(|i| firsts.binary_search(&out.beats[*i]).is_ok()).map(|i| (out.beats[i], ((out.beats[i + beats] - out.beats[i]) as f32 / rate) as u32));
+    let outs = outs.take_while(|(at, _)| *at + give_up(out) >= out.beats[latest]);
+    let ins: Vec<u32> = bars(into).into_iter().filter(|b| (first..=first + give_up(into)).contains(b)).collect();
+    // As late as it can be and from the start, unless leaving at a part's end, letting the next one's enter as the mix
+    // ends, or not having two people sing at once is worth what is lost.
+    let mut best: Option<(f32, Mix)> = None;
+    for (out_ms, length_ms) in outs {
+        for &in_ms in &ins {
+            let lost = (out.beats[latest] - out_ms) + (in_ms - first);
+            let mut worth = -(lost as f32) / 20_000.0;
+            if starts_a_part(out, out_ms) {
+                worth += 1.0;
+            }
+            if starts_a_part(into, in_ms + length_ms) {
+                worth += 1.0;
+            }
+            let both = (sings[0])(out_ms, out_ms + (length_ms as f32 * rate) as u32).zip((sings[1])(in_ms, in_ms + length_ms));
+            if both == Some((true, true)) {
+                worth -= 2.5;
+            }
+            if best.as_ref().is_none_or(|b| worth > b.0) {
+                best = Some((worth, Mix { out_ms, in_ms, length_ms, rate }));
+            }
+        }
+    }
+    best.map(|b| b.1).filter(|m| (2_000..=16_000).contains(&m.length_ms))
 }
 
 /// How well one key follows another, 0–1: the same, its relative and its neighbours on the circle of fifths
@@ -501,6 +828,19 @@ pub fn flowing_order(songs: &[Option<Insight>]) -> Vec<usize> {
     order
 }
 
+/// Listens to a whole file, keeping nothing; `None` when it cannot be read or is too short.
+#[cfg(feature = "engine")]
+pub fn hear_file(path: &str) -> Option<Insight> {
+    use crate::engine::{decode::Decoder, source};
+    let (source, hint) = source::open::<crate::env::android::AndroidEnv>(path).ok()?;
+    let mut decoder = Decoder::open(source, hint.as_deref()).ok()?;
+    let mut listener: Option<Listener> = None;
+    while let Ok(Some(block)) = decoder.next_block() {
+        listener.get_or_insert_with(|| Listener::new(block.sample_rate, block.channels)).push(&block.samples);
+    }
+    listener?.finish(None)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -518,7 +858,7 @@ mod tests {
                 }
                 let n = (t / beat) as usize;
                 let phase = t - n as f32 * beat;
-                let kick = (std::f32::consts::TAU * 55.0 * phase).sin() * (-phase * 40.0).exp() * if n % 4 == 0 { 0.6 } else { 0.35 };
+                let kick = (std::f32::consts::TAU * 55.0 * phase).sin() * (-phase * 40.0).exp() * if n.is_multiple_of(4) { 0.6 } else { 0.35 };
                 let chord = chords[(n / 4) % chords.len()];
                 let third = if chord < 12 { 4 } else { 3 };
                 let notes: f32 = [0, third, 7]
@@ -535,7 +875,32 @@ mod tests {
         let mut l = Listener::new(RATE, 2);
         let stereo: Vec<f32> = samples.iter().flat_map(|x| [*x, *x]).collect();
         stereo.chunks(4_098).for_each(|c| l.push(c));
-        l.finish().expect("long enough")
+        l.finish(None).expect("long enough")
+    }
+
+    #[test]
+    fn a_bar_has_the_beats_its_accents_say() {
+        let accents = |every: usize, n: usize| -> Vec<f32> { (0..n).map(|i| if i % every == 1 { 1.0 } else { 0.4 + (i * 7 % 5) as f32 * 0.05 }).collect() };
+        assert_eq!(count_bars(&accents(3, 90), None).0, 3);
+        let (meter, bars) = count_bars(&accents(4, 90), None);
+        assert_eq!((meter, &bars[..3]), (4, &[1, 5, 9][..]));
+        // A beat too many halfway: the count goes on from there.
+        let mut late = accents(4, 40);
+        late.push(0.4);
+        late.extend(accents(4, 40));
+        let (_, bars) = count_bars(&late, None);
+        assert!(bars.contains(&37) && bars.contains(&42) && bars.contains(&78), "{bars:?}");
+        assert_eq!(count_bars(&accents(4, 90), Some(3)).0, 3);
+    }
+
+    #[test]
+    fn a_seventh_is_told_from_a_triad() {
+        let frame = |notes: &[usize]| std::array::from_fn(|n| if notes.contains(&n) { 1.0 } else { 0.05 });
+        let named = |notes: &[usize]| chords_of(&[frame(notes); 12])[6];
+        assert_eq!(named(&[0, 4, 7]), 0);
+        assert_eq!(named(&[7, 11, 2, 5]), 25 + 7);
+        assert_eq!(named(&[9, 0, 4, 7]), 25 + 2 * 12 + 9);
+        assert_eq!(named(&[11, 2, 5]), 25 + 5 * 12 + 11);
     }
 
     #[test]
@@ -597,7 +962,34 @@ mod tests {
         assert!(s.chords.iter().all(|c| c.1 == NONE), "{:?}", s.chords);
         let mut short = Listener::new(RATE, 1);
         short.push(&noise[..RATE as usize * 3]);
-        assert_eq!(short.finish(), None);
+        assert_eq!(short.finish(None), None);
+    }
+
+    fn mix(out: &Insight, into: &Insight) -> Option<Mix> {
+        super::mix(out, into, [&|_, _| None, &|_, _| None])
+    }
+
+    #[test]
+    fn a_mix_leaves_where_a_part_ends_and_never_has_two_voices() {
+        use crate::structure::{Kind, Part};
+        let part = |start_ms, kind| Part { start_ms, kind, group: 0 };
+        let mut a = made(Some(120.0), 0, 0);
+        let b = made(Some(120.0), 0, 0);
+        let plain = mix(&a, &b).unwrap();
+        // The outro starts four bars before where it would have left.
+        a.parts = vec![part(0, Kind::Intro), part(plain.out_ms - 8_000, Kind::Outro)];
+        assert_eq!(mix(&a, &b).unwrap().out_ms, plain.out_ms - 8_000);
+        // The next song's verse comes in just as the mix ends.
+        let mut c = made(Some(120.0), 0, 0);
+        c.parts = vec![part(0, Kind::Intro), part(16_000, Kind::Verse)];
+        let m = mix(&a, &c).unwrap();
+        assert_eq!(m.in_ms + m.length_ms, 16_000);
+        // Somebody sings to the end of one and from the start of the other: one of the two waits.
+        a.parts.clear();
+        let ends = |from: u32, to: u32| Some(from.max(plain.out_ms - 12_000) < to.min(200_000));
+        let begins = |from: u32, _: u32| Some(from < 60_000);
+        let m = super::mix(&a, &b, [&ends, &begins]).unwrap();
+        assert!(m.out_ms + m.length_ms <= plain.out_ms - 12_000, "{m:?}");
     }
 
     fn made(bpm: Option<f32>, bar: u8, key: u8) -> Insight {

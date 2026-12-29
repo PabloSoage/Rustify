@@ -12,12 +12,13 @@
 // `RESERVED` — none of these does.
 
 use crate::env::android::AndroidEnv as Real;
-use crate::{alarm, backup, blend, lyrics, color, lights, devices, feeds, games, get_runtime, insight, matcher, metrics, open_sources, playlists, chromecast, recognize, romanize, serialize_result, sounds, voice, youtube};
+use crate::{abx, plugin, alarm, autoeq, backup, blend, collection, convolve, dav, far, hum, noise, lyrics, color, lights, devices, feeds, friends, games, get_runtime, insight, matcher, metrics, open_sources, playlists, chromecast, recognize, romanize, serialize_result, session, sounds, voice, youtube};
 use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 
 /// Every method answered here, for `ffi::METHODS`'s test and the header.
 pub const METHODS: &[&str] = &[
+    "giveMemoryBack",
     "romanize",
     "listenAgain",
     "spotifyRecentPlays",
@@ -31,11 +32,25 @@ pub const METHODS: &[&str] = &[
     "devicesPublish",
     "devicesSend",
     "devicesLeave",
+    "friendsNewKey",
+    "friendsLink",
+    "friendsReadLink",
+    "friendsJoin",
+    "friendsPoll",
+    "friendsState",
+    "friendsChat",
+    "friendsDo",
+    "friendsLeave",
+    "homeJoin",
+    "homeState",
+    "homePoll",
+    "homeLeave",
     "ytmTrack",
     "ytmRadio",
     "ytmSignIn",
     "ytmSignOut",
     "ytmLibrary",
+    "ytmSyncHistory",
     "ytmPlaylist",
     "ytmLike",
     "ytmCreatePlaylist",
@@ -95,22 +110,68 @@ pub const METHODS: &[&str] = &[
     "soundsKeep",
     "soundsHere",
     "soundsMissing",
+    "coresToSpare",
     "soundsWish",
     "soundsSession",
     "soundsMap",
+    "songsForSteps",
+    "soundsTwins",
     "voiceState",
     "voiceModel",
     "voiceStart",
     "voiceStop",
+    "farListen",
+    "davScan",
+    "davLook",
+    "davCover",
+    "davOpen",
+    "farVoice",
     "voiceForget",
     "voiceTrim",
+    "streamCacheMost",
     "voiceLevels",
+    "voicePart",
+    "mashup",
+    "noisePlay",
+    "noiseFile",
+    "toneFile",
+    "abxMake",
+    "eqRead",
+    "impulseRead",
+    "humFind",
+    "scrobblesBring",
+    "scrobblesState",
+    "scrobblesStop",
+    "collectionRead",
+    "recordSides",
+    "usualSetlist",
+    "sessionStart",
+    "sessionState",
+    "sessionStop",
+    "chapters",
+    "chaptersKeep",
+    "chaptersFind",
+    "cueRead",
+    "cueWrite",
+    "djExport",
     "lyricsKeep",
     "lyricsKept",
     "lyricsFind",
     "tasteWrite",
     "tasteBlend",
+    "pluginLook",
+    "pluginInstall",
+    "plugins",
+    "pluginEnable",
+    "pluginUninstall",
+    "pluginAsk",
+    "pluginDraw",
+    "pluginRest",
 ];
+
+fn far_server(args: &Value) -> Result<far::Server, String> {
+    Ok(far::Server { base: arg(args, "server")?, session: arg(args, "session")? })
+}
 
 fn arg<T: DeserializeOwned>(args: &Value, key: &str) -> Result<T, String> {
     serde_json::from_value(args[key].clone()).map_err(|e| format!("{key}: {e}"))
@@ -188,8 +249,7 @@ pub fn answer(method: &str, args: &Value) -> Option<String> {
 #[cfg(feature = "engine")]
 fn listen(track_id: &str, path: &str) -> Result<Option<insight::Insight>, crate::engine::EngineError> {
     let rt = get_runtime();
-    // What was heard before 6.1 says nothing of how it sounds.
-    if let Some(known) = rt.block_on(insight::known::<Real>(track_id)).filter(|k| k.sound.is_some()) {
+    if let Some(known) = rt.block_on(insight::known::<Real>(track_id)).filter(|k| k.is_whole()) {
         return Ok(Some(known));
     }
     let heard = crate::engine::bpm::listen::<Real>(path)?;
@@ -200,9 +260,73 @@ fn listen(track_id: &str, path: &str) -> Result<Option<insight::Insight>, crate:
     Ok(heard)
 }
 
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Mashup {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    path: Option<String>,
+    part: f32,
+}
+
+/// Starts it the first time it is asked for, and from then on says how it goes. One at a time: a new one stops the other.
+fn mashup(dir: &str, voice: &str, base: &str) -> Result<Mashup, String> {
+    struct Going {
+        what: String,
+        part: f32,
+        failed: Option<String>,
+    }
+    static NOW: std::sync::Mutex<Option<Going>> = std::sync::Mutex::new(None);
+    let folder = std::path::Path::new(dir);
+    let path = crate::voice::mashup::path_of(folder, voice, base);
+    if path.is_file() {
+        voice::touch(&path);
+        return Ok(Mashup { path: Some(path.to_string_lossy().into_owned()), part: 1.0 });
+    }
+    let what = path.to_string_lossy().into_owned();
+    let mut now = crate::locked(&NOW);
+    if let Some(going) = now.as_ref().filter(|g| g.what == what) {
+        if let Some(why) = going.failed.clone() {
+            // Said once; asked again, it is tried again.
+            *now = None;
+            return Err(why);
+        }
+        return Ok(Mashup { path: None, part: going.part });
+    }
+    *now = Some(Going { what: what.clone(), part: 0.0, failed: None });
+    drop(now);
+    let (folder, voice, base) = (folder.to_path_buf(), voice.to_string(), base.to_string());
+    std::thread::Builder::new().name("mashup".into()).spawn(move || {
+        let rt = get_runtime();
+        let of = |id: &str| rt.block_on(async { insight::known::<Real>(id).await.zip(voice::singing::<Real>(id).await) });
+        let made = of(&voice).zip(of(&base)).ok_or_else(|| "not taken apart yet".to_string()).and_then(|(v, b)| {
+            let song = |id, s| {
+                let (heard, sung): &(insight::Insight, voice::Singing) = s;
+                crate::voice::mashup::Song { id, heard, sung }
+            };
+            crate::voice::mashup::make(&folder, &song(&voice, &v), &song(&base, &b), |part| {
+                match crate::locked(&NOW).as_mut().filter(|g| g.what == what) {
+                    Some(going) => {
+                        going.part = part.min(0.99);
+                        true
+                    }
+                    None => false,
+                }
+            })
+        });
+        if let Some(going) = crate::locked(&NOW).as_mut().filter(|g| g.what == what) {
+            going.failed = made.err();
+        }
+    }).map_err(|e| e.to_string())?;
+    Ok(Mashup { path: None, part: 0.0 })
+}
+
 fn run(method: &str, args: &Value) -> Result<String, String> {
     let rt = get_runtime();
     Ok(match method {
+        "giveMemoryBack" => {
+            crate::memory::give_back();
+            done(Ok::<_, String>(()))
+        }
         // {trackId} → insight::Insight, or null for a song not listened to yet
         "songInsight" => serialize_result::<_, String>(Ok(rt.block_on(insight::known::<Real>(&arg::<String>(args, "trackId")?)))),
         // {trackId, path} → the same, listening to the file (or URL) when it had not been; needs the engine
@@ -214,7 +338,10 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
         "songMix" => {
             let from = rt.block_on(insight::known::<Real>(&arg::<String>(args, "from")?));
             let to = rt.block_on(insight::known::<Real>(&arg::<String>(args, "to")?));
-            serialize_result::<_, String>(Ok(from.zip(to).and_then(|(from, to)| insight::mix(&from, &to))))
+            let sung = ["from", "to"].map(|which| args[which].as_str().and_then(|id| rt.block_on(voice::singing::<Real>(id))));
+            let [first, second] = &sung;
+            let sings: [insight::Sings; 2] = [&|a, b| first.as_ref()?.sings(a, b), &|a, b| second.as_ref()?.sings(a, b)];
+            serialize_result::<_, String>(Ok(from.zip(to).and_then(|(from, to)| insight::mix(&from, &to, sings))))
         }
         // {trackIds} → {order: [index], heard: how many could be placed}
         "songsFlow" => {
@@ -241,6 +368,8 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
             let ids: std::collections::HashSet<String> = arg::<Vec<String>>(args, "ids")?.into_iter().collect();
             serialize_result(rt.block_on(sounds::still_here::<Real>(&ids)))
         }
+        // {} → how many heavy things are worth doing side by side here
+        "coresToSpare" => serialize_result::<_, String>(Ok(crate::cores::to_spare())),
         // {ids} → those of them not among one's sounds
         "soundsMissing" => {
             let ids: Vec<String> = arg(args, "ids")?;
@@ -268,11 +397,18 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
             let heard = sounds::with_guesses(&sounds::all::<Real>().await, []);
             sounds::map::draw::<Real>(&heard).await
         }))),
-        // {dir, trackId} → voice::Progress and whether the network is there. Being asked for, the song is not the first to go
+        // {steps: a minute, most} → [{song, bpm, speed}]
+        "songsForSteps" => {
+            let (steps, most): (f32, usize) = (arg(args, "steps")?, arg(args, "most")?);
+            serialize_result::<_, String>(Ok(sounds::pace::for_steps(&rt.block_on(sounds::all::<Real>()), steps, most)))
+        }
+        // The same recording under several ids → [[song]]
+        "soundsTwins" => serialize_result::<_, String>(Ok(rt.block_on(sounds::pace::twins::<Real>()))),
+        // {dir, trackId, parts?: every part on its own, or the voice alone} → voice::Progress and whether the network is there. Being asked for, the song is not the first to go
         "voiceState" => {
             let dir: String = arg(args, "dir")?;
             let dir = std::path::Path::new(&dir);
-            let state = voice::progress(dir, &arg::<String>(args, "trackId")?);
+            let state = voice::progress(dir, &arg::<String>(args, "trackId")?, args["parts"] == true);
             if let Some(path) = &state.path {
                 voice::touch(std::path::Path::new(path));
             }
@@ -280,18 +416,38 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
         }
         // {dir}: brings the network (13 MB) when it is not there
         "voiceModel" => done(rt.block_on(voice::fetch_model::<Real>(std::path::Path::new(&arg::<String>(args, "dir")?)))),
-        // {dir, trackId, uri}: starts separating it, on a thread of its own; `voiceState` says how it goes
+        // {dir, trackId, uri, parts?}: starts separating it, on a thread of its own; `voiceState` says how it goes
         #[cfg(feature = "engine")]
         "voiceStart" => {
             let (dir, id, uri): (String, String, String) = (arg(args, "dir")?, arg(args, "trackId")?, arg(args, "uri")?);
+            let parts = args["parts"] == true;
             let started = std::thread::Builder::new().name("voice".into()).spawn(move || {
                 // What went wrong is in its state.
-                let _ = voice::separate::<Real>(std::path::Path::new(&dir), &id, &uri);
+                let _ = voice::separate::<Real>(std::path::Path::new(&dir), &id, &uri, parts);
             });
             done(started.map(|_| ()).map_err(|e| crate::env::EnvError::Other(e.to_string())))
         }
         #[cfg(not(feature = "engine"))]
         "voiceStart" => serialize_result::<(), _>(Err("this build has no audio engine (feature engine)")),
+        // {door: {base, user, password}, excluded: [path], known: {path: stamp}} → [dav::Song]
+        "davScan" => {
+            let (excluded, known) = (arg(args, "excluded")?, arg(args, "known")?);
+            serialize_result(rt.block_on(dav::scan::<Real>(arg(args, "door")?, excluded, known)))
+        }
+        // {door}: whether the folder can be read
+        "davLook" => done(rt.block_on(dav::look::<Real>(&arg(args, "door")?))),
+        // {door, path} → tags::Cover, or null
+        "davCover" => serialize_result(rt.block_on(dav::cover::<Real>(arg(args, "door")?, &arg::<String>(args, "path")?))),
+        // {door, path} → this device's own address for it, or null while the local server is not running
+        "davOpen" => serialize_result::<_, String>(Ok(dav::open::<Real>(&arg(args, "door")?, &arg::<String>(args, "path")?))),
+        // {server, session, trackId, uri} → what one's own server hears in the song, kept here too
+        "farListen" => serialize_result(rt.block_on(far::listen::<Real>(&far_server(args)?, &arg::<String>(args, "trackId")?, &arg::<String>(args, "uri")?))),
+        // {server, session, dir, trackId, uri, parts?}: `voiceStart`, done by it; the song has been read when this answers
+        "farVoice" => {
+            let dir: String = arg(args, "dir")?;
+            let begun = far::separate::<Real>(far_server(args)?, std::path::Path::new(&dir), &arg::<String>(args, "trackId")?, &arg::<String>(args, "uri")?, args["parts"] == true);
+            done(begun.map_err(crate::env::EnvError::Other))
+        }
         // {trackId}: gives up on it, or forgets that it failed
         "voiceStop" => {
             voice::stop(&arg::<String>(args, "trackId")?);
@@ -303,7 +459,123 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
             done::<crate::env::EnvError>(Ok(()))
         }
         // {dir, most} → the bytes the songs take after letting go of those sung longest ago
+        "streamCacheMost" => {
+            let (root, most) = (arg::<String>(args, "cacheRoot")?, arg(args, "most")?);
+            crate::server::cache::set_most(most);
+            serialize_result::<_, String>(Ok(rt.block_on(async {
+                crate::server::cache::sweep(&root, most).await;
+                crate::server::cache::size(&root).await
+            })))
+        }
         "voiceTrim" => serialize_result::<_, String>(Ok(voice::trim(std::path::Path::new(&arg::<String>(args, "dir")?), arg(args, "most")?))),
+        // {dir, trackId, part: 0 drums, 1 bass, 2 the rest, 3 the voice} → the path of its own stereo file, for whoever asks to keep and delete
+        "voicePart" => serialize_result(voice::part_alone(
+            std::path::Path::new(&arg::<String>(args, "dir")?),
+            &arg::<String>(args, "trackId")?,
+            arg::<usize>(args, "part")?.min(3),
+        )),
+        // {dir, voice, base: track ids, both taken apart} → its path when it is made, or how much of it is, 0 to 1; asked again until then
+        "mashup" => serialize_result(mashup(&arg::<String>(args, "dir")?, &arg::<String>(args, "voice")?, &arg::<String>(args, "base")?)),
+        // {sound: noise::Sound or null, level}: on an output of its own
+        #[cfg(feature = "desktop-audio")]
+        "noisePlay" => done(noise::play(arg(args, "sound")?, arg(args, "level")?).map_err(crate::env::EnvError::Other)),
+        #[cfg(not(feature = "desktop-audio"))]
+        "noisePlay" => serialize_result::<(), _>(Err("this build has no audio engine (feature desktop-audio)")),
+        // {dir, sound} → the path of a file to loop ; {dir, hz, db, ear: 0 or 1} → that of a tone
+        "noiseFile" => serialize_result(noise::file(std::path::Path::new(&arg::<String>(args, "dir")?), arg(args, "sound")?).map_err(|e| crate::env::EnvError::Storage(e.to_string()))),
+        "toneFile" => serialize_result(
+            noise::tone(std::path::Path::new(&arg::<String>(args, "dir")?), arg(args, "hz")?, arg(args, "db")?, arg(args, "ear")?).map_err(|e| crate::env::EnvError::Storage(e.to_string())),
+        ),
+        // {dir, uri, atMs, take: abx::Taken} → abx::Pair
+        "abxMake" => serialize_result(abx::make::<Real>(std::path::Path::new(&arg::<String>(args, "dir")?), &arg::<String>(args, "uri")?, arg(args, "atMs")?, arg(args, "take")?)),
+        // {text} → a ParametricEQ.txt
+        "eqRead" => serialize_result(autoeq::read(&arg::<String>(args, "text")?)),
+        // {wav: base64} → convolve::About
+        "impulseRead" => serialize_result(
+            base64::Engine::decode(&base64::engine::general_purpose::STANDARD, arg::<String>(args, "wav")?)
+                .map_err(|e| e.to_string())
+                .and_then(|bytes| convolve::about(&bytes)),
+        ),
+        // {url?, file?: base64} → plugin::Installed, not installed yet
+        "pluginLook" => {
+            let file = match arg::<Option<String>>(args, "file")? {
+                Some(file) => Some(base64::Engine::decode(&base64::engine::general_purpose::STANDARD, file).map_err(|e| e.to_string())?),
+                None => None,
+            };
+            serialize_result(rt.block_on(plugin::look::<Real>(arg(args, "url")?, file)))
+        }
+        "pluginInstall" => serialize_result(rt.block_on(plugin::install::<Real>(&arg::<String>(args, "sha256")?))),
+        "plugins" => serialize_result(rt.block_on(plugin::list::<Real>())),
+        "pluginEnable" => done(rt.block_on(plugin::set_enabled::<Real>(&arg::<String>(args, "id")?, arg(args, "enabled")?))),
+        "pluginUninstall" => done(rt.block_on(plugin::uninstall::<Real>(&arg::<String>(args, "id")?))),
+        // {id, kind, song: addon::TrackQuery} → by kind, or null
+        "pluginAsk" => serialize_result(rt.block_on(plugin::ask::<Real>(&arg::<String>(args, "id")?, arg(args, "kind")?, &arg(args, "song")?))),
+        // {id, width, height, moment} → a .bmp in base64
+        "pluginDraw" => serialize_result(rt.block_on(plugin::draw::<Real>(&arg::<String>(args, "id")?, arg(args, "width")?, arg(args, "height")?, arg(args, "moment")?))),
+        "pluginRest" => {
+            plugin::rest(&arg::<String>(args, "id")?);
+            done::<String>(Ok(()))
+        }
+        // {notes, stepMs, songs, most} → [hum::Hummed]
+        "humFind" => serialize_result::<_, String>(Ok(rt.block_on(hum::find::<Real>(
+            &arg::<Vec<u16>>(args, "notes")?,
+            arg(args, "stepMs")?,
+            arg(args, "songs")?,
+            arg(args, "most")?,
+        )))),
+        // {from: scrobble::past::From, user, key}: everything they ever scrobbled, on a thread of its own
+        "scrobblesBring" => {
+            let begun = crate::scrobble::past::start::<Real>(arg(args, "from")?, arg(args, "user")?, arg(args, "key")?);
+            serialize_result::<_, String>(Ok(json!({ "begun": begun })))
+        }
+        "scrobblesState" => serialize_result::<_, String>(Ok(crate::scrobble::past::progress())),
+        "scrobblesStop" => {
+            crate::scrobble::past::stop();
+            done::<crate::env::EnvError>(Ok(()))
+        }
+        // {text} → [collection::Record] ; {releaseId} → songs on each side ; {artist, key} → collection::Usual
+        "collectionRead" => serialize_result::<_, String>(Ok(collection::records(&arg::<String>(args, "text")?))),
+        "recordSides" => serialize_result(rt.block_on(collection::sides_of::<Real>(arg(args, "releaseId")?))),
+        "usualSetlist" => serialize_result(rt.block_on(collection::usual::<Real>(&arg::<String>(args, "artist")?, &arg::<String>(args, "key")?))),
+        // {ask: session::Ask, uri}: goes through a long recording, on a thread of its own; `sessionState` says how it goes
+        #[cfg(feature = "engine")]
+        "sessionStart" => {
+            let (ask, uri): (session::Ask, String) = (arg(args, "ask")?, arg(args, "uri")?);
+            let started = std::thread::Builder::new().name("session".into()).spawn(move || drop(session::go_through::<Real>(ask, &uri)));
+            done(started.map(|_| ()).map_err(|e| crate::env::EnvError::Other(e.to_string())))
+        }
+        #[cfg(not(feature = "engine"))]
+        "sessionStart" => serialize_result::<(), _>(Err("this build has no audio engine (feature engine)")),
+        "sessionState" => serialize_result::<_, String>(Ok(session::progress(&arg::<String>(args, "trackId")?))),
+        "sessionStop" => {
+            session::stop();
+            done::<crate::env::EnvError>(Ok(()))
+        }
+        // {trackId} → [session::Chapter] ; {trackId, chapters}
+        "chapters" => serialize_result::<_, String>(Ok(rt.block_on(session::chapters::<Real>(&arg::<String>(args, "trackId")?)))),
+        "chaptersKeep" => done(rt.block_on(session::keep::<Real>(&arg::<String>(args, "trackId")?, &arg::<Vec<session::Chapter>>(args, "chapters")?))),
+        // {trackId, path} → [session::Chapter]: the kept ones, or its author's
+        "chaptersFind" => serialize_result::<_, String>(Ok(rt.block_on(crate::chapters::of::<Real>(&arg::<String>(args, "trackId")?, &arg::<String>(args, "path")?)))),
+        // {text} → [session::Chapter] ; {file, title, chapters} → text
+        "cueRead" => serialize_result::<_, String>(Ok(session::read_cue(&arg::<String>(args, "text")?))),
+        "cueWrite" => serialize_result::<_, String>(Ok(session::write_cue(
+            &arg::<String>(args, "file")?,
+            &arg::<String>(args, "title")?,
+            &arg::<Vec<session::Chapter>>(args, "chapters")?,
+        ))),
+        // {format, name, songs: [export::dj::Song]} → the file's text
+        "djExport" => {
+            let songs: Vec<crate::export::dj::Song> = arg(args, "songs")?;
+            let songs = rt.block_on(async {
+                let mut with = Vec::with_capacity(songs.len());
+                for song in songs {
+                    let heard = insight::known::<Real>(&song.track_id).await;
+                    with.push((song, heard));
+                }
+                with
+            });
+            serialize_result::<_, String>(Ok(crate::export::dj::write(arg(args, "format")?, &arg::<String>(args, "name")?, &songs)))
+        }
         // {trackId} → voice::Singing, or null
         "voiceLevels" => serialize_result::<_, String>(Ok(rt.block_on(voice::singing::<Real>(&arg::<String>(args, "trackId")?)))),
         // {words: {trackId, title, artist, text}, lyrics: any} ; {trackId} → what was kept, or null ; {query, most} → [lyrics::Line]
@@ -526,8 +798,55 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
         }
         "devicesPublish" => done(rt.block_on(devices::publish(&args["status"]))),
         "devicesSend" => done(rt.block_on(devices::send(&arg::<String>(args, "to")?, args["body"].clone()))),
+        // Friends (friends/mod.rs), over Nostr. The key is the person: whoever has it is them
+        "friendsNewKey" => json!({ "key": friends::new_key() }).to_string(),
+        // {config: {key, name, relays}} → {link, drawn}, connected or not
+        "friendsLink" => serialize_result(friends::link(&arg(args, "config")?).map(|link| json!({ "drawn": friends::drawn(&link), "link": link })).ok_or("not a key")),
+        // {text} → {id, name, …} of whose link it is, or null
+        "friendsReadLink" => serialize_result::<_, String>(Ok(friends::read_link(&arg::<String>(args, "text")?))),
+        "friendsJoin" => done(rt.block_on(friends::join(arg(args, "config")?))),
+        // {timeoutMs} → [{type: relays | friends | chat | message | request, …}]
+        "friendsPoll" => {
+            let wait = arg(args, "timeoutMs")?;
+            serialize_result::<_, String>(Ok(match friends::current() {
+                Some(f) => rt.block_on(f.poll(wait)),
+                None => Vec::new(),
+            }))
+        }
+        // {} → {open, friends: [contact + {unread, last, now}]}
+        "friendsState" => serialize_result(match friends::current() {
+            Some(f) => Ok(json!({ "open": f.open_relays(), "friends": rt.block_on(f.rows()) })),
+            None => Err("not connected"),
+        }),
+        // {id} → what was said with them, the oldest first
+        "friendsChat" => {
+            let id: String = arg(args, "id")?;
+            serialize_result(match friends::current() {
+                Some(f) => Ok(rt.block_on(f.chat(&id))),
+                None => Err("not connected"),
+            })
+        }
+        // {order: {what, …}} (friends::Order)
+        "friendsDo" => {
+            let order = arg(args, "order")?;
+            done(match friends::current() {
+                Some(f) => rt.block_on(f.obey(order)),
+                None => Err("not connected".into()),
+            })
+        }
+        // {forget}: with it, the friends and what was said go too
+        "friendsLeave" => done(rt.block_on(friends::leave(arg(args, "forget")?))),
         "devicesLeave" => {
             rt.block_on(devices::leave());
+            json!({ "success": true }).to_string()
+        }
+
+        // Home Assistant over one's own broker (`home`).
+        "homeJoin" => done(rt.block_on(crate::home::join(arg(args, "config")?))),
+        "homeState" => done(rt.block_on(crate::home::state(&args["state"]))),
+        "homePoll" => serialize_result::<_, String>(Ok(rt.block_on(crate::home::poll(arg(args, "timeoutMs")?)))),
+        "homeLeave" => {
+            rt.block_on(crate::home::leave(args["forget"].as_bool().unwrap_or(false)));
             json!({ "success": true }).to_string()
         }
 
@@ -541,6 +860,7 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
             json!({ "success": true }).to_string()
         }
         "ytmLibrary" => serialize_result(rt.block_on(youtube::account::library())),
+        "ytmSyncHistory" => serialize_result(rt.block_on(youtube::account::sync_history::<Real>(&arg(args, "zone")?))),
         "ytmPlaylist" => serialize_result(rt.block_on(youtube::account::playlist(&arg::<String>(args, "id")?))),
         "ytmLike" => done(rt.block_on(youtube::account::like::<Real>(
             &arg::<String>(args, "videoId")?,
@@ -569,11 +889,11 @@ mod tests {
     fn a_missing_argument_says_which_and_never_panics() {
         for method in METHODS {
             // The ones that would touch the network or the disk need arguments first, or a session.
-            if matches!(*method, "devicesLeave" | "devicesPoll" | "ytmSignOut" | "soundsMap") {
+            if matches!(*method, "giveMemoryBack" | "devicesLeave" | "devicesPoll" | "homeLeave" | "homePoll" | "ytmSignOut" | "soundsMap" | "soundsTwins" | "coresToSpare" | "sessionStop" | "scrobblesState" | "scrobblesStop" | "plugins") {
                 continue;
             }
             let answer: Value = serde_json::from_str(&answer(method, &json!({})).unwrap()).unwrap();
-            if *method == "devicesNewKey" {
+            if matches!(*method, "devicesNewKey" | "friendsNewKey") {
                 assert!(answer["key"].is_string());
                 continue;
             }

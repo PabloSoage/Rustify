@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Rustify</string>
+    <string name="looking">Szukanie telefonu…</string>
+    <string name="nothing_plays">Na telefonie nic nie gra</string>
+    <string name="phone_far">Telefon jest poza zasięgiem</string>
+    <string name="phone_far_more">Twoje utwory na zegarku nadal grają: przesuń w lewo.</string>
+    <string name="play">Odtwórz</string>
+    <string name="pause">Pauza</string>
+    <string name="next">Następny</string>
+    <string name="previous">Poprzedni</string>
+    <string name="like">Lubię</string>
+    <string name="unlike">Cofnij polubienie</string>
+    <string name="mode">Losowo i powtarzanie</string>
+    <string name="see_phone">Zobacz, co gra telefon</string>
+    <string name="see_watch">Zobacz, co gra zegarek</string>
+    <string name="volume">Głośność</string>
+    <string name="loading">Wczytywanie…</string>
+    <string name="no_lyrics">Brak tekstu tego utworu</string>
+    <string name="on_watch">Na zegarku</string>
+    <string name="on_phone">Na telefonie</string>
+    <string name="nothing_kept">Zachowaj tu listę i wyjdź bez telefonu.</string>
+    <string name="kept_of">%1$d z %2$d</string>
+    <string name="keep">Zachowaj na zegarku</string>
+    <string name="keep_new">Pobierz nowe</string>
+    <string name="play_on_phone">Odtwórz na telefonie</string>
+    <string name="shuffle">Losowo</string>
+    <string name="bringing">Przenoszenie utworów</string>
+    <string name="go_on">Przenoś dalej</string>
+    <string name="left">Pozostało: %1$d</string>
+    <string name="full">Brak miejsca na zegarku</string>
+    <string name="refused">Telefon nie znalazł tylu z nich: %1$d</string>
+    <string name="empty">Nic tu nie ma</string>
+    <string name="remove">Usuń z zegarka</string>
+    <string name="remove_sure">Usunąć „%1$s” z zegarka?</string>
+</resources>

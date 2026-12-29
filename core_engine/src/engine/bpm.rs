@@ -54,7 +54,7 @@ pub fn analyze<E: Env + 'static>(uri: &str) -> Result<Option<Estimate>, EngineEr
     Ok(tempo.estimate())
 }
 
-/// Listens to the whole of `uri` (a file or a URL): [`crate::insight`]. A second or two of one core.
+/// Listens to the whole of `uri` (a file or a URL): [`crate::insight`]. Decoding it is most of the time it takes.
 pub fn listen<E: Env + 'static>(uri: &str) -> Result<Option<crate::insight::Insight>, EngineError> {
     let (source, hint) = source::open::<E>(uri)?;
     let mut decoder = Decoder::open(source, hint.as_deref())?;
@@ -62,7 +62,7 @@ pub fn listen<E: Env + 'static>(uri: &str) -> Result<Option<crate::insight::Insi
     while let Some(block) = decoder.next_block()? {
         listener.get_or_insert_with(|| crate::insight::Listener::new(block.sample_rate, block.channels)).push(&block.samples);
     }
-    Ok(listener.and_then(crate::insight::Listener::finish))
+    Ok(listener.and_then(|l| l.finish(None)))
 }
 
 #[cfg(test)]

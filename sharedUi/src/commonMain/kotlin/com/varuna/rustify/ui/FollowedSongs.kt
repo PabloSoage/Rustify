@@ -1,0 +1,38 @@
+// sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/FollowedSongs.kt
+package com.varuna.rustify.ui
+
+import com.varuna.rustify.mcp.AppHost
+import com.varuna.rustify.mcp.Orders
+import com.varuna.rustify.player.GivenMixes
+import com.varuna.rustify.player.FarEars
+import com.varuna.rustify.player.PlayerController
+import com.varuna.rustify.player.SongInsights
+import com.varuna.rustify.player.SongWays
+import com.varuna.rustify.ui.screens.KidsMode
+import com.varuna.rustify.ui.screens.MySongNotes
+import com.varuna.rustify.ui.screens.RecordSides
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+
+/** What is done with each song that plays for as long as the app lives, its window shown or not. */
+internal object FollowedSongs {
+    private var started = false
+
+    suspend fun start(player: PlayerController, platform: AppPlatform, services: AppServices) {
+        if (started) return
+        started = true
+        if (platform.kind != AppPlatform.Kind.WEB) SongInsights.ears = FarEars(SongInsights.ears, platform.prefs())
+        services.audioSettings.findImpulse(platform.filesDir)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+        SongWays(player, MySongNotes.of(platform), services.audioSettings, platform.prefs()).follow(scope)
+        scope.launch { RecordSides.follow(player) }
+        GivenMixes.load(platform.filesDir)
+        KidsMode.load(platform)
+        if (platform.kind != AppPlatform.Kind.WEB) {
+            if (Orders.host == null) Orders.host = AppHost(player, platform)
+            HomeAssistant.follow(player, platform, services.driveAuth?.device?.name ?: "Rustify", scope)
+        }
+    }
+}

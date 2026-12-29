@@ -183,7 +183,7 @@ fun MiniPlayer(
                 } else {
                     Icon(
                         imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        contentDescription = if (isPlaying) "Pause" else "Play",
+                        contentDescription = playPauseLabel(isPlaying),
                         tint = Color.White,
                         modifier = Modifier.size(28.dp)
                     )
@@ -236,3 +236,7 @@ private fun Modifier.swipeSong(hasPrevious: Boolean, hasNext: Boolean, onPreviou
         }
     }.graphicsLayer { translationX = moved.value * 0.6f }
 }
+
+/** What the button does now, for whoever hears the screen and does not see its icon. */
+@Composable
+internal fun playPauseLabel(playing: Boolean): String = stringResource(if (playing) Res.string.tile_pause else Res.string.tile_play)

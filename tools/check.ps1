@@ -38,7 +38,7 @@ $lanes = [ordered]@{
     gradle = {
         .\gradlew.bat '-Prustify.desktop=true' '-Prustify.ioscheck=true' '-Prustify.web=true' `
             '-Pkotlin.native.enableKlibsCrossCompilation=true' --no-daemon --continue `
-            :app:testDebugUnitTest :wear:compileDebugKotlin :shared:desktopTest :sharedUi:desktopTest `
+            :app:testDebugUnitTest :wear:compileDebugKotlin :shared:desktopTest :sharedUi:desktopTest :terminalApp:jvmTest `
             :sharedUi:compileKotlinIosSimulatorArm64 :sharedUi:compileKotlinWasmJs
     }
     deny = {

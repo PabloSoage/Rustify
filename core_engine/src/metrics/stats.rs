@@ -470,6 +470,7 @@ pub fn compute(events: &[Event], from: i64, to: i64, zone: &Zone) -> Stats {
         }
     };
     let mut days = HashSet::new();
+    let mut timed_days = HashSet::new();
     let mut years: BTreeMap<i64, u32> = BTreeMap::new();
     let (mut counted, mut all_counted, mut completed) = (Vec::new(), Vec::new(), 0u32);
     for (i, e) in events.iter().enumerate() {
@@ -487,17 +488,25 @@ pub fn compute(events: &[Event], from: i64, to: i64, zone: &Zone) -> Stats {
         if !in_range(e) {
             continue;
         }
-        let hour = (local.rem_euclid(DAY_MS) / 3_600_000) as usize;
+        // YouTube Music's history tells the day of a play and not its hour.
+        let hour = (e.origin.as_deref() != Some(super::ORIGIN_YTM_HISTORY)).then_some((local.rem_euclid(DAY_MS) / 3_600_000) as usize);
         stats.total_ms += e.listened_ms;
-        stats.ms_by_hour[hour] += e.listened_ms;
+        if let Some(hour) = hour {
+            stats.ms_by_hour[hour] += e.listened_ms;
+        }
         if e.listened_ms > 0 {
+            days.insert(day);
+            timed_days.insert(day);
+        } else if e.counted {
             days.insert(day);
         }
         if e.counted {
             counted.push(i);
             completed += u32::from(e.completed);
             let (year, month, _) = crate::calendar::civil_from_days(day);
-            stats.plays_by_hour[hour] += 1;
+            if let Some(hour) = hour {
+                stats.plays_by_hour[hour] += 1;
+            }
             // 1970-01-01 was a Thursday: day 0 is index 3 with Monday as 0.
             stats.plays_by_weekday[(day + 3).rem_euclid(7) as usize] += 1;
             stats.plays_by_month[(month - 1) as usize] += 1;
@@ -508,8 +517,9 @@ pub fn compute(events: &[Event], from: i64, to: i64, zone: &Zone) -> Stats {
 
     stats.total_plays = counted.len() as u32;
     stats.days_listened = days.len();
-    if !days.is_empty() {
-        stats.avg_per_day_min = (stats.total_ms / 60_000) / days.len() as i64;
+    let avg_divisor = if !timed_days.is_empty() { timed_days.len() } else { days.len() };
+    if avg_divisor > 0 {
+        stats.avg_per_day_min = (stats.total_ms / 60_000) / avg_divisor as i64;
     }
     stats.plays_by_year = years.into_iter().map(|(year, plays)| YearPlays { year, plays }).collect();
     if let Some(rate) = (completed * 100).checked_div(stats.total_plays) {
@@ -689,5 +699,30 @@ mod tests {
         let stats = compute(&events, 10 * DAY_MS, 20 * DAY_MS, &Zone::default());
         assert_eq!((stats.total_plays, stats.previous_plays), (1, 1));
         assert_eq!(compute(&events, 0, 20 * DAY_MS, &Zone::default()).previous_plays, 0);
+    }
+
+    #[test]
+    fn takeout_plays_without_duration_count_days_without_diluting_timed_avg() {
+        let takeout_play = Event {
+            track_id: "ytm:abc123".into(),
+            track_name: "Joga".into(),
+            artist_ids: vec!["UC1".into()],
+            artist_names: vec!["Björk".into()],
+            started_at: 2 * DAY_MS,
+            listened_ms: 0,
+            counted: true,
+            source: "ytm".into(),
+            origin: Some(super::super::ORIGIN_YTM_TAKEOUT.into()),
+            ..Event::default()
+        };
+        let timed_play = Event {
+            listened_ms: 600_000,
+            ..play("sp1", ("a1", "Artist"), 3 * DAY_MS)
+        };
+        let stats = compute(&[takeout_play, timed_play], 0, 5 * DAY_MS, &Zone::default());
+        assert_eq!(stats.total_plays, 2);
+        assert_eq!(stats.days_listened, 2);
+        assert_eq!(stats.avg_per_day_min, 10);
+        assert_eq!(stats.longest_streak_days, 2);
     }
 }

@@ -53,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -151,12 +152,14 @@ private fun ListenAhead() {
 @Composable
 private fun AskTab(player: PlayerController) {
     val scope = rememberCoroutineScope()
+    val focus = LocalFocusManager.current
     var text by rememberSaveable { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var granted by remember { mutableStateOf<WishGranted?>(null) }
     fun ask(what: String = text) {
         if (what.isBlank() || busy) return
         text = what
+        focus.clearFocus()
         busy = true
         scope.launch {
             granted = SongInsights.asked("soundsWish") { CoreRequests.soundsWish(what, LibraryEar.likedSongs(), WISH_SONGS, Random.nextInt(Int.MAX_VALUE).toLong()) }

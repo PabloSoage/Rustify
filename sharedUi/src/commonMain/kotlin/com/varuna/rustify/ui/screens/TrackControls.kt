@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.playPauseLabel
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.bridge.TrackRef
 import androidx.compose.foundation.Canvas
@@ -115,6 +116,15 @@ fun TrackScreenControls(
     isError: Boolean = isCurrentTrack && playerState.isError,
     onSearch: (String) -> Unit = {},
 ) {
+    // Of the song on screen, which is not always the one that sounds.
+    val onPlayPause = {
+        val id = track.id
+        when {
+            isCurrentTrack -> audioPlayerService.togglePlayPause()
+            id != null && playerState.queue.any { it.id == id } -> audioPlayerService.playSpecificTrackInQueue(id)
+            else -> audioPlayerService.loadAndPlay(track)
+        }
+    }
     val showLyrics = LyricsOpen.shown
     val lyricsListState = rememberLazyListState()
 
@@ -250,7 +260,8 @@ fun TrackScreenControls(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        TrackSeekBar(currentPosition, totalDuration, rememberSongInsight(track.id), onVisualizer = { Overlays.visualizer = true }, onGoesWith = { Overlays.goesWith = track }) {
+        ChapterBar(track, audioPlayerService, currentPosition) { if (isCurrentTrack) audioPlayerService.seekTo(it) }
+        TrackSeekBar(currentPosition, totalDuration, rememberSongInsight(track.id), onVisualizer = { Overlays.visualizer = true }, onGoesWith = { Overlays.goesWith = track }, onPractise = { Overlays.practise = true }) {
             if (isCurrentTrack) audioPlayerService.seekTo(it)
         }
 
@@ -337,19 +348,7 @@ fun TrackScreenControls(
                 Surface(
                     modifier = Modifier
                         .size(playSize)
-                        .clickable {
-                            if (isCurrentTrack) {
-                                audioPlayerService.togglePlayPause()
-                            } else {
-                                val id = track.id
-                                val inQueue = playerState.queue.any { it.id == id }
-                                if (inQueue && id != null) {
-                                    audioPlayerService.playSpecificTrackInQueue(id)
-                                } else {
-                                    audioPlayerService.loadAndPlay(track)
-                                }
-                            }
-                        },
+                        .clickable(onClick = onPlayPause),
                     shape = CircleShape,
                     color = if (isBuffering) AccentColor.copy(alpha = 0.4f) else AccentColor
                 ) {
@@ -366,7 +365,7 @@ fun TrackScreenControls(
                         } else {
                             Icon(
                                 imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                contentDescription = if (isPlaying) "Pause" else "Play",
+                                contentDescription = playPauseLabel(isPlaying),
                                 tint = Color.Black,
                                 modifier = Modifier.size(40.dp)
                             )
@@ -482,7 +481,7 @@ fun TrackScreenControls(
             }
             var timing by remember(track.id) { mutableStateOf(false) }
             val sung = rememberSungLyrics(track.id, lyricsResult)
-            if (isCurrentTrack) KaraokeChip(Modifier.align(Alignment.CenterHorizontally)) { LyricsOpen.full = true }
+            if (isCurrentTrack) KaraokeBar(Modifier.padding(horizontal = 8.dp)) { LyricsOpen.full = true }
             @Composable
             fun Lyrics(large: Boolean) = LyricsView(
                 lyricsResult = sung,
@@ -501,7 +500,7 @@ fun TrackScreenControls(
             )
             if (timing) LyricsTimer(track, lyricsResult, audioPlayerService, onChanged = onLyricsChanged) { timing = false }
             // One list at a time: both follow the song through the same state.
-            if (LyricsOpen.full) LyricsFullScreen(track, onDismiss = { LyricsOpen.full = false }) { Lyrics(large = true) }
+            if (LyricsOpen.full) LyricsFullScreen(track, sung?.synced.orEmpty(), isPlaying && isCurrentTrack, onPlayPause, onDismiss = { LyricsOpen.full = false }) { Lyrics(large = true) }
             else LyricsProviderSwitcher(track = track, current = lyricsResult, onChange = onLyricsChanged) { Lyrics(large = false) }
         }
     }

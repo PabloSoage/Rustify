@@ -6,7 +6,7 @@
 use super::manifest::{Manifest, MAX_MANIFEST_BYTES};
 use super::registry::InstalledAddon;
 use super::{security, AddonError};
-use crate::env::{Env, HttpRequest};
+use crate::env::{Env, HttpRequest, Method};
 use std::net::SocketAddr;
 use url::Url;
 use serde::{Deserialize, Serialize};
@@ -116,36 +116,65 @@ async fn approved_addresses<E: Env>(url: &Url) -> Result<Vec<SocketAddr>, AddonE
     Ok(addrs)
 }
 
+/// How many times an answer may say "it is over there".
+const HOPS: usize = 5;
+
+/// A request to somewhere a third party chose. `allowed` judges every address on the way (the second argument is
+/// false for the first and true for where it was sent on to), each name is resolved once and pinned to what was
+/// approved, and no more than `most` bytes are read. Answers the status and the body.
+pub(crate) async fn careful<E: Env>(
+    mut req: HttpRequest,
+    most: usize,
+    allowed: impl Fn(&Url, bool) -> Result<(), AddonError>,
+) -> Result<(u16, Vec<u8>), AddonError> {
+    for hop in 0..=HOPS {
+        let url = Url::parse(&req.url).map_err(|e| AddonError::InvalidUrl(e.to_string()))?;
+        allowed(&url, hop > 0)?;
+        req.pin_to = approved_addresses::<E>(&url).await?;
+        let (head, mut body) = E::fetch_stream(req.clone()).await?;
+        if let (301 | 302 | 303 | 307 | 308, Some(to)) = (head.status, head.header("Location")) {
+            let to = url.join(to).map_err(|e| AddonError::InvalidUrl(e.to_string()))?;
+            if to.host_str() != url.host_str() {
+                // What was meant for one is not shown to another.
+                req.headers.retain(|(name, _)| !["authorization", "cookie"].contains(&name.to_ascii_lowercase().as_str()));
+            }
+            if head.status < 307 && req.method != Method::Head {
+                req.method = Method::Get;
+                req.body = None;
+            }
+            req.url = to.into();
+            continue;
+        }
+        let mut read = Vec::new();
+        while let Some(chunk) = std::future::poll_fn(|cx| body.poll_chunk(cx)).await {
+            read.extend_from_slice(&chunk?);
+            if read.len() > most {
+                return Err(AddonError::Protocol("answer too large".into()));
+            }
+        }
+        return Ok((head.status, read));
+    }
+    Err(AddonError::Unreachable("sent from one address to another too many times".into()))
+}
+
+/// An add-on's own addresses: where it was installed from, and from there only to public ones.
+fn an_addons(url: &Url, sent_on: bool) -> Result<(), AddonError> {
+    if sent_on { security::validate_stream_url(url.as_str()) } else { security::validate_addon_url(url.as_str()) }.map(|_| ())
+}
+
 /// Fetches and validates an addon's manifest. This is what "install by URL" runs.
 pub async fn fetch_manifest<E: Env>(base_url: &str) -> Result<(Manifest, String), AddonError> {
     let base = security::validate_addon_url(base_url)?;
     let normalised = normalise_base(base.as_str());
     let manifest_url = format!("{normalised}/manifest.json");
 
-    // Resolved and judged before anything connects, then pinned to what was judged.
-    let pinned = approved_addresses::<E>(&base).await?;
-
-    let response = E::fetch(
-        HttpRequest::get(manifest_url.as_str())
-            .header("Accept", "application/json")
-            .timeout_ms(ADDON_TIMEOUT_MS)
-            .pinned_to(pinned),
-    )
-    .await?;
-
-    if !response.is_success() {
-        return Err(AddonError::Unreachable(format!(
-            "manifest request answered {}",
-            response.status
-        )));
-    }
-    // Checked against the body we actually received rather than trusting Content-Length, which the
-    // sender controls.
-    if response.body.len() > MAX_MANIFEST_BYTES {
-        return Err(AddonError::InvalidManifest("manifest too large".into()));
+    let request = HttpRequest::get(manifest_url.as_str()).header("Accept", "application/json").timeout_ms(ADDON_TIMEOUT_MS);
+    let (status, body) = careful::<E>(request, MAX_MANIFEST_BYTES, an_addons).await?;
+    if !(200..300).contains(&status) {
+        return Err(AddonError::Unreachable(format!("manifest request answered {status}")));
     }
 
-    let manifest = Manifest::parse(&response.body)?;
+    let manifest = Manifest::parse(&body)?;
     Ok((manifest, normalised))
 }
 
@@ -167,31 +196,16 @@ pub async fn resolve_stream<E: Env>(
     let url = format!("{}/stream?{}", addon.base_url, query.to_query_string());
     // Re-checked on every call, not just at install: an add-on installed a month ago can have its
     // name pointed somewhere else since, and this is the request that carries the query.
-    let base = security::validate_addon_url(&addon.base_url)?;
-    let pinned = approved_addresses::<E>(&base).await?;
-
-    let response = E::fetch(
-        HttpRequest::get(url.as_str())
-            .header("Accept", "application/json")
-            .timeout_ms(ADDON_TIMEOUT_MS)
-            .pinned_to(pinned),
-    )
-    .await?;
-
-    if response.status == 404 || response.status == 204 {
+    let request = HttpRequest::get(url.as_str()).header("Accept", "application/json").timeout_ms(ADDON_TIMEOUT_MS);
+    let (status, body) = careful::<E>(request, MAX_ANSWER_BYTES, an_addons).await?;
+    if status == 404 || status == 204 {
         return Ok(None);
     }
-    if !response.is_success() {
-        return Err(AddonError::Unreachable(format!(
-            "stream request answered {}",
-            response.status
-        )));
-    }
-    if response.body.len() > MAX_ANSWER_BYTES {
-        return Err(AddonError::Protocol("answer too large".into()));
+    if !(200..300).contains(&status) {
+        return Err(AddonError::Unreachable(format!("stream request answered {status}")));
     }
 
-    let answer: StreamAnswer = serde_json::from_slice(&response.body)
+    let answer: StreamAnswer = serde_json::from_slice(&body)
         .map_err(|e| AddonError::Protocol(format!("could not read the answer: {e}")))?;
 
     // The addon's own URL was checked at install time; this one arrives at play time and is checked
@@ -267,6 +281,27 @@ mod tests {
 
         let result = fetch_manifest::<MockEnv>("https://addons.example.org/b/").await;
         assert!(matches!(result, Err(AddonError::Refused(_))), "{result:?}");
+    }
+
+    #[tokio::test]
+    async fn being_sent_on_to_this_device_is_refused() {
+        let _guard = mock::lock_and_reset();
+        public_dns();
+        mock::on_dns("rebound.example.org", vec!["::ffff:127.0.0.1".parse().unwrap()]);
+        for to in ["http://127.0.0.1:4000/", "https://127.0.0.1/", "https://[::ffff:10.0.0.1]/", "https://rebound.example.org/", "file:///etc/passwd"] {
+            let mut answer = HttpResponse::with_status(302, "");
+            answer.headers.push(("Location".into(), to.into()));
+            mock::on_url("https://addons.example.org/b/manifest.json", answer);
+            let result = fetch_manifest::<MockEnv>("https://addons.example.org/b").await;
+            assert!(matches!(result, Err(AddonError::Refused(_))), "{to}: {result:?}");
+        }
+        assert!(mock::state().requests.iter().all(|r| r.url.starts_with("https://addons.example.org/")));
+        // And to somewhere public it is followed.
+        let mut answer = HttpResponse::with_status(302, "");
+        answer.headers.push(("Location".into(), "/moved.json".into()));
+        mock::on_url("https://addons.example.org/b/manifest.json", answer);
+        mock::on_url("https://addons.example.org/moved.json", HttpResponse::ok(MANIFEST));
+        assert!(fetch_manifest::<MockEnv>("https://addons.example.org/b").await.is_ok());
     }
 
     #[tokio::test]

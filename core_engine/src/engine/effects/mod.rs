@@ -10,7 +10,7 @@
 //
 // Then once, over whatever the device is about to hear:
 //
-//   equaliser + AutoEq (one biquad cascade) → stereo tools → time-stretch (speed) → ring
+//   equaliser + AutoEq (one biquad cascade) → impulse response → stereo tools → time-stretch (speed) → ring
 //
 // The pause fade and the anti-click ramps live in the ring (`ring::Consumer::fill`), because they
 // have to act on what is already queued, not on what is decoded next.
@@ -24,6 +24,7 @@ use std::f64::consts::{FRAC_PI_2, PI};
 use serde::{Deserialize, Serialize};
 
 use crate::autoeq;
+use crate::convolve::{self, Convolver};
 
 /// How long a change of gain, filter or stereo setting takes to arrive.
 pub const SMOOTH_MS: u32 = 20;
@@ -32,6 +33,7 @@ pub const SMOOTH_MS: u32 = 20;
 /// implementation's (AOSP's bundled equaliser) are this wide.
 pub const DEFAULT_Q: f32 = 0.96;
 
+mod clicks;
 mod config;
 mod crossfade;
 mod eq;
@@ -41,6 +43,7 @@ mod silence;
 mod stereo;
 mod stretch;
 
+pub use clicks::Clicks;
 pub use config::*;
 pub use crossfade::*;
 pub use eq::*;
@@ -57,6 +60,8 @@ pub struct Chain {
     eq: Equalizer,
     /// What the cascade was designed from, so the same settings again redesign nothing.
     eq_from: Option<(EqConfig, AutoEqConfig)>,
+    /// And the file it was made from; one that cannot be read is not tried again.
+    impulse: (String, Option<Convolver>),
     stereo: Stereo,
     reverb: Reverb,
     stretch: Option<Stretch>,
@@ -70,6 +75,7 @@ impl Chain {
             channels,
             eq: Equalizer::new(channels, rate),
             eq_from: None,
+            impulse: Default::default(),
             stereo: Stereo::new(rate),
             reverb: Reverb::new(rate),
             stretch: None,
@@ -84,6 +90,10 @@ impl Chain {
             let (coeffs, preamp_db) = eq_filters(cfg, self.rate);
             self.eq.set(coeffs, preamp_db);
             self.eq_from = Some(from);
+        }
+        if self.impulse.0 != cfg.impulse {
+            let read = std::fs::read(&cfg.impulse).ok().and_then(|bytes| convolve::read(&bytes).ok());
+            self.impulse = (cfg.impulse.clone(), read.map(|wav| Convolver::new(&wav, self.rate)));
         }
         self.stereo.set(&cfg.stereo);
         self.reverb.set(cfg.stereo.reverb);
@@ -102,6 +112,9 @@ impl Chain {
     pub fn process(&mut self, mut samples: Vec<f32>) -> Vec<f32> {
         self.eq.process(&mut samples);
         if self.channels == 2 {
+            if let Some(convolver) = &mut self.impulse.1 {
+                convolver.process(&mut samples);
+            }
             self.stereo.process(&mut samples);
             self.reverb.process(&mut samples);
         }
@@ -125,6 +138,9 @@ impl Chain {
     /// A seek or a new track: forget the signal before it.
     pub fn reset(&mut self) {
         self.eq.reset();
+        if let Some(convolver) = &mut self.impulse.1 {
+            convolver.reset();
+        }
         self.stereo.reset();
         self.reverb.reset();
         if let Some(stretch) = self.stretch.as_mut() {
@@ -332,6 +348,16 @@ mod tests {
         let mut same = input.clone();
         neutral.process(&mut same);
         assert_eq!(same, input);
+    }
+
+    #[test]
+    fn an_ear_that_needs_more_treble_gets_it_and_the_other_does_not() {
+        let mut stereo = Stereo::new(RATE);
+        stereo.set(&StereoConfig { ears: [[0.0; 6], [0.0, 0.0, 0.0, 0.0, 6.0, 0.0]], ..Default::default() });
+        let mut buf: Vec<f32> = (0..RATE as usize).flat_map(|n| [(n as f32 * 4_000.0 / RATE as f32 * std::f32::consts::TAU).sin() * 0.25; 2]).collect();
+        stereo.process(&mut buf);
+        let peak = |c: usize| buf.iter().skip(RATE as usize + c).step_by(2).fold(0.0f32, |m, x| m.max(x.abs()));
+        assert!((peak(0) - 0.25).abs() < 0.005 && (peak(1) - 0.499).abs() < 0.01, "{} {}", peak(0), peak(1));
     }
 
     #[test]

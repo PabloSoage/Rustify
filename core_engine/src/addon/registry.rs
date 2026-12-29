@@ -31,13 +31,8 @@ fn yes() -> bool {
 }
 
 /// The installed list, in the order they will be tried.
-pub async fn list<E: Env>() -> Vec<InstalledAddon> {
-    storage::get_json_or_default::<E, Vec<InstalledAddon>>(ADDONS_KEY).await
-}
-
-/// Only the ones worth asking, in order.
-pub async fn enabled<E: Env>() -> Vec<InstalledAddon> {
-    list::<E>().await.into_iter().filter(|a| a.enabled).collect()
+pub async fn list<E: Env>() -> Result<Vec<InstalledAddon>, AddonError> {
+    Ok(storage::get_json_to_change::<E, _>(ADDONS_KEY).await?)
 }
 
 /// Installs (or re-installs) the addon served at `base_url`.
@@ -49,7 +44,7 @@ pub async fn enabled<E: Env>() -> Vec<InstalledAddon> {
 pub async fn install<E: Env>(base_url: &str) -> Result<InstalledAddon, AddonError> {
     let (manifest, normalised) = transport::fetch_manifest::<E>(base_url).await?;
 
-    let mut addons = list::<E>().await;
+    let mut addons = list::<E>().await?;
     let existing = addons.iter().position(|a| a.manifest.id == manifest.id);
 
     let entry = InstalledAddon {
@@ -80,7 +75,7 @@ pub async fn install<E: Env>(base_url: &str) -> Result<InstalledAddon, AddonErro
 }
 
 pub async fn uninstall<E: Env>(id: &str) -> Result<(), AddonError> {
-    let mut addons = list::<E>().await;
+    let mut addons = list::<E>().await?;
     let before = addons.len();
     addons.retain(|a| a.manifest.id != id);
     if addons.len() == before {
@@ -90,7 +85,7 @@ pub async fn uninstall<E: Env>(id: &str) -> Result<(), AddonError> {
 }
 
 pub async fn set_enabled<E: Env>(id: &str, enabled: bool) -> Result<(), AddonError> {
-    let mut addons = list::<E>().await;
+    let mut addons = list::<E>().await?;
     let mut touched = false;
     for addon in addons.iter_mut() {
         if addon.manifest.id == id {
@@ -107,7 +102,7 @@ pub async fn set_enabled<E: Env>(id: &str, enabled: bool) -> Result<(), AddonErr
 /// Reorders the list to match `ids`. Anything not named keeps its relative order at the end, so a
 /// partial list cannot silently drop an addon.
 pub async fn reorder<E: Env>(ids: &[String]) -> Result<(), AddonError> {
-    let addons = list::<E>().await;
+    let addons = list::<E>().await?;
     let mut ordered: Vec<InstalledAddon> = Vec::with_capacity(addons.len());
     for id in ids {
         if let Some(found) = addons.iter().find(|a| &a.manifest.id == id) {
@@ -159,7 +154,7 @@ mod tests {
     async fn installing_stores_the_addon() {
         let _guard = mock::lock_and_reset();
         install_at("https://a.example.org/x", "org.a").await.unwrap();
-        let stored = list::<MockEnv>().await;
+        let stored = list::<MockEnv>().await.unwrap();
         assert_eq!(stored.len(), 1);
         assert_eq!(stored[0].manifest.id, "org.a");
         assert!(stored[0].enabled);
@@ -176,11 +171,22 @@ mod tests {
         // their fallback order.
         install_at("https://a.example.org/x", "org.a").await.unwrap();
 
-        let stored = list::<MockEnv>().await;
+        let stored = list::<MockEnv>().await.unwrap();
         assert_eq!(stored.len(), 2);
         assert_eq!(stored[0].manifest.id, "org.a");
         assert!(!stored[0].enabled);
-        assert_eq!(enabled::<MockEnv>().await.len(), 1);
+        assert!(stored[1].enabled);
+    }
+
+    #[tokio::test]
+    async fn storage_that_does_not_answer_is_not_an_empty_list() {
+        let _guard = mock::lock_and_reset();
+        install_at("https://a.example.org/x", "org.a").await.unwrap();
+        mock::storage_answers(false);
+        assert!(list::<MockEnv>().await.is_err());
+        assert!(set_enabled::<MockEnv>("org.a", false).await.is_err());
+        mock::storage_answers(true);
+        assert_eq!(list::<MockEnv>().await.unwrap().len(), 1);
     }
 
     #[tokio::test]
@@ -189,7 +195,7 @@ mod tests {
         install_at("https://a.example.org/x", "org.a").await.unwrap();
         install_at("https://b.example.org/y", "org.b").await.unwrap();
         uninstall::<MockEnv>("org.a").await.unwrap();
-        let stored = list::<MockEnv>().await;
+        let stored = list::<MockEnv>().await.unwrap();
         assert_eq!(stored.len(), 1);
         assert_eq!(stored[0].manifest.id, "org.b");
     }
@@ -204,7 +210,7 @@ mod tests {
         reorder::<MockEnv>(&["org.c".to_string()]).await.unwrap();
 
         let ids: Vec<String> = list::<MockEnv>()
-            .await
+            .await.unwrap()
             .into_iter()
             .map(|a| a.manifest.id)
             .collect();
@@ -216,6 +222,6 @@ mod tests {
         let _guard = mock::lock_and_reset();
         // No canned response at all, so the fetch fails.
         assert!(install::<MockEnv>("https://nope.example.org/x").await.is_err());
-        assert!(list::<MockEnv>().await.is_empty());
+        assert!(list::<MockEnv>().await.unwrap().is_empty());
     }
 }

@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.varuna.rustify.bridge.CoreRequests
 import com.varuna.rustify.bridge.FullTrack
+import com.varuna.rustify.bridge.SessionAsk
 import com.varuna.rustify.bridge.SongInsight
 import com.varuna.rustify.bridge.SongMix
 import com.varuna.rustify.bridge.TrackRef
@@ -17,9 +18,12 @@ import com.varuna.rustify.engine.QueuePlayer
 import com.varuna.rustify.engine.SongEar
 import com.varuna.rustify.engine.SongJoin
 import com.varuna.rustify.platform.KeyValueStore
+import com.varuna.rustify.studio.AbxPair
+import com.varuna.rustify.studio.Taken
 import com.varuna.rustify.metrics.PlayEvent
 import com.varuna.rustify.metrics.playEventOf
 import com.varuna.rustify.platform.Log
+import com.varuna.rustify.ui.LocalAppPlatform
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -51,8 +55,13 @@ object SongInsights {
     /** What is known of [trackId]; null until it has been listened to. */
     suspend fun of(trackId: String): SongInsight? = asked("songInsight") { CoreRequests.songInsight(trackId) }
 
+    /** What Spotify says of [trackId], one of its songs: known at once, but of its own recording. */
+    suspend fun told(trackId: String): SongInsight? =
+        if (TrackRef.parse(trackId) !is TrackRef.Spotify) null else asked("songTold") { CoreRequests.songTold(trackId) }
+
     /** How to mix [from] into [to]; null while either has not been listened to, and inside an album, which is already joined. */
     suspend fun mix(from: FullTrack, to: FullTrack): SongMix? {
+        GivenMixes.of(from, to)?.let { return it }
         val album = from.album?.id
         if (album != null && album == to.album?.id) return null
         return asked("songMix") { CoreRequests.songMix(from.id ?: return null, to.id ?: return null) }
@@ -64,11 +73,14 @@ object SongInsights {
         _heard.value++
     }
 
+    /** Whether what is fetched now is paid for. */
+    var metered: () -> Boolean = { false }
+
     /** Who listens on this platform. */
     var ears: Ears = CoreEars
 
-    /** Whether [trackId] was listened to for how it sounds too, which those before 6.1 were not. */
-    suspend fun knows(trackId: String): Boolean = of(trackId)?.sound != null
+    /** Whether [trackId] was listened to for all there is to hear now: those before 6.2 have no bars nor parts. */
+    suspend fun knows(trackId: String): Boolean = of(trackId)?.let { it.sound != null && it.meter != null } == true
 
     internal suspend inline fun <T> asked(what: String, ask: () -> T?): T? = try {
         ask()
@@ -85,8 +97,23 @@ interface Ears {
     /** Listens to the song at [url] unless it already was; null when nothing could be heard. */
     suspend fun listen(trackId: String, url: String): SongInsight?
 
-    /** Starts taking the voice out of it, into [dir]; `voiceState` says how it goes. */
-    suspend fun takeVoice(dir: String, trackId: String, url: String)
+    /** Starts taking the voice out of it, or all its [parts] apart, into [dir]; `voiceState` says how it goes. */
+    suspend fun takeVoice(dir: String, trackId: String, url: String, parts: Boolean)
+
+    /** Starts going through a long recording (`session` in the core); `sessionState` says how it goes. */
+    suspend fun session(ask: SessionAsk, url: String)
+
+    /** Eight seconds of the song at [url] from [atMs], and the same without [take], in [dir]. */
+    suspend fun abx(dir: String, url: String, atMs: Long, take: Taken): AbxPair
+
+    /** Runs [block] with the song at [url] as the core can read it: an address, or a path on this device. */
+    suspend fun <T> readable(trackId: String, url: String, block: suspend (String) -> T): T = block(url)
+
+    /** Whether the voice of [trackId] would be taken out on another machine: this one needs neither the strength nor the network. */
+    fun elsewhere(trackId: String): Boolean = false
+
+    /** Whether, that having failed with [trackId], this device has yet to try. */
+    fun another(trackId: String): Boolean = false
 
     /** Whether this device can take a voice out without running out of memory. */
     val strongEnough: Boolean get() = true
@@ -98,8 +125,11 @@ interface Ears {
 /** The core's engine: the desktop and iOS. */
 object CoreEars : Ears {
     override suspend fun listen(trackId: String, url: String) = CoreRequests.songListen(trackId, url)
-    override suspend fun takeVoice(dir: String, trackId: String, url: String) = CoreRequests.voiceStart(dir, trackId, url)
-    override val whilePlaying get() = true
+    override suspend fun takeVoice(dir: String, trackId: String, url: String, parts: Boolean) = CoreRequests.voiceStart(dir, trackId, url, parts)
+    override suspend fun session(ask: SessionAsk, url: String) = CoreRequests.sessionStart(ask, url)
+    override suspend fun abx(dir: String, url: String, atMs: Long, take: Taken) = CoreRequests.abxMake(dir, url, atMs, take)
+    // Fetched once more it is known in seconds; heard as it plays, only at its end, and only if one did not move about in it.
+    override val whilePlaying get() = SongInsights.metered()
 }
 
 /** The song as the core keeps it. */
@@ -127,11 +157,16 @@ class EngineSongEar(private val prefs: KeyValueStore) : SongEar {
         if (SongJoin.of(prefs) == SongJoin.MIX) SongInsights.mix(from, to) else null
 }
 
-/** What is known of [trackId], as soon as it is. */
+/** What is known of [trackId], as soon as it is: what Spotify says of it until it has been listened to. */
 @Composable
 fun rememberSongInsight(trackId: String?): SongInsight? {
     val heard by SongInsights.heard.collectAsState()
+    val prefs = LocalAppPlatform.current.prefs()
     var known by remember(trackId) { mutableStateOf<SongInsight?>(null) }
-    LaunchedEffect(trackId, heard) { if (known == null && trackId != null) known = SongInsights.of(trackId) }
+    LaunchedEffect(trackId, heard) {
+        if (trackId == null || known?.let { it.meter != null && !it.told } == true) return@LaunchedEffect
+        SongInsights.of(trackId)?.let { known = it }
+        if (known == null && SongInsights.enabled(prefs)) known = SongInsights.told(trackId)
+    }
     return known
 }

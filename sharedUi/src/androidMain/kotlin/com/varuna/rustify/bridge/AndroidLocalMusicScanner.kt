@@ -2,6 +2,9 @@
 package com.varuna.rustify.bridge
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
@@ -11,10 +14,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlin.io.encoding.Base64
 
 /**
  * The phone's local scan: folders are tree URIs granted through the Storage Access Framework, tags
- * come from `MediaMetadataRetriever`, and the embedded cover is written once per album.
+ * come from the core, as on the desktop, and the embedded cover is written once per album.
  *
  * A folder is read with **one** query for everything a scan asks of its files. It used `DocumentFile`,
  * whose every `name`, `type`, `isDirectory` and `lastModified()` is a query of its own to another
@@ -24,96 +30,23 @@ class AndroidLocalMusicScanner(context: Context) : LocalMusicScanner {
     private val appCtx = context.applicationContext
 
     override suspend fun scan(request: LocalScanRequest): List<FullTrack> {
-        val coversDir = request.coversDir
-        val coversFullRes = request.coversFullRes
-        val separators = request.separators
+        val covers = Covers(request)
 
-        // Extract metadata + optional cover for a single file
-        fun extractTrack(file: AudioFile, existingTrack: FullTrack?): FullTrack? {
-            val trackId = "local:${file.uri}"
+        suspend fun extractTrack(file: AudioFile, existingTrack: FullTrack?): FullTrack? {
             val lastModifiedStr = file.lastModified.toString()
-
             // Fast path: unchanged existing track with valid cover
             if (existingTrack != null && existingTrack.addedAt == lastModifiedStr && !request.resplit) {
                 val existingCoverPath = existingTrack.externalUri.removePrefix("file://")
-                if (existingCoverPath.isBlank() || java.io.File(existingCoverPath).exists()) {
-                    return existingTrack
-                }
+                if (existingCoverPath.isBlank() || java.io.File(existingCoverPath).exists()) return existingTrack
             }
-
-            val retriever = android.media.MediaMetadataRetriever()
             return try {
-                retriever.setDataSource(appCtx, file.uri)
-                val title = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_TITLE) ?: LocalAlbums.titleOf(file.name)
-                val artist = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ARTIST) ?: "Unknown Artist"
-                val album = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ALBUM) ?: LocalAlbums.UNKNOWN
-                fun number(key: Int) = LocalAlbums.number(retriever.extractMetadata(key))
-                val albumArtist = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST)?.takeIf { it.isNotBlank() }
-                // Newer ID3 tags come as the date; a video container says 1904 when it says nothing.
-                val year = (number(android.media.MediaMetadataRetriever.METADATA_KEY_YEAR)
-                    ?: LocalAlbums.number(retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DATE)?.take(4))
-                    ?: appCtx.contentResolver.openInputStream(file.uri)?.use { it.buffered().readHead(LocalAlbums.ID3_HEAD) }?.let(LocalAlbums::yearInId3))
-                    ?.takeIf { it in 1905..2100 }?.toString()
-                val durationStr = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)
-                val durationMs = durationStr?.toLongOrNull() ?: 0L
-
-                // Cover art: ONE file per ALBUM (deduplicated) + downscaled/recompressed, so a
-                // large local library doesn't bloat User Data. Key by album+artist so all tracks
-                // of an album share a single ~512px JPEG instead of each storing full-res art.
-                val coverKey = "$album|${albumArtist ?: artist}".lowercase().hashCode()
-                val coverFile = java.io.File(coversDir, "$coverKey.jpg")
-                var coverUri = if (coverFile.exists()) "file://${coverFile.absolutePath}" else ""
-                if (coverUri.isBlank()) {
-                    try {
-                        val coverBytes = retriever.embeddedPicture
-                        if (coverBytes != null && coverBytes.isNotEmpty()) {
-                            if (coversFullRes) {
-                                // Full resolution (default): keep the original embedded art — sharpest.
-                                // Dedup-by-album already keeps this from bloating User Data.
-                                coverFile.writeBytes(coverBytes)
-                                coverUri = "file://${coverFile.absolutePath}"
-                            } else {
-                                val bmp = android.graphics.BitmapFactory.decodeByteArray(coverBytes, 0, coverBytes.size)
-                                if (bmp != null) {
-                                    val maxPx = 512
-                                    val scale = minOf(1f, maxPx.toFloat() / maxOf(bmp.width, bmp.height))
-                                    val out = if (scale < 1f)
-                                        android.graphics.Bitmap.createScaledBitmap(bmp, (bmp.width * scale).toInt(), (bmp.height * scale).toInt(), true)
-                                    else bmp
-                                    java.io.FileOutputStream(coverFile).use { out.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, it) }
-                                    if (out !== bmp) out.recycle()
-                                    bmp.recycle()
-                                    coverUri = "file://${coverFile.absolutePath}"
-                                } else {
-                                    coverFile.writeBytes(coverBytes)
-                                    coverUri = "file://${coverFile.absolutePath}"
-                                }
-                            }
-                        }
-                    } catch (_: Exception) { }
-                }
-
-                FullTrack(
-                    id = trackId,
-                    name = title,
-                    artists = ArtistSeparators.split(artist, separators).ifEmpty { listOf(artist) }
-                        .map { SimpleArtist("local_artist:$it", it, "", emptyList()) },
-                    album = SimpleAlbum(
-                        "local_album:$album", album, "", year, year?.let { "year" },
-                        if (coverUri.isNotBlank()) listOf(SpotifyImage(coverUri, null, null)) else emptyList(),
-                        listOfNotNull(albumArtist?.let { SimpleArtist("local_artist:$it", it, "", emptyList()) }), null
-                    ),
-                    durationMs = durationMs.toInt(),
-                    explicit = false,
-                    isrc = "",
-                    addedAt = lastModifiedStr,
-                    externalUri = coverUri,
-                    albumPlace = LocalAlbums.placeOf(number(android.media.MediaMetadataRetriever.METADATA_KEY_DISC_NUMBER), number(android.media.MediaMetadataRetriever.METADATA_KEY_CD_TRACK_NUMBER)),
-                )
+                val (tags, cover) = read(file, covers)
+                LocalAlbums.track("local:${file.uri}", file.name, tags, lastModifiedStr, cover, request.separators)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
+                Log.w(TAG, "a song could not be read", e)
                 null
-            } finally {
-                try { retriever.release() } catch (_: Exception) {}
             }
         }
 
@@ -125,6 +58,76 @@ class AndroidLocalMusicScanner(context: Context) : LocalMusicScanner {
                 .map { file -> async(reading) { extractTrack(file, request.existing["local:${file.uri}"]) } }
                 .awaitAll()
                 .filterNotNull()
+        }
+    }
+
+    /** The song's tags and its album's cover (a URI, or ""). The core reads them; Android, what the core does not (WebM). */
+    private suspend fun read(file: AudioFile, covers: Covers): Pair<LocalTags, String> {
+        val own = appCtx.contentResolver.openFileDescriptor(file.uri, "r")?.use { open ->
+            val path = "/proc/self/fd/${open.fd}"
+            val tags = try {
+                decodeCheckedWire<LocalTags>(NativeEngine.readTags(path))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                return@use null
+            }
+            tags to covers.of(tags) { if (tags.hasCover) decodeCheckedWire<LocalCover?>(NativeEngine.readCover(path))?.let { Base64.decode(it.data) } else null }
+        }
+        if (own != null) return own
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(appCtx, file.uri)
+            fun text(key: Int) = retriever.extractMetadata(key)?.takeIf { it.isNotBlank() }
+            fun number(key: Int) = LocalAlbums.number(text(key))
+            val tags = LocalTags(
+                title = text(MediaMetadataRetriever.METADATA_KEY_TITLE),
+                artists = listOfNotNull(text(MediaMetadataRetriever.METADATA_KEY_ARTIST)),
+                album = text(MediaMetadataRetriever.METADATA_KEY_ALBUM),
+                albumArtist = text(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST),
+                trackNumber = number(MediaMetadataRetriever.METADATA_KEY_CD_TRACK_NUMBER),
+                discNumber = number(MediaMetadataRetriever.METADATA_KEY_DISC_NUMBER),
+                durationMs = text(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L,
+                // A video container says 1904 when it says nothing.
+                year = (number(MediaMetadataRetriever.METADATA_KEY_YEAR) ?: LocalAlbums.number(text(MediaMetadataRetriever.METADATA_KEY_DATE)?.take(4)))
+                    ?.takeIf { it in 1905..2100 },
+            )
+            return tags to covers.of(tags) { retriever.embeddedPicture }
+        } finally {
+            retriever.release()
+        }
+    }
+
+    /** One file per album, so that a large library does not fill the app's storage with the same picture. */
+    private class Covers(private val request: LocalScanRequest) {
+        private val writing = List(16) { Mutex() }
+
+        suspend fun of(tags: LocalTags, picture: suspend () -> ByteArray?): String {
+            val key = LocalAlbums.coverKey(tags)
+            val file = java.io.File(request.coversDir, "$key.jpg")
+            return writing[key.hashCode().mod(writing.size)].withLock {
+                if (!file.exists()) try {
+                    picture()?.takeIf { it.isNotEmpty() }?.let { write(file, it) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "a cover could not be written", e)
+                }
+                if (file.exists()) "file://${file.absolutePath}" else ""
+            }
+        }
+
+        private fun write(file: java.io.File, picture: ByteArray) {
+            val bmp = if (request.coversFullRes) null else BitmapFactory.decodeByteArray(picture, 0, picture.size)
+            if (bmp == null) {
+                file.writeBytes(picture)
+                return
+            }
+            val scale = minOf(1f, FileTreeMusicScanner.COVER_MAX_PX.toFloat() / maxOf(bmp.width, bmp.height))
+            val out = if (scale < 1f) Bitmap.createScaledBitmap(bmp, (bmp.width * scale).toInt(), (bmp.height * scale).toInt(), true) else bmp
+            file.outputStream().use { out.compress(Bitmap.CompressFormat.JPEG, 80, it) }
+            if (out !== bmp) out.recycle()
+            bmp.recycle()
         }
     }
 
@@ -183,19 +186,11 @@ class AndroidLocalMusicScanner(context: Context) : LocalMusicScanner {
 
     private companion object {
         const val TAG = "LocalMusic"
-        val EXTENSIONS = setOf("mp3", "m4a", "flac", "wav", "ogg", "opus", "webm", "aac")
+        val EXTENSIONS = setOf("mp3", "m4a", "m4b", "flac", "wav", "ogg", "opus", "webm", "aac")
         val COLUMNS = arrayOf(
             Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE, Document.COLUMN_LAST_MODIFIED,
         )
-        /** Files read at once, as the desktop's scan: each read waits on the media service and the disk. */
+        /** Files read at once, as the desktop's scan: each read waits on the disk. */
         const val PARALLEL_READS = 8
     }
-}
-
-/** Up to [count] bytes: one `read` may bring fewer than there are. */
-private fun java.io.InputStream.readHead(count: Int): ByteArray {
-    val head = ByteArray(count)
-    var filled = 0
-    while (filled < count) { val n = read(head, filled, count - filled); if (n < 0) break; filled += n }
-    return head.copyOf(filled)
 }

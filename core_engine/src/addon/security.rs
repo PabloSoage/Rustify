@@ -90,6 +90,7 @@ fn check_no_credentials(url: &Url) -> Result<(), AddonError> {
 fn check_host(url: &Url, allow_loopback: bool) -> Result<(), AddonError> {
     let host = url.host().ok_or_else(|| AddonError::Refused("no host".into()))?;
     let private = match &host {
+        Host::Ipv6(ip) if ip.to_ipv4_mapped().is_some() => true,
         Host::Ipv4(ip) => {
             ip.is_private()
                 || ip.is_loopback()
@@ -131,7 +132,8 @@ fn check_host(url: &Url, allow_loopback: bool) -> Result<(), AddonError> {
 /// resolved to. Separate and public because it is the half that closes DNS rebinding: the name is
 /// checked once, the addresses are checked once, and then the addresses are what we connect to.
 pub fn is_private_addr(ip: IpAddr) -> bool {
-    match ip {
+    // `::ffff:127.0.0.1` is 127.0.0.1 written another way.
+    match ip.to_canonical() {
         IpAddr::V4(ip) => {
             ip.is_private()
                 || ip.is_loopback()

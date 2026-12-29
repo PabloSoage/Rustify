@@ -88,10 +88,7 @@
     <string name="web_downloads_on_server">I download vengono salvati sul server, nella sua cartella dei download, ed entrano nella sua musica per ogni browser che lo apre.</string>
     <string name="web_downloads_no_folder">Il server non ha una cartella per i download. Avvialo con --download-dir per scaricare dal browser.</string>
     <string name="server_link_title">Il tuo server Rustify</string>
-    <string name="server_link_desc">Dai al tuo rustify-server (l'interfaccia web sul NAS o sul computer) la sessione Spotify di questa app, così si apre con il tuo account. Nell'account non cambia nulla.</string>
-    <string name="server_link_no_session">Accedi prima a Spotify in questa app.</string>
     <string name="server_link_address">Indirizzo del server (https://…, o http:// nella tua rete)</string>
-    <string name="server_link_button">Collega server</string>
     <string name="server_link_ok">Collegato: l'interfaccia web del server ha ora il tuo account Spotify.</string>
     <string name="server_link_insecure">Non con semplice http verso un indirizzo fuori dalla tua rete: la sessione viaggerebbe in chiaro. Usa https.</string>
     <string name="server_link_bad_address">Quello non è l'indirizzo di un server.</string>
@@ -164,7 +161,6 @@
     <string name="my_devices_problem_room">Non è stato possibile unirli per suonare insieme.</string>
     <string name="my_devices_previous">Precedente</string>
     <string name="my_devices_next_song">Successivo</string>
-    <string name="my_devices_play_pause">Riproduci o metti in pausa</string>
     <string name="my_devices_close">Chiudi</string>
     <string name="ytm_account">Account YouTube Music</string>
     <string name="ytm_account_desc">Facoltativo. Mostra la libreria del tuo account accanto a quella di questo dispositivo e vi salva anche i tuoi “Mi piace” e le aggiunte alle playlist. I brani vengono comunque riprodotti senza il tuo account.</string>
@@ -563,7 +559,12 @@ Ctrl + ↑ ↓: volume</string>
     <string name="sounds_play">Riproduci</string>
     <string name="sounds_again">Altre</string>
     <string name="sounds_like">Suona come: %1$s</string>
-    <string name="sounds_map_desc">Le canzoni che si somigliano stanno vicine. Tocca un punto per ascoltarlo, o disegna una linea e la coda la seguirà.</string>
+    <string name="sounds_map_desc">I brani che si somigliano stanno insieme. Tocca una zona per entrarci, e un brano per vedere quali gli stanno bene accanto.</string>
+    <string name="sounds_map_deep">Vedi in 3D</string>
+    <string name="sounds_map_flat">Vedi dall’alto</string>
+    <string name="sounds_map_mixes">Linee verdi: tempo e tonalità vanno d’accordo, quindi si mixano bene.</string>
+    <string name="sounds_map_songs">%1$d brani</string>
+    <string name="sounds_map_go">Vai alla zona %1$s</string>
     <string name="sounds_map_drawing">Disegna una linea sulla mappa: le canzoni lungo di essa suoneranno in quell'ordine.</string>
     <string name="sounds_map_draw">Disegna una linea da ascoltare</string>
     <string name="sounds_map_whole">Vedi tutta la mappa</string>

@@ -73,6 +73,10 @@ fun MetricsScreen(spotifyRepo: SpotifyRepository, onBack: () -> Unit, onMinigame
     LaunchedEffect(Unit) {
         if (com.varuna.rustify.metrics.SpotifyPlays.syncIfDue(platform.prefs(), spotifyRepo, every = 60_000L)) load()
     }
+    val ytmConnected = com.varuna.rustify.bridge.YtmAccountSession.isConnected
+    LaunchedEffect(ytmConnected) {
+        if (ytmConnected && com.varuna.rustify.metrics.YtmPlays.syncIfDue(platform.prefs(), Unit, every = 60_000L)) load()
+    }
 
     val ranges = listOf(
         MetricsRange.TODAY to stringResource(Res.string.metrics_range_today),
@@ -187,6 +191,10 @@ fun MetricsScreen(spotifyRepo: SpotifyRepository, onBack: () -> Unit, onMinigame
                 Spacer(Modifier.height(12.dp))
                 if (spotifyRepo.hasSavedSession()) {
                     SpotifyPlaysCard(spotifyRepo, onNewPlays = ::load)
+                    Spacer(Modifier.height(12.dp))
+                }
+                if (ytmConnected) {
+                    YtmPlaysCard(onNewPlays = ::load)
                     Spacer(Modifier.height(12.dp))
                 }
             }

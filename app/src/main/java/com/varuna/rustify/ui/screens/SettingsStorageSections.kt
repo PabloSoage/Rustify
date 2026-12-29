@@ -64,6 +64,7 @@ internal fun StreamCacheSection(context: Context) {
     }
 
     LaunchedEffect(Unit) { refreshSize() }
+    var most by remember { mutableStateOf(com.varuna.rustify.audio.StreamRouting.most(context)) }
 
     SettingsTitle(stringResource(R.string.settings_stream_cache))
     SettingsCard {
@@ -81,6 +82,10 @@ internal fun StreamCacheSection(context: Context) {
         Spacer(Modifier.height(6.dp))
         Hint(stringResource(R.string.settings_stream_cache_desc))
         Spacer(Modifier.height(14.dp))
+        SpaceLimit(most, listOf(256, 512, 1024, 2048, 5120, 10240)) {
+            most = it
+            scope.launch { bytes = com.varuna.rustify.audio.StreamRouting.setMost(context, it) }
+        }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text(
                 stringResource(R.string.settings_stream_cache_using, formatBytes(bytes)),
@@ -162,6 +167,8 @@ internal fun AudioOffloadSection(context: Context) {
                 Text(stringResource(R.string.settings_offload_blocked_bitperfect), color = Color(0xFFFFB74D), fontSize = 12.sp)
             com.varuna.rustify.player.AudioOffload.Blocker.KARAOKE ->
                 Text(stringResource(R.string.settings_offload_blocked_karaoke), color = Color(0xFFFFB74D), fontSize = 12.sp)
+            com.varuna.rustify.player.AudioOffload.Blocker.METRONOME ->
+                Text(stringResource(R.string.settings_offload_blocked_metronome), color = Color(0xFFFFB74D), fontSize = 12.sp)
             com.varuna.rustify.player.AudioOffload.Blocker.STEREO ->
                 Text(stringResource(R.string.settings_offload_blocked_stereo), color = Color(0xFFFFB74D), fontSize = 12.sp)
             com.varuna.rustify.player.AudioOffload.Blocker.POSITION_DRIFT ->
@@ -313,39 +320,6 @@ internal fun BitPerfectSection(context: Context) {
             status.state == com.varuna.rustify.player.BitPerfect.State.NO_MATCH ->
                 Text(stringResource(R.string.settings_bitperfect_no_match, status.device ?: usb.orEmpty(), format), color = warn, fontSize = 12.sp)
             else -> Hint(stringResource(R.string.settings_bitperfect_next_song))
-        }
-    }
-}
-
-/** Jam (`23` §4): the broker it goes through and the name others see. See [com.varuna.rustify.player.Jam]. */
-@Composable
-internal fun JamSection(context: Context) {
-    val jam = com.varuna.rustify.player.Jam
-    var broker by remember { mutableStateOf(jam.broker(context)) }
-    var port by remember { mutableStateOf(jam.port(context).toString()) }
-    var name by remember { mutableStateOf(jam.name(context)) }
-    SettingsFold(stringResource(R.string.jam_title)) {
-        Hint(stringResource(R.string.settings_jam_desc))
-        androidx.compose.material3.OutlinedTextField(
-            value = name, onValueChange = { name = it; jam.setName(context, it) }, singleLine = true,
-            label = { Text(stringResource(R.string.settings_jam_name)) }, modifier = Modifier.fillMaxWidth()
-        )
-        androidx.compose.material3.OutlinedTextField(
-            value = broker, onValueChange = { broker = it }, singleLine = true,
-            label = { Text(stringResource(R.string.settings_jam_broker)) }, modifier = Modifier.fillMaxWidth()
-        )
-        androidx.compose.material3.OutlinedTextField(
-            value = port, onValueChange = { port = it.filter(Char::isDigit).take(5) }, singleLine = true,
-            label = { Text(stringResource(R.string.settings_jam_port)) }, modifier = Modifier.fillMaxWidth()
-        )
-        Row {
-            androidx.compose.material3.TextButton(onClick = {
-                jam.setBroker(context, broker, port.toIntOrNull() ?: jam.DEFAULT_PORT)
-            }) { Text(stringResource(R.string.settings_jam_save), color = AccentColor) }
-            androidx.compose.material3.TextButton(onClick = {
-                broker = jam.DEFAULT_BROKER; port = jam.DEFAULT_PORT.toString()
-                jam.setBroker(context, broker, jam.DEFAULT_PORT)
-            }) { Text(stringResource(R.string.settings_jam_default), color = Color.Gray) }
         }
     }
 }

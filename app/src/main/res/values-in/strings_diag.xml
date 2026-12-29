@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_diagnostics">Diagnostik / Log</string>
+    <string name="settings_capture_logs">Rekam log</string>
+    <string name="settings_capture_logs_desc">Merekam logcat aplikasi ini untuk mendiagnosis masalah tanpa ADB.</string>
+    <string name="settings_view_logs">Lihat log</string>
+
+</resources>

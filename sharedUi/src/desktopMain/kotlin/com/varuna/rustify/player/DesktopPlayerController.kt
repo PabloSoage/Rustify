@@ -11,7 +11,8 @@ fun DesktopPlayerController(player: QueuePlayer, scope: CoroutineScope, platform
     player,
     scope,
     platform,
-    sources = DesktopAudioSources.install(platform.prefs()),
+    // Spotify's own web player goes first when it was chosen; the downloads never ask it.
+    sources = DesktopAudioSources.install(platform.prefs()).let { SpotifyWindow.current?.before(it) ?: it },
     output = DesktopOutput.name,
     refreshOutput = DesktopOutput::refresh,
 )

@@ -62,6 +62,8 @@ object MyDevices {
         val problem: Problem? = null,
         /** In the Jam these devices made for themselves. */
         val together: Boolean = false,
+        /** How far from the one that leads this one sounds, in milliseconds; null when it leads, or is not known yet. */
+        val apart: Long? = null,
     )
 
     private val _ui = MutableStateFlow(Ui())
@@ -70,6 +72,8 @@ object MyDevices {
     private const val TAG = "MyDevices"
     private const val ENABLED = "devices_enabled"
     private const val ID = "devices_id"
+    /** And the name of the output. */
+    private const val LATE = "devices_late_ms:"
     private const val ANSWER_MS = 40_000L
     private const val START_MS = 30_000L
     /** Kept for a while after the screen goes off or the music stops, so a glance away does not drop it. */
@@ -83,7 +87,10 @@ object MyDevices {
     private var room: JamRoom? = null
     private var name = ""
     private var sync: (suspend () -> Unit)? = null
+    private var output: () -> String? = { null }
     private var running: Job? = null
+    private var stepping: Job? = null
+    private var inStep = InStep()
     private var listening: Job? = null
 
     private var foreground = true
@@ -105,12 +112,13 @@ object MyDevices {
     private val prefs: KeyValueStore get() = platform.prefs()
 
     /** [sync] uploads the key to the Drive copy, for the other devices to get. */
-    fun start(platform: AppPlatform, player: PlayerController, room: JamRoom?, name: String, sync: (suspend () -> Unit)?) {
+    fun start(platform: AppPlatform, player: PlayerController, room: JamRoom?, name: String, sync: (suspend () -> Unit)?, output: () -> String? = { null }) {
         this.platform = platform
         this.player = player
         this.room = room
         this.name = name
         this.sync = sync
+        this.output = output
         if (running?.isActive == true) return
         running = scope.launch {
             launch {
@@ -286,6 +294,20 @@ object MyDevices {
                     say(from, "session", request) { put("session", RustifyJson.encodeToJsonElement(HandedSession.serializer(), session)) }
                 }
             }
+            // Many a minute, so with nothing more in them than what is needed.
+            "where" -> {
+                val st = player.state.value
+                say(from, "here", request) {
+                    put("at", currentTimeMillis())
+                    put("track", st.currentTrack?.id)
+                    put("positionMs", player.positionNow() - late())
+                    put("playing", st.isPlaying && !st.isBuffering)
+                }
+            }
+            "here" -> request.toLongOrNull()?.let { askedAt ->
+                fun long(key: String) = (m[key] as? JsonPrimitive)?.longOrNull ?: 0
+                inStep.heard(InStep.Answer(askedAt, long("at"), m.text("track").ifEmpty { null }, long("positionMs"), m.text("playing") == "true"), currentTimeMillis())
+            }
             "session" -> {
                 val session = (m["session"] as? JsonObject)?.let { RustifyJson.decodeFromJsonElement(HandedSession.serializer(), it) }
                 val plays = session != null && playHere(session)
@@ -422,11 +444,49 @@ object MyDevices {
         }
     }
 
+    /** How much later than it is told to this device sounds: a wireless speaker, a television. */
+    fun late(): Long = prefs.getInt(LATE + output().orEmpty(), 0).toLong()
+    fun setLate(ms: Int) = prefs.putInt(LATE + output().orEmpty(), ms)
+
+    /** While they play together, keeps this one with the one that leads. */
+    private fun keepInStep() {
+        val code = sharedCode
+        val leader = if (code == null || room?.part != JamRoom.Part.GUEST) null else others.values.firstOrNull { d -> d.room?.let { it.host && JamRoom.sameCode(it.code, code) } == true }?.id
+        if (leader == null) {
+            stepping?.cancel()
+            stepping = null
+            _ui.update { it.copy(apart = null) }
+            return
+        }
+        if (stepping?.isActive == true) return
+        inStep = InStep()
+        stepping = scope.launch {
+            var round = 0
+            var song: String? = null
+            while (isActive) {
+                runCatching { say(leader, "where", currentTimeMillis().toString()) }
+                // The answer to this one, or it counts for the next.
+                delay(700)
+                val st = player.state.value
+                val id = st.currentTrack?.id
+                if (id != song) { song = id; round = 0 }
+                val drift = inStep.drift(id, player.positionNow(), st.isPlaying && !st.isBuffering, currentTimeMillis(), late())
+                if (drift != null && id != null) {
+                    _ui.update { it.copy(apart = drift) }
+                    if (round >= 2) inStep.jump(id, drift, player.positionNow())?.let(player::seekTo)
+                }
+                // Close together until it is in step, and then only to see that it stays.
+                delay(if (round++ < 12) 800 else 12_000)
+            }
+        }
+    }
+
     private suspend fun leaveShared() {
         val code = sharedCode ?: return
         sharedCode = null
         room?.takeIf { JamRoom.sameCode(it.code, code) }?.exit()
         _ui.update { it.copy(together = false) }
+        keepInStep()
     }
 
     private suspend fun keepRoom() {
@@ -434,6 +494,7 @@ object MyDevices {
         // Left from the Jam's own dialog, or put in another room.
         if (sharedCode != null && !JamRoom.sameCode(sharedCode.orEmpty(), r.code)) sharedCode = null
         _ui.update { it.copy(together = sharedCode != null) }
+        keepInStep()
         if (sharedCode == null || !_ui.value.connected) {
             hostless = 0
             return

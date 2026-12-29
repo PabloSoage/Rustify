@@ -3,6 +3,7 @@ package com.varuna.rustify.audio
 import android.content.Context
 import android.net.Uri
 import android.os.PowerManager
+import com.varuna.rustify.bridge.DavMusic
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.JniCore
 import com.varuna.rustify.bridge.RustifyJson
@@ -23,17 +24,21 @@ import java.util.concurrent.Executors
 /**
  * The songs listened to on this phone: decoded here with MediaCodec and heard by the core, once each. Two
  * things come out of it and are kept: the loudness (`audio::loudness`) of local files no tagger measured, so
- * [LocalReplayGain] can level them too, and what the song is made of ([SongInsights]). The whole song has to be, a few seconds of one core: it is done for the song that plays and the
- * one after it, one at a time at background priority, not while saving battery, and only once a song has
- * been left to play: skipping through a list started a measure per song and finished none.
+ * [LocalReplayGain] can level them too, and what the song is made of ([SongInsights]). The whole song has to be, a second or two of several cores: it is
+ * done for the song that plays and the one after it, and only once a song has been left to play: skipping through a
+ * list started a measure per song and finished none. While saving battery, only what plays.
  */
 object LocalLoudness {
     private const val TAG = "LocalLoudness"
     /** One JSON object per line, appended. */
     private const val FILE = "loudness.jsonl"
-    private const val SETTLED_MS = 5_000L
-    /** How long the stream cache is waited for. */
-    private const val KEPT_MS = 60_000L
+    private const val SETTLED_MS = 1_500L
+    /** How long the stream cache is waited for before the song is fetched for this. */
+    private const val KEPT_MS = 20_000L
+
+    /** Under the music and the screen, but not [android.os.Process.THREAD_PRIORITY_BACKGROUND]: that one is only
+     *  given the slow cores, all of those listening at once with it. */
+    private const val PRIORITY = 5
 
     private val measured = ConcurrentHashMap<String, LocalReplayGain.Tags>()
     @Volatile private var loaded = false
@@ -41,7 +46,7 @@ object LocalLoudness {
 
     private val worker = Executors.newSingleThreadExecutor { r ->
         Thread({
-            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
+            android.os.Process.setThreadPriority(PRIORITY)
             r.run()
         }, "local-loudness")
     }.asCoroutineDispatcher()
@@ -53,20 +58,20 @@ object LocalLoudness {
     }
 
     /** Listens to those of [tracks] nothing is known of, in order; a streamed one, once it is in the cache. */
-    fun prepare(context: Context, scope: CoroutineScope, tracks: List<FullTrack>) {
+    fun prepare(context: Context, scope: CoroutineScope, tracks: List<FullTrack>, streamOf: (String) -> String?) {
         job?.cancel()
         val prefs = AndroidAppPlatform(context).prefs()
         job = scope.launch(worker) {
             delay(SETTLED_MS)
-            for (track in tracks) {
+            for ((place, track) in tracks.withIndex()) {
                 val id = track.id ?: continue
-                if (context.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true) return@launch
+                if (place > 0 && context.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true) return@launch
                 val local = TrackRef.isLocal(id)
                 val level = local && LocalReplayGain.mode(context) != LocalReplayGain.Mode.OFF &&
                     cached(context, id) == null && !LocalReplayGain.hasTags(context, id)
                 val listen = SongInsights.enabled(prefs) && SongInsights.worthIt(track) && !SongInsights.knows(id)
                 if (!level && !listen) continue
-                val uri = (if (local) Uri.parse(TrackRef.localUriOf(id)) else StreamRouting.keptFile(context, id, KEPT_MS)) ?: continue
+                val uri = (if (local) TrackRef.localUriOf(id)?.let { DavMusic.playable(it) }?.let(Uri::parse) else StreamRouting.keptFile(context, id, KEPT_MS) ?: streamOf(id)?.let(Uri::parse)) ?: continue
                 val started = android.os.SystemClock.elapsedRealtime()
                 val tags = listen(context, id, uri) ?: continue
                 android.util.Log.i(TAG, "$tags in ${android.os.SystemClock.elapsedRealtime() - started} ms")

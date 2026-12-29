@@ -88,10 +88,7 @@
     <string name="web_downloads_on_server">Les téléchargements sont enregistrés sur le serveur, dans son dossier de téléchargements, et rejoignent sa musique pour tous les navigateurs qui l'ouvrent.</string>
     <string name="web_downloads_no_folder">Le serveur n'a pas de dossier de téléchargements. Démarrez-le avec --download-dir pour télécharger depuis le navigateur.</string>
     <string name="server_link_title">Votre serveur Rustify</string>
-    <string name="server_link_desc">Donnez à votre propre rustify-server (l'interface web sur votre NAS ou ordinateur) la session Spotify de cette application, pour qu'il s'ouvre avec votre compte. Rien ne change dans le compte.</string>
-    <string name="server_link_no_session">Connectez-vous d'abord à Spotify dans cette application.</string>
     <string name="server_link_address">Adresse du serveur (https://…, ou http:// sur votre réseau)</string>
-    <string name="server_link_button">Associer le serveur</string>
     <string name="server_link_ok">Associé : l'interface web du serveur a maintenant votre compte Spotify.</string>
     <string name="server_link_insecure">Pas en http simple vers une adresse hors de votre réseau : la session voyagerait en clair. Utilisez https.</string>
     <string name="server_link_bad_address">Ce n'est pas une adresse de serveur.</string>
@@ -164,7 +161,6 @@
     <string name="my_devices_problem_room">Impossible de les réunir pour lire ensemble.</string>
     <string name="my_devices_previous">Précédent</string>
     <string name="my_devices_next_song">Suivant</string>
-    <string name="my_devices_play_pause">Lecture ou pause</string>
     <string name="my_devices_close">Fermer</string>
     <string name="ytm_account">Compte YouTube Music</string>
     <string name="ytm_account_desc">Facultatif. Affiche la bibliothèque de votre compte à côté de celle de cet appareil, et y enregistre aussi vos likes et vos ajouts aux playlists. Les titres sont toujours lus sans votre compte.</string>
@@ -563,7 +559,12 @@ Ctrl + ↑ ↓ : volume</string>
     <string name="sounds_play">Lire</string>
     <string name="sounds_again">D'autres</string>
     <string name="sounds_like">Sonne comme : %1$s</string>
-    <string name="sounds_map_desc">Les chansons qui se ressemblent sont ensemble. Touchez un endroit pour l'écouter, ou tracez une ligne que la file suivra.</string>
+    <string name="sounds_map_desc">Les titres qui se ressemblent sont ensemble. Touchez une zone pour y entrer, et un titre pour voir ceux qui vont avec lui.</string>
+    <string name="sounds_map_deep">Voir en 3D</string>
+    <string name="sounds_map_flat">Voir d’en haut</string>
+    <string name="sounds_map_mixes">Lignes vertes : leur tempo et leur tonalité s’accordent, ils se mixent bien.</string>
+    <string name="sounds_map_songs">%1$d titres</string>
+    <string name="sounds_map_go">Aller à la zone %1$s</string>
     <string name="sounds_map_drawing">Tracez une ligne sur la carte : les chansons qu'elle longe joueront dans cet ordre.</string>
     <string name="sounds_map_draw">Tracer une ligne à écouter</string>
     <string name="sounds_map_whole">Voir toute la carte</string>

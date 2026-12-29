@@ -141,7 +141,14 @@ impl Tempo {
         if mean.is_nan() || mean <= 0.0 || !fine.1.is_finite() {
             return None;
         }
-        Some(Estimate { bpm: (fine.0 * 10.0).round() / 10.0, confidence: fine.1 / mean })
+        let bpm = if beats_are_shorter(&df, 60.0 / fine.0 * fps) {
+            // Two thirds of it, or twice that: what people would tap, as above.
+            let (quick, slow) = (fine.0 * 1.5, fine.0 * 0.75);
+            if quick <= MAX_BPM && (slow < MIN_BPM || score(quick) >= score(slow)) { quick } else { slow }
+        } else {
+            fine.0
+        };
+        Some(Estimate { bpm: (bpm * 10.0).round() / 10.0, confidence: fine.1 / mean })
     }
 }
 
@@ -157,6 +164,25 @@ fn normalise(onsets: &[f32]) -> Vec<f32> {
             (onsets[i] - mean).max(0.0)
         })
         .collect()
+}
+
+/// Whether the beat is two thirds of `lag`. A bar struck 3+3+2, as so much dance music is, repeats at a beat and a half
+/// about as well as at a beat; but its bars of four do not. In a song whose beat `lag` is, nothing repeats at thirds of it.
+fn beats_are_shorter(df: &[f32], lag: f32) -> bool {
+    let again = |beats: f32| {
+        let at = (lag * beats).round() as usize;
+        (at.saturating_sub(1)..=at + 1).filter_map(|l| repeats(df, l)).fold(f32::NAN, f32::max)
+    };
+    let mean = |beats: &[f32]| beats.iter().map(|b| again(*b)).sum::<f32>() / beats.len() as f32;
+    // Two, four and eight of the shorter beats against bars of any kind of the longer. Not a number, when the
+    // song is too short to tell: false.
+    mean(&[4.0 / 3.0, 8.0 / 3.0, 16.0 / 3.0]) > mean(&[1.0, 2.0, 3.0, 4.0, 6.0, 8.0])
+}
+
+/// How much `x` is like itself `lag` later; `None` with less than that and a half of it again to compare.
+fn repeats(x: &[f32], lag: usize) -> Option<f32> {
+    let n = x.len().checked_sub(lag).filter(|n| *n > lag / 2)?;
+    Some(x[..n].iter().zip(&x[lag..]).map(|(a, b)| a * b).sum::<f32>() / n as f32)
 }
 
 /// Unbiased autocorrelation for lags `0..=max_lag`.
@@ -190,6 +216,31 @@ fn rayleigh(lag: f32, mode: f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Bars of four struck 3+3+2, as in reggaeton, tresillo house and half the charts.
+    #[test]
+    fn a_beat_and_a_half_is_not_taken_for_the_beat() {
+        let rate = 22_050;
+        let beat = 60.0 / 141.0 * rate as f32;
+        let mut x = vec![0f32; rate as usize * 40];
+        for bar in 0.. {
+            let start = bar as f32 * beat * 4.0;
+            if (start + beat * 4.0) as usize >= x.len() {
+                break;
+            }
+            for (at, loud) in [(0.0, 1.0), (1.5, 0.9), (3.0, 0.9), (1.0, 0.25), (2.0, 0.5)] {
+                let from = (start + at * beat) as usize;
+                for i in 0..1_500 {
+                    let t = i as f32 / rate as f32;
+                    x[from + i] += loud * (2.0 * std::f32::consts::PI * 180.0 * t).sin() * (-t * 60.0).exp();
+                }
+            }
+        }
+        let mut t = Tempo::new(rate);
+        t.push(&x);
+        let bpm = t.estimate().unwrap().bpm;
+        assert!((bpm - 141.0).abs() < 1.0 || (bpm - 70.5).abs() < 0.6, "{bpm}");
+    }
 
     /// A drum pattern: a kick on every beat, a quieter hi-hat on every off-beat, a little noise.
     fn pattern(bpm: f32, seconds: f32, rate: u32) -> Vec<f32> {

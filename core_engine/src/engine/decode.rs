@@ -3,24 +3,36 @@
 // From bytes to interleaved `f32` PCM, through Symphonia.
 //
 // What Symphonia reads here: FLAC, MP3, AAC and ALAC in MP4/M4A, Vorbis in Ogg, WAV/PCM, and the
-// Matroska/WebM container. What it does **not** decode is Opus — and YouTube's best audio is Opus in
-// WebM (itag 251). So on desktop the resolver is asked for AAC (`InnertubeAudio` with
-// `prefer = "aac"`, itag 140), and an Opus stream arriving anyway fails here as
-// [`EngineError::Unsupported`], which the source chain reads as "try the next one" rather than as a
-// broken track. Adding Opus is a libopus binding; it is listed in docs `25` rather than done blind.
+// Matroska/WebM container, whose Opus (YouTube's best audio, itag 251) is decoded by [`super::opus`].
 
 use std::io::ErrorKind as IoErrorKind;
+use std::sync::OnceLock;
 
 use symphonia::core::audio::SampleBuffer;
-use symphonia::core::codecs::{DecoderOptions, CODEC_TYPE_NULL};
+use symphonia::core::codecs::{CodecRegistry, DecoderOptions, CODEC_TYPE_NULL};
 use symphonia::core::errors::Error as SymphoniaError;
 use symphonia::core::formats::{FormatOptions, FormatReader, SeekMode, SeekTo};
 use symphonia::core::io::{MediaSource, MediaSourceStream};
 use symphonia::core::meta::MetadataOptions;
 use symphonia::core::probe::Hint;
-use symphonia::core::units::Time;
+use symphonia::core::units::{Time, TimeBase};
 
-use super::EngineError;
+use super::{opus, EngineError};
+
+fn codecs() -> &'static CodecRegistry {
+    static ALL: OnceLock<CodecRegistry> = OnceLock::new();
+    ALL.get_or_init(|| {
+        let mut all = CodecRegistry::new();
+        symphonia::default::register_enabled_codecs(&mut all);
+        all.register_all::<opus::Opus>();
+        all
+    })
+}
+
+/// What `read` answers, or an error where it panics: Symphonia's WebM reader does, given a broken file.
+fn careful<T>(read: impl FnOnce() -> Result<T, EngineError>) -> Result<T, EngineError> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(read)).unwrap_or_else(|_| Err(EngineError::Decode("a broken file".into())))
+}
 
 /// A block of decoded audio at the track's own rate and channel count.
 #[derive(Debug, Clone, PartialEq)]
@@ -36,10 +48,14 @@ pub struct Decoder {
     track_id: u32,
     sample_rate: u32,
     channels: usize,
-    /// In frames, when the container says.
-    n_frames: Option<u64>,
-    /// After an accurate seek: frames before this timestamp are decoded but not returned.
-    skip_until_ts: Option<u64>,
+    /// What the container counts time in, when it is not frames (WebM's milliseconds).
+    time_base: Option<TimeBase>,
+    /// In what the container counts, when it says.
+    length: Option<u64>,
+    /// Frames before the first of the song, that only the decoder needs.
+    lead: u64,
+    /// Frames before this one, counted from the song's first, are decoded but not returned.
+    skip_until: Option<i64>,
     /// Reused between packets so a track does not allocate per block.
     scratch: Option<SampleBuffer<f32>>,
 }
@@ -48,6 +64,10 @@ impl Decoder {
     /// Opens `source`. `hint` is a file extension or MIME type when one is known; probing works
     /// without it, it is just faster and less ambiguous with it.
     pub fn open(source: Box<dyn MediaSource>, hint: Option<&str>) -> Result<Self, EngineError> {
+        careful(|| Self::read_header(source, hint))
+    }
+
+    fn read_header(source: Box<dyn MediaSource>, hint: Option<&str>) -> Result<Self, EngineError> {
         let stream = MediaSourceStream::new(source, Default::default());
         let mut probe_hint = Hint::new();
         if let Some(h) = hint {
@@ -74,7 +94,7 @@ impl Decoder {
             .ok_or_else(|| EngineError::Unsupported("no audio track".into()))?;
         let params = track.codec_params.clone();
         let track_id = track.id;
-        let decoder = symphonia::default::get_codecs()
+        let decoder = codecs()
             .make(&params, &DecoderOptions::default())
             .map_err(|e| EngineError::Unsupported(format!("codec not supported: {e}")))?;
         let sample_rate = params
@@ -82,14 +102,18 @@ impl Decoder {
             .ok_or_else(|| EngineError::Unsupported("no sample rate".into()))?;
         let channels = params.channels.map(|c| c.count()).unwrap_or(2).max(1);
 
+        let lead = opus::lead(&params);
+
         Ok(Decoder {
             format,
             decoder,
             track_id,
             sample_rate,
             channels,
-            n_frames: params.n_frames,
-            skip_until_ts: None,
+            time_base: params.time_base,
+            length: params.n_frames,
+            lead,
+            skip_until: (lead > 0).then_some(0),
             scratch: None,
         })
     }
@@ -105,8 +129,20 @@ impl Decoder {
 
     /// The length, when the container states it.
     pub fn duration_ms(&self) -> Option<u64> {
-        self.n_frames
-            .map(|frames| frames * 1000 / self.sample_rate.max(1) as u64)
+        self.length
+            .map(|length| self.frames_of(length).saturating_sub(self.lead) * 1000 / self.sample_rate.max(1) as u64)
+    }
+
+    /// A time of the container's, in frames.
+    fn frames_of(&self, ts: u64) -> u64 {
+        match self.time_base {
+            Some(base) if u64::from(base.denom) != u64::from(base.numer) * u64::from(self.sample_rate) && base.denom > 0 => {
+                let frames = (u128::from(ts) * u128::from(base.numer) * u128::from(self.sample_rate) / u128::from(base.denom)) as u64;
+                // WebM rounds to the millisecond, and Opus is cut every two and a half.
+                if self.lead > 0 { (frames + opus::SHORTEST / 2) / opus::SHORTEST * opus::SHORTEST } else { frames }
+            }
+            _ => ts,
+        }
     }
 
     /// The next block, `Ok(None)` at the end.
@@ -114,6 +150,10 @@ impl Decoder {
     /// A packet that fails to decode is skipped rather than ending the track: one corrupt frame in
     /// an MP3 is a click, not a reason to stop.
     pub fn next_block(&mut self) -> Result<Option<Block>, EngineError> {
+        careful(|| self.read_block())
+    }
+
+    fn read_block(&mut self) -> Result<Option<Block>, EngineError> {
         loop {
             let packet = match self.format.next_packet() {
                 Ok(packet) => packet,
@@ -130,8 +170,8 @@ impl Decoder {
             if packet.track_id() != self.track_id {
                 continue;
             }
-            let ts = packet.ts();
-            let dur = packet.dur();
+            let starts = self.frames_of(packet.ts()) as i64 - self.lead as i64;
+            let lasts = self.frames_of(packet.dur()) as i64;
             let decoded = match self.decoder.decode(&packet) {
                 Ok(decoded) => decoded,
                 Err(SymphoniaError::DecodeError(_)) => continue,
@@ -160,15 +200,16 @@ impl Decoder {
             let mut samples = scratch.samples().to_vec();
 
             // Trim what precedes an accurate seek's target inside this packet.
-            if let Some(target) = self.skip_until_ts {
-                if ts + dur <= target {
+            if let Some(target) = self.skip_until {
+                // A WebM says when each packet is, and seldom how long.
+                if starts + if lasts > 0 { lasts } else { frames as i64 } <= target {
                     continue;
                 }
-                if ts < target {
-                    let drop_frames = ((target - ts) as usize).min(frames);
+                if starts < target {
+                    let drop_frames = ((target - starts) as usize).min(frames);
                     samples.drain(..drop_frames * channels);
                 }
-                self.skip_until_ts = None;
+                self.skip_until = None;
             }
             if samples.is_empty() {
                 continue;
@@ -183,7 +224,13 @@ impl Decoder {
 
     /// Seeks to `position_ms`. Answers where it actually landed, in milliseconds.
     pub fn seek(&mut self, position_ms: u64) -> Result<u64, EngineError> {
-        let time = Time::new(position_ms / 1000, (position_ms % 1000) as f64 / 1000.0);
+        careful(|| self.seek_to(position_ms))
+    }
+
+    fn seek_to(&mut self, position_ms: u64) -> Result<u64, EngineError> {
+        // Opus is heard from a little before.
+        let from = if self.lead > 0 { position_ms.saturating_sub(opus::SETTLES_MS) } else { position_ms };
+        let time = Time::new(from / 1000, (from % 1000) as f64 / 1000.0);
         let seeked = self
             .format
             .seek(
@@ -195,8 +242,10 @@ impl Decoder {
             )
             .map_err(|e| EngineError::Decode(format!("seek failed: {e}")))?;
         self.decoder.reset();
-        self.skip_until_ts = Some(seeked.required_ts);
-        Ok(seeked.required_ts * 1000 / self.sample_rate.max(1) as u64)
+        let rate = u64::from(self.sample_rate.max(1));
+        let lands = if self.lead > 0 { position_ms * rate / 1000 } else { self.frames_of(seeked.required_ts) };
+        self.skip_until = Some(lands as i64);
+        Ok(lands * 1000 / rate)
     }
 }
 
@@ -316,6 +365,50 @@ pub(crate) mod tests {
             .err()
             .expect("refused");
         assert!(matches!(err, EngineError::Unsupported(_)), "{err:?}");
+    }
+
+    /// The same second and a half of two tones, as YouTube wraps it and as a file of one's own is.
+    #[test]
+    fn opus_is_heard_whole_in_both_its_containers() {
+        for (bytes, kind) in [(&include_bytes!("../../tests/fixtures/tones.webm")[..], "webm"), (&include_bytes!("../../tests/fixtures/tones.opus")[..], "opus")] {
+            let open = || Decoder::open(Box::new(Cursor::new(bytes)), Some(kind)).unwrap();
+            let mut d = open();
+            assert_eq!((d.sample_rate(), d.channels()), (48_000, 2), "{kind}");
+            assert!(d.duration_ms().unwrap().abs_diff(1_500) <= 21, "{kind} {:?}", d.duration_ms());
+            let all = drain(&mut d);
+            assert!((all.len() / 2).abs_diff(72_000) < 1_000, "{kind}: {}", all.len() / 2);
+            // 440 Hz to the left and 660 to the right, at the same half of the scale as they went in, from the first moment.
+            for (channel, hz) in [(0, 440.0f64), (1, 660.0)] {
+                let off = (4_800..60_000).map(|i| (f64::from(all[i * 2 + channel]) - (std::f64::consts::TAU * hz * i as f64 / 48_000.0).sin() * 0.5).abs()).fold(0.0, f64::max);
+                assert!(off < 0.05, "{kind} {hz}: {off}");
+            }
+            let mut d = open();
+            assert_eq!(d.seek(1_000).unwrap(), 1_000);
+            let rest = drain(&mut d);
+            assert_eq!(rest.len(), all.len() - 96_000, "{kind}");
+            let off = rest.iter().zip(&all[96_000..]).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max);
+            assert!(off < 0.02, "{kind}: {off} after a seek");
+        }
+    }
+
+    /// Whatever comes from the network, a song that is not one ends and does not bring the app down.
+    #[test]
+    fn a_broken_opus_is_skipped() {
+        let whole = include_bytes!("../../tests/fixtures/tones.webm");
+        let mut seed = 11u32;
+        for _ in 0..150 {
+            let mut bytes = whole.to_vec();
+            for _ in 0..40 {
+                seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+                let at = 600 + (seed >> 8) as usize % (bytes.len() - 600);
+                bytes[at] = (seed >> 3) as u8;
+            }
+            if let Ok(mut d) = Decoder::open(Box::new(Cursor::new(bytes)), Some("webm")) {
+                while let Ok(Some(block)) = d.next_block() {
+                    assert!(block.samples.iter().all(|x| x.is_finite()));
+                }
+            }
+        }
     }
 
     /// A second of mono AAC whose MP4 says two channels, as nearly every encoder writes it.

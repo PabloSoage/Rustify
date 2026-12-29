@@ -207,7 +207,16 @@ compose.desktop {
         // taken by an app that keeps under 100 MB of objects, 399 with these and the archive below.
         // Only the JVM's quick compiler: a frame of a scrolling list takes the same (0.96 ms against 0.89),
         // and compiling everything a second time cost two to four times the processor while the app warmed up.
-        jvmArgs("-XX:+UseSerialGC", "-Xms48m", "-XX:TieredStopAtLevel=1")
+        // Java's own 2D is not what draws here, and on Windows it opened a second graphics driver (45 MB). Of what
+        // Skia keeps on the card, 96 MB instead of 256; and a ceiling, as Java's own is a quarter of the PC.
+        jvmArgs(
+            "-XX:+UseSerialGC", "-Xms48m", "-Xmx1g", "-XX:TieredStopAtLevel=1", "-XX:MinHeapFreeRatio=15", "-XX:MaxHeapFreeRatio=30",
+            "-Dsun.java2d.d3d=false", "-Dskiko.gpu.resourceCacheLimit=${96 * 1024 * 1024}",
+        )
+        // The app's own classes, read once: written by Java when Rustify is first closed, and again after an update.
+        // 22 MB less and a second of processor less at every start. Only where the app's folder is the user's to
+        // write, which an installed one on Linux is not, and a Mac's is signed.
+        if (hostOs == "windows") jvmArgs("-XX:+AutoCreateSharedArchive", "-XX:SharedArchiveFile=\$APPDIR/rustify.jsa")
 
         nativeDistributions {
             // Per host, because jpackage only builds for the system it runs on, and because asking a

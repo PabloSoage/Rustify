@@ -55,7 +55,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
@@ -381,12 +380,7 @@ private fun RecapCard(card: RecapMusic.Card, r: Recap, active: Boolean) {
     }.orEmpty()
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(bright, dark)))) {
         when {
-            behind.isNotBlank() -> AsyncImage(
-                // Asked for tiny, so stretched it is soft even where Modifier.blur does nothing (Android < 12).
-                model = ImageRequest.Builder(LocalPlatformContext.current).data(behind).size(48).build(),
-                contentDescription = null, contentScale = ContentScale.Crop, alpha = 0.6f,
-                modifier = Modifier.fillMaxSize().blur(40.dp)
-            )
+            behind.isNotBlank() -> com.varuna.rustify.ui.SoftCover(behind, alpha = 0.6f, Modifier.fillMaxSize())
             card == RecapMusic.Card.MINUTES -> CoverWall(remember(r) { coversOf(r) }, Modifier.fillMaxSize().graphicsLayer { alpha = 0.22f })
         }
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.25f), dark.copy(alpha = 0.85f)))))

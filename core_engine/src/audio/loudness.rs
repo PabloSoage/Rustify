@@ -166,6 +166,18 @@ impl Meter {
         mean(&loud).map(loudness)
     }
 
+    /// Loudness range in LU (EBU Tech 3342): between the quiet tenth and the loud twentieth of its 3 s stretches.
+    pub fn range(&self) -> Option<f64> {
+        let loudness = |power: f64| -0.691 + 10.0 * power.log10();
+        let stretches: Vec<f64> =
+            self.steps.windows(30).map(|w| w.iter().sum::<f64>() / 30.0).filter(|p| loudness(*p) > ABSOLUTE_GATE_LUFS).collect();
+        let gate = loudness(stretches.iter().sum::<f64>() / stretches.len().max(1) as f64) - 20.0;
+        let mut loud: Vec<f64> = stretches.into_iter().map(loudness).filter(|l| *l > gate).collect();
+        loud.sort_by(f64::total_cmp);
+        let at = |share: f64| loud.get(((loud.len().max(1) - 1) as f64 * share).round() as usize).copied();
+        Some(at(0.95)? - at(0.10)?)
+    }
+
     pub fn measured(&self) -> Option<Measured> {
         let gain = REFERENCE_LUFS - self.lufs()?;
         Some(Measured {

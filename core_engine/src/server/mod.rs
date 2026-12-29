@@ -323,6 +323,17 @@ pub fn register_proxy<E: Env>(
     Some(server.stream_url(&handles::register::<E>(entry)))
 }
 
+/// Registers `url`, asked for with `headers`, to go through as it is; None when the server is not running.
+pub fn register_upstream<E: Env>(url: String, headers: Vec<(String, String)>, mime: &str) -> Option<String> {
+    let server = current()?;
+    let entry = StreamEntry {
+        served: Served::Upstream { url, headers },
+        mime: Some(mime.to_owned()),
+        expires_at_ms: Some(E::now_ms() + DEFAULT_TTL_MS),
+    };
+    Some(server.stream_url(&handles::register::<E>(entry)))
+}
+
 /// Registers an already-existing local file to be served over loopback and LAN.
 ///
 /// Refuses to register if the file does not exist on disk or if the local server is not running.
@@ -423,7 +434,35 @@ async fn serve_stream<E: Env>(handle: &str, range_header: Option<&str>) -> Respo
             sng_id,
             cache_path,
         } => serve_proxy::<E>(url, sng_id, cache_path.as_deref(), &mime, range_header).await,
+        Served::Upstream { url, headers } => serve_upstream::<E>(url, headers, &mime, range_header).await,
     }
+}
+
+/// The upstream's answer as it comes: its status, the piece it says it is, and its bytes.
+async fn serve_upstream<E: Env>(url: &str, headers: &[(String, String)], mime: &str, range_header: Option<&str>) -> Response<ResBody> {
+    let mut request = HttpRequest::get(url);
+    request.headers = headers.to_vec();
+    if let Some(range) = range_header {
+        request = request.header("Range", range);
+    }
+    let (head, stream) = match E::fetch_stream(request).await {
+        Ok(pair) => pair,
+        Err(e) => {
+            E::log(LogLevel::Warn, "LocalServer", &format!("the song's server does not answer: {e}"));
+            return text(StatusCode::BAD_GATEWAY, "upstream unreachable");
+        }
+    };
+    let status = StatusCode::from_u16(head.status).unwrap_or(StatusCode::BAD_GATEWAY);
+    if !head.is_success() {
+        return text(status, "upstream refused");
+    }
+    let mut builder = Response::builder().status(status).header(header::CONTENT_TYPE, mime).header(header::ACCEPT_RANGES, "bytes");
+    for name in [header::CONTENT_LENGTH, header::CONTENT_RANGE] {
+        if let Some(value) = head.header(name.as_str()) {
+            builder = builder.header(name, value);
+        }
+    }
+    builder.body(Through(stream).boxed()).unwrap_or_else(|_| text(StatusCode::INTERNAL_SERVER_ERROR, ""))
 }
 
 async fn serve_file<E: Env>(
@@ -646,6 +685,18 @@ fn json(status: StatusCode, body: &str) -> Response<ResBody> {
 // =============================================================================
 // STREAMING BODY
 // =============================================================================
+
+/// A response body that is another's.
+struct Through(crate::env::ByteStream);
+
+impl Body for Through {
+    type Data = Bytes;
+    type Error = std::io::Error;
+
+    fn poll_frame(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Result<Frame<Bytes>, std::io::Error>>> {
+        self.get_mut().0.poll_chunk(cx).map(|chunk| chunk.map(|c| c.map(Frame::data).map_err(std::io::Error::other)))
+    }
+}
 
 /// A response body read off a file a chunk at a time.
 ///

@@ -1,6 +1,8 @@
 package com.varuna.rustify.engine
 
 import com.varuna.rustify.bridge.FullTrack
+import com.varuna.rustify.platform.KeyValueStore
+import com.varuna.rustify.platform.MemoryStore
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +32,12 @@ class QueuePlayerTest {
         override fun send(command: EngineCommand) { sent += command }
         override fun events(): Flow<EngineEvent> = incoming
         val actions = mutableListOf<JsonObject>()
-        override fun reduce(stateJson: String, actionJson: String): String {
+        /** Whether each answer asks for the queue to be kept, as the core's do. */
+        var keeps = false
+        override fun reduce(stateJson: String, actionJson: String): String =
+            answer(stateJson, actionJson).let { if (keeps) it.replace("\"effects\":[", "\"effects\":[{\"type\":\"persist\"},").replace("},]", "}]") else it }
+
+        private fun answer(stateJson: String, actionJson: String): String {
             val action = Json.parseToJsonElement(actionJson).jsonObject
             actions += action
             val type = action["type"]?.jsonPrimitive?.content
@@ -70,6 +77,28 @@ class QueuePlayerTest {
             places.remove(trackId)
             return """{"success":true}"""
         }
+    }
+
+    @Test
+    fun aSongThatGoesOnKeepsItsPlaceAndNotTheListAgain() {
+        val kept = MemoryStore()
+        val written = mutableListOf<String>()
+        val store = object : KeyValueStore by kept {
+            override fun putString(key: String, value: String?) { written += key; kept.putString(key, value) }
+        }
+        val backend = FakeBackend().apply { keeps = true }
+        val player = QueuePlayer(CoroutineScope(Dispatchers.Unconfined), backend, store)
+        player.playAll(listOf(ytm("a", "A"), ytm("b", "B"), ytm("c", "C")), 0)
+        player.next()
+        player.jumpTo(2)
+        assertEquals(1, written.count { it == "queue_v2" }, "the songs once")
+
+        val again = QueuePlayer(CoroutineScope(Dispatchers.Unconfined), FakeBackend(), kept).also { it.restore() }
+        assertEquals(2, again.ui.value.index)
+        assertEquals("ytm:c", again.ui.value.current?.id)
+        // A place of other songs is not believed.
+        kept.putString("queue_place", """{"id":"ytm:z","index":1}""")
+        assertEquals(0, QueuePlayer(CoroutineScope(Dispatchers.Unconfined), FakeBackend(), kept).also { it.restore() }.ui.value.index)
     }
 
     private fun ytm(video: String, name: String) = FullTrack(id = "ytm:$video", name = name)
@@ -117,6 +146,30 @@ class QueuePlayerTest {
         player.playAll(list, start = 1)
 
         assertEquals(0, player.ui.value.index)
+    }
+
+    @Test
+    fun `a pause while the song is on its way is kept`() {
+        val backend = FakeBackend()
+        // Nothing launched runs until it is let to, as while the song's address is asked for.
+        val waiting = mutableListOf<kotlinx.coroutines.Runnable>()
+        val later = object : kotlinx.coroutines.CoroutineDispatcher() {
+            override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: kotlinx.coroutines.Runnable) { waiting += block }
+        }
+        fun letRun() { while (waiting.isNotEmpty()) waiting.removeAt(0).run() }
+        val player = QueuePlayer(CoroutineScope(later), backend)
+        letRun()
+        val song = listOf(FullTrack(id = "local:file:///a.flac", name = "A"))
+
+        player.playAll(song, start = 0)
+        player.pause()
+        letRun()
+        assertEquals(false, backend.sent.filterIsInstance<EngineCommand.Load>().single().play)
+
+        // The next one asked for sounds, as ever.
+        player.playAll(song, start = 0)
+        letRun()
+        assertEquals(true, backend.sent.filterIsInstance<EngineCommand.Load>().last().play)
     }
 
     @Test

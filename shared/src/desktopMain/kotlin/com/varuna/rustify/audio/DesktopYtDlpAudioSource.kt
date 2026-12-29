@@ -70,7 +70,7 @@ class DesktopYtDlpAudioSource : AudioSourceProvider {
                 val exe = program() ?: error("yt-dlp is not installed (not on PATH)")
                 val ytId = videoIdOf(track, hint)
                 val (code, out) = Executables.run(
-                    listOf(exe, "-g", "-f", FORMAT, "--no-warnings", watchUrl(ytId)),
+                    listOf(exe, "-g", "-f", "251/$FORMAT", "--no-warnings", watchUrl(ytId)),
                     timeoutSeconds = RESOLVE_TIMEOUT_S,
                 ) ?: error("yt-dlp did not finish")
                 val url = out.lineSequence().map { it.trim() }.firstOrNull { it.startsWith("http") }
@@ -79,7 +79,7 @@ class DesktopYtDlpAudioSource : AudioSourceProvider {
                     uri = url,
                     // googlevideo URLs expire in ~6h; advisory value for invalidations.
                     expiresAtMs = System.currentTimeMillis() + 6 * 60 * 60 * 1000L,
-                    mimeType = "audio/mp4",
+                    mimeType = if ("mime=audio%2Fwebm" in url) "audio/webm" else "audio/mp4",
                     cache = CacheHint(upstreamUrl = url)
                 )
             }
@@ -114,7 +114,7 @@ class DesktopYtDlpAudioSource : AudioSourceProvider {
     private companion object {
         const val TAG = "DesktopYtDlpAudioSource"
 
-        /** AAC (itag 140, or any M4A audio), never Opus: the engine cannot decode it. */
+        /** AAC (itag 140, or any M4A audio): a file of one's own keeps its tags and cover in an M4A, and plays anywhere. */
         const val FORMAT = "140/bestaudio[ext=m4a]/bestaudio[acodec^=mp4a]"
 
         /** Under the chain's 40 s, so the process is gone before the budget is. */

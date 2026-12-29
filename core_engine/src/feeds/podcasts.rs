@@ -4,6 +4,8 @@
 // asked. OPML in and out, which is how podcast apps hand over what somebody follows.
 
 use super::{asked, Item, Kept};
+use crate::chapters::{self, Told};
+use crate::session::Chapter;
 use crate::calendar::days_from_civil;
 use crate::env::{Env, EnvError, HttpRequest};
 use quick_xml::events::Event;
@@ -175,6 +177,7 @@ fn parse(xml: &str, feed: &str) -> Show {
     reader.config_mut().check_end_names = false;
     let mut show = Show::default();
     let mut episode: Option<Episode> = None;
+    let mut told = Told::default();
     let (mut path, mut text) = (Vec::<String>::new(), String::new());
     while let Ok(event) = reader.read_event() {
         match event {
@@ -187,6 +190,14 @@ fn parse(xml: &str, feed: &str) -> Show {
                     }
                 }
             }
+            Event::Start(tag) | Event::Empty(tag) if tag.name().as_ref() == "podcast:chapters" => told.list = attribute(&tag, "url"),
+            Event::Start(tag) | Event::Empty(tag) if tag.name().as_ref() == "psc:chapter" => {
+                if let Some(start_ms) = chapters::clock(&attribute(&tag, "start")) {
+                    told.chapters.push(Chapter { start_ms, title: attribute(&tag, "title"), image: attribute(&tag, "image"), ..Chapter::default() });
+                }
+            }
+            // What was made to be read by a player, over what was found in the notes.
+            Event::Start(tag) if tag.name().as_ref() == "psc:chapters" => told.chapters.clear(),
             Event::Start(tag) | Event::Empty(tag) if tag.name().as_ref() == "itunes:image" => {
                 let url = attribute(&tag, "href");
                 match &mut episode {
@@ -200,6 +211,7 @@ fn parse(xml: &str, feed: &str) -> Show {
                         break;
                     }
                     episode = Some(Episode::default());
+                    told = Told::default();
                 }
                 path.push(tag.name().as_ref().to_string());
                 text.clear();
@@ -215,12 +227,18 @@ fn parse(xml: &str, feed: &str) -> Show {
                 let value = std::mem::take(&mut text);
                 let value = value.trim();
                 let name = tag.name().as_ref().to_string();
+                if episode.is_some() && told.chapters.is_empty() && matches!(name.as_str(), "content:encoded" | "description" | "itunes:summary") {
+                    told.chapters = chapters::in_notes(value);
+                }
                 // Not an element inside another one: `<image><title>` is not the show's.
                 let parent = path.iter().rev().nth(1).map(String::as_str);
                 match (&mut episode, name.as_str()) {
                     (Some(_), "item") => {
                         let done = episode.take().unwrap_or_default();
                         if !done.id.is_empty() {
+                            if told != Told::default() {
+                                chapters::tell(&done.id, std::mem::take(&mut told));
+                            }
                             show.episodes.push(done);
                         }
                     }
@@ -265,9 +283,36 @@ pub(crate) fn plain(html: &str) -> String {
             _ => {}
         }
     }
-    let out = out.replace("&nbsp;", " ").replace("&quot;", "\"").replace("&#39;", "'").replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&");
-    out.split_whitespace().collect::<Vec<_>>().join(" ")
+    entities(&out).split_whitespace().collect::<Vec<_>>().join(" ")
 }
+
+/// `&#8217;`, `&rsquo;` and their like as what they stand for; what is not one stays as it is.
+fn entities(text: &str) -> String {
+    let (mut out, mut rest) = (String::with_capacity(text.len()), text);
+    while let Some(at) = rest.find('&') {
+        out += &rest[..at];
+        rest = &rest[at..];
+        let known = rest.bytes().take(12).position(|b| b == b';').and_then(|end| {
+            let name = &rest[1..end];
+            let c = match name.strip_prefix('#') {
+                Some(n) => char::from_u32(n.strip_prefix(['x', 'X']).map_or_else(|| n.parse(), |hex| u32::from_str_radix(hex, 16)).ok()?)?,
+                None => NAMED.iter().find(|(n, _)| *n == name)?.1,
+            };
+            Some((c, end + 1))
+        });
+        let (c, long) = known.unwrap_or(('&', 1));
+        out.push(c);
+        rest = &rest[long..];
+    }
+    out + rest
+}
+
+/// The ones feeds use: letters come as themselves.
+#[rustfmt::skip]
+const NAMED: [(&str, char); 19] = [
+    ("amp", '&'), ("lt", '<'), ("gt", '>'), ("quot", '"'), ("apos", '\''), ("nbsp", ' '), ("rsquo", '’'), ("lsquo", '‘'), ("rdquo", '”'),
+    ("ldquo", '“'), ("ndash", '–'), ("mdash", '—'), ("hellip", '…'), ("bull", '•'), ("middot", '·'), ("laquo", '«'), ("raquo", '»'), ("iexcl", '¡'), ("iquest", '¿'),
+];
 
 fn short(text: String) -> String {
     if text.chars().count() <= 500 { text } else { text.chars().take(499).chain(['…']).collect() }
@@ -373,6 +418,26 @@ mod tests {
         assert_eq!((second.title.as_str(), second.about.as_str(), second.image.as_str(), second.duration_ms), ("Second & last", "It’s here", "https://a.test/2.png", 90_000));
         assert_eq!((first.id.as_str(), first.duration_ms, first.image.as_str()), ("episode:https://a.test/1.mp3?a=1&b=2", 3_723_000, "https://a.test/show.png"));
         assert_eq!(second.published_at - first.published_at, 24 * 3_600_000);
+    }
+
+    #[tokio::test]
+    async fn an_episode_brings_its_chapters() {
+        let _guard = mock::lock_and_reset();
+        let item = |n: u8, more: &str| format!(r#"<item><title>{n}</title><enclosure url="https://ch.test/{n}.mp3" type="audio/mpeg"/>{more}</item>"#);
+        let notes = "<description>&lt;p&gt;0:00 A&lt;/p&gt;&lt;p&gt;1:00 B&lt;/p&gt;&lt;p&gt;2:00 C&lt;/p&gt;</description>";
+        let podlove = r#"<psc:chapters version="1.2"><psc:chapter start="00:00:00" title="One"/><psc:chapter start="00:03:00.000" title="Two &amp;amp; a half"/></psc:chapters>"#;
+        let feed = format!("<rss><channel><title>T</title>{}{}{}</channel></rss>", item(1, notes), item(2, &format!("{notes}{podlove}")), item(3, r#"<podcast:chapters url="https://ch.test/3.json" type="application/json+chapters"/>"#));
+        parse(&feed.replace("&amp;amp;", "&amp;"), "https://ch.test/feed");
+        mock::on_url("https://ch.test/3.json", HttpResponse::ok(r#"{"chapters":[{"startTime":0,"title":"X"},{"startTime":9,"title":"Y"}]}"#));
+        for (n, expected) in [(1, vec!["A", "B", "C"]), (2, vec!["One", "Two & a half"]), (3, vec!["X", "Y"])] {
+            let found = chapters::of::<MockEnv>(&format!("episode:https://ch.test/{n}.mp3"), "nowhere").await;
+            assert_eq!(found.iter().map(|c| c.title.as_str()).collect::<Vec<_>>(), expected);
+        }
+    }
+
+    #[test]
+    fn notes_are_read_without_their_html() {
+        assert_eq!(plain("<p>It&#8217;s&nbsp;&#x201C;here&rdquo;</p>&hellip; A&B; &unknown; &#0; R&amp;amp;B &"), "It’s “here” … A&B; &unknown; \0 R&amp;B &");
     }
 
     #[test]

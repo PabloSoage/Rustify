@@ -57,6 +57,9 @@ interface McpHost {
     /** 0..1, or null where the platform does not set the volume itself (the phone's is the system's). */
     val volume: Float?
     fun setVolume(level: Float): Boolean
+
+    /** Saves [tracks] in the download folder; false where there is none (none picked, or no such thing here). */
+    fun download(tracks: List<FullTrack>): Boolean = false
 }
 
 /**
@@ -257,6 +260,17 @@ class McpTools(private val host: McpHost) {
             buildJsonObject { put("added", tracks.size); put("queue_length", after.queue.size) }
         },
         McpTool(
+            name = "download_tracks",
+            description = "Saves these tracks (ids from search, get_queue or list results) in the person's download folder.",
+            inputSchema = schema(required = listOf("track_ids")) {
+                putJsonObject("track_ids") { put("type", "array"); put("minItems", 1); putJsonObject("items") { put("type", "string") } }
+            },
+        ) { args ->
+            val tracks = lookUp(args.strings("track_ids"))
+            if (!host.download(tracks)) throw McpToolError("No download folder is set: pick one in Settings, Downloads")
+            buildJsonObject { put("downloading", tracks.size) }
+        },
+        McpTool(
             name = "play_collection",
             description = "Plays a whole album or playlist by id (from search or list_playlists), optionally shuffled. " +
                 "source is only needed for a YouTube Music id no tool has listed.",
@@ -407,7 +421,7 @@ class McpTools(private val host: McpHost) {
                 putJsonObject("on") { put("type", "boolean"); put("description", "Left out, it only answers how it goes.") }
             },
         ) { args ->
-            args.bool("on")?.let(Karaoke::turn)
+            args.bool("on")?.let { Karaoke.turn(it) }
             buildJsonObject {
                 put("on", Karaoke.on.value)
                 when (val now = Karaoke.state.value) {

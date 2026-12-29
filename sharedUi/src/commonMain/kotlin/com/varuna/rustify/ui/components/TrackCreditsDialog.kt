@@ -26,6 +26,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.varuna.rustify.ui.resources.*
+import androidx.compose.ui.platform.LocalUriHandler
+import com.varuna.rustify.bridge.PluginFact
+import com.varuna.rustify.bridge.Plugins
 import com.varuna.rustify.bridge.SpotifyRepository
 import com.varuna.rustify.bridge.TrackCredits
 
@@ -46,6 +49,13 @@ fun TrackCreditsDialog(
         credits = runCatching { spotifyRepo.getTrackCredits(trackId) }.getOrNull()
         failed = credits == null
     }
+    // What the plugins know of it, if there are any.
+    var facts by remember(trackId) { mutableStateOf<List<Pair<String, List<PluginFact>>>>(emptyList()) }
+    LaunchedEffect(trackId) {
+        Plugins.ready()
+        if (Plugins.all.value.any { it.does(Plugins.FACTS) }) runCatching { spotifyRepo.getTrack(trackId) }.getOrNull()?.let { facts = Plugins.facts(it) }
+    }
+    val uris = LocalUriHandler.current
     val green = AccentColor
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -54,8 +64,8 @@ fun TrackCreditsDialog(
         text = {
             val c = credits
             when {
-                c != null && c.groups.isNotEmpty() -> LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
-                    c.groups.forEach { group ->
+                (c != null && c.groups.isNotEmpty()) || facts.isNotEmpty() -> LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
+                    c?.groups.orEmpty().forEach { group ->
                         item {
                             Text(
                                 group.name, color = green, fontWeight = FontWeight.Bold, fontSize = 13.sp,
@@ -76,7 +86,18 @@ fun TrackCreditsDialog(
                             }
                         }
                     }
-                    if (c.sources.isNotEmpty()) item {
+                    facts.forEach { (plugin, known) ->
+                        item { Text(plugin, color = green, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)) }
+                        items(known) { fact ->
+                            androidx.compose.foundation.layout.Column(
+                                Modifier.fillMaxWidth().then(fact.url?.let { url -> Modifier.clickable { uris.openUri(url) } } ?: Modifier).padding(vertical = 6.dp),
+                            ) {
+                                Text(fact.value, color = if (fact.url != null) Color.White else Color.LightGray, fontSize = 15.sp)
+                                Text(fact.name, color = Color.Gray, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                    if (c != null && c.sources.isNotEmpty()) item {
                         Text(
                             stringResource(Res.string.track_credits_source, c.sources.joinToString(", ")),
                             color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(top = 16.dp)

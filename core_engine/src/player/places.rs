@@ -99,7 +99,7 @@ pub struct Applied {
 
 /// Notes that a place was removed now (`session` and `bookmark` call this).
 pub(crate) async fn forgotten_now<E: Env>(kind: &str, id: &str) -> Result<(), EnvError> {
-    let mut list: Vec<Forgotten> = storage::get_json_or_default::<E, _>(FORGOTTEN_KEY).await;
+    let mut list: Vec<Forgotten> = storage::get_json_to_change::<E, _>(FORGOTTEN_KEY).await?;
     list.retain(|f| !(f.kind == kind && f.id == id));
     list.push(Forgotten {
         kind: kind.to_string(),

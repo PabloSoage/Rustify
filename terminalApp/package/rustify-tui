@@ -1,0 +1,13 @@
+#!/bin/sh
+# Follows links, so that one in ~/.local/bin works.
+me=$0
+while [ -h "$me" ]; do
+  to=$(readlink "$me")
+  case $to in /*) me=$to ;; *) me=$(dirname "$me")/$to ;; esac
+done
+here=$(CDPATH= cd -- "$(dirname -- "$me")" && pwd)
+# What the core and the sound driver say would land on the drawn screen.
+[ $# -gt 0 ] || exec 2>/dev/null
+exec "$here/runtime/bin/java" -XX:+UseSerialGC -Xms16m -Xmx512m -XX:TieredStopAtLevel=1 -Djava.awt.headless=true \
+  -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 --enable-native-access=ALL-UNNAMED \
+  -Dcompose.application.resources.dir="$here/core" -Drustify.version=@version@ -cp "$here/lib/*" com.varuna.rustify.terminal.MainKt "$@"

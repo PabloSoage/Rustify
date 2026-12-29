@@ -1,0 +1,4 @@
+/* What is said to Siri. Not a string catalogue: those take these only from iOS 17 on. */
+"Pause ${applicationName}" = "${applicationName} を一時停止";
+"Next song in ${applicationName}" = "${applicationName} で次の曲";
+"Play music in ${applicationName}" = "${applicationName} で音楽を再生";

@@ -33,8 +33,19 @@ import com.varuna.rustify.ui.resources.smart_downloads_waiting
 import com.varuna.rustify.ui.resources.smart_downloads_working
 import org.jetbrains.compose.resources.stringResource
 
+/** How much something may take, in MB: one of [options]. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun SpaceLimit(chosen: Int, options: List<Int>, onChoose: (Int) -> Unit) {
+    Text(stringResource(Res.string.smart_downloads_cap), color = Color.White, fontSize = 13.sp)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { mb ->
+            FilterChip(selected = chosen == mb, onClick = { onChoose(mb) }, label = { Text(if (mb < 1024) "$mb MB" else "${mb / 1024} GB") })
+        }
+    }
+}
+
 /** Downloads: songs kept by themselves for when there is no network ([SmartDownloads]). */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SmartDownloadsSection() {
     val platform = LocalAppPlatform.current
@@ -56,18 +67,9 @@ fun SmartDownloadsSection() {
         )
         if (on) {
             Spacer(Modifier.height(12.dp))
-            Text(stringResource(Res.string.smart_downloads_cap), color = Color.White, fontSize = 13.sp)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(512, 1024, 2048, 5120, 10240).forEach { mb ->
-                    FilterChip(
-                        selected = cap == mb,
-                        onClick = {
-                            cap = mb
-                            SmartDownloads.setCapMb(platform, mb)
-                        },
-                        label = { Text(if (mb < 1024) "$mb MB" else "${mb / 1024} GB") },
-                    )
-                }
+            SpaceLimit(cap, listOf(512, 1024, 2048, 5120, 10240)) {
+                cap = it
+                SmartDownloads.setCapMb(platform, it)
             }
             Hint(stringResource(Res.string.smart_downloads_kept, status.songs, (status.bytes shr 20).toInt()))
             if (status.working || status.waiting) {

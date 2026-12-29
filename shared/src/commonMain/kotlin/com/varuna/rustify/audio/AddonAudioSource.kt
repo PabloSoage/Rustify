@@ -90,30 +90,9 @@ class AddonAudioSource(
         }
     }
 
-    /**
-     * Returns null when this addon should not be asked at all — a kind it does not declare, a local
-     * file, or a track with nothing to match on.
-     */
-    private fun queryFor(track: FullTrack): JsonObject? {
-        val ref = TrackRef.parse(track.id) ?: return null
-        val kind = when (ref) {
-            is TrackRef.Spotify -> "spotify"
-            is TrackRef.Ytm -> "ytm"
-            // Never sent: see the class comment.
-            is TrackRef.Local, is TrackRef.SpotifyLocal, is TrackRef.Radio, is TrackRef.Episode -> return null
-        }
-        if (!addon.handlesKind(kind)) return null
-        if (ref.raw.isBlank() && track.isrc.isBlank()) return null
-
-        return buildJsonObject {
-            put("kind", kind)
-            put("id", if (ref is TrackRef.Ytm) ref.videoId else ref.raw)
-            put("title", track.name)
-            put("artists", JsonArray(track.artists.map { JsonPrimitive(it.name) }))
-            put("duration_ms", track.durationMs)
-            put("isrc", track.isrc)
-        }
-    }
+    /** Null when this addon should not be asked at all: a kind it does not declare, or nothing to say of the track. */
+    private fun queryFor(track: FullTrack): JsonObject? =
+        songQuery(track)?.takeIf { addon.handlesKind(it.optString("kind")) }
 
     /** Returns the answer object, or null when the addon simply does not have the track. */
     private suspend fun ask(query: JsonObject): JsonObject? {
@@ -136,5 +115,25 @@ class AddonAudioSource(
         /** The addon id inside a provider id, or null if it is not one of ours. */
         fun addonIdOf(providerId: String): String? =
             providerId.takeIf { it.startsWith("addon:") }?.removePrefix("addon:")
+    }
+}
+
+/** All that somebody else's source is told about [track] (the core's `TrackQuery`), or null when it is not to be told. */
+internal fun songQuery(track: FullTrack): JsonObject? {
+    val ref = TrackRef.parse(track.id) ?: return null
+    val kind = when (ref) {
+        is TrackRef.Spotify -> "spotify"
+        is TrackRef.Ytm -> "ytm"
+        // Never sent: see the class comment.
+        is TrackRef.Local, is TrackRef.SpotifyLocal, is TrackRef.Radio, is TrackRef.Episode -> return null
+    }
+    if (ref.raw.isBlank() && track.isrc.isBlank()) return null
+    return buildJsonObject {
+        put("kind", kind)
+        put("id", if (ref is TrackRef.Ytm) ref.videoId else ref.raw)
+        put("title", track.name)
+        put("artists", JsonArray(track.artists.map { JsonPrimitive(it.name) }))
+        put("duration_ms", track.durationMs)
+        put("isrc", track.isrc)
     }
 }

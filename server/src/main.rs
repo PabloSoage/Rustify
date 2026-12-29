@@ -14,16 +14,20 @@ mod fetch;
 mod files;
 mod hear;
 mod mcp;
+mod party;
 mod spotify_window;
 mod stream;
+mod subsonic;
+mod vault;
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use axum::body::Bytes;
-use axum::extract::{DefaultBodyLimit, Path, State};
+use axum::extract::{DefaultBodyLimit, Path, Request, State};
 use axum::http::{header, HeaderValue, StatusCode};
+use axum::middleware::Next;
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{any, get, post};
 use axum::Router;
@@ -88,9 +92,19 @@ pub struct Inner {
     pub guard: auth::Guard,
     /// AI agents, handed to the page that is open.
     pub mcp: mcp::Mcp,
+    /// What the guests of a party ask for.
+    pub party: party::Party,
+    /// The code an app is let in with.
+    pub pairing: auth::Pairing,
+    /// The music, for the players that speak Subsonic.
+    pub subsonic: subsonic::Subsonic,
+    /// The copy the devices keep in step through.
+    pub vault: vault::Vault,
     pub secure_cookies: bool,
     /// A page opened at this machine needs no password (`--password-on-this-machine` turns it off).
     pub trust_this_machine: bool,
+    /// It listens to this machine alone, so nobody else is told to come.
+    pub only_here: bool,
     /// The port of the core's stream server on 127.0.0.1, when it started.
     pub stream_port: Option<u16>,
     /// The stream cache's folder, the only one its methods may be pointed at.
@@ -192,6 +206,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         None => None,
     };
 
+    hear::forget_sent(&stream_cache.to_string_lossy(), std::time::Duration::ZERO);
     let app = App(Arc::new(Inner {
         core,
         token: args.token.clone().map(|t| t.trim().to_string()).filter(|t| !t.is_empty()),
@@ -199,6 +214,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         sessions: auth::Sessions::load(&data),
         guard: auth::Guard::default(),
         mcp: mcp::Mcp::load(&data),
+        party: party::Party::default(),
+        pairing: auth::Pairing::default(),
+        subsonic: subsonic::Subsonic::load(&data, args.music_dirs.iter().chain(&download_dir).cloned().collect()),
+        vault: vault::Vault::load(data.join("vault"))?,
+        only_here: args.bind.ip().is_loopback(),
         secure_cookies: args.secure_cookies,
         trust_this_machine: !args.password_on_this_machine,
         stream_port,
@@ -226,10 +246,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/mcp", get(mcp::state).post(mcp::set))
         .route("/api/mcp/next", get(mcp::next))
         .route("/api/mcp/answer/{id}", post(mcp::answer))
+        .route("/api/party", post(party::host))
+        .route("/api/pair", post(auth::pair_code))
+        .route("/pair", post(auth::pair).layer(DefaultBodyLimit::max(1024)))
+        .route("/api/subsonic", post(subsonic::set))
+        .route("/rest/{method}", get(subsonic::rest).post(subsonic::rest))
+        .route("/api/vault/{name}", get(vault::get).put(vault::put).delete(vault::delete).layer(DefaultBodyLimit::max(MAX_CALL_BYTES)))
+        .route("/party", get(party::page))
+        .route("/party/state", get(party::state))
+        .route("/party/search", get(party::search))
+        .route("/party/vote", post(party::vote))
         .route("/api/spotify-window", get(spotify_window::available).post(spotify_window::open))
         .route("/api/stream/{handle}", get(stream::forward))
         .route("/api/file", post(files::handle).layer(DefaultBodyLimit::max(MAX_CALL_BYTES)))
         .route("/api/hear", post(hear::hear).layer(DefaultBodyLimit::max(64 * 1024)))
+        .route("/api/hear/upload", post(hear::upload).layer(DefaultBodyLimit::disable()))
         .route("/api/raw/{*path}", get(files::raw))
         .route("/api/fetch", any(fetch::forward).layer(DefaultBodyLimit::max(MAX_CALL_BYTES)));
     let router = match args.web_root.as_ref().filter(|root| root.join("index.html").is_file()) {
@@ -237,7 +268,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             // The release carries each big file already compressed beside it (release.yml): a NAS spent
             // a second of processor on them at every first visit. Without the .br, compressed here.
             let files = ServeDir::new(root).precompressed_br().fallback(ServeFile::new(root.join("index.html")));
-            router.fallback_service(Compression::new(files))
+            let files = Router::new().fallback_service(Compression::new(files)).layer(axum::middleware::from_fn(kept));
+            router.fallback_service(files)
         }
         None => {
             tracing::warn!("no web interface (--web-root); serving the API only");
@@ -259,6 +291,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .with_graceful_shutdown(shutdown())
         .await?;
     Ok(())
+}
+
+/// How long a browser may keep a file of the page without asking. With nothing said it guessed, and showed the page of
+/// before an update. What is named after its contents, the wasm, never changes.
+async fn kept(request: Request, next: Next) -> Response {
+    let named = request.uri().path().ends_with(".wasm");
+    let mut response = next.run(request).await;
+    // A file that is not there is answered with the page.
+    let wasm = response.headers().get(header::CONTENT_TYPE).is_some_and(|t| t.as_bytes().starts_with(b"application/wasm"));
+    let keep = if named && wasm { "private, max-age=31536000, immutable" } else { "no-cache" };
+    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static(keep));
+    response
 }
 
 /// What every answer carries: the type it says is the type it is, no other site frames it, and the
@@ -291,7 +335,7 @@ async fn call(State(app): State<App>, Path(method): Path<String>, body: Bytes) -
         Err(why) => return (StatusCode::FORBIDDEN, why).into_response(),
     };
     let mut answer = app.core.call(&method, args).await;
-    if method == "voiceState" {
+    if matches!(method.as_str(), "voiceState" | "voicePart" | "mashup" | "noiseFile" | "toneFile") {
         answer = hear::seen_by_the_page(answer);
     }
     ([(header::CONTENT_TYPE, "application/json")], answer).into_response()

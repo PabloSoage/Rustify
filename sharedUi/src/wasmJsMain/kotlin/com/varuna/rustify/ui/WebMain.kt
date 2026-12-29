@@ -40,7 +40,7 @@ private fun onPaletteKey(open: () -> Unit): Unit = js(
     }, true)""",
 )
 
-private const val VERSION = "6.1.2"
+private const val VERSION = "6.2.0"
 
 /** The phone's app in a browser, the same [RustifyApp] the phone and the desktop draw (docs serie-4.x/28). */
 @OptIn(ExperimentalComposeUiApi::class)
@@ -73,6 +73,7 @@ fun main() {
     // The music the server was told to offer is local music here, and it decides: no folder can be picked.
     platform.prefs().putStringSet("local_music_directories", AppFile("/music").listChildren().map { it.fullPath }.toSet())
     com.varuna.rustify.player.SongInsights.ears = com.varuna.rustify.player.WebEars
+    com.varuna.rustify.sync.MyServer.ofThisPage = com.varuna.rustify.sync.WebDoor
     val queue = QueuePlayer(scope, WebPlayerBackend, platform.prefs()).also { it.restore() }
     scope.launch { queue.start() }
     val player = EnginePlayerController(
@@ -84,7 +85,7 @@ fun main() {
         output = MutableStateFlow(WebAudioSettings.OUTPUT_KEY),
         refreshOutput = {},
     )
-    val jam = JamSession(scope, NativeJamCore, queue, platform.prefs(), "Browser")
+    val jam = JamSession(scope, NativeJamCore, com.varuna.rustify.player.RoomPlayer { player }, platform.prefs(), "Browser")
     // Links an agent opens go where a link handed to the app goes.
     val links = kotlinx.coroutines.channels.Channel<String>(kotlinx.coroutines.channels.Channel.UNLIMITED)
     scope.launch {

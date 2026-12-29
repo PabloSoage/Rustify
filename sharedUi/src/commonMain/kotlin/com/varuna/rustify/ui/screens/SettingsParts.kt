@@ -20,6 +20,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.material3.Icon
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material.icons.filled.Construction
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Edit
@@ -85,6 +86,8 @@ import com.varuna.rustify.ui.resources.Res
 import com.varuna.rustify.ui.resources.audio_lab_title
 import com.varuna.rustify.ui.resources.home_metrics
 import com.varuna.rustify.ui.resources.minigames
+import com.varuna.rustify.ui.resources.tools
+import com.varuna.rustify.ui.resources.tools_what
 import com.varuna.rustify.ui.resources.settings_edit_matches
 import org.jetbrains.compose.resources.stringResource
 
@@ -340,10 +343,14 @@ fun SettingName(text: String, modifier: Modifier = Modifier) {
     Text(text, color = Color.White, fontSize = 15.sp, modifier = modifier.settingsTarget(text))
 }
 
+/** Where there is room to read them, [Hint]s are whole. */
+val LocalHintsWhole = staticCompositionLocalOf { false }
+
 /** What a setting does, in two lines; the rest of a longer one opens with a tap. */
 @Composable
 fun Hint(text: String, modifier: Modifier = Modifier) {
-    var open by remember(text) { mutableStateOf(false) }
+    val whole = LocalHintsWhole.current
+    var open by remember(text, whole) { mutableStateOf(whole) }
     var longer by remember(text) { mutableStateOf(false) }
     Text(
         text, color = Color(0xFF9A9A9A), fontSize = 12.sp, lineHeight = 17.sp,
@@ -392,7 +399,7 @@ fun SettingLink(title: String, icon: ImageVector? = null, detail: String = "", o
         }
         Column(Modifier.weight(1f)) {
             Text(title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-            if (detail.isNotEmpty()) Text(detail, color = Color(0xFF9A9A9A), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (detail.isNotEmpty()) Text(detail, color = Color(0xFF9A9A9A), fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Color(0xFF6A6A6A))
     }
@@ -412,10 +419,12 @@ fun AdvancedLinks(
     onMatchEditor: () -> Unit,
     onNanoChat: () -> Unit = {},
     onAudioLab: () -> Unit = {},
+    onTools: () -> Unit = {},
 ) {
     val services = com.varuna.rustify.ui.LocalAppServices.current
     SettingLinks {
         SettingLink(stringResource(Res.string.home_metrics), Icons.Default.BarChart, onClick = onMetrics)
+        SettingLink(stringResource(Res.string.tools), Icons.Default.Construction, stringResource(Res.string.tools_what), onClick = onTools)
         SettingLink(stringResource(Res.string.minigames), Icons.Default.SportsEsports, onClick = onMinigames)
         SettingLink(stringResource(Res.string.settings_edit_matches), Icons.Default.Edit, onClick = onMatchEditor)
         if (services.audioLab != null && services.can(com.varuna.rustify.ui.AppServices.Feature.AUDIO_LAB)) {

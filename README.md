@@ -7,10 +7,11 @@ browser.
 [Website and demo](https://pablosoage.github.io/Rustify/) · [Download](https://github.com/PabloSoage/Rustify/releases/latest) · [Screenshots](#screenshots) · [Everything it does](#everything-it-does) · [Build it](#building)
 
 <p>
-  <img src="assets/screenshots/now-playing.webp" width="170" alt="Now playing">
-  <img src="assets/screenshots/lyrics-translate.webp" width="170" alt="Lyrics, translated on the phone">
-  <img src="assets/screenshots/audio-lab.webp" width="170" alt="The audio lab: spectrum, spectrogram and key">
-  <img src="assets/screenshots/recap.webp" width="170" alt="Your year in music">
+  <img src="assets/screenshots/now-playing.webp" width="150" alt="Now playing">
+  <img src="assets/screenshots/sound-map-area.webp" width="150" alt="A map of your own songs, by how they sound">
+  <img src="assets/screenshots/karaoke.webp" width="150" alt="Karaoke: the voice taken out on the device">
+  <img src="assets/screenshots/practice.webp" width="150" alt="The chords of the song, as it plays">
+  <img src="assets/screenshots/recap.webp" width="150" alt="Your year in music">
 </p>
 
 - **One queue for everything:** your Spotify library, YouTube Music, local files, your own Subsonic or
@@ -42,10 +43,12 @@ For a NAS or a home server, in a browser on port 8484:
 docker run -d --name rustify -p 8484:8484 -v rustify:/data ghcr.io/pablosoage/rustify-server
 ```
 
+On a machine with no screen at all, over ssh: [Rustify in the terminal](#in-the-terminal-rustify-tui).
+
 Rustify is a personal project, released as betas, and is not affiliated with any of the services it can
 play from.
 
-> **Current:** app `6.1.2b` · core `6.1.2` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV · Wear OS 3+
+> **Current:** app `6.2.0b` · core `6.2.0` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV · Wear OS 3+
 >
 > The Rust core is built from the same commit as every app and carries the same version number.
 
@@ -53,45 +56,96 @@ play from.
 
 ## Screenshots
 
-Taken signed out — everything shown works without a Spotify account. The first fourteen are from the
-Android emulator; the rest from a POCO F8 Ultra (Snapdragon 8 Elite Gen 5), since the audio
-lab's SME kernels and Gemini Nano need the real hardware.
+Taken signed out: everything shown works without an account. Most are of a library invented for them, songs, covers and
+listening included, on the Android emulator. The audio lab and Gemini Nano are on a POCO F8 Ultra, since they need the
+real hardware.
+
+**Every day**
 
 |   |   |   |   |
 |---|---|---|---|
-| <img src="assets/screenshots/home.webp" width="180" alt="Home without an account"> | <img src="assets/screenshots/playlist.webp" width="180" alt="Playlist"> | <img src="assets/screenshots/album.webp" width="180" alt="Album"> | <img src="assets/screenshots/now-playing.webp" width="180" alt="Now playing"> |
-| Home without an account | Playlist | Album | Now playing |
-| <img src="assets/screenshots/queue.webp" width="180" alt="Queue — drag to reorder"> | <img src="assets/screenshots/lyrics-translate.webp" width="180" alt="Lyrics, translated on the phone"> | <img src="assets/screenshots/artist.webp" width="180" alt="Artist"> | <img src="assets/screenshots/artist-about.webp" width="180" alt="Artist · About"> |
-| Queue — drag to reorder | Lyrics, translated on the phone | Artist | Artist · About |
-| <img src="assets/screenshots/dj.webp" width="180" alt="DJ — moods in one tap"> | <img src="assets/screenshots/recap.webp" width="180" alt="Your year in music"> | <img src="assets/screenshots/travel-map.webp" width="180" alt="Travel playlist"> | <img src="assets/screenshots/travel-route.webp" width="180" alt="Route → playlist length"> |
-| DJ — moods in one tap | Your year in music | Travel playlist | Route → playlist length |
-| <img src="assets/screenshots/backends.webp" width="180" alt="Audio sources, fastest first"> | <img src="assets/screenshots/search.webp" width="180" alt="Search — recent and browse"> | <img src="assets/screenshots/find-in-playlist.webp" width="180" alt="Find in a playlist"> | <img src="assets/screenshots/audio-lab.webp" width="180" alt="Audio lab — spectrum, mel and key"> |
-| Audio sources, fastest first | Search — recent and browse | Find in a playlist | Audio lab — spectrum, mel and key |
-| <img src="assets/screenshots/audio-lab-bench.webp" width="180" alt="Audio lab — every ARM path, measured"> | <img src="assets/screenshots/nano-chat.webp" width="180" alt="Chat with Gemini Nano, on the phone"> | <img src="assets/screenshots/nano-chat-actions.webp" width="180" alt="The chat plays, queues and skips"> | <img src="assets/screenshots/nano-chat-search.webp" width="180" alt="The chat finds songs"> |
-| Every ARM path, measured (SME 9× NEON) | Chat with Gemini Nano, on the phone | The chat plays, queues and skips | The chat finds songs |
-| <img src="assets/screenshots/nano-chat-photo.webp" width="180" alt="A photo of a cover → the album, then play it"> | <img src="assets/screenshots/nano-panel.webp" width="180" alt="Gemini Nano for the DJ"> |
-| A cover photo → the album → "play it" | Gemini Nano for the DJ |
+| <img src="assets/screenshots/home.webp" width="180" alt="Home, made of what you play"> | <img src="assets/screenshots/search.webp" width="180" alt="Search and browse"> | <img src="assets/screenshots/album.webp" width="180" alt="An album"> | <img src="assets/screenshots/queue.webp" width="180" alt="The queue: drag to reorder"> |
+| Home, made of what you play | Search and browse | An album | The queue: drag to reorder |
+| <img src="assets/screenshots/playlist.webp" width="180" alt="A playlist"> | <img src="assets/screenshots/artist.webp" width="180" alt="An artist"> | <img src="assets/screenshots/find-in-playlist.webp" width="180" alt="Find in a playlist"> | <img src="assets/screenshots/lyrics-translate.webp" width="180" alt="Lyrics, translated on the phone"> |
+| A playlist | An artist | Find in a playlist | Lyrics, translated on the phone |
+| <img src="assets/screenshots/dj.webp" width="180" alt="The DJ: moods in one tap"> | <img src="assets/screenshots/travel-route.webp" width="180" alt="A trip, and the playlist that lasts it"> | <img src="assets/screenshots/car-mode.webp" width="180" alt="Car mode"> | <img src="assets/screenshots/backends.webp" width="180" alt="Audio sources, fastest first"> |
+| The DJ: moods in one tap | A trip, and the playlist that lasts it | Car mode | Audio sources, fastest first |
+
+**Your music by its sound**
+
+|   |   |   |   |
+|---|---|---|---|
+| <img src="assets/screenshots/sound-map.webp" width="180" alt="A map of your songs, the alike together"> | <img src="assets/screenshots/sound-map-area.webp" width="180" alt="Into an area"> | <img src="assets/screenshots/sound-map-song.webp" width="180" alt="What goes with one song"> | <img src="assets/screenshots/sound-map-3d.webp" width="180" alt="The same in 3D"> |
+| A map of your songs, the alike together | Into an area | What goes with one song | The same in 3D |
+| <img src="assets/screenshots/sound-ask.webp" width="180" alt="Ask for what you feel like"> | <img src="assets/screenshots/sound-session.webp" width="180" alt="A session as long as you say"> | | |
+| Ask for what you feel like | A session as long as you say | | |
+
+**Sing, play and learn**
+
+|   |   |   |   |
+|---|---|---|---|
+| <img src="assets/screenshots/karaoke.webp" width="180" alt="Karaoke"> | <img src="assets/screenshots/parts.webp" width="180" alt="The song in four parts"> | <img src="assets/screenshots/practice.webp" width="180" alt="Its chords, to play along"> | <img src="assets/screenshots/learn-a-language.webp" width="180" alt="Learn a language with the lyrics"> |
+| Karaoke | The song in four parts | Its chords, to play along | Learn a language with the lyrics |
+
+**What you have listened to**
+
+|   |   |   |   |
+|---|---|---|---|
+| <img src="assets/screenshots/metrics.webp" width="180" alt="Statistics"> | <img src="assets/screenshots/diary.webp" width="180" alt="A diary"> | <img src="assets/screenshots/recap.webp" width="180" alt="Your year in music"> | <img src="assets/screenshots/guess-the-song.webp" width="180" alt="Guess the song"> |
+| Statistics | A diary | Your year in music | Guess the song |
+
+**Tools**
+
+|   |   |   |   |
+|---|---|---|---|
+| <img src="assets/screenshots/tools.webp" width="180" alt="All of them"> | <img src="assets/screenshots/pace.webp" width="180" alt="At your pace"> | <img src="assets/screenshots/noise.webp" width="180" alt="Background noise and binaural beats"> | <img src="assets/screenshots/blind-listening.webp" width="180" alt="Blind listening"> |
+| All of them | At your pace | Background noise and binaural beats | Blind listening |
+| <img src="assets/screenshots/audio-lab.webp" width="180" alt="Audio lab: spectrum, mel and key"> | <img src="assets/screenshots/audio-lab-bench.webp" width="180" alt="Every ARM path, measured (SME 9× NEON)"> | <img src="assets/screenshots/storage.webp" width="180" alt="What takes the space, each part with its limit"> | |
+| Audio lab: spectrum, mel and key | Every ARM path, measured (SME 9× NEON) | What takes the space, each part with its limit | |
+
+**Gemini Nano, on the phone**
+
+|   |   |   |   |
+|---|---|---|---|
+| <img src="assets/screenshots/nano-chat.webp" width="180" alt="Chat about your music"> | <img src="assets/screenshots/nano-chat-actions.webp" width="180" alt="It plays, queues and skips"> | <img src="assets/screenshots/nano-chat-search.webp" width="180" alt="It finds songs"> | <img src="assets/screenshots/nano-chat-photo.webp" width="180" alt="A photo of a cover → the album → "play it""> |
+| Chat about your music | It plays, queues and skips | It finds songs | A photo of a cover → the album → "play it" |
 
 ### Other platforms
 
 The same app, from the same shared interface (Compose Multiplatform), on iOS, macOS, Windows and
 Linux, and in a browser through `rustify-server`.
 
-| iOS | | |
-|:---:|:---:|:---:|
-| <img src="assets/screenshots/platforms/ios-search.webp" width="200" alt="iOS: search, playing"> | <img src="assets/screenshots/platforms/ios-dj.webp" width="200" alt="iOS: the DJ"> | <img src="assets/screenshots/platforms/ios-settings.webp" width="200" alt="iOS: settings"> |
+**iPhone and watch**
 
-| macOS | |
-|:---:|:---:|
-| <img src="assets/screenshots/platforms/macos-home.webp" width="380" alt="macOS: Home, in Spanish"> | <img src="assets/screenshots/platforms/macos-local-music.webp" width="380" alt="macOS: local music"> |
+|   |   |   |   |
+|---|---|---|---|
+| <img src="assets/screenshots/platforms/ios-player.webp" width="180" alt="iPhone: the player, with the voice out"> | <img src="assets/screenshots/platforms/ios-sound-ask.webp" width="180" alt="iPhone: ask for what you feel like"> | <img src="assets/screenshots/platforms/ios-sound-map.webp" width="180" alt="iPhone: the map"> | <img src="assets/screenshots/platforms/ios-local-music.webp" width="180" alt="iPhone: a folder of yours"> |
+| iPhone: the player, with the voice out | iPhone: ask for what you feel like | iPhone: the map | iPhone: a folder of yours |
+| <img src="assets/screenshots/platforms/watch-player.webp" width="180" alt="Watch: what the phone plays, or its own"> | <img src="assets/screenshots/platforms/watch-lyrics.webp" width="180" alt="Watch: the words, in time"> | | |
+| Watch: what the phone plays, or its own | Watch: the words, in time | | |
 
-| Windows | Linux |
-|:---:|:---:|
-| <img src="assets/screenshots/platforms/windows-artist.webp" width="380" alt="Windows: an artist"> | <img src="assets/screenshots/platforms/linux-library.webp" width="380" alt="Linux: the library, playing"> |
+**Desktop (here Linux; Windows and macOS draw the same)**
 
-| Web (`rustify-server`) |
-|:---:|
-| <img src="assets/screenshots/platforms/web-search.webp" width="560" alt="Web: search"> |
+|   |   |
+|---|---|
+| <img src="assets/screenshots/platforms/desktop-home.webp" width="380" alt="Home"> | <img src="assets/screenshots/platforms/desktop-lyrics.webp" width="380" alt="The player, with the words in time"> |
+| Home | The player, with the words in time |
+| <img src="assets/screenshots/platforms/desktop-sound-map.webp" width="380" alt="The map of your songs"> | <img src="assets/screenshots/platforms/desktop-recap.webp" width="380" alt="Your year in music"> |
+| The map of your songs | Your year in music |
+
+**Browser, from `rustify-server`**
+
+|   |   |
+|---|---|
+| <img src="assets/screenshots/platforms/web-local-music.webp" width="380" alt="The server's own music folder"> | <img src="assets/screenshots/platforms/web-sound-map.webp" width="380" alt="The map, worked out by the server"> |
+| The server's own music folder | The map, worked out by the server |
+
+**Terminal, `rustify-tui`**
+
+|   |   |
+|---|---|
+| <img src="assets/screenshots/platforms/terminal-lyrics.webp" width="380" alt="Lyrics, cover and spectrum"> | <img src="assets/screenshots/platforms/terminal-statistics.webp" width="380" alt="Statistics"> |
+| Lyrics, cover and spectrum | Statistics |
 
 ---
 
@@ -107,8 +161,28 @@ desktop and iOS builds are **not signed** with a paid certificate, so the system
 | **Windows** 10/11 x64 | `-windows-x86_64.msi` or `-setup.exe`, or `-portable.zip` | SmartScreen: *More info → Run anyway*. The portable build keeps its data next to itself. |
 | **Linux** x64 / arm64 | `.deb`, `.rpm`, `.AppImage` or `-portable.tar.gz` | The Spotify sign-in window uses WebKitGTK 4.1 (`libwebkit2gtk-4.1-0` on Debian/Ubuntu); without it, paste the cookie instead. Ubuntu 22.04, Debian 12 or newer (glibc 2.35). |
 | **macOS** Apple Silicon / Intel | `-macos-arm64.dmg` / `-macos-x86_64.dmg` | Gatekeeper: right-click the app → *Open* the first time (or `xattr -dr com.apple.quarantine /Applications/Rustify.app`). |
+| **Terminal**, on Windows, Linux and macOS | `rustify-tui-<version>-<system>.zip` or `.tar.gz` | Unpack it and run `rustify-tui`. See below. |
 | **iOS** 16+ | `-ios-unsigned.ipa` | Install with [AltStore](https://altstore.io) or [SideStore](https://sidestore.io), which sign it with your own Apple ID. |
 | **Web** | `rustify-server-<version>-linux-<arch>.tar.gz` (x86_64, aarch64, armv7) | See below. |
+
+### In the terminal (`rustify-tui`)
+
+The desktop's player drawn on a terminal, for a server, a Raspberry Pi with speakers or whoever lives in tmux: home,
+search, library, queue, words in time, downloads, statistics, settings, the cover and a spectrum. It brings its own Java
+and needs no graphical system; on Linux, `libasound2` and `libdbus-1-3`.
+
+```bash
+rustify-tui                       # the player; ? shows the keys, and the mouse works too
+rustify-tui --background          # nothing drawn: a service that waits for orders
+rustify-tui play bohemian rhapsody
+rustify-tui status --json         # also pause, next, seek, volume, queue, add, search, download, like, lyrics, sleep
+```
+
+- **Covers** are drawn whole where the terminal can (kitty, Ghostty, WezTerm, Konsole) and as coloured half blocks
+  in the rest. With `NO_COLOR` there are none.
+- **The same orders work on the desktop app** that is open: they go to the Rustify running on that computer.
+- **Signing in** is pasting a cookie in Settings (`8`), as there is no window to sign in with. Without an account it
+  searches and plays all the same.
 
 ### On a Wear OS watch
 
@@ -156,6 +230,11 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 
 ## Everything it does
 
+**Tried only on simulators so far**, for want of the hardware: pairing with a watch, the singing score and humming (with
+a recorded singer), two devices playing as one in different rooms, vibration, and CarPlay, which waits for Apple's
+permission. Friends have only talked through relays of our own. If one of these fails on yours,
+[tell us](https://github.com/PabloSoage/Rustify/issues).
+
 <details>
 <summary><b>One App, Six Platforms</b></summary>
 
@@ -166,6 +245,8 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
   sign-in in the system's own webview, local music, downloads, a tray icon, `rustify://` links, the
   DJ with voice, and a **local model** for the DJ, chat and translation (Ollama, LM Studio,
   llama-server, or its own with CUDA, Vulkan or Metal).
+- **Terminal** — `rustify-tui` draws the player on a terminal, covers and all, and takes orders from a script, with a third
+  of the window's memory.
 - **Android TV** — The same APK, in the television's launcher with its own banner, in the wide
   layout with the side rail, driven with the remote (what the phone does with a swipe has a button
   there).
@@ -192,6 +273,9 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
   chain. An add-on is told the title, the artists, the duration and the identifiers of a track and
   nothing else — never your session, never your library, never anything about your device — and there
   is a test that checks that rather than a comment promising it.
+- **Plugins** — Small WebAssembly programs by other people for sources, lyrics, facts about songs and visualisers. They run
+  shut in: no files, no accounts, no history, only the hosts you accept, and with a limit of memory and time. How to write one:
+  [`tools/plugins`](tools/plugins/README.md).
 - **Pluggable backend chain** — Per-source priority, enable/disable switches and per-provider
   timeouts, shared by playback and downloads, each with its own diagnostics and playback test. Sources
   **race**: the next starts if the first has not answered in 4 s, and the first answer plays. The
@@ -218,19 +302,20 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 - **Battery** — On phones that support it, the audio chip (DSP) decodes the song and the processor
   sleeps between buffers of several minutes, instead of waking every few milliseconds. It steps aside
   by itself while the equaliser, the fade, the video or the audio lab need the processor.
-- **Stored songs** — A song you have played once is kept on the device (512 MB, oldest evicted first)
-  and served to the player as an ordinary address on `127.0.0.1`, so it starts instantly and seeks
-  properly. The first play is unchanged: nothing waits for a download. Local files are never copied.
-  One switch in Settings → Audio turns the whole mechanism off.
+- **Stored songs** — A song you have played once is kept on the device and served to the player as an ordinary address on
+  `127.0.0.1`, so it starts instantly and seeks properly. The first play is unchanged: nothing waits for a download, and
+  nothing is downloaded twice. They live apart from the cache, so clearing it, or the phone doing it by itself, does not
+  take them; they have their own limit (512 MB, the ones not played for longest go first) and their own button to clear
+  them. Local files are never copied. One switch in Settings → Audio turns the whole mechanism off.
 - **Deezer without a special case** — Deezer tracks arrive Blowfish-encrypted in 2048-byte stripes
   and are decrypted **as they arrive**, by the same local server, so what reaches the player is a
   plain URL with working range requests. Nothing is downloaded before the music starts.
 - **YouTube Music** — A home built from YouTube Music's own shelves (mood and genre chips, quick
   picks from what you play, charts, new albums, artists and videos, each with its own layout), search,
   albums, artists, playlists and a local YTM library (favourites, saved albums/artists, custom playlists). Switch between the YTM API and the general YouTube scraper for
-  covers and unofficial content.
+  covers and unofficial content. On Windows the account's session is renewed by itself, so it outlives a restart.
 - **Local music** — Scan your own folders and play local files, optionally preferring a local copy
-  over a streamed one. The match runs in the core, over the same accent folding the library search
+  over a streamed one. A WebDAV folder (Nextcloud, a Synology) counts as one more. The match runs in the core, over the same accent folding the library search
   uses, so a file tagged `Bjork - Joga` still matches *Björk – Jóga*.
 - **Media3 player** — ExoPlayer with a configurable disk cache and a foreground service, auto-retry
   with exponential backoff, and automatic re-resolution when a stream URL expires.
@@ -252,6 +337,8 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
   has an FM app, the radio screen opens it: with wired headphones as the antenna it needs no network.
 - **Podcasts** — Search, charts, new episodes of what you follow, episodes kept offline, heard marks, and
   OPML to bring your list in or take it out. They share the queue, the effects and the car with the music.
+- **Chapters** — Of podcasts and audiobooks (M4B, MP3, Ogg, FLAC): from the file, from the show's own list, or from the times in
+  its notes. The player says which one sounds and goes to the next.
 - **Free archives** — Audius, the Internet Archive's free collections and Wikimedia Commons as audio
   sources, off by default and after the others.
 - **Only the music (optional)** — Jumps over the spoken intros, scenes and credits of music videos, with
@@ -261,12 +348,68 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 </details>
 
 <details>
+<summary><b>For Musicians, Singers and DJs</b></summary>
+
+- **Practise** — The chords of the song playing, bar by bar as it goes, with how to press them on guitar, ukulele,
+  mandolin, banjo or piano, where to put the capo, and the key moved to suit you. A metronome that follows the real beat
+  with a count-in, loops that snap to the bars, have a name and can go a little faster each time, a repertoire with your
+  notes, and the keys of a page-turner pedal.
+- **The song in four parts** — Drums, bass, voice and the rest, each with its own level, alone or silent. Made on the
+  device, like karaoke.
+- **Take it with you** — The parts as FLAC, the chords as ChordPro, and a MIDI file with chords, bass, the tune
+  that is sung and the tempo.
+- **Tuner** — Through the microphone, for guitar, bass, ukulele, violin and others, or any note.
+- **Karaoke with a score** — How close you sing to the original voice, in any octave, alone or two taking turns, with
+  the best of each song kept. Use headphones.
+- **One song's voice over another's music** — With tempo and key brought together.
+- **Sets** — Save or share a queue with its mixes (the recipe, never the sound), and take it to rekordbox, Traktor or
+  M3U with tempo, key, beat grid and cue points.
+- **Songs in a long recording** — A set, a concert or a whole album in one file: find out what plays and when, read or
+  write a `.cue`, and cut it into songs.
+- **For the audiophile** — Dynamic range (DR), loudness (LUFS) and true peak of each song, and whether a lossless file
+  really has the treble it promises. Impulse responses (WAV or IRS), equalisers from Equalizer APO, Peace, REW and
+  Wavelet, and a blind test to know whether you do hear the difference.
+
+</details>
+
+<details>
+<summary><b>Tools</b></summary>
+
+In the menu of Home, on every platform. What one cannot do says so.
+
+- **At your pace** — Songs whose beat meets your steps, walking or running, each sped up or slowed down a touch.
+- **Background noise** — White, pink, brown, rain and sea, made on the spot, under the music or alone; binaural beats by band
+  (delta, theta, alpha, SMR, beta, gamma); and a work timer that quiets everything in the rests.
+- **Hearing test** — Makes up for what each of your ears hears less of. It is not a medical test.
+- **Feel the beat** — The phone vibrates with it, harder at the start of each bar.
+- **Hum a song** — Finds one of yours by its tune, among those whose voice was taken out once. Experimental.
+- **Learn a language** — With the lyrics playing: repeat a line, fill the gap, look up words and take them to Anki.
+- **Concerts** — Those of the artists you follow, for your calendar, and what they usually play (setlist.fm, with your own key).
+- **My records** — Your Discogs collection, a side at a time, stopping for you to turn it over.
+- **Bring my history** — All of it, from Last.fm or ListenBrainz, without repeating what is there.
+- **The same song twice** — Recordings you have more than once under other names, found by how they sound.
+- **Party** — Guests read a code, ask for songs from their phones and vote. No account. Needs `rustify-server`.
+- **Children** — Only big covers of the lists you choose, nothing explicit, a time limit and a number to leave.
+- **Each song its own way** — Its volume, speed, equaliser, start and end, and notes at a minute of it.
+- **Other versions** — Live, acoustic, remixes and covers of a song.
+- **Fair shuffle** — Keeps an artist's songs apart, leaves what you heard lately for the end, and never parts the
+  movements of a classical work.
+
+</details>
+
+<details>
 <summary><b>Listening Together</b></summary>
 
-- **Jam** — One phone hosts the queue; others join with a code and play it in step, wherever they
-  are. Guests can skip and pick songs; pausing stays on your own phone. It goes through a public MQTT
+- **Jam** — One device hosts the queue; others join with a code and play it in step, wherever they
+  are: phone, computer, browser or iPhone. Guests can skip, pick and suggest songs; pausing stays on your own device. It goes through a public MQTT
   broker (or your own), **end-to-end encrypted**: the broker sees a hash and ciphertext, never the
   code or the queue.
+- **Friends** — Add someone by link or QR code, and both accept. Talk one to one, send songs that play on whatever they use, react,
+  invite to a Jam, and let each friend see what you are playing or what you play most (both off until you turn them on, friend by
+  friend). No account and no server of ours: messages are **end-to-end encrypted** and wait in public Nostr relays, or your own.
+  Nothing arrives while the app is closed; it does when you open it.
+- **Two rooms as one** — Your devices on the same song, brought together to hundredths of a second, with a control for what
+  each speaker adds of its own.
 
 </details>
 
@@ -276,6 +419,10 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 - **Android Auto** — Browse your library, search (no account needed), recently played, shuffle and
   repeat from the head unit, over a media tree that stays in sync with the app; albums and
   playlists show as a grid of covers.
+- **Car mode** — Big buttons for a phone on the dashboard, and songs asked for aloud. "Play X" works through the car's
+  assistant too.
+- **CarPlay** — The same library is written for it, but Apple has to grant the app a permission that sideloaded copies do
+  not have, so it stays asleep.
 - **Travel Playlist** — Compute a route and fill a playlist to match its estimated duration, on an
   open-source, keyless map stack.
 
@@ -341,8 +488,9 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
   the device and with no connection; nothing is sent anywhere.
 - **Sessions** — How many minutes, and from soft to loud, the other way round, or up and down again: your songs in
   order of energy, each going into the next on the beat and in key.
-- **Map of your music** — Every song a point, the ones that sound alike side by side. Tap a place and it plays from
-  there, or draw a path through it.
+- **Map of your music** — Every song a point, the ones that sound alike side by side, from above or in 3D. Touch an area to go
+  in among its covers, and a song to gather the ones that go with it, with those that mix well in green. Or draw a path and
+  listen to it.
 - **Goes well with** — For any song, the ones of yours that follow it best by key, tempo and what you play
   side by side; and *order so it flows* does it for the whole queue.
 - **Blend** — Two people's tastes as one playlist: each shares a line of text, with no server in between.
@@ -379,6 +527,8 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
   in the middle of, what you have listened to, installed add-ons) as one readable JSON file, and
   restore it here or on another phone. **It never contains a password or a session** — there is a
   list of what is deliberately left out, and a test that checks the file does not carry it.
+- **Your own server instead of Drive** — `rustify-server` keeps the same copy for your devices, let in with a code; hears
+  songs and takes voices out for the phone; and serves its music to any Subsonic player.
 - **Google Drive backup/sync** — Bidirectional sync of matches, local playlists/favourites, the YTM
   library, metrics and *pick up where you left off*, through the private `appDataFolder`, on every
   platform. Merge is set-union + last-write-wins by date + metrics dedupe; removing a place leaves a
@@ -428,6 +578,10 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 - **Floating player (desktop)** — A small one over every window, with the lyrics as they are sung.
 - **Keyboard shortcuts (desktop)** — Space to play or pause, the arrows for five seconds, and with Ctrl or ⌘
   the previous and next song and the volume.
+- **Home Assistant** — Rustify as a device over your own MQTT broker: what plays, its cover, and the controls.
+- **Orders from other apps** — Tasker and MacroDroid on Android, Shortcuts and Siri on iOS, the command line on a computer.
+- **For streamers** — What plays, its cover and a page for OBS, as files in a folder.
+- **Spotify's own web player (Windows)** — In a window of its own, with your account.
 - **Lights** — Your keyboard's and computer's lights follow the beat, the cover's colours, or both: through
   OpenRGB on the desktop, and the lights Android lets an app use.
 
@@ -448,8 +602,8 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 - **Lyrics word by word** — Filled in as they are sung, on the whole screen, with a tap to jump to a line. They stay for
   when there is no connection, a song can be found by a line of it, and you can write and time your own.
 - **Karaoke** — A switch over the lyrics takes the voice out of the song playing, on the device, and leaves you a
-  slider to bring back as much of it as you need. The first time it fetches its model (13 MB). A computer
-  needs about a fifth of the song's length; a phone, longer, and the song goes on playing meanwhile. The copy is kept, so
+  slider to bring back as much of it as you need. The first time it fetches its model (13 MB). A fast computer
+  needs some fifteen seconds for a song; a phone, longer, and the song goes on playing meanwhile. The copy is kept, so
   the second time is at once. It uses some 600 MB of memory while it works, so phones with 2 GB are told that they
   cannot.
 - **Lyrics cards** — Choose some lines and share them as a picture.
@@ -468,13 +622,13 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
   each: on a Snapdragon 8 Elite Gen 5, SME computes the key's matrix product 9× faster than NEON.
 - **In-app log capture** — Real-time `logcat` with colour-coded levels, tag/level filtering,
   autoscroll and export. Persisted to `filesDir`, so it survives a crash.
-- **Tests** — About 490 in the Rust engine (unit and end-to-end; clippy-clean and enforced in CI), 28
+- **Tests** — Over 700 in the Rust engine (unit and end-to-end; clippy-clean and enforced in CI), 43
   in `rustify-server`, and about 600 in Kotlin across the app, the shared code and the shared
   interface — the common ones run on the JVM and on iOS too. `scripts/test.ps1` runs the engine and
   the app; CI runs every platform's.
 - **Baseline profiles** — Faster startup via Jetpack ProfileInstaller.
-- **Nine languages** — English, Spanish, Brazilian Portuguese, French, German, Italian, Russian, Japanese
-  and Simplified Chinese, for the interface and the DJ's voice. Corrections from native speakers are
+- **Twelve languages** — English, Spanish, Brazilian Portuguese, French, German, Italian, Polish, Turkish,
+  Indonesian, Russian, Japanese and Simplified Chinese, for the interface and the DJ's voice. Corrections from native speakers are
   welcome.
 - **Report a problem** — From the app, after a crash or whenever you like. You see everything before it is
   sent; passwords and keys are taken out.
@@ -501,6 +655,7 @@ the same app to Windows, Linux, macOS, iOS and the web:
 | `app/` | Android: Media3, Android Auto, widgets, the DSP offload, Gemini Nano. |
 | `wear/` | The watch: Compose for Wear OS over `:shared`, joined to the phone by Google's Data Layer. No core of its own. |
 | `desktopApp/` | Windows, Linux and macOS: a JVM app with jpackage installers, and `login/`, the Spotify sign-in window over the system webview (wry + tao). |
+| `terminalApp/` | `rustify-tui`: the desktop's player and services drawn on a terminal (Mosaic, Compose's runtime over text cells), packaged with its own Java. |
 | `iosApp/` | The iOS host (XcodeGen), embedding the shared interface as a framework. |
 | `server/` | `rustify-server`: the core behind an HTTP API (axum), the web build of `sharedUi` (Kotlin/Wasm) as static files, and the sessions in front of both. |
 
@@ -515,10 +670,14 @@ the same app to Windows, Linux, macOS, iOS and the web:
 | `youtube/` | RustyPipe 0.11 for YouTube Music, and a general YouTube scraper for the "find alternatives" dialog and the Explore tab. |
 | `audio/` | Deezer's Blowfish/CBC stripe scheme. |
 | `server/` | The local streaming server: disk cache, range requests, handles, the decrypt-in-transit proxy, and `lan.rs` — the single place that binds a real network interface. |
+| `plugin/` | Other people's WebAssembly, run by an interpreter with no way out but what it was given. |
+| `voice/`, `nn.rs`, `feel.rs`, `insight.rs`, `sounds/` | Hearing a song: its parts, beat, chords, mood, and what sounds like it. |
+| `cores.rs` | How many processors to use for what, by how fast each is and the memory left. |
 | `addon/` | The add-on protocol and its host security: resolve the name, judge every address it resolves to, pin the connection to what was approved. |
 | `matcher/` | `algorithm.rs` matches a Spotify track to an audio source; `local.rs` matches it to a file on your phone. |
 | `search/` | Accent-folding index and query, shared by every list in the app. |
 | `player/` | The queue reducer: next, previous, repeat, end of queue. |
+| `home.rs`, `dav.rs`, `far.rs` | Home Assistant by MQTT, music by WebDAV, and what is asked of one's own server. |
 | `links/` | Every link shape Rustify reads or writes. |
 | `listened/` | "Already heard" as a bitfield that survives a playlist being edited. |
 | `calendar/` | Release dates at the three precisions Spotify actually returns. |
@@ -664,6 +823,9 @@ ABI).
 The build compiles the core (`desktop-audio`) and the sign-in window for the host it runs on;
 jpackage cannot cross-build, so each format is made on its own system.
 
+The terminal one: `./gradlew -Prustify.desktop=true :terminalApp:terminalPackage` leaves it in
+`terminalApp/build/terminal/rustify-tui`, and `tools/terminal/try-package.sh` opens it and gives it orders.
+
 ### iOS
 
 ```bash
@@ -733,7 +895,7 @@ start:
 - Several contracts are deliberately stated in two languages — track ids, error kinds, the wire
   models, the Deezer stripe scheme — and each is pinned by tests covering the same cases on both
   sides. If you change one half, change the test on the other.
-- Strings live in `composeResources`, in nine languages; placeholders are positional (`%1$s`).
+- Strings live in `composeResources`, in twelve languages; placeholders are positional (`%1$s`).
 - The website is `site/`, plain files with no build step: `node tools/site/build.mjs build/site` puts it together.
 
 ---

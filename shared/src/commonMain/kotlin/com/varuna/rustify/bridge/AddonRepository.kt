@@ -66,15 +66,18 @@ object AddonRepository {
 
     private const val TAG = "AddonRepository"
 
-    /** Installed backends, in the order they are tried. */
+    /** Installed backends, in the order they are tried. Fails while the core's storage does not answer. */
+    suspend fun read(): List<InstalledAddon> {
+        val raw = NativeEngine.listAddons()
+        val array = parseJsonArray(raw) ?: error("not a JSON array: ${raw.take(200)}")
+        return array.indices.mapNotNull { i ->
+            array.optObject(i)?.let(InstalledAddon::fromJson)
+        }
+    }
+
+    /** [read], or none. */
     suspend fun list(): List<InstalledAddon> =
-        runCatching {
-            val raw = NativeEngine.listAddons()
-            val array = parseJsonArray(raw) ?: error("not a JSON array: ${raw.take(200)}")
-            array.indices.mapNotNull { i ->
-                array.optObject(i)?.let(InstalledAddon::fromJson)
-            }
-        }.getOrElse {
+        runCatching { read() }.getOrElse {
             Log.e(TAG, "could not read the installed addons", it)
             emptyList()
         }

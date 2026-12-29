@@ -13,6 +13,7 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.varuna.rustify.audio.DownloadFormat
 import com.varuna.rustify.audio.StreamRouting
+import com.varuna.rustify.bridge.DavMusic
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.LocalLibrary
 import com.varuna.rustify.bridge.NativeEngine
@@ -62,7 +63,7 @@ class WatchSongWorker(context: Context, params: WorkerParameters) : CoroutineWor
         val here = TrackRef.localUriOf(id)
             ?: LocalLibrary.findLocalMatch(platform.filesDir, track)?.id?.let { TrackRef.localUriOf(it) }
             ?: SmartDownloads.streamFor(platform, track)?.url
-        val source = here?.let(Uri::parse) ?: StreamRouting.keptFile(app, id)
+        val source = here?.takeUnless(DavMusic::isHere)?.let(Uri::parse) ?: StreamRouting.keptFile(app, id)
         val copy = if (source != null) {
             File(dir, "copy").also { to ->
                 app.contentResolver.openInputStream(source)!!.use { from -> to.outputStream().use(from::copyTo) }

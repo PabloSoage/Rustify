@@ -88,10 +88,7 @@
     <string name="web_downloads_on_server">Downloads are saved on the server, in its downloads folder, and join its music for every browser that opens it.</string>
     <string name="web_downloads_no_folder">The server has no folder for downloads. Start it with --download-dir to download from the browser.</string>
     <string name="server_link_title">Your Rustify server</string>
-    <string name="server_link_desc">Give your own rustify-server (the web interface on your NAS or computer) this app's Spotify session, so it opens with your account. Nothing is changed in the account.</string>
-    <string name="server_link_no_session">Sign in to Spotify in this app first.</string>
     <string name="server_link_address">Server address (https://…, or http:// on your network)</string>
-    <string name="server_link_button">Link server</string>
     <string name="server_link_ok">Linked: the server's web interface now has your Spotify account.</string>
     <string name="server_link_insecure">Not over plain http to an address outside your network: the session would travel in clear. Use https.</string>
     <string name="server_link_bad_address">That is not a server address.</string>
@@ -164,7 +161,6 @@
     <string name="my_devices_problem_room">They could not be joined to play together.</string>
     <string name="my_devices_previous">Previous</string>
     <string name="my_devices_next_song">Next</string>
-    <string name="my_devices_play_pause">Play or pause</string>
     <string name="my_devices_close">Close</string>
     <string name="ytm_account">YouTube Music account</string>
     <string name="ytm_account_desc">Optional. Shows your account's library next to the one on this device, and saves your likes and additions to playlists there too. Songs are still played without your account.</string>
@@ -563,7 +559,12 @@ Ctrl + ↑ ↓: volume</string>
     <string name="sounds_play">Play</string>
     <string name="sounds_again">Others</string>
     <string name="sounds_like">Sounds like: %1$s</string>
-    <string name="sounds_map_desc">Songs that sound alike are together. Tap a place to play what is there, or draw a line and your queue follows it.</string>
+    <string name="sounds_map_desc">Songs that sound alike are together. Tap an area to go in, and a song to see which ones go with it.</string>
+    <string name="sounds_map_deep">See it in 3D</string>
+    <string name="sounds_map_flat">See it from above</string>
+    <string name="sounds_map_mixes">Green lines: their tempo and key go together, so they mix well.</string>
+    <string name="sounds_map_songs">%1$d songs</string>
+    <string name="sounds_map_go">Go to the area %1$s</string>
     <string name="sounds_map_drawing">Draw a line over the map: the songs beside it play in that order.</string>
     <string name="sounds_map_draw">Draw a line to play</string>
     <string name="sounds_map_whole">See the whole map</string>

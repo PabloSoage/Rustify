@@ -17,6 +17,11 @@ use tokio::sync::{oneshot, Semaphore};
 /// and its own address there; from a browser they would be any file and any address.
 #[cfg(test)]
 pub const RESERVED: &[&str] = &[
+    "giveMemoryBack",
+    "davScan",
+    "davLook",
+    "davCover",
+    "davOpen",
     "initCacheDir",
     "initSpotifyCacheDir",
     "startLocalServer",
@@ -30,6 +35,11 @@ pub const RESERVED: &[&str] = &[
     "bpmAnalyze",
     "songListen",
     "voiceStart",
+    "farListen",
+    "farVoice",
+    "sessionStart",
+    "noisePlay",
+    "abxMake",
     "registerLocalFile",
     "decodeToWav",
     // The server's desk, not the browser's; and a connection to whatever address it is told.
@@ -75,17 +85,19 @@ const OPEN: &[&str] = &[
     "getArtistAbout", "getSpotifyPlaylist", "getSpotifyPlaylistTracks", "createSpotifyPlaylist",
     "updateSpotifyPlaylist", "addTracksToPlaylist", "removeTracksFromPlaylist", "followPlaylist",
     "unfollowPlaylist", "extendPlaylist", "getSpotifyTrack", "saveSpotifyTracks", "unsaveSpotifyTracks",
-    "getSpotifyTrackRadio", "getSpotifyLyrics", "getTrackCredits", "getSpotifyCanvas", "answer",
+    "getSpotifyTrackRadio", "getSpotifyTrackAnalysis", "getSpotifyLyrics", "getTrackCredits", "getSpotifyCanvas", "answer",
     "searchYtMusic", "getYtmAlbum", "getYtmArtist", "getYtmPlaylist", "getYtmHome", "getYtmGenre",
     "searchYouTube", "resolveInnertubeAudio", "resolveInnertubeVideo", "setInnertubeClients",
     "forgetInnertubeVisitor", "registerTrackMetadata", "resolveYouTubeId", "setAlternativeTrack",
     "getAlternativeTrack", "updateQueue", "installAddon", "listAddons", "uninstallAddon", "setAddonEnabled",
     "reorderAddons", "resolveViaAddon", "jamNewCode", "jamJoin", "jamPoll", "jamPublishState", "jamSend",
     "jamKick", "jamLeave", "registerLocalStream", "forgetLocalStream", "streamCacheSize", "clearStreamCache",
+    "streamCacheMost",
     "castUrlFor", "castSession", "romanize", "listenAgain", "spotifyRecentPlays", "topGenres", "backupKey",
     "backupSeal", "backupOpen", "devicesNewKey", "devicesJoin", "devicesPoll", "devicesPublish",
-    "devicesSend", "devicesLeave", "ytmTrack", "ytmRadio", "ytmSignIn", "ytmSignOut", "ytmLibrary",
-    "ytmPlaylist", "ytmLike", "ytmCreatePlaylist", "ytmAddToPlaylist", "nonMusic", "memories",
+    "devicesSend", "devicesLeave", "friendsNewKey", "friendsLink", "friendsReadLink", "friendsJoin",
+    "friendsPoll", "friendsState", "friendsChat", "friendsDo", "friendsLeave", "homeJoin", "homeState", "homePoll", "homeLeave", "ytmTrack", "ytmRadio", "ytmSignIn", "ytmSignOut", "ytmLibrary",
+    "ytmPlaylist", "ytmLike", "ytmCreatePlaylist", "ytmAddToPlaylist", "ytmSyncHistory", "nonMusic", "memories",
     "repeatedSongs", "smartPlaylist", "listeningCalendar", "listeningMoment", "listeningDay", "songStory", "guessGame", "tundle", "tundlePlay",
     "tundleSuggest", "tundleOwn", "tundleOwnPlay", "accentOf", "alarmNext", "playlistRead", "playlistFind",
     "playlistCsv", "openStream", "recognize", "recognized", "forgetSong", "radioStations", "radioTitle",
@@ -93,12 +105,16 @@ const OPEN: &[&str] = &[
     "opmlExport", "opmlImport", "feedsExport", "feedsApply", "feedsMerge", "songInsight", "songMix",
     "songsFlow", "songGoesWith", "lyricsKeep", "lyricsKept", "lyricsFind", "tasteWrite", "tasteBlend",
     "tundleExport", "tundleApply", "tundleMerge", "dspInfo", "dspAnalyze", "dspTonal",
-    "soundsKeep", "soundsHere", "soundsMissing", "soundsWish", "soundsSession", "soundsMap", "voiceState", "voiceModel",
-    "voiceStop", "voiceForget", "voiceTrim", "voiceLevels",
+    "coresToSpare", "soundsKeep", "soundsHere", "soundsMissing", "soundsWish", "soundsSession", "soundsMap", "songsForSteps", "soundsTwins",
+    "pluginLook", "pluginInstall", "plugins", "pluginEnable", "pluginUninstall", "pluginAsk", "pluginDraw", "pluginRest",
+    "voiceState", "voiceModel",
+    "voiceStop", "voiceForget", "voiceTrim", "voiceLevels", "voicePart", "mashup", "djExport",
+    "sessionState", "sessionStop", "chapters", "chaptersKeep", "chaptersFind", "cueRead", "cueWrite", "noiseFile", "toneFile", "humFind",
+    "scrobblesBring", "scrobblesState", "scrobblesStop", "collectionRead", "eqRead", "impulseRead", "recordSides", "usualSetlist",
 ];
 
 /// The methods that read a file and write nothing, which may reach the music the server offers.
-const READS_A_FILE: &[&str] = &["readTags", "readCover", "readReplayGain", "readEmbeddedLyrics", "bpmAnalyze", "songListen"];
+const READS_A_FILE: &[&str] = &["readTags", "readCover", "readReplayGain", "readEmbeddedLyrics", "bpmAnalyze", "songListen", "chaptersFind"];
 
 /// Writes a file's tags: let through only into the downloads' folder, which is the server's to change.
 const WRITES_TAGS: &[&str] = &["writeTags"];
@@ -132,13 +148,20 @@ pub fn vet(method: &str, args: String, stream_cache: &str, singing: &str) -> Res
     }
     let pointer = match method {
         "registerLocalStream" => "/request/cacheRoot",
-        "streamCacheSize" | "clearStreamCache" => "/cacheRoot",
-        "voiceState" | "voiceModel" | "voiceForget" | "voiceTrim" => "/dir",
+        "streamCacheSize" | "clearStreamCache" | "streamCacheMost" => "/cacheRoot",
+        "voiceState" | "voiceModel" | "voiceForget" | "voiceTrim" | "voicePart" | "mashup" | "noiseFile" | "toneFile" => "/dir",
+        "chaptersFind" => "/path",
         _ => return Ok(args),
     };
     let mut value: serde_json::Value = serde_json::from_str(&args).map_err(|_| "the arguments are not JSON")?;
     if !value.is_object() {
         return Err("the arguments are not an object");
+    }
+    if pointer == "/path" {
+        // An episode's own address, by the rules its feed was read with; the music offered came by [`into_music`].
+        let asked = value["trackId"].as_str().and_then(|id| core_engine::feeds::asked(id.strip_prefix("episode:")?).ok());
+        value["path"] = serde_json::Value::String(asked.unwrap_or_default());
+        return Ok(value.to_string());
     }
     if pointer == "/request/cacheRoot" {
         let request = &mut value["request"];

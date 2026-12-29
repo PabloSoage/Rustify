@@ -64,6 +64,12 @@ interface PlayerController {
      */
     suspend fun prepareSamples(samples: List<Pair<FullTrack, Long>>) {}
 
+    /** Where what is heard is now, closer than [state]'s position, which is some tenths old. */
+    fun positionNow(): Long = state.value.positionMs
+
+    /** Where [track]'s sound is, whether it plays or not; null when nobody has it. */
+    suspend fun urlOf(track: FullTrack): String? = null
+
     /** The [lengthMs] of [track] from [startMs], as a sample; returns when they have sounded, false if they could not. */
     suspend fun playClip(track: FullTrack, startMs: Long, lengthMs: Long): Boolean = false
     fun endSample()
@@ -74,6 +80,14 @@ interface PlayerController {
     fun pause(immediate: Boolean = false)
     fun togglePlayPause()
     fun seekTo(positionMs: Long)
+    /**
+     * Asked before the listener's own next, previous and choice of a row ("next", "previous", "jumpTo" with its
+     * index); true when a Jam's host is the one to do it.
+     */
+    var askRoom: ((String, Int?) -> Boolean)?
+        get() = null
+        set(_) {}
+
     fun skipToNext()
     fun skipToPrevious()
     fun cyclePlaybackMode()
@@ -123,6 +137,9 @@ interface PlayerController {
     fun startOver()
     fun dismissResumed()
     fun pressAbRepeat()
+
+    /** The song playing goes round from [a] to [b] of it; null for the loop to end. */
+    fun setAbRepeat(a: Long?, b: Long?)
 
     fun refreshSavedQueues()
     fun saveQueueAs(name: String, defaultPrefix: String)

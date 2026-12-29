@@ -13,7 +13,7 @@ class AndroidAudioSettings(context: Context) : AudioSettings(AndroidAppPlatform(
     private val app = context.applicationContext
 
     override fun effectsChanged() {
-        AudioPlayerService.instance?.applyAudioOffload()
+        AudioPlayerService.instance?.applyPlaybackSpeed() ?: StereoTools.load(app)
     }
 
     override fun eqEnabled() = EqualizerController.isEnabled(app)

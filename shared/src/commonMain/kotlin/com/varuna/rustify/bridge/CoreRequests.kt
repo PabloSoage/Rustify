@@ -1,6 +1,11 @@
 // shared/src/commonMain/kotlin/com/varuna/rustify/bridge/CoreRequests.kt
 package com.varuna.rustify.bridge
 
+import com.varuna.rustify.studio.AbxPair
+import com.varuna.rustify.studio.Impulse
+import com.varuna.rustify.studio.NoiseSound
+import com.varuna.rustify.studio.Taken
+import kotlinx.serialization.json.JsonNull
 import com.varuna.rustify.metrics.PlayEvent
 import com.varuna.rustify.metrics.PlayImportReport
 import kotlinx.serialization.Serializable
@@ -12,6 +17,9 @@ import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.put
 
 /** What Home offers again (`core_engine/src/metrics/again.rs`). */
@@ -189,7 +197,12 @@ data class BackupKey(val key: String = "", val salt: String = "", val cost: Cost
 
 /** Whose YouTube Music account it is. */
 @Serializable
-data class YtmAccount(val name: String = "", val handle: String = "", val imageUrl: String = "")
+data class YtmAccount(
+    val name: String = "",
+    val handle: String = "",
+    val imageUrl: String = "",
+    val refreshedCookie: String? = null,
+)
 
 /** The account's library; [missing] names the parts that could not be read this time. */
 @Serializable
@@ -439,6 +452,36 @@ object CoreRequests {
     suspend fun devicesSend(to: String, body: JsonElement) = done("devicesSend") { put("to", to); put("body", body) }
     suspend fun devicesLeave() = done("devicesLeave")
 
+    suspend fun friendsNewKey(): String =
+        (decodeCheckedWire<JsonObject>(ask("friendsNewKey"))["key"] as? JsonPrimitive)?.contentOrNull
+            ?: throw IllegalStateException("no key")
+
+    suspend fun friendsLink(config: FriendsConfig): FriendsLink =
+        decodeCheckedWire(ask("friendsLink") { put("config", RustifyJson.encodeToJsonElement(FriendsConfig.serializer(), config)) })
+
+    /** Whose link there is in [text]; null when there is none. */
+    suspend fun friendsReadLink(text: String): Contact? = decodeCheckedWire(ask("friendsReadLink") { put("text", text) })
+
+    suspend fun friendsJoin(config: FriendsConfig) =
+        done("friendsJoin") { put("config", RustifyJson.encodeToJsonElement(FriendsConfig.serializer(), config)) }
+
+    /** What happened within [timeoutMs]. */
+    suspend fun friendsPoll(timeoutMs: Int): List<FriendsNews> = decodeCheckedWire(ask("friendsPoll") { put("timeoutMs", timeoutMs) })
+    suspend fun friendsState(): FriendsState = decodeCheckedWire(ask("friendsState"))
+    suspend fun friendsChat(id: String): List<ChatMessage> = decodeCheckedWire(ask("friendsChat") { put("id", id) })
+
+    /** [what] is one of `friends::Order`. */
+    suspend fun friendsDo(what: String, body: JsonObjectBuilder.() -> Unit) =
+        done("friendsDo") { put("order", buildJsonObject { put("what", what); body() }) }
+
+    suspend fun friendsLeave(forget: Boolean = false) = done("friendsLeave") { put("forget", forget) }
+
+    /** Home Assistant, over the house's broker (`core_engine/src/home.rs`): [config] is a `home::Config`. */
+    suspend fun homeJoin(config: JsonObject) = done("homeJoin") { put("config", config) }
+    suspend fun homeState(state: JsonObject) = done("homeState") { put("state", state) }
+    suspend fun homePoll(timeoutMs: Int): JsonObject = decodeCheckedWire(ask("homePoll") { put("timeoutMs", timeoutMs) })
+    suspend fun homeLeave(forget: Boolean) = done("homeLeave") { put("forget", forget) }
+
     /** One song by its video id. */
     suspend fun ytmTrack(id: String): YtmTrack = decodeCheckedWire(ask("ytmTrack") { put("id", id) })
 
@@ -454,6 +497,9 @@ object CoreRequests {
         decodeCheckedWire<Id>(ask("ytmCreatePlaylist") { put("title", title); put("videoIds", strings(videoIds)) }).id
     /** What [trackId] is made of; null until it has been listened to. */
     suspend fun songInsight(trackId: String): SongInsight? = decodeCheckedWire(ask("songInsight") { put("trackId", trackId) })
+
+    /** What Spotify says one of its songs is made of; null when it has not analysed it. Network, the first time. */
+    suspend fun songTold(trackId: String): SongInsight? = decodeCheckedWire(ask("getSpotifyTrackAnalysis") { put("id", trackId) })
 
     /** The same, listening to [path] (a file or a URL) when it had not been: seconds of CPU. Where the core has its engine. */
     suspend fun songListen(trackId: String, path: String): SongInsight? =
@@ -479,6 +525,9 @@ object CoreRequests {
     suspend fun soundsHere(ids: List<String>): Int = decodeCheckedWire(ask("soundsHere") { put("ids", strings(ids)) })
 
     /** Which of [ids] have not been listened to. */
+    /** How many heavy things are worth doing side by side where the core runs. */
+    suspend fun coresToSpare(): Int = decodeCheckedWire(ask("coresToSpare"))
+
     suspend fun soundsMissing(ids: List<String>): List<String> = decodeCheckedWire(ask("soundsMissing") { put("ids", strings(ids)) })
 
     /** Songs for what is asked in [text], in any of the app's languages. [others] are songs to choose from besides those played and heard. */
@@ -495,25 +544,188 @@ object CoreRequests {
             put("seed", seed)
         })
 
+    /** Of the songs listened to, those that meet [steps] a minute, with the speed that makes them. */
+    suspend fun songsForSteps(steps: Float, most: Int): List<PacedSong> = decodeCheckedWire(ask("songsForSteps") { put("steps", steps); put("most", most) })
+
+    /** The same recording under more than one id, by how it sounds. */
+    suspend fun soundsTwins(): List<List<PlayEvent>> = decodeCheckedWire(ask("soundsTwins"))
+
     suspend fun soundsMap(): SoundsMap = decodeCheckedWire(ask("soundsMap"))
 
     // --- Songs without their voice (`voice` in the core), kept in a folder. The web's server uses its own. ---
 
-    suspend fun voiceState(dir: String, trackId: String): VoiceState = decodeCheckedWire(ask("voiceState") { put("dir", dir); put("trackId", trackId) })
+    /** [parts]: with every part on its own; otherwise the voice alone will do. */
+    suspend fun voiceState(dir: String, trackId: String, parts: Boolean = false): VoiceState =
+        decodeCheckedWire(ask("voiceState") { put("dir", dir); put("trackId", trackId); put("parts", parts) })
 
     /** Brings the network that does it, 13 MB, when it is not there. */
     suspend fun voiceModel(dir: String) = done("voiceModel") { put("dir", dir) }
 
     /** Starts on the song at [uri], where the core has its engine; [voiceState] says how it goes. */
-    suspend fun voiceStart(dir: String, trackId: String, uri: String) = done("voiceStart") { put("dir", dir); put("trackId", trackId); put("uri", uri) }
+    suspend fun voiceStart(dir: String, trackId: String, uri: String, parts: Boolean) =
+        done("voiceStart") { put("dir", dir); put("trackId", trackId); put("uri", uri); put("parts", parts) }
 
     /** Drops the copy without its voice: another recording is played under that id now. */
     suspend fun voiceForget(dir: String, trackId: String) = done("voiceForget") { put("dir", dir); put("trackId", trackId) }
 
+    /** What one's own server ([server], with the [session] it gave) hears in the song at [uri], kept here as [songListen] does. */
+    suspend fun farListen(server: String, session: String, trackId: String, uri: String): SongInsight? =
+        decodeCheckedWire(ask("farListen") { put("server", server); put("session", session); put("trackId", trackId); put("uri", uri) })
+
+    /** [voiceStart], done by one's own server; [uri] has been read when this returns. */
+    suspend fun farVoice(server: String, session: String, dir: String, trackId: String, uri: String, parts: Boolean) = done("farVoice") {
+        put("server", server); put("session", session); put("dir", dir); put("trackId", trackId); put("uri", uri); put("parts", parts)
+    }
+
     suspend fun voiceStop(trackId: String) = done("voiceStop") { put("trackId", trackId) }
 
     /** Lets go of the songs sung longest ago until they take [most] bytes; answers what they take. */
+    /** What the songs kept once played may take from now on; those over it go, and answers what is left. */
+    suspend fun streamCacheMost(cacheRoot: String, most: Long): Long = decodeCheckedWire(ask("streamCacheMost") { put("cacheRoot", cacheRoot); put("most", most) })
     suspend fun voiceTrim(dir: String, most: Long): Long = decodeCheckedWire(ask("voiceTrim") { put("dir", dir); put("most", most) })
+
+    /** One of the four parts of a song already apart, as a file of its own: whoever asks deletes it once kept. */
+    suspend fun voicePart(dir: String, trackId: String, part: Int): String =
+        decodeCheckedWire(ask("voicePart") { put("dir", dir); put("trackId", trackId); put("part", part) })
+
+    /** The voice of one song over the music of another, both apart already: asked again until it has a path. */
+    suspend fun mashup(dir: String, voice: String, base: String): Mashup =
+        decodeCheckedWire(ask("mashup") { put("dir", dir); put("voice", voice); put("base", base) })
+
+    // --- The songs of a long recording (`session` in the core). ---
+
+    /** Goes through the recording at [uri], where the core has its engine: [sessionState] says how it goes. */
+    suspend fun sessionStart(ask: SessionAsk, uri: String) =
+        done("sessionStart") { put("ask", RustifyJson.encodeToJsonElement(SessionAsk.serializer(), ask)); put("uri", uri) }
+
+    suspend fun sessionState(trackId: String): SessionProgress = decodeCheckedWire(ask("sessionState") { put("trackId", trackId) })
+    suspend fun sessionStop() = done("sessionStop") {}
+    suspend fun chapters(trackId: String): List<Chapter> = decodeCheckedWire(ask("chapters") { put("trackId", trackId) })
+    /** Those kept, or else its author's: in the file at [path] (an address too), or told by the podcast's feed. */
+    suspend fun chaptersFind(trackId: String, path: String): List<Chapter> =
+        decodeCheckedWire(ask("chaptersFind") { put("trackId", trackId); put("path", path) })
+
+    suspend fun chaptersKeep(trackId: String, chapters: List<Chapter>) =
+        done("chaptersKeep") { put("trackId", trackId); put("chapters", RustifyJson.encodeToJsonElement(ListSerializer(Chapter.serializer()), chapters)) }
+
+    suspend fun cueRead(text: String): List<Chapter> = decodeCheckedWire(ask("cueRead") { put("text", text) })
+    suspend fun cueWrite(file: String, title: String, chapters: List<Chapter>): String = decodeCheckedWire(
+        ask("cueWrite") { put("file", file); put("title", title); put("chapters", RustifyJson.encodeToJsonElement(ListSerializer(Chapter.serializer()), chapters)) },
+    )
+
+    /** Those songs, each with where its file is, as [format] is written. */
+    suspend fun djExport(format: String, name: String, songs: List<Pair<FullTrack, String>>): String = decodeCheckedWire(
+        ask("djExport") {
+            put("format", format)
+            put("name", name)
+            put("songs", buildJsonArray {
+                songs.forEach { (track, path) ->
+                    addJsonObject {
+                        put("trackId", track.id.orEmpty())
+                        put("title", track.name)
+                        put("artist", track.artists.joinToString(", ") { it.name })
+                        put("album", track.album?.name.orEmpty())
+                        put("durationMs", track.durationMs)
+                        put("path", path)
+                    }
+                }
+            })
+        },
+    )
+
+    // --- The tools. ---
+
+    /** [sound] on an output of its own, under the music, where the core has an engine; null stops it. */
+    suspend fun noisePlay(sound: NoiseSound?, level: Float) = done("noisePlay") {
+        put("sound", if (sound == null) JsonNull else RustifyJson.encodeToJsonElement(NoiseSound.serializer(), sound))
+        put("level", level)
+    }
+
+    /** A file of [sound] to go round and round, made the first time. */
+    suspend fun noiseFile(dir: String, sound: NoiseSound): String =
+        decodeCheckedWire(ask("noiseFile") { put("dir", dir); put("sound", RustifyJson.encodeToJsonElement(NoiseSound.serializer(), sound)) })
+
+    /** Three soft pulses of [hz] in one ear, 0 the left, [db] under all there is. */
+    suspend fun toneFile(dir: String, hz: Int, db: Float, ear: Int): String =
+        decodeCheckedWire(ask("toneFile") { put("dir", dir); put("hz", hz); put("db", db); put("ear", ear) })
+
+    /** An equaliser somebody wrote elsewhere (Equalizer APO, Peace, REW, Wavelet) as a `ParametricEQ.txt`; throws for what is none. */
+    suspend fun eqRead(text: String): String = decodeCheckedWire(ask("eqRead") { put("text", text) })
+
+    suspend fun plugins(): List<Plugin> = decodeCheckedWire(ask("plugins"))
+
+    /** What the plugin at [url], or in [file], says of itself. Nothing of it runs. */
+    @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
+    suspend fun pluginLook(url: String? = null, file: ByteArray? = null): Plugin =
+        decodeCheckedWire(ask("pluginLook") { put("url", url); put("file", file?.let { kotlin.io.encoding.Base64.encode(it) }) })
+
+    /** Installs the one looked at last, if it is the one with [sha256]. */
+    suspend fun pluginInstall(sha256: String): Plugin = decodeCheckedWire(ask("pluginInstall") { put("sha256", sha256) })
+    suspend fun pluginEnable(id: String, enabled: Boolean) = done("pluginEnable") { put("id", id); put("enabled", enabled) }
+    suspend fun pluginUninstall(id: String) = done("pluginUninstall") { put("id", id) }
+
+    /** What the plugin [id] says about [song] (`songQuery`); null when it knows nothing. */
+    internal suspend inline fun <reified T> pluginAsk(id: String, kind: String, song: JsonObject): T? =
+        decodeCheckedWire<T?>(ask("pluginAsk") { put("id", id); put("kind", kind); put("song", song) })
+
+    /** One picture of a visualiser, as a .bmp. */
+    @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
+    suspend fun pluginDraw(id: String, width: Int, height: Int, moment: JsonObject): ByteArray =
+        kotlin.io.encoding.Base64.decode(decodeCheckedWire<String>(ask("pluginDraw") { put("id", id); put("width", width); put("height", height); put("moment", moment) }))
+
+    suspend fun pluginRest(id: String) = done("pluginRest") { put("id", id) }
+
+    /** What an impulse response is, from the bytes of its `.wav`; throws for what is none. */
+    @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
+    suspend fun impulseRead(wav: ByteArray): Impulse =
+        decodeCheckedWire(ask("impulseRead") { put("wav", kotlin.io.encoding.Base64.encode(wav)) })
+
+    suspend fun abxMake(dir: String, uri: String, atMs: Long, take: Taken): AbxPair = decodeCheckedWire(
+        ask("abxMake") { put("dir", dir); put("uri", uri); put("atMs", atMs); put("take", RustifyJson.encodeToJsonElement(Taken.serializer(), take)) },
+    )
+
+    /** [notes] one every [stepMs], in hundredths of a MIDI number, 0 for none: those of [songs] whose melody is most like it. */
+    suspend fun humFind(notes: List<Int>, stepMs: Int, songs: List<String>, most: Int): List<Hummed> = decodeCheckedWire(
+        ask("humFind") { put("notes", buildJsonArray { notes.forEach { add(JsonPrimitive(it)) } }); put("stepMs", stepMs); put("songs", strings(songs)); put("most", most) },
+    )
+
+    suspend fun scrobblesBring(from: PastFrom, user: String, key: String) =
+        done("scrobblesBring") { put("from", RustifyJson.encodeToJsonElement(PastFrom.serializer(), from)); put("user", user); put("key", key) }
+
+    suspend fun scrobblesState(): PastProgress = decodeCheckedWire(ask("scrobblesState"))
+    suspend fun scrobblesStop() = done("scrobblesStop") {}
+
+    suspend fun collectionRead(csv: String): List<ShelfRecord> = decodeCheckedWire(ask("collectionRead") { put("text", csv) })
+
+    /** How many songs each side of a record has; empty for what is not turned over. */
+    suspend fun recordSides(releaseId: Long): List<Int> = decodeCheckedWire(ask("recordSides") { put("releaseId", releaseId) })
+    suspend fun usualSetlist(artist: String, key: String): UsualSetlist = decodeCheckedWire(ask("usualSetlist") { put("artist", artist); put("key", key) })
+
+    /** The songs of a WebDAV folder; without tags those whose stamp is the one in [known], by path. */
+    suspend fun davScan(door: DavMusic.Door, excluded: List<String>, known: Map<String, String>): List<DavMusic.Song> =
+        decodeCheckedWire(ask("davScan") {
+            put("door", RustifyJson.encodeToJsonElement(DavMusic.Door.serializer(), door))
+            put("excluded", strings(excluded))
+            put("known", JsonObject(known.mapValues { JsonPrimitive(it.value) }))
+        })
+
+    /** Fails when that folder cannot be read. */
+    suspend fun davLook(door: DavMusic.Door) =
+        done("davLook") { put("door", RustifyJson.encodeToJsonElement(DavMusic.Door.serializer(), door)) }
+
+    suspend fun davCover(door: DavMusic.Door, path: String): LocalCover? = decodeCheckedWire(ask("davCover") {
+        put("door", RustifyJson.encodeToJsonElement(DavMusic.Door.serializer(), door))
+        put("path", path)
+    })
+
+    /** This device's own address for the song at [path]; null while its server is not running. */
+    suspend fun davOpen(door: DavMusic.Door, path: String): String? = decodeCheckedWire(ask("davOpen") {
+        put("door", RustifyJson.encodeToJsonElement(DavMusic.Door.serializer(), door))
+        put("path", path)
+    })
+
+    /** Hands the system what the core's allocator keeps free: when nobody looks at the app. */
+    suspend fun giveMemoryBack() = done("giveMemoryBack")
 
     /** How loud the voice is all through the song; null until it has been taken out once. */
     suspend fun voiceLevels(trackId: String): Singing? = decodeCheckedWire(ask("voiceLevels") { put("trackId", trackId) })
@@ -535,4 +747,8 @@ object CoreRequests {
 
     suspend fun ytmAddToPlaylist(id: String, videoIds: List<String>) =
         done("ytmAddToPlaylist") { put("id", id); put("videoIds", strings(videoIds)) }
+
+    /** Brings today's and yesterday's plays of the account into the history; see `sync_history` in the core. */
+    suspend fun ytmSyncHistory(zoneJson: String): PlayImportReport =
+        decodeCheckedWire(ask("ytmSyncHistory") { put("zone", RustifyJson.parseToJsonElement(zoneJson)) })
 }

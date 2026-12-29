@@ -60,6 +60,7 @@ extern "C" {
  *   followPlaylist {id}                unfollowPlaylist {id}              extendPlaylist {id, skip, count}
  *   getSpotifyTrack {id}               saveSpotifyTracks {ids}            unsaveSpotifyTracks {ids}
  *   getSpotifyTrackRadio {id}          getSpotifyLyrics {id}              getTrackCredits {id}
+ *   getSpotifyTrackAnalysis {id}
  *   getSpotifyCanvas {uri}
  *
  * The Spotify writes (save*, unsave*, follow*, unfollow*, updateSpotifyPlaylist, addTracksToPlaylist,
@@ -77,7 +78,7 @@ extern "C" {
  *   jamNewCode {}  jamJoin {config}  jamPoll {timeoutMs}  jamPublishState {state}
  *   jamSend {command}  jamKick {id}  jamLeave {}
  *   startLocalServer {}  registerLocalStream {request}  registerLocalFile {path, mime}  forgetLocalStream {handle}
- *   streamCacheSize {cacheRoot}  clearStreamCache {cacheRoot}
+ *   streamCacheSize {cacheRoot}  clearStreamCache {cacheRoot}  streamCacheMost {cacheRoot, most}
  *   openCastListener {bindTo, device}  closeCastListener {}  castUrlFor {handle}  castSession {}
  *   engineStart {}  engineSend {command}  enginePoll {timeoutMs}  engineStop {}  engineOutputDevice {}  engineTap {n}
  *   decodeToWav {src, dst}
@@ -87,9 +88,12 @@ extern "C" {
  *   backupKey {passphrase, copy}  backupSeal {key, text}  backupOpen {key, text}
  *   devicesNewKey {}  devicesJoin {config}  devicesPoll {timeoutMs}  devicesPublish {status}
  *   devicesSend {to, body}  devicesLeave {}
+ *   friendsNewKey {}  friendsLink {config}  friendsReadLink {text}  friendsJoin {config}  friendsLeave {forget}
+ *   friendsPoll {timeoutMs}  friendsState {}  friendsChat {id}  friendsDo {order}
+ *   homeJoin {config}  homeState {state}  homePoll {timeoutMs}  homeLeave {forget}
  *   ytmTrack {id}
  *   ytmRadio {id}
- *   ytmSignIn {cookie}  ytmSignOut {}  ytmLibrary {}  ytmPlaylist {id}  ytmLike {videoId, liked}
+ *   ytmSignIn {cookie}  ytmSignOut {}  ytmLibrary {}  ytmSyncHistory {zone}  ytmPlaylist {id}  ytmLike {videoId, liked}
  *   ytmCreatePlaylist {title, videoIds}  ytmAddToPlaylist {id, videoIds}
  *   nonMusic {id}  memories {most}  repeatedSongs {songs}
  *   smartPlaylist {rules, liked}  listeningCalendar {zone, days}
@@ -118,12 +122,29 @@ extern "C" {
  *   feedsExport {}  feedsApply {feeds}  feedsMerge {a, b}
  *   songInsight {trackId}  songListen {trackId, path}  songMix {from, to}  songsFlow {trackIds}   (insight.rs)
  *   songGoesWith {trackId, most}
+ *   coresToSpare {}  (cores.rs)
+ *   plugins {}  pluginLook {url?, file?}  pluginInstall {sha256}  pluginEnable {id, enabled}  pluginUninstall {id}
+ *   pluginAsk {id, kind, song}  pluginDraw {id, width, height, moment}  pluginRest {id}
+ *   songsForSteps {steps, most}  soundsTwins {}
  *   soundsKeep {songs}  soundsHere {ids}  soundsMissing {ids}  soundsMap {}   (sounds/)
  *   soundsWish {text, others, most, seed}  soundsSession {minutes, shape, first, others, seed}
  *   voiceState {dir, trackId}  voiceModel {dir}  voiceStart {dir, trackId, uri}  voiceStop {trackId}   (voice/)
+ *   farListen {server, session, trackId, uri}  farVoice {server, session, dir, trackId, uri, parts?}   (far.rs)
  *   voiceForget {dir, trackId}  voiceTrim {dir, most}  voiceLevels {trackId}
+ *   voicePart {dir, trackId, part}  mashup {dir, voice, base}
+ *   djExport {format, name, songs}   (export/dj.rs)
+ *   sessionStart {ask, uri}  sessionState {trackId}  sessionStop {}  chapters {trackId}  chaptersKeep {trackId, chapters}   (session.rs)
+ *   chaptersFind {trackId, path}   (chapters.rs)
+ *   noisePlay {sound, level}  noiseFile {dir, sound}  toneFile {dir, hz, db, ear}   (noise.rs)
+ *   eqRead {text}   (autoeq.rs)          impulseRead {wav}   (convolve.rs)
+ *   abxMake {dir, uri, atMs, take}   (abx.rs)    humFind {notes, stepMs, songs, most}   (hum.rs)
+ *   scrobblesBring {from, user, key}  scrobblesState {}  scrobblesStop {}   (scrobble/past.rs)
+ *   collectionRead {text}  recordSides {releaseId}  usualSetlist {artist, key}   (collection.rs)
+ *   cueRead {text}  cueWrite {file, title, chapters}
  *   lyricsKeep {words: {trackId, title, artist, text}, lyrics}  lyricsKept {trackId}  lyricsFind {query, most}
  *   tasteWrite {name}  tasteBlend {text}   (blend.rs)
+ *   davScan {door: {base, user, password}, excluded, known}  davLook {door}  davCover {door, path}  davOpen {door, path}   (dav.rs)
+ *   giveMemoryBack {}   (memory.rs)
  *   tundleExport {}  tundleApply {games}  tundleMerge {a, b}
  *   dspInfo {}  dspBench {n, iterations}  dspMatBench {n, iterations}
  *   dspAnalyze {samples, sampleRate, bands, kernel}  dspTonal {samples, sampleRate, reset}

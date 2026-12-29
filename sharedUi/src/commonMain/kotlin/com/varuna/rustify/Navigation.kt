@@ -46,6 +46,8 @@ sealed class Screen {
     object Metrics : Screen()
     object SmartPlaylists : Screen()
     object Blend : Screen()
+    /** The friends, or what is said with the one of [chat]. */
+    data class Friends(val chat: String? = null) : Screen()
     /** One's own music by how it sounds: asked for, as a session or on a map. */
     data class Sounds(val tab: com.varuna.rustify.ui.screens.SoundsTab = com.varuna.rustify.ui.screens.SoundsTab.ASK) : Screen()
     object Stations : Screen()
@@ -56,6 +58,8 @@ sealed class Screen {
     data class PodcastDetail(val item: com.varuna.rustify.bridge.FeedItem) : Screen()
     object Guess : Screen()
     object Minigames : Screen()
+    /** What not everybody looks for: all of it, or one of its pages. */
+    data class Tools(val tool: com.varuna.rustify.ui.screens.Tool? = null) : Screen()
     object Tundle : Screen()
     // YouTube match editor (list with names; edit/preview/delete, add manually).
     object MatchEditor : Screen()
@@ -122,6 +126,10 @@ fun navigateDeepLink(
             ShortcutTarget.WHAT_SONG -> if (navigationStack.lastOrNull() !is Screen.WhatSong) navigationStack.add(Screen.WhatSong())
             ShortcutTarget.DJ -> if (navigationStack.lastOrNull() != Screen.Dj) navigationStack.add(Screen.Dj)
         }
+        "server" -> com.varuna.rustify.sync.MyServer.invite(parts[1])
+        "friend" -> com.varuna.rustify.friends.Friends.invite(parts[1])
+        // What was asked of the assistant.
+        "say" -> com.varuna.rustify.mcp.Orders.said(parts[1])
         "travel" -> {
             val inner = parts[1].split(",", limit = 3)
             if (inner.size >= 2) {
@@ -260,3 +268,50 @@ suspend fun resumeListening(
 suspend fun homeError(platform: AppPlatform, engineMessage: String?): String =
     if (!platform.isOnline()) appString(Res.string.home_offline)
     else engineMessage ?: appString(Res.string.home_error_loading)
+
+/**
+ * What a screen's state is kept under. Two screens that are not equal need two keys: while one gives way to
+ * the other both are drawn, and a key used twice at a time closes the app.
+ */
+internal fun Screen.key(): String = when (this) {
+    is Screen.Home -> "Home"
+    is Screen.Search -> "Search"
+    is Screen.Library -> "Library"
+    is Screen.PlaylistDetail -> "PlaylistDetail_$id"
+    is Screen.AlbumDetail -> "AlbumDetail_$id"
+    is Screen.ArtistDetail -> "ArtistDetail_$id"
+    is Screen.ArtistAllSongs -> "ArtistAllSongs_$id"
+    is Screen.TrackDetail -> "TrackDetail_${id}_$openQueue"
+    is Screen.RadioDetail -> "RadioDetail_$trackId"
+    is Screen.YtmSearch -> "YtmSearch"
+    is Screen.YtmAlbumDetail -> "YtmAlbumDetail_$browseId"
+    is Screen.YtmArtistDetail -> "YtmArtistDetail_$channelId"
+    is Screen.YtmPlaylistDetail -> "YtmPlaylistDetail_$playlistId"
+    is Screen.YtmLocalPlaylistDetail -> "YtmLocalPlaylistDetail_$localId"
+    is Screen.Settings -> "Settings"
+    is Screen.WebPlayer -> "WebPlayer"
+    is Screen.MatchEditor -> "MatchEditor"
+    is Screen.Downloads -> "Downloads"
+    is Screen.CustomDownload -> "CustomDownload"
+    is Screen.LogViewer -> "LogViewer"
+    is Screen.NanoChat -> "NanoChat"
+    is Screen.AudioLab -> "AudioLab"
+    is Screen.Metrics -> "Metrics"
+    is Screen.SmartPlaylists -> "SmartPlaylists"
+    is Screen.Blend -> "Blend"
+    is Screen.Friends -> "Friends_${chat.orEmpty()}"
+    is Screen.Sounds -> "Sounds_$tab"
+    is Screen.Stations -> "Stations"
+    is Screen.Podcasts -> "Podcasts"
+    is Screen.ImportPlaylist -> "ImportPlaylist"
+    is Screen.WhatSong -> "WhatSong_$listen"
+    is Screen.PodcastDetail -> "Podcast_${item.id}"
+    is Screen.Guess -> "Guess"
+    is Screen.Minigames -> "Minigames"
+    is Screen.Tools -> "Tools_$tool"
+    is Screen.Tundle -> "Tundle"
+    is Screen.NewReleases -> "NewReleases"
+    is Screen.Dj -> "Dj"
+    is Screen.Travel -> "Travel"
+    is Screen.TravelWithDestination -> "TravelDest_${lat}_$lon"
+}

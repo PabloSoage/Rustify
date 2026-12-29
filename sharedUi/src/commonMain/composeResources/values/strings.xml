@@ -579,7 +579,7 @@
     <string name="settings_drive_sync_now">Sync now</string>
     <string name="artist_all_songs">View all songs</string>
     <string name="settings_cache_max">Max cache size: %1$d MB</string>
-    <string name="settings_cache_max_hint">Applies to audio on next playback and to images after restarting the app.</string>
+    <string name="settings_cache_max_hint">Applies to audio on next playback and to images after restarting the app. It only holds what can be fetched again. Stored songs, downloads and karaoke are apart, each with its own limit.</string>
     <string name="settings_drive_details">What gets synced</string>
     <string name="settings_drive_details_desc">These items are backed up to Drive on each sync (union + last-write-wins).</string>
     <string name="settings_close">Close</string>
@@ -612,6 +612,8 @@
     <string name="settings_playback_engine">Playback engine</string>
     <string name="web_player_backend">Prefer Spotify's web player (experimental)</string>
     <string name="web_player_backend_desc">Tracks are played by Spotify's own web player while Rustify's controls drive it. Anything it can't play — local files, YouTube Music, or a track the page refuses to start — falls back to the backends above.</string>
+    <string name="web_player_open">Open the player's window</string>
+    <string name="web_player_windows_only">Needs Windows: the webview of this system has no DRM Spotify's page accepts.</string>
     <string name="wp_test_run">Test the web player</string>
     <string name="wp_test_hint">Checks every requirement in order and really starts a track. It uses whatever is playing, or your Liked Songs.</string>
     <string name="notif_save">Save to your library</string>
@@ -1053,4 +1055,51 @@
     <string name="spotify_plays_last">Last checked: %1$s</string>
     <string name="spotify_plays_now">Check now</string>
     <string name="support_rustify">Support Rustify</string>
+
+    <string name="provider_spotify">Spotify</string>
+    <string name="onboarding_title">Connect your music</string>
+    <string name="onboarding_subtitle">One, both or neither. Local music, radio, downloads and your stats work without an account, and you can connect one later in Settings.</string>
+    <string name="onboarding_spotify_desc">Your playlists, your liked songs and what Spotify suggests to you.</string>
+    <string name="onboarding_ytm_desc">Your YouTube Music library and quick picks that follow what you play.</string>
+    <string name="onboarding_start_login">Sign in</string>
+    <string name="onboarding_connected">Connected</string>
+    <string name="onboarding_continue">Continue</string>
+    <string name="onboarding_skip">Skip for now</string>
+
+    <string name="home_tab_mix">Mix</string>
+    <string name="home_spotify_recommendations">From Spotify</string>
+    <string name="home_ytm_recommendations">From YouTube Music</string>
+    <string name="home_mix_empty">No recommendations available to mix yet.</string>
+    <string name="home_ytm_connect_title">Your YouTube Music account</string>
+    <string name="home_ytm_connect_body">Connect it for quick picks that follow what you play there, your likes and your playlists.</string>
+    <string name="home_mix_tracks_title">Songs from both</string>
+    <string name="home_mix_collections_title">Playlists and albums from both</string>
+    <string name="ytm_home_history">Played on YouTube Music</string>
+
+    <string name="update_version_transition">Installed: %1$s → New: %2$s</string>
+    <string name="update_auto_now">Update and restart</string>
+    <string name="update_later">Later</string>
+    <string name="update_verifying">Checking the download…</string>
+    <string name="update_installing">Installing update and restarting…</string>
+    <string name="update_succeeded_toast">Rustify was updated to version %1$s.</string>
+    <string name="update_failed_toast">Update to %1$s could not be completed. Previous version was kept.</string>
+    <string name="ytm_plays_title">What you play in YouTube Music</string>
+    <string name="ytm_plays_desc">Adds what you listen to in YouTube Music's own apps, on any device, to these statistics. It only tells the day of what you played today and yesterday, so it is asked every few hours while Rustify is open, and these plays do not count in the hours of the day. Each one counts at its full length.</string>
+    <string name="ytm_plays_done">%1$d new plays from YouTube Music</string>
+    <string name="ytm_plays_failed">YouTube Music's plays could not be read: %1$s</string>
+    <string name="tui_accounts">Accounts</string>
+    <string name="tui_add_folder">Add a folder</string>
+    <string name="tui_again">Listen again</string>
+    <string name="tui_cookie_hint">Paste the %1$s cookie of a browser where you are signed in</string>
+    <string name="tui_local_hint">Choose your music's folder in Settings</string>
+    <string name="tui_no_folder">There is no such folder: %1$s</string>
+    <string name="tui_search_hint">write what to look for</string>
+    <string name="tui_sound">Sound</string>
+    <string name="tui_stats">Statistics</string>
+    <string name="tui_stop_casting">Play here again</string>
+    <string name="tui_checking">Checking…</string>
+    <string name="tui_refused">The account did not accept it</string>
+    <string name="tui_lyrics">Lyrics</string>
+    <string name="tui_hint">space play · n next · / search · Enter open · Esc back · ? keys · q quit</string>
+    <string name="tui_help">space|play or pause\nn  p|next, previous\n← →|5 seconds back, forward (with Shift, 30)\n+ -|volume\ns|shuffle, repeat\nEnter|open or play\nS|play shuffled\nEsc|back\n1–8  Tab|go to a section\nf|search everywhere\n/|filter this list\na|add to the queue\nl|like\nd|download\nr|radio of the song\nx  u|take from the queue, undo\nR|load again\nq|quit</string>
 </resources>

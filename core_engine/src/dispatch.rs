@@ -169,6 +169,7 @@ pub(crate) const METHODS: &[&str] = &[
     "saveSpotifyTracks",
     "unsaveSpotifyTracks",
     "getSpotifyTrackRadio",
+    "getSpotifyTrackAnalysis",
     "getSpotifyLyrics",
     "getTrackCredits",
     "getSpotifyCanvas",
@@ -788,6 +789,10 @@ pub(crate) fn dispatch(method: &str, args: &Value) -> String {
         "getSpotifyTrackRadio" => {
             serialize_result(get_runtime().block_on(client().get_track_radio(&text(args, "id"))))
         }
+        // No session needed. insight::Insight, or null.
+        "getSpotifyTrackAnalysis" => {
+            serialize_result(get_runtime().block_on(client().get_track_analysis(&text(args, "id"))))
+        }
         "getSpotifyLyrics" => {
             serialize_result(get_runtime().block_on(client().get_lyrics(&text(args, "id"))))
         }
@@ -930,10 +935,7 @@ pub(crate) fn dispatch(method: &str, args: &Value) -> String {
             get_runtime().block_on(addon::registry::install::<env::android::AndroidEnv>(&text(args, "url"))),
         ),
         // In the order they are tried.
-        "listAddons" => {
-            let addons = get_runtime().block_on(addon::registry::list::<env::android::AndroidEnv>());
-            serde_json::to_string(&addons).unwrap_or_else(|_| "[]".to_string())
-        }
+        "listAddons" => serialize_result(get_runtime().block_on(addon::registry::list::<env::android::AndroidEnv>())),
         "uninstallAddon" => serialize_result(
             get_runtime()
                 .block_on(addon::registry::uninstall::<env::android::AndroidEnv>(&text(args, "id")))
@@ -960,7 +962,7 @@ pub(crate) fn dispatch(method: &str, args: &Value) -> String {
             Ok(query) => {
                 let id = text(args, "addonId");
                 get_runtime().block_on(async {
-                    let installed = addon::registry::list::<env::android::AndroidEnv>().await;
+                    let installed = addon::registry::list::<env::android::AndroidEnv>().await.unwrap_or_default();
                     match installed.iter().find(|a| a.manifest.id == id) {
                         None => serialize_result::<(), _>(Err(addon::AddonError::Refused(
                             "no such addon".into(),

@@ -112,6 +112,9 @@ import com.varuna.rustify.ui.resources.lights
 import com.varuna.rustify.ui.resources.alarm
 import com.varuna.rustify.ui.resources.discord_status
 import com.varuna.rustify.ui.resources.discord_status_desc
+import com.varuna.rustify.ui.resources.obs_files
+import com.varuna.rustify.ui.resources.obs_files_desc
+import com.varuna.rustify.ui.fullPath
 import com.varuna.rustify.ui.resources.egg_found_msg
 import com.varuna.rustify.ui.resources.egg_found_title
 import com.varuna.rustify.ui.resources.egg_jojo_msg
@@ -298,6 +301,7 @@ private fun CategorySections(slot: SettingsSlot, shell: AppShell, host: ShellHos
             shell.SettingsSections(slot, host)
             // A browser keeps nothing: the server has its own cache.
             if (here) SmartDownloadsSection()
+            KaraokeSection()
             CacheStorageSection()
             shell.SettingsSections(SettingsSlot.STORAGE, host)
         }
@@ -316,12 +320,27 @@ private fun CategorySections(slot: SettingsSlot, shell: AppShell, host: ShellHos
                     }
                 }
             }
+            if (com.varuna.rustify.ui.NowPlayingFiles.offered(platform)) {
+                val written by com.varuna.rustify.ui.NowPlayingFiles.on.collectAsState()
+                SettingsTitle("OBS")
+                SettingsCard {
+                    SettingSwitchRow(stringResource(Res.string.obs_files), stringResource(Res.string.obs_files_desc), written) {
+                        com.varuna.rustify.ui.NowPlayingFiles.choose(platform.prefs(), it)
+                    }
+                    if (written) {
+                        val folder = com.varuna.rustify.ui.NowPlayingFiles.folder(platform).fullPath
+                        TextButton({ platform.copyToClipboard("Rustify", folder) }) { Text(folder, color = AccentColor, fontSize = 12.sp) }
+                    }
+                }
+            }
         }
         SettingsSlot.DEVICES -> {
             MyDevicesSection()
+            FriendsSection()
+            JamSettings()
             shell.SettingsSections(slot, host)
-            // The web interface is the server; everywhere else can hand it this app's session.
-            if (here) ServerLinkSection(host.spotifyRepo)
+            MyServerSection(host.spotifyRepo, host.ytmRepo)
+            if (here) HomeAssistantSection()
         }
         SettingsSlot.BACKUP -> {
             DriveSyncSection(host.spotifyRepo, host.ytmRepo)
@@ -336,6 +355,7 @@ private fun CategorySections(slot: SettingsSlot, shell: AppShell, host: ShellHos
                 onMatchEditor = { host.navigate(Screen.MatchEditor) },
                 onNanoChat = { host.navigate(Screen.NanoChat) },
                 onAudioLab = { host.navigate(Screen.AudioLab) },
+                onTools = { host.navigate(Screen.Tools()) },
             )
             shell.SettingsSections(slot, host)
             RustifyLinkSection()
@@ -349,7 +369,6 @@ private fun CategorySections(slot: SettingsSlot, shell: AppShell, host: ShellHos
 fun BetweenSongs(skipSilence: Boolean = true) {
     SettingsTitle(stringResource(Res.string.settings_between_songs))
     SongJoinSection()
-    KaraokeSection()
     PauseFadeSection()
     if (skipSilence) {
         SkipSilenceSection()
@@ -383,6 +402,7 @@ fun EngineSettings(slot: SettingsSlot, web: Boolean = false) {
             if (!web) NormalizeVolumeSection()
             EqualizerSection()
             AutoEqSection()
+            ImpulseSection()
             StereoToolsSection()
         }
         SettingsSlot.SOURCES -> {
@@ -404,6 +424,9 @@ private val LANGUAGES = listOf(
     "fr" to "Français",
     "de" to "Deutsch",
     "it" to "Italiano",
+    "pl" to "Polski",
+    "tr" to "Türkçe",
+    "id" to "Bahasa Indonesia",
     "ru" to "Русский",
     "ja" to "日本語",
     "zh" to "简体中文",

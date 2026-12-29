@@ -3,7 +3,7 @@ package com.varuna.rustify.jam
 
 /**
  * The Jam as "My devices" uses it: a room it opens and enters by itself, over whichever Jam the
- * platform has ([JamSession], or Android's own). Every answer that is a `String?` is null when it
+ * platform has ([JamSession]). Every answer that is a `String?` is null when it
  * worked, or why it did not.
  */
 interface JamRoom {

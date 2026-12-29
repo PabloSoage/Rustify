@@ -31,7 +31,7 @@ trap 'xcrun simctl shutdown "$device" || true' EXIT
 xcrun simctl location "$device" set 43.3709,-8.3959
 
 xcrun simctl install "$device" "$app"
-xcrun simctl spawn "$device" log stream --level info --predicate 'processImagePath CONTAINS "Rustify"' >"$out/app.log" 2>&1 &
+xcrun simctl spawn "$device" log stream --level info --predicate 'processImagePath CONTAINS "Rustify" AND NOT senderImagePath CONTAINS "XCTAutomationSupport"' >"$out/app.log" 2>&1 &
 logger=$!
 trap 'kill "$logger" 2>/dev/null || true; xcrun simctl shutdown "$device" || true' EXIT
 
@@ -65,14 +65,9 @@ with wave.open(sys.argv[1], "wb") as w:
     w.writeframes(b"".join(struct.pack("<h", int(8000 * math.sin(i * 0.0626))) for i in range(44100 * 120)))
 PY
 mkdir -p "$data/Documents"
-afconvert -d aac -f m4af "$tone/tone.wav" "$data/Documents/Walkthrough Ñandú.m4a"
-# And 30 seconds of it to take the voice out of, which is slow here.
-python3 - "$tone/tone.wav" "$tone/short.wav" <<'PY'
-import sys, wave
-with wave.open(sys.argv[1]) as r, wave.open(sys.argv[2], "wb") as w:
-    w.setparams(r.getparams()); w.writeframes(r.readframes(44100 * 30))
-PY
-afconvert -d aac -f m4af "$tone/short.wav" "$data/Documents/Sung by nobody.m4a"
+afconvert -d aac -f m4af "$tone/tone.wav" "$data/Documents/A walkthrough Ñandú.m4a"
+# And a library, of half-minute songs: the map wants twelve, and taking a voice out is slow here.
+python3 tools/ios/demo-songs.py "$data/Documents"
 
 # The network the walkthrough plays and downloads over; the simulator shares the Mac's loopback.
 python3 tools/ios/own-server.py 8765 "$out/own-server.log" &

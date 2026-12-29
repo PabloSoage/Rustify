@@ -96,6 +96,22 @@ fun UpdateAvailableDialog(info: AppUpdate.UpdateInfo, onDismiss: () -> Unit) {
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold
                 )
+                val installed = remember { AppUpdate.installedVersion(context) }
+                if (installed.isNotBlank()) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.update_version_transition, installed, info.versionName),
+                        color = Color(0xFF9E9E9E),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = stringResource(R.string.update_available_subtitle),
+                    color = Color(0xFFB3B3B3),
+                    fontSize = 12.sp,
+                )
                 Spacer(Modifier.height(12.dp))
 
                 // Changelog (scrollable). GitHub markdown shown as lightly-cleaned plain text.
@@ -174,7 +190,7 @@ fun UpdateAvailableDialog(info: AppUpdate.UpdateInfo, onDismiss: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     TextButton(onClick = onDismiss, enabled = !downloading) {
-                        Text(stringResource(R.string.update_cancel), color = Color.Gray)
+                        Text(stringResource(R.string.update_later), color = Color.Gray)
                     }
                     Spacer(Modifier.width(8.dp))
 

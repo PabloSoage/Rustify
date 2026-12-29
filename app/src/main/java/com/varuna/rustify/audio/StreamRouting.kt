@@ -2,6 +2,7 @@ package com.varuna.rustify.audio
 
 import android.content.Context
 import android.util.Log
+import com.varuna.rustify.bridge.CoreRequests
 import com.varuna.rustify.bridge.LocalStreamServer
 import com.varuna.rustify.bridge.NativeEngine
 import com.varuna.rustify.bridge.TrackRef
@@ -65,14 +66,37 @@ object StreamRouting {
             .edit().putBoolean(ENABLED_KEY, enabled).apply()
     }
 
+    private const val MOST_KEY = "stored_songs_mb"
+
+    /** What the songs kept may take, in MB. */
+    fun most(context: Context): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(MOST_KEY, 512)
+
+    /** From now on; answers what they take once those over it are gone. */
+    suspend fun setMost(context: Context, mb: Int): Long {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(MOST_KEY, mb).apply()
+        return applyMost(context)
+    }
+
+    suspend fun applyMost(context: Context): Long =
+        runCatching { CoreRequests.streamCacheMost(cacheRoot(context), most(context).toLong() shl 20) }.getOrDefault(0L)
+
+    @Volatile private var moved = false
+
     /**
-     * Where cached tracks live.
-     *
-     * `cacheDir` and not `filesDir`: this is regenerable data, and telling Android so is what lets
-     * it reclaim the space instead of the user reinstalling the app to get it back.
+     * Where the songs kept live: out of the cache, which the system empties by itself and its owner to make room, and
+     * where nothing copies them to a cloud. Until 6.2 they were in the cache; those move here the first time.
      */
-    fun cacheRoot(context: Context): String =
-        File(context.cacheDir, "stream-cache").absolutePath
+    fun cacheRoot(context: Context): String {
+        val root = File(context.noBackupFilesDir, "kept-songs")
+        if (!moved) synchronized(this) {
+            val before = File(context.cacheDir, "stream-cache")
+            if (!moved && before.isDirectory && !(root.exists() || before.renameTo(root))) Log.w(TAG, "the songs kept could not be moved")
+            if (root.exists() && before.isDirectory) before.deleteRecursively()
+            moved = true
+        }
+        return root.absolutePath
+    }
 
     private const val GENERATION_KEY = "stream_cache_generation"
 
@@ -121,6 +145,8 @@ object StreamRouting {
     suspend fun cachedUrlFor(context: Context, trackId: String): String? {
         if (!routable(context, trackId)) return null
         if (!LocalStreamServer.ensureStarted()) return null
+        // Heard now: the last to go when there is no room.
+        File(cacheRoot(context), sanitise(keyFor(context, trackId))).let { if (it.isFile) it.setLastModified(System.currentTimeMillis()) }
         return LocalStreamServer.registerReady(
             cacheKey = keyFor(context, trackId),
             cacheRoot = cacheRoot(context)
@@ -146,6 +172,8 @@ object StreamRouting {
         // hours and Deezer's playback URL is our own server, so what to *store* is not something to
         // guess from a playback URL — a provider says it on purpose or not at all.
         if (hint == null || hint.upstreamUrl.isBlank()) return null
+        // The player is about to load these very bytes: [KeepPlayed] keeps them, and they are not downloaded twice.
+        if (hint.deezerSngId.isNullOrBlank() && hint.upstreamUrl == info.uri) return cachedUrlFor(context, trackId)
         if (!LocalStreamServer.ensureStarted()) return null
 
         return runCatching {
@@ -172,6 +200,10 @@ object StreamRouting {
             if (file.isFile) file.delete()
         }.onFailure { Log.w(TAG, "could not drop the cached copy of $trackId", it) }
     }
+
+    /** Where [trackId] is kept or would be; null when it is not one to keep. */
+    fun placeOf(context: Context, trackId: String): File? =
+        if (routable(context, trackId)) File(cacheRoot(context), sanitise(keyFor(context, trackId))) else null
 
     /** The file of [trackId]'s whole audio, waited for up to [waitMs] while it is filled; null when it is not kept. */
     suspend fun keptFile(context: Context, trackId: String, waitMs: Long = 0): android.net.Uri? {

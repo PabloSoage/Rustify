@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="entity_menu_share_album">Bagikan album</string>
+    <string name="entity_menu_share_playlist">Bagikan playlist</string>
+    <string name="entity_menu_share_artist">Bagikan artis</string>
+    <string name="entity_menu_share_rustify">Bagikan sebagai tautan Rustify</string>
+
+    <string name="entity_menu_go_artist">Ke artis</string>
+
+    <string name="entity_menu_add_all_playlist">Tambah ke playlist</string>
+    <string name="entity_menu_new_playlist">Playlist baru</string>
+    <string name="entity_menu_new_playlist_hint">Nama playlist</string>
+    <string name="entity_menu_create">Buat</string>
+    <string name="entity_menu_cancel">Batal</string>
+
+    <string name="entity_menu_added_n_to_playlist">%1$d lagu ditambahkan ke %2$s</string>
+    <string name="entity_menu_no_tracks">Tidak ada lagu untuk ditambahkan</string>
+    <string name="entity_menu_add_error">Lagu tidak bisa ditambahkan: %1$s</string>
+    <string name="entity_menu_load_playlists_error">Playlist tidak bisa dimuat</string>
+</resources>

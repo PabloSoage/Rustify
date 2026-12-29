@@ -1,0 +1,60 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Rustify</title>
+<style>
+:root { color-scheme: dark; }
+body { margin: 0 auto; max-width: 560px; padding: 20px 16px 60px; background: #121212; color: #f5f5f5; font: 16px system-ui, sans-serif; }
+h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 15px; color: #9a9a9a; margin: 22px 0 6px; }
+input { box-sizing: border-box; width: 100%; font: inherit; padding: 12px 14px; border-radius: 12px; border: 1px solid #333; background: #1e1e1e; color: inherit; }
+.song { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+.song img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; background: #222; }
+.song div { flex: 1; min-width: 0; } .song b, .song span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.song span, #now { color: #9a9a9a; font-size: 14px; }
+button { font: inherit; min-width: 58px; min-height: 44px; border-radius: 22px; border: 1px solid #444; background: none; color: inherit; cursor: pointer; }
+button.on { background: #1db954; border-color: #1db954; color: #000; font-weight: 600; }
+</style></head><body>
+<h1>Rustify</h1><div id="now"></div><p><input id="q" type="search" autocomplete="off"></p>
+<div id="found"></div><h2 id="t"></h2><div id="list"></div>
+<script>
+const T = {
+  en: ['Search for a song', 'What comes next', 'Nobody has asked for anything yet', 'The party is over', 'Too many at once: wait a little'],
+  es: ['Busca una canción', 'Lo que viene', 'Aún nadie ha pedido nada', 'La fiesta ha terminado', 'Demasiadas a la vez: espera un poco'],
+  pt: ['Procura uma canção', 'O que vem a seguir', 'Ainda ninguém pediu nada', 'A festa acabou', 'Demasiadas de uma vez: espera um pouco'],
+  fr: ['Cherche une chanson', 'À suivre', 'Personne n’a encore rien demandé', 'La fête est finie', 'Trop à la fois : attends un peu'],
+  de: ['Such einen Song', 'Als Nächstes', 'Noch hat sich niemand etwas gewünscht', 'Die Party ist vorbei', 'Zu viele auf einmal: warte kurz'],
+  it: ['Cerca una canzone', 'In arrivo', 'Nessuno ha ancora chiesto nulla', 'La festa è finita', 'Troppe insieme: aspetta un attimo'],
+  ru: ['Найдите песню', 'Дальше', 'Пока никто ничего не заказал', 'Вечеринка закончилась', 'Слишком много сразу: подождите'],
+  ja: ['曲を探す', '次の曲', 'まだリクエストはありません', 'パーティーは終わりました', '多すぎます。少し待ってください'],
+  zh: ['搜索歌曲', '接下来', '还没有人点歌', '派对结束了', '一次太多了，请稍等'],
+};
+const w = T[navigator.language.slice(0, 2)] || T.en, $ = id => document.getElementById(id);
+const k = new URLSearchParams(location.search).get('k') || '';
+let g = localStorage.getItem('rustify-guest');
+if (!g) { g = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 24); localStorage.setItem('rustify-guest', g); }
+$('q').placeholder = w[0]; $('t').textContent = w[1];
+let list = [], timer;
+function row(song, label, on, act) {
+  const el = document.createElement('div'); el.className = 'song';
+  const img = document.createElement('img'); img.alt = ''; if (/^https:/.test(song.cover || '')) img.src = song.cover;
+  const text = document.createElement('div'), name = document.createElement('b'), by = document.createElement('span');
+  name.textContent = song.title; by.textContent = song.artist; text.append(name, by);
+  const button = document.createElement('button'); button.textContent = label; button.className = on ? 'on' : ''; button.onclick = act;
+  el.append(img, text, button); return el;
+}
+async function ask(path, more, method) {
+  const r = await fetch('/party/' + path + '?' + new URLSearchParams({ k, g, ...more }), { method: method || 'GET' });
+  if (r.status === 410) { document.body.textContent = w[3]; clearInterval(timer); throw 0; }
+  if (r.status === 429) { $('now').textContent = w[4]; throw 0; }
+  if (!r.ok) throw 0;
+  return r.json();
+}
+function show(s) {
+  list = s.songs; $('now').textContent = s.now ? '♪ ' + s.now : '';
+  $('list').replaceChildren(...(list.length ? list.map(i => row(i.song, '▲ ' + i.votes, i.mine, () => vote(i.id))) : [w[2]]));
+}
+const vote = id => ask('vote', { id }, 'POST').then(s => { show(s); found(last); }).catch(() => {});
+let last = [], wait;
+function found(songs) { last = songs; $('found').replaceChildren(...songs.map(s => { const there = list.find(i => i.id === s.id); return row(s, there ? '▲ ' + there.votes : '+', there && there.mine, () => vote(s.id)); })); }
+$('q').oninput = () => { clearTimeout(wait); const q = $('q').value.trim(); if (!q) return found([]); wait = setTimeout(() => ask('search', { q }).then(found).catch(() => {}), 600); };
+const refresh = () => ask('state').then(show).catch(() => {});
+refresh(); timer = setInterval(refresh, 4000);
+</script></body></html>

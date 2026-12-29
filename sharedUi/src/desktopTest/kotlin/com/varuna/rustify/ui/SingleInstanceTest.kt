@@ -45,6 +45,31 @@ class SingleInstanceTest {
     }
 
     @Test
+    fun anOrderIsAnsweredAndNoLinkIsMadeOfIt() {
+        val instance = assertNotNull(SingleInstance.claim(dir))
+        opened += instance
+        val links = LinkedBlockingQueue<List<String>>()
+        instance.listen(onCommand = { "did " + it.joinToString("+") + "\nJóga" }) { links.put(it) }
+        assertEquals("did play+björk\nJóga", SingleInstance.ask(dir, listOf("play", "björk")))
+        assertNull(links.poll(200, TimeUnit.MILLISECONDS))
+    }
+
+    @Test
+    fun aSlowOrderDoesNotHoldTheNext() {
+        val instance = assertNotNull(SingleInstance.claim(dir))
+        opened += instance
+        val go = java.util.concurrent.CountDownLatch(1)
+        instance.listen(onCommand = { if (it == listOf("search")) go.await(5, TimeUnit.SECONDS); it.first() }) {}
+        val slow = java.util.concurrent.CompletableFuture.supplyAsync { SingleInstance.ask(dir, listOf("search")) }
+        assertEquals("pause", SingleInstance.ask(dir, listOf("pause")))
+        go.countDown()
+        assertEquals("search", slow.get(5, TimeUnit.SECONDS))
+    }
+
+    @Test
+    fun withNobodyThereAnOrderHasNoAnswer() = assertNull(SingleInstance.ask(dir, listOf("status")))
+
+    @Test
     fun aSecondLaunchFindsTheFolderTaken() {
         first()
         assertNull(SingleInstance.claim(dir))

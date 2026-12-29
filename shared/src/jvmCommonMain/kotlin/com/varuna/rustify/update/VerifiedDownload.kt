@@ -25,14 +25,42 @@ object VerifiedDownload {
     /** A file that is not the one that was published, or that came from somewhere else. */
     class Refused(message: String) : IOException(message)
 
-    fun isTrusted(url: String): Boolean = url.toHttpUrlOrNull()?.let(::isTrusted) == true
+    fun isTrusted(url: String, allowedRepo: String? = null): Boolean =
+        url.toHttpUrlOrNull()?.let { isTrusted(it, allowedRepo) } == true
 
-    private fun isTrusted(url: HttpUrl): Boolean = url.isHttps && url.host in HOSTS && url.port == 443
+    private fun isTrusted(url: HttpUrl, allowedRepo: String? = null): Boolean {
+        if (!url.isHttps || url.host !in HOSTS || url.port != 443) return false
+        if (allowedRepo != null && url.host == "github.com") {
+            val expectedPrefix = "/${allowedRepo.trim('/')}/releases/download/"
+            if (!url.encodedPath.startsWith(expectedPrefix, ignoreCase = true)) return false
+        }
+        return true
+    }
 
     /** The hex of GitHub's `"digest": "sha256:…"`, or null when it is anything else. */
     fun sha256Of(digest: String?): String? = digest?.trim()?.lowercase()
         ?.takeIf { it.startsWith("sha256:") }?.removePrefix("sha256:")
         ?.takeIf { hex -> hex.length == 64 && hex.all { it in '0'..'9' || it in 'a'..'f' } }
+
+    /**
+     * Looks up [assetName]'s 64-char hex SHA-256 in a standard `SHA256SUMS` file (`<hex>  <file>`).
+     * Used as a verified fallback when the GitHub API omits an asset's `digest` field.
+     */
+    fun parseSha256Sums(sumsText: String, assetName: String): String? {
+        val target = safeName(assetName, "")
+        if (target.isEmpty()) return null
+        for (rawLine in sumsText.lineSequence()) {
+            val line = rawLine.trim()
+            if (line.isEmpty() || line.startsWith("#")) continue
+            val parts = line.split(Regex("\\s+"), limit = 2)
+            if (parts.size != 2) continue
+            val hex = parts[0].lowercase()
+            if (hex.length != 64 || !hex.all { it in '0'..'9' || it in 'a'..'f' }) continue
+            val file = parts[1].trim().removePrefix("*").substringAfterLast('/').substringAfterLast('\\')
+            if (file.equals(target, ignoreCase = true)) return hex
+        }
+        return null
+    }
 
     /** [name] as a plain file name: what the API says never picks the folder. */
     fun safeName(name: String?, fallback: String): String =
@@ -58,8 +86,15 @@ object VerifiedDownload {
      * Downloads [url] into [target], which exists only once it is whole and [sha256] is right. [onProgress]
      * gets 0..1, or -1 when the size is not known. Blocks: call it from an IO thread.
      */
-    fun fetch(url: String, sha256: String, size: Long, target: File, onProgress: (Float) -> Unit) {
-        if (!isTrusted(url)) throw Refused("Not a GitHub address")
+    fun fetch(
+        url: String,
+        sha256: String,
+        size: Long,
+        target: File,
+        allowedRepo: String? = null,
+        onProgress: (Float) -> Unit,
+    ) {
+        if (!isTrusted(url, allowedRepo)) throw Refused("Not a trusted GitHub release address")
         val part = File(target.parentFile, target.name + ".part")
         try {
             val request = Request.Builder().url(url).header("User-Agent", "Rustify-Updater").build()

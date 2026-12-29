@@ -33,40 +33,42 @@ import kotlinx.serialization.json.contentOrNull
 
 /**
  * Persistent sync preferences (in `rustify_settings`, the same store Settings uses), by the keys the
- * phone has always used.
+ * phone has always used. [at] is Drive's, or the one's own server's.
  */
-class DriveSyncPrefs(private val prefs: KeyValueStore) {
+class DriveSyncPrefs(private val prefs: KeyValueStore, at: String = "drive_sync") {
+    private val linked = "${at}_linked"
+    private val auto = "${at}_auto"
+    private val last = "${at}_last_ms"
+    private val from = "${at}_pulled_from"
+
     /** Drive auth method: "play" (Play Services) by default, or "browser" (OAuth in the browser). */
     var authMethod: String
         get() = prefs.getString(K_METHOD) ?: "play"
         set(value) = prefs.putString(K_METHOD, value)
 
     var isLinked: Boolean
-        get() = prefs.getBoolean(K_LINKED, false)
-        set(value) = prefs.putBoolean(K_LINKED, value)
+        get() = prefs.getBoolean(linked, false)
+        set(value) = prefs.putBoolean(linked, value)
 
     var isAutoSync: Boolean
-        get() = prefs.getBoolean(K_AUTO, false)
-        set(value) = prefs.putBoolean(K_AUTO, value)
+        get() = prefs.getBoolean(auto, false)
+        set(value) = prefs.putBoolean(auto, value)
 
     /** Epoch millis of the last successful sync, or 0 if never. */
     var lastSyncMs: Long
-        get() = prefs.getLong(K_LAST, 0L)
-        set(value) = prefs.putLong(K_LAST, value)
+        get() = prefs.getLong(last, 0L)
+        set(value) = prefs.putLong(last, value)
 
     /** Name of the other device whose backup the last sync merged in, or null if it was this one's. */
     var pulledFrom: String?
-        get() = prefs.getString(K_PULLED_FROM)
-        set(value) = prefs.putString(K_PULLED_FROM, value)
+        get() = prefs.getString(from)
+        set(value) = prefs.putString(from, value)
 
     companion object {
-        private const val K_LINKED = "drive_sync_linked"
-        private const val K_AUTO = "drive_sync_auto"
-        private const val K_LAST = "drive_sync_last_ms"
-        private const val K_PULLED_FROM = "drive_sync_pulled_from"
         private const val K_METHOD = "drive_auth_method"
 
         fun of(platform: AppPlatform) = DriveSyncPrefs(platform.prefs())
+        fun ofServer(prefs: KeyValueStore) = DriveSyncPrefs(prefs, "server_sync")
     }
 }
 
@@ -75,7 +77,7 @@ class DriveSyncPrefs(private val prefs: KeyValueStore) {
  * replaced, with an access token from whichever sign-in the platform has. Token-agnostic on purpose.
  * [filesUrl] and [uploadUrl] are Drive's, and a test's fake Drive in their place.
  */
-class DriveApi(
+open class DriveApi(
     private val filesUrl: String = "https://www.googleapis.com/drive/v3/files",
     private val uploadUrl: String = "https://www.googleapis.com/upload/drive/v3/files",
 ) {
@@ -90,7 +92,7 @@ class DriveApi(
     }
 
     /** Finds the backup file (or the one called [name]) in appDataFolder. Returns its fileId or null. */
-    suspend fun findBackupFileId(accessToken: String, name: String = RustifyBackup.DRIVE_FILE_NAME): String? {
+    open suspend fun findBackupFileId(accessToken: String, name: String = RustifyBackup.DRIVE_FILE_NAME): String? {
         val q = formUrlEncode("name = '$name'")
         val url = "$filesUrl?spaces=appDataFolder&q=$q&fields=${formUrlEncode("files(id,name,modifiedTime)")}&pageSize=10"
         val body = http.get(url) { bearer(accessToken) }.okText()
@@ -104,10 +106,10 @@ class DriveApi(
         return RustifyBackup.decode(downloadText(accessToken, fileId ?: return null))
     }
 
-    suspend fun downloadText(accessToken: String, fileId: String): String =
+    open suspend fun downloadText(accessToken: String, fileId: String): String =
         http.get("$filesUrl/$fileId?alt=media") { bearer(accessToken) }.okText()
 
-    suspend fun delete(accessToken: String, fileId: String) {
+    open suspend fun delete(accessToken: String, fileId: String) {
         http.delete("$filesUrl/$fileId") { bearer(accessToken) }.okText()
     }
 
@@ -118,7 +120,7 @@ class DriveApi(
     suspend fun upload(accessToken: String, container: JsonObject, existingFileId: String?): String =
         uploadText(accessToken, RustifyBackup.DRIVE_FILE_NAME, RustifyBackup.encode(container), existingFileId)
 
-    suspend fun uploadText(accessToken: String, name: String, json: String, existingFileId: String?): String {
+    open suspend fun uploadText(accessToken: String, name: String, json: String, existingFileId: String?): String {
         if (existingFileId != null) {
             // UPDATE — PATCH media
             http.patch("$uploadUrl/$existingFileId?uploadType=media&fields=id") {
@@ -177,6 +179,8 @@ class DriveSync(
     private val spotifyRepo: SpotifyRepository?,
     private val ytmRepo: YtMusicRepository?,
     private val drive: DriveApi = DriveApi(),
+    private val prefs: DriveSyncPrefs = DriveSyncPrefs.of(platform),
+    private val vault: BackupVault = BackupVault(platform.prefs()),
 ) {
     /** This device and the other copy in one, by the caller's rules; a test has its own. */
     internal var local: suspend () -> JsonObject = { RustifyBackup.build(platform, device) }
@@ -194,7 +198,6 @@ class DriveSync(
      * device in. Fails when the passphrase is not the copy's.
      */
     suspend fun encryptWith(accessToken: String, passphrase: String) = withContext(Dispatchers.IO) {
-        val vault = BackupVault(platform.prefs())
         val existing = drive.findBackupFileId(accessToken, RustifyBackup.DRIVE_SEALED_NAME)
             ?.let { drive.downloadText(accessToken, it) }
         vault.key = try {
@@ -210,14 +213,12 @@ class DriveSync(
 
     /** The passphrase is lost: deletes the copy nobody can open and starts again from this device. */
     suspend fun startOver(accessToken: String) = withContext(Dispatchers.IO) {
-        BackupVault(platform.prefs()).key = null
+        vault.key = null
         drive.findBackupFileId(accessToken, RustifyBackup.DRIVE_SEALED_NAME)?.let { drive.delete(accessToken, it) }
         syncNow(accessToken)
     }
 
     private suspend fun sync(accessToken: String, stopEncrypting: Boolean) = withContext(Dispatchers.IO) {
-        val prefs = DriveSyncPrefs.of(platform)
-        val vault = BackupVault(platform.prefs())
         val plainId = drive.findBackupFileId(accessToken)
         val sealedId = drive.findBackupFileId(accessToken, RustifyBackup.DRIVE_SEALED_NAME)
         val plain = drive.download(accessToken, plainId)

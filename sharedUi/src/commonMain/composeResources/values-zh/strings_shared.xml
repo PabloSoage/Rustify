@@ -88,10 +88,7 @@
     <string name="web_downloads_on_server">下载内容保存在服务器的下载文件夹中，并加入其音乐库，任何打开它的浏览器都能使用。</string>
     <string name="web_downloads_no_folder">服务器没有下载文件夹。请使用 --download-dir 启动，以便从浏览器下载。</string>
     <string name="server_link_title">你的 Rustify 服务器</string>
-    <string name="server_link_desc">将此应用的 Spotify 会话交给你自己的 rustify-server（NAS 或电脑上的网页界面），让它用你的账号打开。账号本身不会有任何改动。</string>
-    <string name="server_link_no_session">请先在此应用中登录 Spotify。</string>
     <string name="server_link_address">服务器地址（https://…，或在你的网络中使用 http://）</string>
-    <string name="server_link_button">关联服务器</string>
     <string name="server_link_ok">已关联：服务器的网页界面现在使用你的 Spotify 账号。</string>
     <string name="server_link_insecure">不能通过普通 http 发送到你网络之外的地址：会话会以明文传输。请使用 https。</string>
     <string name="server_link_bad_address">这不是服务器地址。</string>
@@ -164,7 +161,6 @@
     <string name="my_devices_problem_room">无法将它们连接起来一起播放。</string>
     <string name="my_devices_previous">上一首</string>
     <string name="my_devices_next_song">下一首</string>
-    <string name="my_devices_play_pause">播放或暂停</string>
     <string name="my_devices_close">关闭</string>
     <string name="ytm_account">YouTube Music 账号</string>
     <string name="ytm_account_desc">可选。在此设备的音乐库旁显示你账号的音乐库，并将你的喜欢和歌单添加也保存到账号中。播放歌曲仍不使用你的账号。</string>
@@ -563,7 +559,12 @@ Ctrl + ↑ ↓：音量</string>
     <string name="sounds_play">播放</string>
     <string name="sounds_again">换一批</string>
     <string name="sounds_like">听起来像：%1$s</string>
-    <string name="sounds_map_desc">声音相近的歌曲聚在一起。点按某处即可播放，或画一条线，队列会沿线播放。</string>
+    <string name="sounds_map_desc">听起来相似的歌曲聚在一起。点按一个区域进入，点按一首歌查看哪些歌与它相配。</string>
+    <string name="sounds_map_deep">以3D查看</string>
+    <string name="sounds_map_flat">从上方查看</string>
+    <string name="sounds_map_mixes">绿线：节奏和调性相合，适合混音衔接。</string>
+    <string name="sounds_map_songs">%1$d 首歌曲</string>
+    <string name="sounds_map_go">前往区域 %1$s</string>
     <string name="sounds_map_drawing">在地图上画一条线：沿线的歌曲会按顺序播放。</string>
     <string name="sounds_map_draw">画线播放</string>
     <string name="sounds_map_whole">查看整张地图</string>

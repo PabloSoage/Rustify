@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
@@ -31,6 +32,7 @@ import com.varuna.rustify.ui.DesktopLinks
 import com.varuna.rustify.ui.DesktopSettings
 import com.varuna.rustify.ui.DesktopTray
 import com.varuna.rustify.ui.SingleInstance
+import com.varuna.rustify.ui.downloadToFolder
 import com.varuna.rustify.ui.UrlScheme
 import java.io.File
 import kotlin.concurrent.thread
@@ -72,6 +74,10 @@ private class DesktopMcpHost(
         queuePlayer.setVolume(level)
         return true
     }
+
+    /** Once the window has its services. */
+    @Volatile var downloads: ((List<com.varuna.rustify.bridge.FullTrack>) -> Boolean)? = null
+    override fun download(tracks: List<com.varuna.rustify.bridge.FullTrack>) = downloads?.invoke(tracks) == true
 }
 
 fun main(args: Array<String>) {
@@ -82,6 +88,9 @@ fun main(args: Array<String>) {
             .run(System.`in`.bufferedReader(Charsets.UTF_8), java.io.PrintStream(java.io.FileOutputStream(java.io.FileDescriptor.out), true, Charsets.UTF_8))
         exitProcess(0)
     }
+
+    // `rustify pause`, `rustify search …`: an order to the one that is open, answered here.
+    com.varuna.rustify.mcp.Commands.fromCommandLine(args.toList())?.let { exitProcess(it) }
 
     // One Rustify per data folder. A second launch (the browser opening a rustify:// link, a link on
     // the command line) hands its arguments to the first and leaves, before loading anything.
@@ -94,11 +103,31 @@ fun main(args: Array<String>) {
 
     // Before anything names NativeEngine: on the desktop the library is not on java.library.path.
     CoreLoader.install()
+    // The name and the icon in Windows 11's media overlay, which otherwise says "Unknown app". They go
+    // in the registry, so only for an installed copy: a portable one leaves nothing behind.
+    val installed = !AppDirs.portable && System.getProperty("jpackage.app-path") != null
+    if (installed && System.getProperty("os.name").orEmpty().startsWith("Windows")) {
+        val iconFile = File(AppDirs.data, "app_icon.png")
+        runCatching {
+            if (!iconFile.isFile || iconFile.length() == 0L) {
+                object {}.javaClass.classLoader.getResourceAsStream("rustify.png")?.use { input ->
+                    iconFile.parentFile?.mkdirs()
+                    iconFile.outputStream().use { input.copyTo(it) }
+                }
+            }
+        }
+        com.varuna.rustify.engine.WindowStyle.registerAppIdentity(
+            aumid = "com.varuna.rustify",
+            displayName = "Rustify",
+            iconPath = iconFile.takeIf { it.isFile }?.absolutePath,
+        )
+    }
     // The log viewer's buffer, from the first line on.
     com.varuna.rustify.util.DesktopLogBook.install()
     com.varuna.rustify.platform.CrashNote.install(AppDirs.data)
     // The macOS title bar in dark, as Windows' (WindowStyle): AWT reads it before the first window.
     System.setProperty("apple.awt.application.appearance", "NSAppearanceNameDarkAqua")
+    com.varuna.rustify.ui.DesktopSettings.chooseCard(DesktopStores.named(com.varuna.rustify.ui.AppPlatform.SETTINGS))
 
     coil3.SingletonImageLoader.setSafe {
         com.varuna.rustify.ui.newRustifyImageLoader(
@@ -114,7 +143,7 @@ fun main(args: Array<String>) {
     args.forEach { DesktopLinks.offer(it) }
     instance?.let {
         runCatching {
-            it.listen { forwarded ->
+            it.listen(onCommand = com.varuna.rustify.mcp.Commands::answer) { forwarded ->
                 forwarded.forEach { link -> DesktopLinks.offer(link) }
                 DesktopLinks.raise()
             }
@@ -125,19 +154,21 @@ fun main(args: Array<String>) {
 
     application {
         val scope = rememberCoroutineScope()
-        val player = remember {
-            QueuePlayer(scope, CorePlayerBackend, FileStore(File(AppDirs.data, "player"))).also { it.restore() }
-        }
-
         // What the shared screens (docs serie-4.x/26) take from the platform: the phone has these
         // over Android; here they are over the desktop's folders, preferences and the core's engine.
         val appPlatform = remember {
             com.varuna.rustify.ui.DesktopAppPlatform(systemCountry = systemLocale.country).also { DesktopLinks.toasts = it }
         }
+        val player = remember {
+            val backend = com.varuna.rustify.player.SpotifyWindow(CorePlayerBackend, scope, appPlatform.prefs())
+            com.varuna.rustify.player.SpotifyWindow.current = backend
+            QueuePlayer(scope, backend, FileStore(File(AppDirs.data, "player"))).also { it.restore() }
+        }
         val controller = remember { com.varuna.rustify.player.DesktopPlayerController(player, scope, appPlatform) }
         // AI agents' tools over the same player (off until Settings turns the endpoint on).
         val mcpHost = remember {
             DesktopMcpHost(controller, player).also { host ->
+                com.varuna.rustify.mcp.Orders.host = host
                 com.varuna.rustify.mcp.DesktopMcp.install(AppDirs.data) {
                     com.varuna.rustify.mcp.rustifyMcpServer(host, appPlatform.appVersion)
                 }
@@ -150,12 +181,16 @@ fun main(args: Array<String>) {
         var language by remember {
             mutableStateOf(appPlatform.prefs().getString("app_language") ?: "system").also { applyLocale(it.value) }
         }
+        val quitRef = remember { java.util.concurrent.atomic.AtomicReference<() -> Unit>({}) }
         val shell = remember {
-            com.varuna.rustify.ui.DesktopAppShell(onLanguage = { code ->
-                applyLocale(code)
-                NativeEngine.setLanguageNative(defaultLanguage())
-                language = code
-            })
+            com.varuna.rustify.ui.DesktopAppShell(
+                onLanguage = { code ->
+                    applyLocale(code)
+                    NativeEngine.setLanguageNative(defaultLanguage())
+                    language = code
+                },
+                onQuit = { quitRef.get().invoke() },
+            )
         }
 
         // The computer's name is what the others in a Jam see, unless one is set in the Jam tab. From
@@ -163,7 +198,7 @@ fun main(args: Array<String>) {
         // this runs on the UI thread.
         val jam = remember {
             val host = System.getenv("COMPUTERNAME") ?: System.getenv("HOSTNAME")
-            JamSession(scope, NativeJamCore, player, DesktopStores.named(null), host?.takeIf { it.isNotBlank() } ?: "Rustify desktop")
+            JamSession(scope, NativeJamCore, com.varuna.rustify.player.RoomPlayer { controller }, DesktopStores.named(null), host?.takeIf { it.isNotBlank() } ?: "Rustify desktop")
         }
         val appServices = remember {
             // While the DJ speaks the music goes down to about a fifth, as on the phone, and back.
@@ -175,15 +210,7 @@ fun main(args: Array<String>) {
                 } else {
                     player.setVolume(volumeBeforeVoice)
                 }
-            }, jamRoom = jam, inJam = { jam.ui.collectAsState().value.role != JamSession.Role.NONE }, jamDialog = { onDismiss ->
-                androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
-                    androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)) {
-                        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.size(560.dp, 640.dp)) {
-                            com.varuna.rustify.ui.screens.JamSection(jam)
-                        }
-                    }
-                }
-            })
+            }, jam = jam).also { services -> mcpHost.downloads = { services.downloadToFolder(it, appPlatform) } }
         }
 
         // Size, place and maximised as the last run left them (WindowMemory).
@@ -216,6 +243,7 @@ fun main(args: Array<String>) {
             }
             exitApplication()
         }
+        quitRef.set(::quit)
 
         // The screens wait for the core's start-up: restoring the Spotify session before the client
         // knows its cache folder would work, and then forget what it learned.
@@ -274,6 +302,17 @@ fun main(args: Array<String>) {
             key(language) { RustifyTheme { com.varuna.rustify.ui.FloatingPlayer.Show(controller, icon, DesktopLinks::raise) } }
         }
 
+        // In the tray, or minimised, the music goes on and nobody sees the covers.
+        LaunchedEffect(Unit) {
+            snapshotFlow { windowVisible && !windowState.isMinimized }.collectLatest { seen ->
+                if (seen) return@collectLatest
+                delay(10_000)
+                coil3.SingletonImageLoader.get(coil3.PlatformContext.INSTANCE).memoryCache?.clear()
+                System.gc()
+                runCatching { com.varuna.rustify.bridge.CoreRequests.giveMemoryBack() }
+            }
+        }
+
         val shortcuts = remember { Shortcuts(controller, { player.ui.value.volume }, player::setVolume) }
         Window(
             onCloseRequest = ::closeRequested,
@@ -314,7 +353,11 @@ fun main(args: Array<String>) {
             }
             // The window's native handle is what Windows attaches the media overlay to.
             val handle = window.windowHandle
-            LaunchedEffect(handle) { com.varuna.rustify.engine.WindowStyle.darkFrame(handle) }
+            LaunchedEffect(handle) {
+                snapshotFlow { com.varuna.rustify.ui.theme.Look.top ?: com.varuna.rustify.ui.theme.AppBackground }.collect {
+                    com.varuna.rustify.engine.WindowStyle.frame(handle, it.toArgb())
+                }
+            }
             LaunchedEffect(handle) {
                 MediaKeys.run(
                     player = player,

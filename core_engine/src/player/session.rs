@@ -112,7 +112,7 @@ impl Session {
 /// Anything not worth resuming is **removed** rather than skipped: finishing an album should make
 /// its row disappear, not leave the old halfway position sitting there.
 pub async fn record<E: Env>(session: Session) -> Result<(), EnvError> {
-    let mut sessions = list::<E>().await;
+    let mut sessions = kept(storage::get_json_to_change::<E, _>(STORAGE_KEY).await?);
     let had = sessions.iter().any(|s| s.id == session.id);
     sessions.retain(|s| s.id != session.id);
     if session.is_resumable() {
@@ -129,7 +129,10 @@ pub async fn record<E: Env>(session: Session) -> Result<(), EnvError> {
 
 /// The contexts to offer, newest first. Never fails: a home screen row is not worth an error path.
 pub async fn list<E: Env>() -> Vec<Session> {
-    let mut sessions: Vec<Session> = storage::get_json_or_default::<E, _>(STORAGE_KEY).await;
+    kept(storage::get_json_or_default::<E, _>(STORAGE_KEY).await)
+}
+
+fn kept(mut sessions: Vec<Session>) -> Vec<Session> {
     // Filtered on the way out as well as on the way in, because the rules can change between the
     // release that wrote an entry and the one that reads it.
     sessions.retain(Session::is_resumable);
@@ -144,7 +147,7 @@ pub async fn get<E: Env>(id: &str) -> Option<Session> {
 
 /// Drops a context, because the user said so.
 pub async fn forget<E: Env>(id: &str) -> Result<(), EnvError> {
-    let mut sessions = list::<E>().await;
+    let mut sessions = kept(storage::get_json_to_change::<E, _>(STORAGE_KEY).await?);
     sessions.retain(|s| s.id != id);
     super::places::forgotten_now::<E>("session", id).await?;
     storage::set_json::<E, _>(STORAGE_KEY, Some(&sessions)).await

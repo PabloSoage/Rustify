@@ -11,6 +11,7 @@ kotlin = "2.5.0"
 composeBom = "2026.12.00"
 # Coil 3: multiplatform, so the screens in :sharedUi load images the same way on the desktop.
 coilCompose = "3.7.0"
+mosaic = "0.18.0"
 glance = "1.2.0"
 # Glance 1.1.1 alone resolves WorkManager 2.7.1 + Room 2.2.5, whose WorkDatabase_Impl R8 full mode
 # strips: the minified build crashed at start (found 4.9 on the tablet). Pinned to a current one.
@@ -90,6 +91,8 @@ androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-
 androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
 androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
 androidx-compose-material-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended" }
+mosaic-runtime = { group = "com.jakewharton.mosaic", name = "mosaic-runtime", version.ref = "mosaic" }
+mosaic-tty = { group = "com.jakewharton.mosaic", name = "mosaic-tty", version.ref = "mosaic" }
 coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coilCompose" }
 # Coil 3 fetches nothing by itself; OkHttp is a JVM library, so the same fetcher serves Android and the desktop.
 # org.json: part of Android itself, a library on the desktop, where :sharedUi's desktop code still reads

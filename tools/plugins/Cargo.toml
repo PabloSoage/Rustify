@@ -1,0 +1,11 @@
+[workspace]
+resolver = "2"
+members = ["rustify-plugin", "examples/*"]
+
+# Small, and nothing to unwind in there: a panic ends the question.
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "debuginfo"

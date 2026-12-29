@@ -38,6 +38,12 @@ pub enum Served {
         sng_id: String,
         cache_path: Option<String>,
     },
+    /// Somebody's server that wants a password (`dav`): its answer goes through as it is. The password is held
+    /// here so that no player, and no address in a log, ever has it.
+    Upstream {
+        url: String,
+        headers: Vec<(String, String)>,
+    },
 }
 
 #[derive(Debug, Clone)]

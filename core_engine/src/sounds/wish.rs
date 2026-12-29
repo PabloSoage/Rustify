@@ -3,7 +3,7 @@
 //! Asking for music in one's own words, with nothing but this device: "something calm to drive at night",
 //! "like Radiohead but happier", "45 minutes to run, from soft to strong".
 //!
-//! There is no language model. `words.txt` has what people ask music for, in the app's nine languages, and
+//! There is no language model. `words.txt` has what people ask music for, in the app's languages, and
 //! what each of those things sounds like in [`crate::feel`]'s tags; the text is searched for them, for
 //! decades, beats per minute, minutes, and for the names of the artists and songs one has. Each song then
 //! gets a score. What was understood is answered in the words it was said with, so that who asked sees what
@@ -58,12 +58,14 @@ fn unspaced(word: &str) -> bool {
     word.chars().any(|c| matches!(c, '\u{3040}'..='\u{30FF}' | '\u{3400}'..='\u{9FFF}'))
 }
 
-const NOT: &[&str] = &["no", "not", "without", "sin", "nada", "nicht", "ohne", "kein", "keine", "keinen", "pas", "sans", "non", "senza", "nao", "sem", "не", "без", "less", "menos", "weniger", "moins", "meno", "меньше"];
+const NOT: &[&str] = &["no", "not", "without", "sin", "nada", "nicht", "ohne", "kein", "keine", "keinen", "pas", "sans", "non", "senza", "nao", "sem", "не", "без", "less", "menos", "weniger", "moins", "meno", "меньше", "bez", "nie", "mniej", "az", "tanpa", "bukan", "tidak", "jangan", "kurang"];
 /// What may stand between the no and what is not wanted.
-const FILLER: &[&str] = &["too", "very", "so", "any", "muy", "tan", "de", "zu", "sehr", "trop", "tres", "troppo", "molto", "muito", "tao", "слишком", "очень", "the", "la", "el"];
-const LIKE: &[&str] = &["like", "como", "similar", "parecido", "parecida", "parecidas", "parecidos", "estilo", "wie", "ahnlich", "comme", "style", "come", "simile", "stile", "как", "похоже", "похожее", "стиле"];
+const FILLER: &[&str] = &["too", "very", "so", "any", "muy", "tan", "de", "zu", "sehr", "trop", "tres", "troppo", "molto", "muito", "tao", "слишком", "очень", "bardzo", "zbyt", "cok", "terlalu", "sangat", "yang", "the", "la", "el"];
+const LIKE: &[&str] = &["like", "como", "similar", "parecido", "parecida", "parecidas", "parecidos", "estilo", "wie", "ahnlich", "comme", "style", "come", "simile", "stile", "как", "похоже", "похожее", "стиле", "jak", "podobne", "podobnego", "stylu", "gibi", "seperti", "mirip"];
+/// The likes that come after the name: "Radiohead gibi".
+const LIKE_BEFORE: &[&str] = &["gibi"];
 /// Between the like and the name.
-const OF: &[&str] = &["to", "a", "de", "of", "the", "something", "algo", "zu", "von", "di", "da", "do", "du", "на", "al", "lo", "las", "los"];
+const OF: &[&str] = &["to", "a", "de", "of", "the", "something", "algo", "zu", "von", "di", "da", "do", "du", "на", "dengan", "al", "lo", "las", "los"];
 
 /// What was asked for, as it was understood.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -179,6 +181,7 @@ fn likeness(wish: &mut Wish, words: &[Word], taken: &mut [bool], written: &[&str
         titles.entry(fold(&s.song.track_name)).or_insert(&s.feel);
     }
     let like = words.iter().position(|w| LIKE.contains(&w.folded.as_str()));
+    let named_before = like.is_some_and(|l| LIKE_BEFORE.contains(&words[l].folded.as_str()));
     // From the longest run of words down: "the national" before "national".
     let longest = 6.min(words.len());
     for n in (1..=longest).rev() {
@@ -187,7 +190,7 @@ fn likeness(wish: &mut Wish, words: &[Word], taken: &mut [bool], written: &[&str
                 continue;
             }
             let name = words[i..i + n].iter().map(|w| w.folded.as_str()).collect::<Vec<_>>().join(" ");
-            let after_like = like.is_some_and(|l| i > l);
+            let after_like = like.is_some_and(|l| if named_before { i + n <= l } else { i > l });
             // A band called Calm, or Run: only when one asks for something like them.
             let clear = after_like || (name.chars().count() >= 5 && !ideas().iter().any(|d| d.said.iter().any(|s| s.len() == 1 && said_by(s[0], &name))));
             let feel = match artists.get(&name) {
@@ -213,7 +216,8 @@ fn likeness(wish: &mut Wish, words: &[Word], taken: &mut [bool], written: &[&str
     }
     // Asked for like somebody, and nobody known: say who.
     if let (Some(l), true) = (like, wish.parts.is_empty()) {
-        let mut from = l + 1;
+        let words = if named_before { &words[..l] } else { words };
+        let mut from = if named_before { 0 } else { l + 1 };
         while from < words.len() && OF.contains(&words[from].folded.as_str()) {
             from += 1;
         }
@@ -234,8 +238,8 @@ fn said_by(said: &str, word: &str) -> bool {
 fn numbers(wish: &mut Wish, words: &[Word], taken: &mut [bool], written: &[&str], whole: &str) {
     let mut minutes = 0f32;
     let starts = |w: Option<&Word>, with: &[&str]| w.is_some_and(|w| with.iter().any(|s| said_by(s, &w.folded)));
-    const HOUR: &[&str] = &["h", "hour*", "hora*", "stunde*", "heure*", "ora", "ore", "час*"];
-    const MINUTE: &[&str] = &["m", "min", "mins", "minut*", "мин*"];
+    const HOUR: &[&str] = &["h", "hour*", "hora*", "stunde*", "heure*", "ora", "ore", "час*", "godzin*", "saat*", "jam"];
+    const MINUTE: &[&str] = &["m", "min", "mins", "minut*", "мин*", "dakika*", "dk", "menit"];
     let mut say = |from: usize, to: usize, taken: &mut [bool]| {
         taken[from..=to].fill(true);
         let said = written[words[from].written..=words[to].written].join(" ");
@@ -247,13 +251,13 @@ fn numbers(wish: &mut Wish, words: &[Word], taken: &mut [bool], written: &[&str]
     for i in 0..words.len() {
         let w = words[i].folded.as_str();
         let next = words.get(i + 1);
-        if ["media", "half", "halbe", "mezza", "meia", "полчаса", "demi"].contains(&w) && (w == "полчаса" || starts(next, HOUR) || starts(words.get(i + 2), HOUR)) {
+        if ["media", "half", "halbe", "mezza", "meia", "полчаса", "demi", "pol", "yarim", "setengah"].contains(&w) && (w == "полчаса" || starts(next, HOUR) || starts(words.get(i + 2), HOUR)) {
             minutes += 30.0;
             let to = if w == "полчаса" { i } else if starts(next, HOUR) { i + 1 } else { i + 2 };
             say(i, to, taken);
             continue;
         }
-        if ["una", "an", "one", "eine", "une", "un", "uma"].contains(&w) && starts(next, HOUR) && !taken[i] {
+        if ["una", "an", "one", "eine", "une", "un", "uma", "bir", "satu"].contains(&w) && starts(next, HOUR) && !taken[i] {
             minutes += 60.0;
             say(i, i + 1, taken);
             continue;
@@ -272,7 +276,7 @@ fn numbers(wish: &mut Wish, words: &[Word], taken: &mut [bool], written: &[&str]
         } else if unit(&["bpm", "ppm"]) && (40.0..=220.0).contains(&n) {
             parts.push(Part::Idea { tags: Vec::new(), energy: None, bpm: Some((n - 5.0, n + 5.0)) });
             say(i, to, taken);
-        } else if ["", "s", "er", "ers", "е", "х", "년대"].contains(&rest) {
+        } else if ["", "s", "er", "ers", "е", "х", "년대", "ler", "lar", "an"].contains(&rest) {
             let decade = match digits.as_str() {
                 "60" | "1960" => "60s",
                 "70" | "1970" => "70s",
@@ -473,17 +477,18 @@ mod tests {
     }
 
     #[test]
-    fn the_same_thing_is_asked_in_nine_languages() {
+    fn the_same_thing_is_asked_in_every_language() {
         for text in [
             "something quiet to sleep", "algo tranquilo para dormir", "etwas Ruhiges zum Einschlafen", "quelque chose de calme pour dormir",
             "qualcosa di calmo per dormire", "algo calmo para dormir", "что-нибудь спокойное, чтобы засыпать", "眠る前の静かな音楽", "适合睡觉的安静音乐",
+            "coś spokojnego do snu", "uyumak için sakin bir şey", "sesuatu yang tenang untuk tidur",
         ] {
             assert_eq!(asked(text), "lull", "{text}");
         }
-        for text in ["metal", "Heavy Metal bitte", "métal", "un po' di metal", "метал", "メタル", "来点金属"] {
+        for text in ["metal", "Heavy Metal bitte", "métal", "un po' di metal", "метал", "メタル", "来点金属", "metalowe"] {
             assert_eq!(asked(text), "riff", "{text}");
         }
-        for text in ["música para correr", "running music", "zum Laufen", "pour courir", "ランニング", "跑步"] {
+        for text in ["música para correr", "running music", "zum Laufen", "pour courir", "ランニング", "跑步", "do biegania", "koşu için", "untuk lari"] {
             assert_eq!(asked(text), "rave", "{text}");
         }
     }
@@ -509,6 +514,10 @@ mod tests {
     #[test]
     fn like_somebody() {
         assert_eq!(asked("algo como Metallica"), "riff");
+        for text in ["coś jak Metallica", "Metallica gibi", "seperti Metallica"] {
+            assert_eq!(asked(text), "riff", "{text}");
+        }
+        assert_eq!(read("Sigur Rós gibi", &library()).unknown.as_deref(), Some("Sigur Rós"));
         assert_eq!(asked("música de morcheeba"), "trip");
         assert_eq!(asked("like Song tear3"), "tear");
         let wish = read("algo como Sigur Rós", &library());

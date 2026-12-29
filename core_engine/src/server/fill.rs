@@ -73,7 +73,7 @@ pub fn start<E: Env>(url: String, cache_path: String, kind: Kind, sweep_root: Op
                     &format!("cached {bytes} bytes for {cache_path}"),
                 );
                 if let Some(root) = sweep_root {
-                    let freed = super::cache::sweep(&root, super::cache::DEFAULT_BUDGET_BYTES).await;
+                    let freed = super::cache::sweep(&root, super::cache::most()).await;
                     if freed > 0 {
                         E::log(
                             LogLevel::Info,
@@ -138,7 +138,7 @@ pub fn spawn_writer<E: Env>(
                     &format!("cached {cache_path} while it played"),
                 );
                 if let Some(root) = sweep_root {
-                    super::cache::sweep(&root, super::cache::DEFAULT_BUDGET_BYTES).await;
+                    super::cache::sweep(&root, super::cache::most()).await;
                 }
             }
             // Not an error: a track the user skipped through is simply not cached.

@@ -1,0 +1,12 @@
+[package]
+name = "musicbrainz"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+rustify-plugin = { path = "../../rustify-plugin" }

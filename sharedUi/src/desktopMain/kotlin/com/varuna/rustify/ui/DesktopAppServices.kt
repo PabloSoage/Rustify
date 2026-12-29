@@ -40,11 +40,7 @@ class DesktopAppServices(
     private val platform: AppPlatform,
     /** The DJ started (true) or stopped (false) speaking: the window lowers the music meanwhile. */
     onVoice: (speaking: Boolean) -> Unit = {},
-    /** The desktop's Jam screen, shown as the dialog (desktopApp passes it; it owns the JamSession). */
-    private val jamDialog: @Composable (onDismiss: () -> Unit) -> Unit = {},
-    /** Whether the JamSession is in a room. */
-    private val inJam: @Composable () -> Boolean = { false },
-    override val jamRoom: com.varuna.rustify.jam.JamRoom? = null,
+    override val jam: com.varuna.rustify.jam.JamSession? = null,
 ) : AppServices {
     override fun hasAlarm() = true
     override fun alarmNote() = com.varuna.rustify.ui.resources.Res.string.alarm_note_desktop
@@ -55,11 +51,9 @@ class DesktopAppServices(
     /** The downloads, into the folder Settings names, for the shared Downloads screen. */
     private val downloader = DesktopDownloads(platform)
 
-    @Composable
-    override fun JamDialog(onDismiss: () -> Unit) = jamDialog(onDismiss)
+    override fun writeFolder(name: String): String? =
+        platform.prefs().getString("download_directory")?.let(::File)?.takeIf { it.isAbsolute }?.let { File(it, name).path }
 
-    @Composable
-    override fun inJam(): Boolean = inJam.invoke()
 
     override val audioLab: AudioLabTap = EngineAudioLabTap()
 
@@ -78,8 +72,8 @@ class DesktopAppServices(
     // ML Kit is Android's: here the model the DJ asks translates, with the whole song as context.
     private val translator = ModelLyricsTranslator(client = { chat.client() })
 
-    override suspend fun translateLyrics(key: String, lines: List<String>, onProgress: (LyricsTranslation) -> Unit): LyricsTranslation =
-        translator.translate(key, lines, translationTarget(), onProgress)
+    override suspend fun translateLyrics(key: String, lines: List<String>, from: Int, onProgress: (LyricsTranslation) -> Unit): LyricsTranslation =
+        translator.translate(key, lines, translationTarget(), from, onProgress)
 
     override fun translationTarget(): String = Locale.getDefault().language
 

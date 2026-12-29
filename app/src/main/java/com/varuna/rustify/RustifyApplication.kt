@@ -4,8 +4,12 @@ package com.varuna.rustify
 
 import android.app.Application
 import android.content.Context
+import com.varuna.rustify.bridge.CoreRequests
 import com.varuna.rustify.ui.AndroidAppPlatform
 import com.varuna.rustify.ui.newRustifyImageLoader
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /**
  * The process's `Application`, here only so Coil asks it for the image loader. The first caller of
@@ -16,7 +20,17 @@ import com.varuna.rustify.ui.newRustifyImageLoader
 class RustifyApplication : Application(), coil3.SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
+        com.varuna.rustify.bridge.DavMusic.prefs = AndroidAppPlatform(this).prefs()
         com.varuna.rustify.player.SongInsights.ears = com.varuna.rustify.audio.AndroidEars(this)
+        CoroutineScope(Dispatchers.IO).launch { com.varuna.rustify.update.AppUpdate.forgetInstalled(this@RustifyApplication) }
+    }
+
+    /** The interface is not seen any more, while the music may go on for hours. */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level < TRIM_MEMORY_UI_HIDDEN) return
+        coil3.SingletonImageLoader.get(this).memoryCache?.clear()
+        CoroutineScope(Dispatchers.IO).launch { CoreRequests.giveMemoryBack() }
     }
 
     override fun newImageLoader(context: coil3.PlatformContext): coil3.ImageLoader = rustifyImageLoader(context)
@@ -29,5 +43,5 @@ class RustifyApplication : Application(), coil3.SingletonImageLoader.Factory {
  */
 fun rustifyImageLoader(context: Context): coil3.ImageLoader {
     val platform = AndroidAppPlatform(context)
-    return newRustifyImageLoader(context, platform.cacheDir, platform.prefs())
+    return newRustifyImageLoader(context, platform.cacheDir, platform.prefs(), tenths = 3)
 }

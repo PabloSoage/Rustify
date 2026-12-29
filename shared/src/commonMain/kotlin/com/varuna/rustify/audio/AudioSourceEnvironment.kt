@@ -16,8 +16,8 @@ import com.varuna.rustify.platform.KeyValueStore
  *   directory). The same store on Android; on the desktop a file store, because the directory
  *   outgrows what `java.util.prefs` holds in one value.
  * @param streamCache the stream cache, where the platform has one (Android's `StreamRouting`).
- * @param decodesOpus false where the player cannot decode Opus (the core's engine, which has no
- *   Opus decoder): the YouTube sources then ask for AAC.
+ * @param decodesOpus false where the player may not decode Opus (a browser's, iOS's own): the YouTube
+ *   sources then ask for AAC.
  */
 class AudioSourceEnvironment(
     val settings: KeyValueStore,

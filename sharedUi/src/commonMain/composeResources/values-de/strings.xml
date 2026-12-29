@@ -579,7 +579,7 @@
     <string name="settings_drive_sync_now">Jetzt synchronisieren</string>
     <string name="artist_all_songs">Alle Songs ansehen</string>
     <string name="settings_cache_max">Maximale Cache-Größe: %1$d MB</string>
-    <string name="settings_cache_max_hint">Gilt für Audio ab der nächsten Wiedergabe und für Bilder nach einem Neustart der App.</string>
+    <string name="settings_cache_max_hint">Gilt für Audio ab der nächsten Wiedergabe und für Bilder nach einem Neustart der App. Er enthält nur, was sich erneut laden lässt. Gespeicherte Songs, Downloads und Karaoke sind getrennt, jeweils mit eigenem Limit.</string>
     <string name="settings_drive_details">Was synchronisiert wird</string>
     <string name="settings_drive_details_desc">Diese Daten werden bei jeder Synchronisierung in Drive gesichert (zusammengeführt, der letzte Stand gewinnt).</string>
     <string name="settings_close">Schließen</string>
@@ -612,6 +612,8 @@
     <string name="settings_playback_engine">Wiedergabe-Engine</string>
     <string name="web_player_backend">Spotifys Webplayer bevorzugen (experimentell)</string>
     <string name="web_player_backend_desc">Die Songs spielt Spotifys eigener Webplayer, gesteuert von Rustify. Was er nicht spielen kann (lokale Dateien, YouTube Music oder ein Song, den die Seite nicht startet), übernehmen die Quellen oben.</string>
+    <string name="web_player_open">Fenster des Players öffnen</string>
+    <string name="web_player_windows_only">Benötigt Windows: Der Webview dieses Systems hat kein DRM, das Spotifys Seite akzeptiert.</string>
     <string name="wp_test_run">Webplayer testen</string>
     <string name="wp_test_hint">Prüft alle Voraussetzungen der Reihe nach und startet wirklich einen Song. Nimmt, was gerade läuft, oder deine Lieblingssongs.</string>
     <string name="notif_save">In deiner Bibliothek speichern</string>
@@ -1053,4 +1055,51 @@
     <string name="spotify_plays_last">Zuletzt geprüft: %1$s</string>
     <string name="spotify_plays_now">Jetzt prüfen</string>
     <string name="support_rustify">Rustify unterstützen</string>
+    <!-- Gleichwertiges Onboarding, getrennter/gemischter Home-Feed und Auto-Updater -->
+    <string name="provider_spotify">Spotify</string>
+    <string name="onboarding_title">Verbinde deine Musik</string>
+    <string name="onboarding_subtitle">Eines, beide oder keines. Lokale Musik, Radio, Downloads und deine Statistik gehen auch ohne Konto, und du kannst später in den Einstellungen eines verbinden.</string>
+    <string name="onboarding_spotify_desc">Deine Playlists, deine Lieblingssongs und was Spotify dir vorschlägt.</string>
+    <string name="onboarding_ytm_desc">Deine YouTube-Music-Bibliothek und eine Auswahl, die sich nach dem richtet, was du hörst.</string>
+    <string name="onboarding_start_login">Login starten</string>
+    <string name="onboarding_connected">Verbunden</string>
+    <string name="onboarding_continue">Weiter</string>
+    <string name="onboarding_skip">Überspringen</string>
+
+    <string name="home_tab_mix">Mix</string>
+    <string name="home_spotify_recommendations">Von Spotify</string>
+    <string name="home_ytm_recommendations">Von YouTube Music</string>
+    <string name="home_mix_empty">Derzeit sind noch keine Empfehlungen zum Mixen verfügbar.</string>
+    <string name="home_ytm_connect_title">Dein YouTube-Music-Konto</string>
+    <string name="home_ytm_connect_body">Verbinde es für eine Auswahl nach dem, was du dort hörst, deine Likes und deine Playlists.</string>
+    <string name="home_mix_tracks_title">Songs aus beiden</string>
+    <string name="home_mix_collections_title">Playlists und Alben aus beiden</string>
+    <string name="ytm_home_history">In YouTube Music gehört</string>
+
+    <string name="update_version_transition">Installiert: %1$s → Neu: %2$s</string>
+    <string name="update_auto_now">Aktualisieren und neu starten</string>
+    <string name="update_later">Später</string>
+    <string name="update_verifying">Download wird geprüft…</string>
+    <string name="update_installing">Update wird installiert und Rustify startet neu…</string>
+    <string name="update_succeeded_toast">Rustify wurde erfolgreich auf Version %1$s aktualisiert.</string>
+    <string name="update_failed_toast">Das Update auf %1$s konnte nicht abgeschlossen werden. Die bisherige Version blieb erhalten.</string>
+    <string name="ytm_plays_title">Was du in YouTube Music hörst</string>
+    <string name="ytm_plays_desc">Nimmt in diese Statistik auf, was du in den eigenen Apps von YouTube Music hörst, auf jedem Gerät. Es nennt nur den Tag von dem, was heute und gestern lief, deshalb wird alle paar Stunden nachgefragt, solange Rustify offen ist, und diese Wiedergaben zählen nicht bei den Tageszeiten. Jeder Song zählt mit voller Länge.</string>
+    <string name="ytm_plays_done">%1$d neue Wiedergaben von YouTube Music</string>
+    <string name="ytm_plays_failed">Die Wiedergaben von YouTube Music konnten nicht gelesen werden: %1$s</string>
+    <string name="tui_accounts">Konten</string>
+    <string name="tui_add_folder">Ordner hinzufügen</string>
+    <string name="tui_again">Noch einmal hören</string>
+    <string name="tui_cookie_hint">Füge das Cookie %1$s eines Browsers ein, in dem du angemeldet bist</string>
+    <string name="tui_local_hint">Wähle deinen Musikordner in den Einstellungen</string>
+    <string name="tui_no_folder">Diesen Ordner gibt es nicht: %1$s</string>
+    <string name="tui_search_hint">schreib, was du suchst</string>
+    <string name="tui_sound">Klang</string>
+    <string name="tui_stats">Statistik</string>
+    <string name="tui_stop_casting">Wieder hier abspielen</string>
+    <string name="tui_checking">Wird geprüft…</string>
+    <string name="tui_refused">Das Konto hat es nicht angenommen</string>
+    <string name="tui_lyrics">Songtext</string>
+    <string name="tui_hint">Leertaste Wiedergabe · n weiter · / suchen · Enter öffnen · Esc zurück · ? Tasten · q beenden</string>
+    <string name="tui_help">Leertaste|Wiedergabe oder Pause\nn  p|weiter, zurück\n← →|5 Sekunden zurück, vor (mit Umschalt 30)\n+ -|Lautstärke\ns|Zufall, Wiederholen\nEnter|öffnen oder abspielen\nS|zufällig abspielen\nEsc|zurück\n1–8  Tab|zu einem Bereich\nf|überall suchen\n/|diese Liste filtern\na|in die Warteschlange\nl|gefällt mir\nd|herunterladen\nr|Radio zum Song\nx  u|aus der Warteschlange nehmen, rückgängig\nR|neu laden\nq|beenden</string>
 </resources>

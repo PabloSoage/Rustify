@@ -334,19 +334,29 @@ pub async fn ytm_home(seeds: &[String]) -> YtmHome {
         shelves: vec![],
     };
     let Ok(rp) = get_client() else { return empty };
-    let seed = seeds.iter().find(|s| !s.is_empty()).map(String::as_str);
+    let given = seeds.iter().find(|s| !s.is_empty()).map(String::as_str);
+
+    // The account's own history, asked alongside the rest. Its last song is the seed when the caller
+    // has none, and only then does anything wait for it.
+    let history = tokio::sync::OnceCell::new();
+    let history = || history.get_or_init(super::account::recent_history_tracks);
 
     // One query each: the futures borrow them, so they have to outlive the join.
     let (qg, qc, qa, qv, qr) = (rp.query(), rp.query(), rp.query(), rp.query(), rp.query());
-    let (genres, charts, new_albums, new_videos, radio) = tokio::join!(
+    let (genres, charts, new_albums, new_videos, listened, (mut seed, radio)) = tokio::join!(
         bounded("music_genres", qg.music_genres()),
         bounded("music_charts", qc.music_charts(None)),
         bounded("music_new_albums", qa.music_new_albums()),
         bounded("music_new_videos", qv.music_new_videos()),
+        history(),
         async {
+            let seed = match given {
+                Some(s) => Some(s),
+                None => history().await.first().map(|t| t.video_id.as_str()),
+            };
             match seed {
-                Some(s) => bounded("music_radio_track", qr.music_radio_track(s)).await,
-                None => None,
+                Some(s) => (seed, bounded("music_radio_track", qr.music_radio_track(s)).await),
+                None => (None, None),
             }
         },
     );
@@ -378,7 +388,6 @@ pub async fn ytm_home(seeds: &[String]) -> YtmHome {
     // without this the quick picks, the home's first shelf, were missing until something was played.
     // A radio from the newest music video stands in, one request more and only in that case.
     let mut radio = radio;
-    let mut seed = seed;
     let top_empty = charts.as_ref().is_none_or(|c| c.top_tracks.is_empty());
     if seed.is_none() && trending.is_empty() && top_empty {
         if let Some(first) = new_videos.as_ref().and_then(|v| v.first()) {
@@ -390,7 +399,12 @@ pub async fn ytm_home(seeds: &[String]) -> YtmHome {
             }
         }
     }
+    let has_seed = seed.is_some();
     let mut shelves = vec![quick_picks(seed, radio, &trending)];
+    let mut seen = std::collections::HashSet::new();
+    let mut again = shelf("ytm_history", "tracks");
+    again.tracks = listened.iter().filter(|t| seen.insert(&t.video_id)).cloned().collect();
+    shelves.push(again);
     if let Some(c) = &charts {
         let mut top = shelf("top_songs", "ranked");
         top.tracks = c.top_tracks.iter().map(map_track).collect();
@@ -406,7 +420,7 @@ pub async fn ytm_home(seeds: &[String]) -> YtmHome {
         s.artists = c.artists.iter().map(map_artist_item).collect();
         shelves.push(s);
         // The quick picks fell back to trending when there was no seed; do not show it twice.
-        if seed.is_some() {
+        if has_seed {
             let mut t = shelf("trending", "tracks");
             t.tracks = trending.clone();
             shelves.push(t);

@@ -76,10 +76,10 @@ class RustifyForegroundService : MediaLibraryService() {
             if (manager.getNotificationChannel(NOTIFICATION_CHANNEL_ID) == null) {
                 val channel = NotificationChannel(
                     NOTIFICATION_CHANNEL_ID,
-                    "Reproducción",
+                    getString(R.string.notif_channel),
                     NotificationManager.IMPORTANCE_LOW
                 ).apply {
-                    description = "Controles de reproducción de Rustify"
+                    description = getString(R.string.notif_channel_desc)
                     setShowBadge(false)
                     lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
                 }
@@ -95,8 +95,8 @@ class RustifyForegroundService : MediaLibraryService() {
         setForegroundServiceTimeoutMs(DisconnectResume.FOREGROUND_AFTER_PAUSE_MS)
         // And for as long as a Jam is open, whose commands start playback with no tap here.
         autoScope.launch(kotlinx.coroutines.Dispatchers.Main) {
-            Jam.ui
-                .map { it.role != Jam.Role.NONE }
+            Jam.of(this@RustifyForegroundService).ui
+                .map { it.role != com.varuna.rustify.jam.JamSession.Role.NONE }
                 .distinctUntilChanged()
                 .collect { inJam -> setForegroundServiceTimeoutMs(DisconnectResume.foregroundAfterPauseMs(inJam)) }
         }
@@ -418,7 +418,7 @@ class RustifyForegroundService : MediaLibraryService() {
             params: LibraryParams?
         ): ListenableFuture<LibraryResult<Void>> {
             autoScope.launch {
-                val items = runCatching { AndroidAutoBrowse.search(query).map { nodeItem(it) } }.getOrDefault(emptyList())
+                val items = runCatching { BrowseTree.search(query).map { nodeItem(it) } }.getOrDefault(emptyList())
                 searchResults[query] = items
                 session.notifySearchResultChanged(browser, query, items.size, params)
             }
@@ -451,7 +451,7 @@ class RustifyForegroundService : MediaLibraryService() {
             val future = com.google.common.util.concurrent.SettableFuture.create<LibraryResult<ImmutableList<MediaItem>>>()
             autoScope.launch {
                 val items = runCatching {
-                    AndroidAutoBrowse.childrenAsync(this@RustifyForegroundService, parentId, ytmRepo).map { nodeItem(it) }
+                    BrowseTree.children(com.varuna.rustify.ui.AndroidAppPlatform(this@RustifyForegroundService), AudioPlayerService.getInstance(this@RustifyForegroundService), parentId, ytmRepo).map { nodeItem(it) }
                 }.getOrDefault(emptyList())
                 future.set(LibraryResult.ofItemList(ImmutableList.copyOf(items), params))
             }
@@ -478,6 +478,14 @@ class RustifyForegroundService : MediaLibraryService() {
         ): ListenableFuture<MutableList<MediaItem>> {
             val svc = AudioPlayerService.getInstance(this@RustifyForegroundService)
             val first = mediaItems.firstOrNull()?.mediaId
+            // "Play X", said to the car: words and no id. With no words it is "play music".
+            mediaItems.firstOrNull()?.requestMetadata?.searchQuery?.let { asked ->
+                if (asked.isBlank()) svc.play() else autoScope.launch(Dispatchers.Main) {
+                    val found = withContext(Dispatchers.IO) { BrowseTree.search(asked) }.mapNotNull { it.track }
+                    if (found.isNotEmpty()) svc.loadPlaylist(found, 0)
+                }
+                return Futures.immediateFuture(mutableListOf())
+            }
             // A "queue" section item jumps to that point without reloading the list.
             if (first != null && first.startsWith("queue:")) {
                 svc.playSpecificTrackInQueue(first.removePrefix("queue:"))
@@ -485,7 +493,7 @@ class RustifyForegroundService : MediaLibraryService() {
             }
             // One tapped track plays inside the list it was shown in — the album, the playlist, the
             // search results — starting at it, as on the phone.
-            val shownIn = if (mediaItems.size == 1 && first != null) AndroidAutoBrowse.contextOf(first) else null
+            val shownIn = if (mediaItems.size == 1 && first != null) BrowseTree.contextOf(first) else null
             if (shownIn != null) {
                 svc.loadPlaylist(shownIn.first, shownIn.second)
                 return Futures.immediateFuture(mutableListOf())
@@ -515,8 +523,8 @@ class RustifyForegroundService : MediaLibraryService() {
         ).build()
     }
 
-    /** Builds the MediaItem for an [AndroidAutoBrowse.Node] (a folder with cover art, or a track). */
-    private fun nodeItem(n: AndroidAutoBrowse.Node): MediaItem {
+    /** Builds the MediaItem for an [BrowseTree.Node] (a folder with cover art, or a track). */
+    private fun nodeItem(n: BrowseTree.Node): MediaItem {
         if (n.browsable) return browsable(n.id, n.title, n.subtitle, n.imageUrl)
         val t = n.track!!
         val art = coverArtUri(n.imageUrl ?: t.album?.images?.firstOrNull()?.url)
@@ -550,7 +558,7 @@ class RustifyForegroundService : MediaLibraryService() {
     }
 
     private fun resolveTrack(mediaId: String): FullTrack? =
-        AndroidAutoBrowse.resolveTrack(mediaId, ytmRepo)
+        BrowseTree.resolveTrack(mediaId, ytmRepo)
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {

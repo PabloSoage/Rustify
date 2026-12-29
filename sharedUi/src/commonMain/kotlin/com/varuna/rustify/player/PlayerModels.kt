@@ -12,8 +12,6 @@ data class PlaybackContext(
     val subtitle: String = "",
     val imageUrl: String = ""
 ) {
-    // The org.json forms the saved playback state reads and writes (`toJson()`,
-    // `PlaybackContext.fromJson(obj)`) are the app's, in bridge/SpotifyModelsJson.kt.
     companion object {
         /**
          * Your Spotify liked songs, as a context: one per account, so it has no id of its own. Kind

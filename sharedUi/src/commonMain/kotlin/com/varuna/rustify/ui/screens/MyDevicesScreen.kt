@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/MyDevicesScreen.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.playPauseLabel
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -79,7 +80,6 @@ import com.varuna.rustify.ui.resources.my_devices_next
 import com.varuna.rustify.ui.resources.my_devices_next_song
 import com.varuna.rustify.ui.resources.my_devices_none
 import com.varuna.rustify.ui.resources.my_devices_nothing
-import com.varuna.rustify.ui.resources.my_devices_play_pause
 import com.varuna.rustify.ui.resources.my_devices_previous
 import com.varuna.rustify.ui.resources.my_devices_problem_answer
 import com.varuna.rustify.ui.resources.my_devices_problem_file
@@ -87,12 +87,16 @@ import com.varuna.rustify.ui.resources.my_devices_problem_nothing
 import com.varuna.rustify.ui.resources.my_devices_problem_play
 import com.varuna.rustify.ui.resources.my_devices_problem_room
 import com.varuna.rustify.ui.resources.my_devices_send
+import com.varuna.rustify.ui.resources.together_apart
+import com.varuna.rustify.ui.resources.together_late
+import com.varuna.rustify.ui.resources.together_late_desc
 import com.varuna.rustify.ui.resources.my_devices_together
 import com.varuna.rustify.ui.resources.my_devices_together_on
 import com.varuna.rustify.ui.resources.my_devices_together_stop
 import com.varuna.rustify.ui.resources.my_devices_waiting
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 
 private val Green get() = AccentColor
@@ -135,7 +139,7 @@ private fun DevicesSwitch() {
     val scope = rememberCoroutineScope()
     val ui by MyDevices.ui.collectAsState()
     // Without the Drive copy the key has no way to the others; one brought by a backup file will do.
-    val possible = (auth != null && DriveSyncPrefs.of(platform).isLinked) || DevicesKey.key(platform.prefs()) != null
+    val possible = (auth != null && DriveSyncPrefs.of(platform).isLinked) || DriveSyncPrefs.ofServer(platform.prefs()).isAutoSync || DevicesKey.key(platform.prefs()) != null
     if (!possible) {
         Hint(stringResource(Res.string.my_devices_desc))
         Spacer(Modifier.height(8.dp))
@@ -170,6 +174,13 @@ private fun DeviceList(ui: MyDevices.Ui) {
             color = Color(0xFFFFB74D), fontSize = 13.sp,
             modifier = Modifier.clickable { MyDevices.dismissProblem() }.padding(bottom = 8.dp),
         )
+    }
+    if (ui.together) Column(Modifier.padding(bottom = 8.dp)) {
+        var late by remember { mutableStateOf(MyDevices.late().toFloat()) }
+        ui.apart?.let { Text(stringResource(Res.string.together_apart, it.toInt()), color = Color.LightGray, fontSize = 12.sp) }
+        Text(stringResource(Res.string.together_late, late.roundToInt()), color = Color.White, fontSize = 13.sp)
+        Slider(late, { late = (it / 10).roundToInt() * 10f }, onValueChangeFinished = { MyDevices.setLate(late.roundToInt()) }, valueRange = -100f..600f)
+        Text(stringResource(Res.string.together_late_desc), color = Color.Gray, fontSize = 12.sp)
     }
     if (ui.together) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -242,7 +253,7 @@ private fun DeviceCard(d: DeviceStatus, ui: MyDevices.Ui) {
                     IconButton(onClick = { MyDevices.control(d.id, if (d.playing) "pause" else "play") }) {
                         Icon(
                             if (d.playing) Icons.Default.Pause else Icons.Default.PlayArrow,
-                            contentDescription = stringResource(Res.string.my_devices_play_pause), tint = Color.White, modifier = Modifier.size(32.dp),
+                            contentDescription = playPauseLabel(d.playing), tint = Color.White, modifier = Modifier.size(32.dp),
                         )
                     }
                     IconButton(onClick = { MyDevices.control(d.id, "next") }) {

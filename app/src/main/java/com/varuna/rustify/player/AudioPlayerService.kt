@@ -3,6 +3,7 @@
 
 package com.varuna.rustify.player
 
+import com.varuna.rustify.bridge.DavMusic
 import com.varuna.rustify.bridge.LocalLibrary
 import android.annotation.SuppressLint
 import android.content.Context
@@ -27,7 +28,6 @@ import com.varuna.rustify.bridge.NativeEngine
 import com.varuna.rustify.bridge.TrackRef
 import com.varuna.rustify.engine.SongSource
 import com.varuna.rustify.bridge.effectiveCoverUrl
-import com.varuna.rustify.bridge.fromJson
 import com.varuna.rustify.bridge.SmartDownloads
 import com.varuna.rustify.bridge.largest
 import com.varuna.rustify.metrics.ListeningTracker
@@ -123,7 +123,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                     val cacheDir = java.io.File(context.cacheDir, "audio_cache")
                     // Maximum size configurable in Settings (pref cache_max_mb, default 500 MB).
                     val maxMb = context.getSharedPreferences("rustify_settings", Context.MODE_PRIVATE)
-                        .getInt("cache_max_mb", 500).coerceIn(100, 8192)
+                        .getInt("cache_max_mb", 500).coerceIn(100, 8192) * 7 / 10 // the covers have the rest
                     val evictor = androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor(maxMb.toLong() * 1024 * 1024)
                     val databaseProvider = StandaloneDatabaseProvider(context)
                     SimpleCache(cacheDir, evictor, databaseProvider).also { downloadCache = it }
@@ -196,6 +196,8 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
      * Position of the current track inside [st]'s queue, for UI that needs to slice the queue (e.g.
      * "Next Up"). Derived from the passed state so Compose recomposes with it.
      */
+    @Volatile override var askRoom: ((String, Int?) -> Boolean)? = null
+
     override fun currentQueuePosition(st: AudioPlayerState): Int = currentIndexIn(st)
 
     /** Android's player is the one every feature was built on: it can do all of them. */
@@ -295,6 +297,17 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
             }
         })
 
+    private val keepPlayed = KeepPlayed(context, getCache(context))
+
+    private fun forgetKept(trackId: String) {
+        keepPlayed.forget(trackId)
+        com.varuna.rustify.audio.StreamRouting.forget(context, trackId)
+    }
+
+    private fun settleKept() {
+        mainScope.launch(Dispatchers.IO) { runCatching { keepPlayed.settle(_state.value.currentTrack?.id) } }
+    }
+
     private val retryCountMap = java.util.concurrent.ConcurrentHashMap<String, Int>()
     // Network failures, counted apart: they set the backoff and never make a track be skipped.
     private val networkRetryCount = java.util.concurrent.ConcurrentHashMap<String, Int>()
@@ -311,9 +324,10 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
 
     /** Declared before the player, whose chain it is the first of. */
     private val voiceBack = VoiceBack()
+    private val clickTrack = ClickTrack()
 
     private val exoPlayer: ExoPlayer = ExoPlayer.Builder(context)
-        .setMediaSourceFactory(DefaultMediaSourceFactory(cacheDataSourceFactory))
+        .setMediaSourceFactory(DefaultMediaSourceFactory(OnceCached(cacheDataSourceFactory, dataSourceFactory)))
         // Load the whole song, not Media3's default 50 s ahead (4.9). Reported from the car: a song
         // loaded and paused before driving into a garage played its 50 s, ran dry with no signal,
         // and the failure skipped the queue. A song is 3–5 MB; holding all of it also leaves no idle
@@ -349,7 +363,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                     androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
                         .setEnableFloatOutput(enableFloatOutput)
                         .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                        .setAudioProcessors(arrayOf(voiceBack, StereoTools.processor, AudioTap.processor))
+                        .setAudioProcessors(arrayOf(voiceBack, clickTrack, StereoTools.processor, AudioTap.processor))
                         .build(),
                     enableFloatOutput
                 )
@@ -436,6 +450,8 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
             if (com.varuna.rustify.audio.StreamRouting.isEnabled(context)) {
                 LocalStreamServer.ensureStarted()
             }
+            com.varuna.rustify.audio.StreamRouting.applyMost(context)
+            runCatching { keepPlayed.dropDoubles() }
         }
 
         // Off the main thread: this constructor runs on it (see PlaybackStateFile).
@@ -625,6 +641,10 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                 }
             }
 
+            override fun onIsLoadingChanged(isLoading: Boolean) {
+                if (!isLoading) settleKept()
+            }
+
             override fun onPlaybackStateChanged(playbackState: Int) {
                 when (playbackState) {
                     Player.STATE_BUFFERING -> {
@@ -691,6 +711,8 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                 )
 
                 val currentTrackId = _state.value.currentTrack?.id
+                // Not the song's fault: the retry plays it whole.
+                if (currentTrackId != null && playsApartCopy) Karaoke.cannotPlay(currentTrackId, error.errorCodeName)
 
                 var isExpiredUrl = false
                 // Work to finish before the retry: a backend whose stream was refused drops its cached
@@ -1130,7 +1152,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                         isLocalTrack = TrackRef.isLocal(trackId) || TrackRef.isStream(trackId),
                         hasHint = hasHint,
                         localFile = {
-                            TrackRef.localUriOf(trackId) ?: SmartDownloads.streamFor(platform, track)?.url ?: TrackRef.streamUrlOf(trackId) ?: trackId
+                            TrackRef.localUriOf(trackId)?.let { DavMusic.playable(it) } ?: SmartDownloads.streamFor(platform, track)?.url ?: TrackRef.streamUrlOf(trackId) ?: trackId
                         },
                         localMatch = {
                             // The kept copy is asked with the hint the caller gave: a ytm: track carries
@@ -1181,7 +1203,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                             com.varuna.rustify.audio.AudioSourceRegistry.invalidateLastGood(trackId)
                             val alternative = NativeEngine.getAlternativeTrackNative(trackId).isNotBlank() &&
                                 com.varuna.rustify.bridge.UserAlternatives.isUserSet(context.filesDir, trackId)
-                            if (alternative) com.varuna.rustify.audio.StreamRouting.forget(context, trackId)
+                            if (alternative) forgetKept(trackId)
                         }
 
                         android.util.Log.d("AudioPlayerService", "Resolving stream URL via audio chain for $trackId (hint=$youtubeId)...")
@@ -1260,7 +1282,13 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                 val mediaItem = MediaItem.Builder()
                     .setUri(playbackUrl)
                     .setMediaMetadata(metadata)
-                    .apply { setCustomCacheKey(if (effectiveYoutubeId.isNullOrBlank()) trackId else "${trackId}_${effectiveYoutubeId}") }
+                    .apply {
+                        val key = if (effectiveYoutubeId.isNullOrBlank()) trackId else "${trackId}_${effectiveYoutubeId}"
+                        setCustomCacheKey(key)
+                        if (!isPreview && !TrackRef.isStream(trackId) && playbackUrl.startsWith("http") && !playbackUrl.startsWith(LOOPBACK_PREFIX)) {
+                            keepPlayed.expect(trackId, key)
+                        }
+                    }
                     .build()
 
                 resolvedStreamUrls[trackId] = playbackUrl
@@ -1291,7 +1319,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
 
                 // For this one's next time, and for the one after it before it starts.
                 if (!isPreview) com.varuna.rustify.audio.LocalLoudness.prepare(
-                    context, mainScope, listOfNotNull(track, _state.value.let { it.queue.getOrNull(currentQueuePosition(it) + 1) })
+                    context, mainScope, listOfNotNull(track, _state.value.let { it.queue.getOrNull(currentQueuePosition(it) + 1) }), { streamUrls[it] }
                 )
 
                 // Loudness normalisation (4.2); local files by their own ReplayGain tags (4.10).
@@ -1320,6 +1348,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                 val staysPaused = goesOn && !exoPlayer.playWhenReady
                 val reached = if (goesOn && preparedTrackId == trackId) exoPlayer.currentPosition else 0L
                 voiceBack.sung = sungCopy != null
+                clickTrack.song = trackId
                 exoPlayer.setMediaSource(mediaSource)
                 exoPlayer.prepare()
                 // From here on the player really holds THIS track, so its live position is meaningful.
@@ -1552,12 +1581,11 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
      * beats the local match. Otherwise picking an alternative for a locally-matched track would
      * silently do nothing. An *auto*-persisted mapping does not count, so the local match wins again.
      */
-    private fun localStreamFor(track: FullTrack, youtubeIdHint: String?): String? {
+    private suspend fun localStreamFor(track: FullTrack, youtubeIdHint: String?): String? {
         val trackId = track.id ?: return null
         val prefs = context.getSharedPreferences("rustify_settings", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("settings_match_local_first", false)) return null
-        val dirs = prefs.getStringSet("local_music_directories", emptySet()).orEmpty()
-        if (dirs.isEmpty()) return null
+        if (!LocalLibrary.isThere(platform.prefs())) return null
 
         val hasUserAlternative = !youtubeIdHint.isNullOrBlank() ||
             com.varuna.rustify.bridge.UserAlternatives.isUserSet(context.filesDir, trackId)
@@ -1567,7 +1595,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         }
         val match = LocalLibrary.findLocalMatch(context.filesDir, track)
             ?: return null
-        return TrackRef.localUriOf(match.id)?.also {
+        return TrackRef.localUriOf(match.id)?.let { DavMusic.playable(it) }?.also {
             android.util.Log.d("AudioPlayerService", "Matched Spotify track to local file: $it")
         }
     }
@@ -1626,10 +1654,8 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         // would land on the wrong songs. Dropped rather than stored wrong — the same rule the
         // listening sessions already follow.
         if (ids.size != st.queue.size) return
-        val queueJson =
-            org.json.JSONArray().also { array -> ids.forEach { array.put(it) } }.toString()
         mainScope.launch(Dispatchers.IO) {
-            runCatching { NativeEngine.markListened(context.id, queueJson, trackId) }
+            runCatching { NativeEngine.markListened(context.id, com.varuna.rustify.bridge.encodeWireString(ids), trackId) }
                 .onFailure { android.util.Log.w("AudioPlayerService", "could not mark $trackId", it) }
         }
     }
@@ -1675,12 +1701,26 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
     private val singable = kotlinx.coroutines.flow.MutableStateFlow<SongSource?>(null)
     private val nextSingable = kotlinx.coroutines.flow.MutableStateFlow<SongSource?>(null)
 
+    /** It is the song taken apart (karaoke, practice) that sounds, and not the song. */
+    private val playsApartCopy: Boolean
+        get() = exoPlayer.currentMediaItem?.localConfiguration?.uri?.path?.startsWith(singingDir) == true
+
+    /** What a decoder refuses is asked of it again for ever, without a word to the player's listener. */
+    private val apartCopyWatch = object : androidx.media3.exoplayer.analytics.AnalyticsListener {
+        override fun onAudioCodecError(eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, audioCodecError: Exception) {
+            val track = _state.value.currentTrack ?: return
+            val id = track.id ?: return
+            if (!playsApartCopy || preparedTrackId != id) return
+            if (Karaoke.cannotPlay(id, audioCodecError.message.orEmpty())) playTrack(track, goesOn = true)
+        }
+    }
+
     /** [next] can have its voice taken out ahead, once it is known where it is. */
     private suspend fun tellSingable(next: FullTrack) {
         val id = next.id ?: return
         if (!Karaoke.on.value) return
         val url = withContext(Dispatchers.IO) {
-            TrackRef.localUriOf(id) ?: localStreamFor(next, null) ?: SmartDownloads.streamFor(platform, next)?.url
+            TrackRef.localUriOf(id)?.let { DavMusic.playable(it) } ?: localStreamFor(next, null) ?: SmartDownloads.streamFor(platform, next)?.url
                 ?: preResolvedUrls[id] ?: com.varuna.rustify.audio.StreamRouting.keptFile(context, id)?.toString()
         } ?: return
         val st = _state.value
@@ -1700,6 +1740,10 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                 override fun prepareNextAgain() = Unit
             }, singingDir, platform.prefs())
         }
+        mainScope.launch {
+            com.varuna.rustify.studio.Clicks.now.map { it != null }.distinctUntilChanged().collect { applyAudioOffload() }
+        }
+        exoPlayer.addAnalyticsListener(apartCopyWatch)
         mainScope.launch {
             Karaoke.on.collect { on ->
                 applyAudioOffload()
@@ -1846,14 +1890,16 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         playTrack(track, youtubeVideoId, isPreview = true)
     }
 
-    private val samples = SamplePlayers(context, mainScope, dataSourceFactory, platform, object : SamplePlayers.Host {
+    // The files the app writes itself (the hearing test, a mashup) as well as what is online.
+    private val samples = SamplePlayers(context, mainScope, androidx.media3.datasource.DefaultDataSource.Factory(context, dataSourceFactory), platform, object : SamplePlayers.Host {
         override val isPlaying get() = _state.value.isPlaying
         override fun pause() = pause(immediate = true)
         override fun play() = this@AudioPlayerService.play()
-        override fun fileFor(track: FullTrack) = localStreamFor(track, null)
+        override suspend fun fileFor(track: FullTrack) = localStreamFor(track, null)
         override fun addressFor(trackId: String) = streamUrls[trackId]
     })
 
+    override suspend fun urlOf(track: FullTrack): String? = samples.urlOf(track)
     override suspend fun prepareSamples(samples: List<Pair<FullTrack, Long>>) = this.samples.prepare(samples)
     override fun playSample(track: FullTrack, startMs: Long) = samples.play(track, startMs)
     override suspend fun sampleSounds(): Boolean = samples.sounds()
@@ -1865,11 +1911,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
     // -----------------------------------------------------------------------
 
     private fun notifyQueueChanged(queue: List<FullTrack>) {
-        // Build the array properly: "local:" ids carry a content URI, so hand-rolling the JSON risked
-        // emitting something the Rust side can't parse if an id ever contains a quote or backslash.
-        val arr = org.json.JSONArray()
-        queue.forEach { t -> t.id?.let { arr.put(it) } }
-        NativeEngine.updateQueueNative(arr.toString())
+        NativeEngine.updateQueueNative(com.varuna.rustify.bridge.encodeWireString(queue.mapNotNull { it.id }))
         // Refresh the "Queue" node of the Android Auto tree (its content is the playback queue; without
         // notifying, the car keeps showing the old cached queue).
         MediaBrowserNotifier.notifyChildrenChanged("sec_queue")
@@ -2037,15 +2079,9 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         requestSave()
     }
 
-    /**
-     * The tracks after [current] in shuffled order: song by song, or album by album when that is
-     * chosen ([AlbumShuffle]) — then what is left of [current]'s album plays on before the rest.
-     */
-    private fun shuffleRest(rest: List<FullTrack>, current: FullTrack?): List<FullTrack> {
-        if (!AlbumShuffle.enabled(com.varuna.rustify.ui.AndroidAppPlatform(context).prefs())) return rest.shuffled()
-        val albumOf: (FullTrack) -> String? = { t -> t.album?.id?.takeIf { it.isNotBlank() } ?: t.album?.name }
-        return AlbumShuffle.arrange(rest, albumOf, firstAlbum = current?.let(albumOf))
-    }
+    /** The tracks after [current] shuffled as it was chosen; what is left of its album or work may go first. */
+    private fun shuffleRest(rest: List<FullTrack>, current: FullTrack?): List<FullTrack> =
+        QueueShuffle.arrange(rest, current, com.varuna.rustify.ui.AndroidAppPlatform(context).prefs())
 
     override fun cyclePlaybackMode() {
         val st = _state.value
@@ -2497,7 +2533,13 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
     /** The A-B button: mark A, mark B (the loop starts), clear. */
     override fun pressAbRepeat() {
         val pos = if (preparedTrackId == _state.value.currentTrack?.id) exoPlayer.currentPosition else _state.value.positionMs
-        val next = _abRepeat.value.press(_state.value.currentTrack?.id, pos)
+        loop(_abRepeat.value.press(_state.value.currentTrack?.id, pos))
+    }
+
+    override fun setAbRepeat(a: Long?, b: Long?) =
+        loop(if (a == null || b == null) AbRepeat.NONE else AbRepeat.NONE.between(_state.value.currentTrack?.id, a, b))
+
+    private fun loop(next: AbRepeat) {
         _abRepeat.value = next
         abWatcher?.cancel()
         if (!next.isLooping) return
@@ -2627,6 +2669,9 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         }
         requestSave()
     }
+
+    override fun positionNow(): Long =
+        if (isCasting || isWebServing) _state.value.positionMs else exoPlayer.currentPosition
 
     override fun seekTo(positionMs: Long) {
         if (isCasting) {
@@ -2784,9 +2829,9 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         }
     }
 
-    /** Next, as the user asks for it. A Jam guest asks the host instead (Jam.forward). */
+    /** Next, as the user asks for it. A Jam guest asks the host instead ([askRoom]). */
     override fun skipToNext() {
-        if (Jam.forward(Jam.next())) return
+        if (askRoom?.invoke("next", null) == true) return
         nextTrack()
     }
 
@@ -2854,8 +2899,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         if (TrackRef.isLocal(seed) || TrackRef.isStream(seed)) return false
         val fetched = runCatching {
             withContext(Dispatchers.IO) {
-                val array = org.json.JSONArray(NativeEngine.getSpotifyTrackRadio(seed))
-                (0 until array.length()).map { FullTrack.fromJson(array.getJSONObject(it)) }
+                com.varuna.rustify.bridge.decodeWire<List<FullTrack>>(NativeEngine.getSpotifyTrackRadio(seed))
             }
         }.getOrElse {
             android.util.Log.e("AudioPlayerService", "Error loading radio tracks", it)
@@ -2925,7 +2969,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
     }
 
     override fun skipToPrevious() {
-        if (Jam.forward(Jam.previous())) return
+        if (askRoom?.invoke("previous", null) == true) return
         // Same reasoning as skipToNext(): Rustify's queue navigates, the page just gets told what to
         // open. seekTo(0) below is already routed to whichever engine is playing.
         val st = _state.value
@@ -2972,7 +3016,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
             // a corrupt entry would be served again on every retry and nothing short of emptying the
             // whole cache could clear it. A retry of a network stream leaves the cache alone.
             if (resolvedStreamUrls[it]?.startsWith(LOOPBACK_PREFIX) == true) {
-                com.varuna.rustify.audio.StreamRouting.forget(context, it)
+                forgetKept(it)
             }
             resolvedStreamUrls.remove(it)
             preResolvedUrls.remove(it)
@@ -3015,7 +3059,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         val idx = queueIndex?.takeIf { it in st.queue.indices && st.queue[it].id == trackId }
             ?: st.queue.indexOfFirst { it.id == trackId }
         // A Jam guest choosing a song in the shared queue asks the host, so everyone moves.
-        if (idx >= 0 && Jam.forward(Jam.jumpTo(idx))) return
+        if (idx >= 0 && askRoom?.invoke("jumpTo", idx) == true) return
         val track = st.queue.getOrNull(idx)
         if (track != null) {
             currentQueueIndex = idx
@@ -3248,7 +3292,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         removeCachedStreamUrl(trackId)
         com.varuna.rustify.audio.AudioSourceRegistry.invalidateLastGood(trackId)
         // The stored audio too: the stream cache would otherwise keep serving the wrong recording.
-        com.varuna.rustify.audio.StreamRouting.forget(context, trackId)
+        forgetKept(trackId)
         mainScope.launch { Karaoke.forget(singingDir, trackId) }
     }
 
@@ -3256,7 +3300,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         com.varuna.rustify.bridge.UserAlternatives.remove(context.filesDir, trackId)
         SmartDownloads.forget(platform, trackId)
         removeCachedStreamUrl(trackId)
-        com.varuna.rustify.audio.StreamRouting.forget(context, trackId)
+        forgetKept(trackId)
         mainScope.launch { Karaoke.forget(singingDir, trackId) }
     }
 
@@ -3355,15 +3399,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
             val currentItem = exoPlayer.currentMediaItem ?: return@launch
             val item = currentItem.buildUpon().setUri(audioUrl).build()
 
-            // Restore audio cache
-            val isLocalStream = TrackRef.isLocal(trackId) || audioUrl.startsWith("content://") || audioUrl.startsWith("file://")
-            val mediaSource = if (isLocalStream) {
-                DefaultMediaSourceFactory(androidx.media3.datasource.DefaultDataSource.Factory(context))
-                    .createMediaSource(item)
-            } else {
-                DefaultMediaSourceFactory(cacheDataSourceFactory)
-                    .createMediaSource(item)
-            }
+            val mediaSource = mediaSourceFor(trackId, item)
             AudioOffload.videoMode = false
             applyAudioOffload()
             exoPlayer.setMediaSource(mediaSource)

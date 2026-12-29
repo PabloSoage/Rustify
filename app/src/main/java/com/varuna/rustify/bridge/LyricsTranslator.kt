@@ -9,7 +9,12 @@ import com.google.mlkit.nl.translate.TranslateRemoteModel
 import com.google.mlkit.nl.translate.Translation
 import com.google.mlkit.nl.translate.TranslatorOptions
 import com.varuna.rustify.ui.LyricsTranslation
+import com.varuna.rustify.ui.startingAt
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.resume
@@ -20,9 +25,9 @@ import kotlin.coroutines.resumeWithException
  * no network once the language's model (~30 MB, once per language) is on the device.
  *
  * One translation per line, so it sits under the line it translates and follows the synced
- * highlight. Since 4.9 the lines are translated with the whole song as context by Gemini Nano where
- * the phone has it ([LyricsInContext]); ML Kit, which only ever sees one sentence, translates what is
- * left. Kept in memory per track and language for the session.
+ * highlight. ML Kit gives all of them in a moment, from the line being sung on; then, where the phone has it, Gemini
+ * Nano goes over them with the whole song as context ([LyricsInContext]), which takes it seconds a block. Kept in memory
+ * per track and language for the session, and by [com.varuna.rustify.ui.KeptTranslations] after it.
  */
 object LyricsTranslator {
     // What a translation comes to is the shared [LyricsTranslation], so the track screen reads it on
@@ -55,11 +60,14 @@ object LyricsTranslator {
         }
     }
 
+    /** Each loads the languages for itself, 30 MB. */
+    private const val MOST_AT_ONCE = 4
+
     private val cache = ConcurrentHashMap<String, LyricsTranslation>()
 
     /** The app's language as an ML Kit code, English when it is not one ML Kit knows. */
     fun targetLanguage(): String =
-        TranslateLanguage.fromLanguageTag(Locale.getDefault().language) ?: TranslateLanguage.ENGLISH
+        TranslateLanguage.fromLanguageTag(com.varuna.rustify.platform.defaultLanguage()) ?: TranslateLanguage.ENGLISH
 
     /**
      * What to translate, decided line by line (4.7.1): [source] is the language the translated lines
@@ -98,6 +106,7 @@ object LyricsTranslator {
         key: String,
         lines: List<String>,
         target: String = targetLanguage(),
+        from: Int = 0,
         onProgress: (LyricsTranslation) -> Unit = {},
     ): LyricsTranslation {
         cache["$key|$target"]?.let { return it }
@@ -126,7 +135,8 @@ object LyricsTranslator {
                 val out = MutableList(lines.size) { "" }
                 val wanted = plan.lines.sorted().filter { lines[it].isNotBlank() }
                 // Repeated lines — every chorus — are translated once, at their first appearance.
-                val firsts = LinkedHashMap<String, Int>().apply { wanted.forEach { putIfAbsent(lines[it], it) } }
+                val inOrder = wanted.startingAt(wanted.count { it < from })
+                val firsts = LinkedHashMap<String, Int>().apply { inOrder.forEach { putIfAbsent(lines[it], it) } }
                 val done = HashMap<String, String>()
                 fun publish() {
                     for (i in wanted) done[lines[i]]?.let { t ->
@@ -135,33 +145,37 @@ object LyricsTranslator {
                     onProgress(LyricsTranslation.Translated(source, out.toList()))
                 }
 
-                // With the whole song in view first (LyricsInContext), then ML Kit for whatever is
-                // left: all of it on a phone without Nano, the odd line Nano did not give back.
+                val options = TranslatorOptions.Builder().setSourceLanguage(source).setTargetLanguage(target).build()
+                // One translates a line at a time, on one core.
+                val several = (runCatching { CoreRequests.coresToSpare() }.getOrNull() ?: 1).coerceIn(1, MOST_AT_ONCE)
+                val translators = List(several.coerceAtMost(firsts.size.coerceAtLeast(1))) { Translation.getClient(options) }
+                try {
+                    val models = RemoteModelManager.getInstance()
+                    listOf(source, target).filter { it != TranslateLanguage.ENGLISH }
+                        .firstOrNull { !models.isModelDownloaded(TranslateRemoteModel.Builder(it).build()).await() }
+                        ?.let { onProgress(LyricsTranslation.Downloading(it)) }
+                    translators.first().downloadModelIfNeeded(DownloadConditions.Builder().build()).await()
+                    // Shown as it goes: on a slow phone a line takes a couple of seconds.
+                    val left = ArrayDeque(firsts.keys)
+                    val one = Mutex()
+                    coroutineScope {
+                        for (translator in translators) launch {
+                            while (true) {
+                                val line = one.withLock { left.removeFirstOrNull() } ?: break
+                                val said = translator.translate(line).await()
+                                one.withLock {
+                                    done[line] = said
+                                    publish()
+                                }
+                            }
+                        }
+                    }
+                } finally {
+                    translators.forEach { it.close() }
+                }
                 inContext(source, target, lines, firsts.values.toList()) { got ->
                     got.forEach { (i, t) -> done[lines[i]] = t }
                     publish()
-                }
-
-                val missing = firsts.keys.filter { it !in done }
-                if (missing.isNotEmpty()) {
-                    val translator = Translation.getClient(
-                        TranslatorOptions.Builder().setSourceLanguage(source).setTargetLanguage(target).build()
-                    )
-                    try {
-                        val models = RemoteModelManager.getInstance()
-                        listOf(source, target).filter { it != TranslateLanguage.ENGLISH }
-                            .firstOrNull { !models.isModelDownloaded(TranslateRemoteModel.Builder(it).build()).await() }
-                            ?.let { onProgress(LyricsTranslation.Downloading(it)) }
-                        translator.downloadModelIfNeeded(DownloadConditions.Builder().build()).await()
-                        // Line by line, and shown as it goes: on a slow phone a line takes a couple
-                        // of seconds, so waiting for the whole song meant minutes of a spinner.
-                        for (l in missing) {
-                            done[l] = translator.translate(l).await()
-                            publish()
-                        }
-                    } finally {
-                        translator.close()
-                    }
                 }
                 publish()
                 LyricsTranslation.Translated(source, out)
@@ -174,7 +188,7 @@ object LyricsTranslator {
     /**
      * Translates the lines at [indices] with Gemini Nano, a block at a time, each block reading the
      * whole song. Does nothing on a phone where the model is not ready, and stops at the first
-     * failed block: what is left goes to ML Kit.
+     * failed block: the rest stays as ML Kit had it.
      */
     private suspend fun inContext(
         source: String,

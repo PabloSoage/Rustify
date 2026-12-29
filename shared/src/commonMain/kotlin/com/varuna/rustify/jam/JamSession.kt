@@ -3,20 +3,20 @@ package com.varuna.rustify.jam
 
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.RustifyJson
-import com.varuna.rustify.engine.QueuePlayer
 import com.varuna.rustify.platform.KeyValueStore
 import com.varuna.rustify.platform.Log
 import com.varuna.rustify.platform.currentTimeMillis
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -30,10 +30,7 @@ import kotlinx.serialization.json.put
 import kotlin.math.abs
 import kotlin.random.Random
 
-/**
- * The Jam calls the desktop and iOS make (`core_engine/src/jam/`), JSON in and out. One
- * implementation, `NativeJamCore`, over `NativeEngine` (JNI or the C ABI); `NativeJamCore` is the same one.
- */
+/** The Jam calls (`core_engine/src/jam/`), JSON in and out: [NativeJamCore], and a stand-in in tests. */
 interface JamCore {
     /** A fresh room code, as a JSON string. Memory only. */
     fun newCode(): String
@@ -47,13 +44,13 @@ interface JamCore {
 }
 
 /**
- * Jam, listening together, on the platforms that play through [QueuePlayer] — the same room as the
- * phone's (`player/Jam.kt` on Android), over the same broker and encryption, which are the core's.
+ * Jam, listening together, over any [JamPlayer]: the broker and the encryption are the core's, and this
+ * only moves the player.
  *
  * - **Host:** publishes the queue, the current song, play/pause and the position whenever they
  *   change, and the position every 10 s while playing; does what guests ask.
- * - **Guest:** plays the host's queue in step, within [DRIFT_MS] of the same place. Next and previous
- *   are asked of the host, so the room moves together. Pausing stays local and is never sent: a
+ * - **Guest:** plays the host's queue in step, within [DRIFT_MS] of the same place. Next, previous
+ *   and choosing a song in the queue are asked of the host, so the room moves together. Pausing stays local and is never sent: a
  *   guest stepping away must not stop the room.
  *
  * Runs on the [scope]'s thread, which must be the player's.
@@ -61,7 +58,7 @@ interface JamCore {
 class JamSession(
     private val scope: CoroutineScope,
     private val core: JamCore,
-    private val player: QueuePlayer,
+    private val player: JamPlayer,
     private val settings: KeyValueStore,
     private val deviceName: String,
 ) : JamRoom {
@@ -87,12 +84,12 @@ class JamSession(
     private var applying = false
 
     override val broker: String get() = settings.getString(KEY_BROKER)?.ifBlank { null } ?: DEFAULT_BROKER
-    override val port: Int get() = settings.getLong(KEY_PORT, DEFAULT_PORT.toLong()).toInt()
+    override val port: Int get() = settings.getInt(KEY_PORT, DEFAULT_PORT)
     val name: String get() = settings.getString(KEY_NAME)?.takeIf { it.isNotBlank() } ?: deviceName
 
     fun setBroker(host: String, port: Int) {
         settings.putString(KEY_BROKER, host.trim())
-        settings.putLong(KEY_PORT, port.toLong())
+        settings.putInt(KEY_PORT, port)
     }
 
     fun setName(name: String) = settings.putString(KEY_NAME, name.trim())
@@ -146,7 +143,7 @@ class JamSession(
         revision = after
         lastApplied = -1
         _ui.value = Ui(role = if (host) Role.HOST else Role.GUEST, code = pretty(code), connected = true)
-        if (!host) player.intercept = ::forward
+        if (!host) player.ask = ::forward
         jobs += scope.launch { pollLoop() }
         if (host) jobs += scope.launch { publishLoop() }
         return null
@@ -161,7 +158,7 @@ class JamSession(
     fun leave() {
         jobs.forEach { it.cancel() }
         jobs.clear()
-        player.intercept = null
+        player.ask = null
         if (_ui.value.role != Role.NONE) leaving = scope.launch { runCatching { core.leave() } }
         _ui.value = Ui()
     }
@@ -174,7 +171,7 @@ class JamSession(
         val inRoom = _ui.value.role != Role.NONE
         jobs.forEach { it.cancel() }
         jobs.clear()
-        player.intercept = null
+        player.ask = null
         _ui.value = Ui()
         // One [leave] launched just before counts too: it would close the room entered next.
         leaving?.join()
@@ -186,10 +183,10 @@ class JamSession(
         scope.launch { runCatching { core.kick(id) } }
     }
 
-    /** Guest: next and previous go to the host. */
-    private fun forward(what: String): Boolean {
+    /** Guest: next, previous and a row of the queue go to the host. */
+    private fun forward(what: String, row: Int?): Boolean {
         if (_ui.value.role != Role.GUEST || applying) return false
-        scope.launch { runCatching { core.send("""{"type":"$what"}""") } }
+        scope.launch { runCatching { core.send(buildJsonObject { put("type", what); row?.let { put("index", it) } }.toString()) } }
         return true
     }
 
@@ -231,16 +228,19 @@ class JamSession(
             "play" -> player.play()
             "pause" -> player.pause()
             "jumpTo" -> c["index"]?.jsonPrimitive?.intOrNull?.let { player.jumpTo(it) }
-            // Appending to the queue is not something the shared player does yet (docs 25).
-            "suggest" -> Log.i(TAG, "a guest suggested songs; not supported on this platform yet")
+            "suggest" -> tracksOf(c).takeIf { it.isNotEmpty() }?.let(player::add)
         }
     }
 
     /** Where the host is now, from what it published and when. */
-    private fun expectedPosition(positionMs: Long, atMs: Long, playing: Boolean, nowMs: Long): Long {
+    internal fun expectedPosition(positionMs: Long, atMs: Long, playing: Boolean, nowMs: Long): Long {
         val inFlight = nowMs - atMs
         // Clocks of two devices agree to about a second; anything wild is a clock that does not.
         return if (playing && inFlight in 0..60_000) positionMs + inFlight else positionMs
+    }
+
+    private fun tracksOf(o: JsonObject): List<FullTrack> = (o["tracks"] as? JsonArray).orEmpty().mapNotNull {
+        runCatching { RustifyJson.decodeFromJsonElement(FullTrack.serializer(), it) }.getOrNull()
     }
 
     /** Guest: follows the host. */
@@ -248,9 +248,7 @@ class JamSession(
         val rev = s["revision"]?.jsonPrimitive?.longOrNull ?: return
         if (rev <= lastApplied) return
         lastApplied = rev
-        val tracks = (s["tracks"] as? JsonArray).orEmpty().mapNotNull {
-            runCatching { RustifyJson.decodeFromJsonElement(FullTrack.serializer(), it) }.getOrNull()
-        }
+        val tracks = tracksOf(s)
         if (tracks.isEmpty()) return
         val index = (s["index"]?.jsonPrimitive?.intOrNull ?: 0).coerceIn(0, tracks.lastIndex)
         val playing = s["playing"]?.jsonPrimitive?.booleanOrNull == true
@@ -260,52 +258,56 @@ class JamSession(
             playing,
             currentTimeMillis(),
         )
-        val ui = player.ui.value
+        val now = player.now
         applying = true
         try {
             when {
-                ui.queue.map { it.id } != tracks.map { it.id } -> player.playAll(tracks, index, expected)
-                ui.index != index -> player.jumpTo(index, expected)
-                abs(ui.positionMs - expected) > DRIFT_MS -> player.seek(expected)
+                now.queue.map { it.id } != tracks.map { it.id } -> player.playAll(tracks, index, expected)
+                now.index != index -> {
+                    player.jumpTo(index)
+                    if (expected > DRIFT_MS) player.seek(expected)
+                }
+                abs(now.positionMs - expected) > DRIFT_MS -> player.seek(expected)
             }
-            if (playing) player.play() else player.pause()
+            if (!playing) player.pause() else if (!player.now.playing) player.play()
         } finally {
             applying = false
         }
     }
 
-    private fun stateJson(): String? {
-        val ui = player.ui.value
-        if (ui.queue.isEmpty()) return null
-        return buildJsonObject {
-            put("tracks", JsonArray(ui.queue.map { RustifyJson.encodeToJsonElement(FullTrack.serializer(), it) }))
-            put("index", ui.index)
-            put("playing", ui.playing)
-            put("positionMs", ui.positionMs)
+    private fun stateJson(now: JamPlayer.Now, revision: Long): String =
+        buildJsonObject {
+            put("tracks", JsonArray(now.queue.map { RustifyJson.encodeToJsonElement(FullTrack.serializer(), it) }))
+            put("index", now.index)
+            put("playing", now.playing)
+            put("positionMs", now.positionMs)
             put("atMs", currentTimeMillis())
-            put("revision", ++revision)
+            put("revision", revision)
         }.toString()
-    }
 
     /** Host: publishes on every change of song, queue or play state, and the position every 10 s. */
     private suspend fun publishLoop() {
         val changes = scope.launch {
-            player.ui.map { Triple(it.queue.map { t -> t.id }, it.index, it.playing) }
-                .distinctUntilChanged()
+            player.changes.distinctUntilChanged { a, b -> a.index == b.index && a.playing == b.playing && sameQueue(a.queue, b.queue) }
                 .collect { publishNow() }
         }
         try {
             while (currentCoroutineContext().isActive) {
                 delay(POSITION_EVERY_MS)
-                if (player.ui.value.playing) publishNow()
+                if (player.now.playing) publishNow()
             }
         } finally {
             changes.cancel()
         }
     }
 
+    private fun sameQueue(a: List<FullTrack>, b: List<FullTrack>) = a === b || a.size == b.size && a.indices.all { a[it].id == b[it].id }
+
     private suspend fun publishNow() {
-        val json = stateJson() ?: return
+        // A long queue is a lot of text: not on the thread of the screen.
+        val now = player.now.takeIf { it.queue.isNotEmpty() } ?: return
+        val turn = ++revision
+        val json = withContext(Dispatchers.Default) { stateJson(now, turn) }
         runCatching { core.publishState(json) }.onFailure { Log.w(TAG, "could not publish", it) }
     }
 
@@ -315,7 +317,6 @@ class JamSession(
         private const val DRIFT_MS = 4_000L
         private const val POSITION_EVERY_MS = 10_000L
         private const val TAG = "JamSession"
-        // The keys Android's Jam keeps in rustify_settings.
         private const val KEY_BROKER = "jam_broker"
         private const val KEY_PORT = "jam_port"
         private const val KEY_NAME = "jam_name"

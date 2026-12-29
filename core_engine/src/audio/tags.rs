@@ -72,15 +72,32 @@ const ARTIST_SEPARATOR: &str = "; ";
 
 /// Reads the tags and the duration of the file at `path`.
 pub fn read(path: &str) -> Result<LocalTags, String> {
-    let file = super::tagged(path, ParseOptions::new().read_properties(true).read_cover_art(true))?;
+    Ok(described(&super::tagged(path, with_everything())?))
+}
+
+/// [`read`], of what is not a file here.
+pub fn read_from(file: impl std::io::Read + std::io::Seek) -> Result<LocalTags, String> {
+    Ok(described(&super::tagged_from(file, with_everything())?))
+}
+
+fn with_everything() -> ParseOptions {
+    ParseOptions::new().read_properties(true).read_cover_art(true)
+}
+
+fn described(file: &lofty::file::TaggedFile) -> LocalTags {
     let duration_ms = u64::try_from(file.properties().duration().as_millis()).unwrap_or(u64::MAX);
-    Ok(from_tags(file.tags(), file.primary_tag_type(), duration_ms))
+    from_tags(file.tags(), file.primary_tag_type(), duration_ms)
 }
 
 /// The front cover of the file at `path` (else its first picture), or `None` when it has none.
 pub fn read_cover(path: &str) -> Result<Option<Cover>, String> {
     let file = super::tagged(path, ParseOptions::new().read_properties(false).read_cover_art(true))?;
     Ok(cover_of(file.tags()))
+}
+
+/// [`read_cover`], of what is not a file here.
+pub fn read_cover_from(file: impl std::io::Read + std::io::Seek) -> Result<Option<Cover>, String> {
+    Ok(cover_of(super::tagged_from(file, ParseOptions::new().read_properties(false).read_cover_art(true))?.tags()))
 }
 
 /// Writes `tags` into the file at `path`, in the tag its format calls primary (ID3v2 for MP3, the

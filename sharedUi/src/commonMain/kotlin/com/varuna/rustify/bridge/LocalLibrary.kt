@@ -18,6 +18,8 @@ import com.varuna.rustify.ui.readTextOrNull
 import com.varuna.rustify.ui.writeTextAtomically
 import com.varuna.rustify.util.*
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
@@ -57,6 +59,10 @@ abstract class LocalLibrary(protected val platform: AppPlatform, private val sca
 
         @Volatile
         private var memoryCacheLocalTracks: List<FullTrack>? = null
+
+        /** Whether one has given the library anywhere to look in. */
+        fun isThere(prefs: com.varuna.rustify.platform.KeyValueStore): Boolean =
+            prefs.getStringSet("local_music_directories", emptySet()).isNotEmpty() || DavMusic.door(prefs) != null
 
         private val trackList = ListSerializer(FullTrack.serializer())
 
@@ -102,6 +108,10 @@ abstract class LocalLibrary(protected val platform: AppPlatform, private val sca
             val id = LocalMatcher.matchId(track) ?: return null
             return pool.firstOrNull { it.id == id }
         }
+    }
+
+    init {
+        DavMusic.prefs = platform.prefs()
     }
 
     protected val repositoryScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
@@ -338,7 +348,8 @@ abstract class LocalLibrary(protected val platform: AppPlatform, private val sca
             try {
                 val settingsPrefs = platform.prefs()
                 val localMusicDirs = settingsPrefs.getStringSet("local_music_directories", emptySet())
-                if (localMusicDirs.isEmpty()) {
+                val dav = DavMusic.door(settingsPrefs)
+                if (localMusicDirs.isEmpty() && dav == null) {
                     withContext(Dispatchers.Main) {
                         localTracks.clear()
                     }
@@ -364,7 +375,7 @@ abstract class LocalLibrary(protected val platform: AppPlatform, private val sca
                 }
 
                 val started = kotlin.time.TimeSource.Monotonic.markNow()
-                val scanned = scanner.scan(
+                val request =
                     LocalScanRequest(
                         dirs = localMusicDirs,
                         existing = localTracks.associateBy { it.id },
@@ -375,7 +386,11 @@ abstract class LocalLibrary(protected val platform: AppPlatform, private val sca
                         coversDir = coversDir,
                         coversFullRes = coversFullRes,
                     )
-                )
+                // Side by side: one waits for the disk, the other for the network.
+                val scanned = coroutineScope {
+                    val there = async { dav?.let { DavMusicScanner.scan(it, request) ?: request.existing.values.filter { t -> DavMusic.isHere(TrackRef.localUriOf(t.id)) } } }
+                    scanner.scan(request) + there.await().orEmpty()
+                }
                 Log.i("LocalMusic", "${scanned.size} local tracks read in ${started.elapsedNow().inWholeMilliseconds} ms")
                 // A duration of 0 is unknown, not short: keep it.
                 val newLocalTracks = LocalAlbums.settled(scanned.filter { it.durationMs <= 0 || it.durationMs >= minDurationMs })

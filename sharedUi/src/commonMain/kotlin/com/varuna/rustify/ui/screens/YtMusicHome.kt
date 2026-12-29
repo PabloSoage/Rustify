@@ -83,7 +83,7 @@ private const val ROWS_PER_PAGE = 4
 private val ListRowHeight = 60.dp
 
 /** Video ids to seed the quick picks: what is playing, then the newest favorites. */
-internal fun ytmHomeSeeds(currentTrackId: String?, favorites: List<YtmTrack>): List<String> {
+fun ytmHomeSeeds(currentTrackId: String?, favorites: List<YtmTrack>): List<String> {
     val current = com.varuna.rustify.bridge.TrackRef.parse(currentTrackId) as? com.varuna.rustify.bridge.TrackRef.Ytm
     return (listOfNotNull(current?.videoId) + favorites.asReversed().map { it.videoId })
         .filter { it.isNotBlank() }
@@ -92,8 +92,9 @@ internal fun ytmHomeSeeds(currentTrackId: String?, favorites: List<YtmTrack>): L
 }
 
 /** The title of a shelf the app names itself; null when YouTube Music titled it. */
-private fun shelfTitle(id: String): StringResource? = when (id) {
+fun shelfTitle(id: String): StringResource? = when (id) {
     "quick_picks" -> Res.string.ytm_home_quick_picks
+    "ytm_history" -> Res.string.ytm_home_history
     "top_songs" -> Res.string.ytm_home_top_songs
     "new_albums" -> Res.string.ytm_home_new_albums
     "top_artists" -> Res.string.ytm_home_top_artists
@@ -207,7 +208,7 @@ private fun ShelfHeader(text: String) {
 }
 
 @Composable
-private fun YtmShelf(
+internal fun YtmShelf(
     shelf: YtmHomeShelf,
     currentTrackId: String?,
     onTrackClick: (List<FullTrack>, Int) -> Unit,
@@ -347,7 +348,7 @@ private fun PlaceholderBox(modifier: Modifier, shape: androidx.compose.ui.graphi
 
 /** A shelf's shape before its content: a title bar, then rows or squares. */
 @Composable
-private fun ShelfPlaceholder(listRows: Boolean) {
+internal fun ShelfPlaceholder(listRows: Boolean) {
     Column(Modifier.padding(top = 18.dp)) {
         PlaceholderBox(Modifier.padding(start = 16.dp, bottom = 12.dp).width(160.dp).height(20.dp), RoundedCornerShape(4.dp))
         if (listRows) {

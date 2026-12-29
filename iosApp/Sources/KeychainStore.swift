@@ -21,6 +21,28 @@ final class KeychainStore: NSObject, SecretStorage {
         ]
     }
 
+    /// Every secret there is, in one question; nil when they cannot be read now.
+    func all() -> [String: String]? {
+        let request: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecReturnAttributes as String: true,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitAll,
+        ]
+        var items: CFTypeRef?
+        let status = SecItemCopyMatching(request as CFDictionary, &items)
+        if status == errSecItemNotFound { return [:] }
+        guard status == errSecSuccess, let found = items as? [[String: Any]] else { return nil }
+        var secrets: [String: String] = [:]
+        for item in found {
+            guard let key = item[kSecAttrAccount as String] as? String, let data = item[kSecValueData as String] as? Data,
+                  let value = String(data: data, encoding: .utf8) else { return nil }
+            secrets[key] = value
+        }
+        return secrets
+    }
+
     func secretFor(key: String) -> String? {
         var request = query(key)
         request[kSecReturnData as String] = true

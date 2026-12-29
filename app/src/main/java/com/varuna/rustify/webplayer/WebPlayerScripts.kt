@@ -37,6 +37,32 @@ internal object WebPlayerScripts {
         })();
     """
 
+    /** Hides what asks for Premium or for another app, and silences what is neither a song nor an episode while it lasts. */
+    const val JS_QUIET = """
+        (function(){
+          if (window.__rustifyQuiet) return;
+          window.__rustifyQuiet = true;
+          var ours = false;
+          setInterval(function(){
+            try {
+              if (document.head && !document.getElementById('rustify-quiet')) {
+                var style = document.createElement('style');
+                style.id = 'rustify-quiet';
+                style.textContent = '[data-testid="upgrade-button"],a[href="/download"],a[href*="spotify.com/download"],' +
+                  'a[role="menuitem"][href*="/premium/"]{display:none!important}';
+                document.head.appendChild(style);
+              }
+              var e = window.__rustifyMedia, now = document.querySelector('[data-testid="now-playing-widget"]');
+              if (!e || !now) return;
+              var ad = !!document.querySelector('[data-testid="context-item-info-ad-subtitle"],[data-testid="ad-companion-card"]') ||
+                (e.duration > 0 && e.duration <= 65 && !now.querySelector('a[href*="/track/"],a[href*="/episode/"],a[href*="uri=spotify"]'));
+              if (ad && !e.muted) { e.muted = true; ours = true; }
+              else if (!ad && ours) { e.muted = false; ours = false; }
+            } catch (x) {}
+          }, 400);
+        })();
+    """
+
     const val JS_PAGE_STATE =
         "(function(){try{return document.readyState+'|'+(window.isSecureContext?'1':'0')+'|'+location.href;}" +
         "catch(e){return 'error|0|';}})();"

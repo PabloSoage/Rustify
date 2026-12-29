@@ -110,22 +110,31 @@ enum Folded {
 fn fold_char(ch: char) -> Folded {
     use Folded::{As, Gap, Itself, Join};
     match ch {
-        'á' | 'à' | 'â' | 'ä' | 'ã' | 'å' | 'Á' | 'À' | 'Â' | 'Ä' | 'Ã' | 'Å' => As("a"),
-        'é' | 'è' | 'ê' | 'ë' | 'É' | 'È' | 'Ê' | 'Ë' => As("e"),
-        'í' | 'ì' | 'î' | 'ï' | 'Í' | 'Ì' | 'Î' | 'Ï' => As("i"),
-        'ó' | 'ò' | 'ô' | 'ö' | 'õ' | 'ø' | 'Ó' | 'Ò' | 'Ô' | 'Ö' | 'Õ' | 'Ø' => As("o"),
-        'ú' | 'ù' | 'û' | 'ü' | 'Ú' | 'Ù' | 'Û' | 'Ü' => As("u"),
-        'ý' | 'ÿ' | 'Ý' => As("y"),
-        'ñ' | 'Ñ' => As("n"),
-        'ç' | 'Ç' => As("c"),
+        'á' | 'à' | 'â' | 'ä' | 'ã' | 'å' | 'Á' | 'À' | 'Â' | 'Ä' | 'Ã' | 'Å' | 'ā' | 'ă' | 'ą' | 'Ā' | 'Ă' | 'Ą' => As("a"),
+        'é' | 'è' | 'ê' | 'ë' | 'É' | 'È' | 'Ê' | 'Ë' | 'ē' | 'ĕ' | 'ė' | 'ę' | 'ě' | 'Ē' | 'Ĕ' | 'Ė' | 'Ę' | 'Ě' => As("e"),
+        'í' | 'ì' | 'î' | 'ï' | 'ı' | 'Í' | 'Ì' | 'Î' | 'Ï' | 'İ' | 'ĩ' | 'ī' | 'ĭ' | 'į' | 'Ĩ' | 'Ī' | 'Ĭ' | 'Į' => As("i"),
+        'ó' | 'ò' | 'ô' | 'ö' | 'õ' | 'ø' | 'Ó' | 'Ò' | 'Ô' | 'Ö' | 'Õ' | 'Ø' | 'ō' | 'ŏ' | 'ő' | 'Ō' | 'Ŏ' | 'Ő' => As("o"),
+        'ú' | 'ù' | 'û' | 'ü' | 'Ú' | 'Ù' | 'Û' | 'Ü' | 'ũ' | 'ū' | 'ŭ' | 'ů' | 'ű' | 'ų' | 'Ũ' | 'Ū' | 'Ŭ' | 'Ů' | 'Ű' | 'Ų' => As("u"),
+        'ý' | 'ÿ' | 'Ý' | 'ŷ' | 'Ŷ' => As("y"),
+        'ñ' | 'Ñ' | 'ń' | 'ņ' | 'ň' | 'Ń' | 'Ņ' | 'Ň' => As("n"),
+        'ç' | 'Ç' | 'ć' | 'ĉ' | 'ċ' | 'č' | 'Ć' | 'Ĉ' | 'Ċ' | 'Č' => As("c"),
         // Not letters with a mark on them but letters of their own, and the search still has to
         // find them: nobody types `Motörhead` with the umlaut or `Mötley Crüe` with either.
-        'ð' | 'Ð' => As("d"),
+        'ð' | 'Ð' | 'đ' | 'Đ' | 'ď' | 'Ď' => As("d"),
         'þ' | 'Þ' => As("th"),
         'ß' => As("ss"),
         'æ' | 'Æ' => As("ae"),
         'œ' | 'Œ' => As("oe"),
-        'ł' | 'Ł' => As("l"),
+        'ł' | 'Ł' | 'ĺ' | 'Ĺ' | 'ļ' | 'Ļ' | 'ľ' | 'Ľ' => As("l"),
+        'ĝ' | 'ğ' | 'ġ' | 'ģ' | 'Ĝ' | 'Ğ' | 'Ġ' | 'Ģ' => As("g"),
+        'ĥ' | 'ħ' | 'Ĥ' | 'Ħ' => As("h"),
+        'ĵ' | 'Ĵ' => As("j"),
+        'ķ' | 'Ķ' => As("k"),
+        'ŕ' | 'ŗ' | 'ř' | 'Ŕ' | 'Ŗ' | 'Ř' => As("r"),
+        'ś' | 'ŝ' | 'ş' | 'š' | 'ș' | 'Ś' | 'Ŝ' | 'Ş' | 'Š' | 'Ș' => As("s"),
+        'ţ' | 'ť' | 'ŧ' | 'ț' | 'Ţ' | 'Ť' | 'Ŧ' | 'Ț' => As("t"),
+        'ŵ' | 'Ŵ' => As("w"),
+        'ź' | 'ż' | 'ž' | 'Ź' | 'Ż' | 'Ž' => As("z"),
         // An apostrophe joins rather than separates: `dont` should find `Don't`, which it does not
         // if the apostrophe becomes a gap and leaves `don` and `t` as separate tokens.
         '\'' | '\u{2019}' | '`' => Join,
@@ -558,6 +567,9 @@ mod tests {
         // forget: a phone keyboard with autocorrect adds accents the metadata does not have.
         let t = tokens("Björk");
         assert!(matches(&t, &hay(&["Bjork"])));
+        for (typed, name) in [("zazolc", "Zażółć"), ("sebnem", "Şebnem"), ("tarkan simarik", "Tarkan Şımarık"), ("dvorak", "Dvořák")] {
+            assert!(matches(&tokens(typed), &hay(&[name])), "{typed}");
+        }
     }
 
     #[test]

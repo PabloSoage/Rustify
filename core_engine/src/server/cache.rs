@@ -13,12 +13,22 @@
 
 use crate::env::storage::sanitise_key;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
-/// How much disk the stream cache may use before the oldest entries are dropped.
-///
-/// 512 MiB is roughly a hundred lossy tracks or a dozen lossless ones. It is a constant rather than
-/// a setting because a setting nobody changes is worse than a number written down.
-pub const DEFAULT_BUDGET_BYTES: u64 = 512 * 1024 * 1024;
+/// How much disk the stream cache may use before the oldest entries are dropped, until [`set_most`] says other. 512 MiB is
+/// roughly a hundred lossy tracks or a dozen lossless ones.
+const DEFAULT_BUDGET_BYTES: u64 = 512 * 1024 * 1024;
+
+static MOST: AtomicU64 = AtomicU64::new(DEFAULT_BUDGET_BYTES);
+
+/// What a fill may leave there.
+pub fn most() -> u64 {
+    MOST.load(Ordering::Relaxed)
+}
+
+pub fn set_most(bytes: u64) {
+    MOST.store(bytes, Ordering::Relaxed);
+}
 
 /// The path a cache key maps to, under `root`.
 pub fn path_for(root: &str, key: &str) -> PathBuf {
@@ -44,9 +54,8 @@ pub async fn size(root: &str) -> u64 {
 
 /// Deletes the oldest entries until the cache fits in `budget`. Returns how many bytes it freed.
 ///
-/// Oldest by modification time, which for this cache means least recently *written* rather than
-/// least recently read — Android gives no reliable atime, and a true LRU would mean writing a
-/// sidecar on every play, which is a write per play to save a download per week.
+/// Oldest by modification time: when it was written, or last played where whoever plays it sets that. Android gives no
+/// reliable atime.
 pub async fn sweep(root: &str, budget: u64) -> u64 {
     let mut entries: Vec<(std::time::SystemTime, u64, PathBuf)> = Vec::new();
     let mut total: u64 = 0;

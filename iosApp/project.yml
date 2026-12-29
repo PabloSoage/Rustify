@@ -25,8 +25,8 @@ targets:
         CFBundleDisplayName: Rustify
         # The interface's languages: iOS offers an app only the ones it declares.
         CFBundleDevelopmentRegion: en
-        CFBundleLocalizations: [en, es, ja, pt-BR, fr, de, it, ru, zh-Hans]
-        CFBundleShortVersionString: "6.1.2"
+        CFBundleLocalizations: [en, es, ja, pt-BR, fr, de, it, ru, zh-Hans, pl, tr, id]
+        CFBundleShortVersionString: "6.2.0"
         CFBundleVersion: "1"
         UILaunchScreen: {}
         # Compose draws on its own: without this iOS holds it to 60 Hz on a ProMotion screen.
@@ -39,6 +39,16 @@ targets:
         # joins local music.
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
+        # The car's screen (CarPlay.swift). iOS offers it only to an app signed with Apple's CarPlay audio
+        # entitlement (com.apple.developer.carplay-audio), which a sideloaded one does not carry; whoever has it
+        # signs with it and sets UIApplicationSupportsMultipleScenes to true. It stays off here, or an iPad would
+        # open the app twice over the same player.
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            CPTemplateApplicationSceneSessionRoleApplication:
+              - UISceneConfigurationName: CarPlay
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).CarPlayScene
         # Keeps playing with the screen off or the app in the background.
         UIBackgroundModes: [audio]
         # The user's own server, as often as not plain http on the LAN (Subsonic, as on the phone).
@@ -70,6 +80,7 @@ targets:
             genius.com: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: false }
             maptiler.com: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: false }
             openai.com: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: false }
+        NSMotionUsageDescription: Rustify counts your steps when you ask for music at your own pace.
         # The Travel screen's route starts where you are.
         NSLocationWhenInUseUsageDescription: Rustify starts the trip's route where you are, to fit the playlist to the drive.
         NSLocalNetworkUsageDescription: Rustify plays from your own music server on this network when you set one up.
@@ -83,7 +94,7 @@ targets:
         FRAMEWORK_SEARCH_PATHS: "$(SRCROOT)/../sharedUi/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
         # The framework is static and carries the Rust core inside it (cinterop's staticLibraries);
         # these are what that core links against.
-        OTHER_LDFLAGS: "$(inherited) -framework RustifyKit -framework CoreAudio -framework AudioToolbox -framework AVFoundation -framework Security -framework SystemConfiguration -framework CoreLocation -framework AuthenticationServices -framework Speech -lc++"
+        OTHER_LDFLAGS: "$(inherited) -framework RustifyKit -framework CoreAudio -framework AudioToolbox -framework AVFoundation -framework Security -framework SystemConfiguration -framework CoreLocation -framework AuthenticationServices -framework Speech -framework CarPlay -lc++"
         ENABLE_BITCODE: NO
         # Compose publishes no iosX64 (sharedUi/build.gradle.kts): only arm64, also in the simulator.
         ARCHS: arm64

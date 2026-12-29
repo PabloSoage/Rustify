@@ -1,0 +1,4 @@
+/* What is said to Siri. Not a string catalogue: those take these only from iOS 17 on. */
+"Pause ${applicationName}" = "Metti in pausa ${applicationName}";
+"Next song in ${applicationName}" = "Brano successivo in ${applicationName}";
+"Play music in ${applicationName}" = "Metti musica in ${applicationName}";

@@ -43,6 +43,8 @@ fn split_into_chunks(body: &[u8], sizes: &[usize]) -> Vec<Bytes> {
 
 #[derive(Debug, Default)]
 pub struct MockState {
+    /// Reading fails, as before the app has said where its files go.
+    storage_shut: bool,
     /// Key → value, exactly as `get_storage`/`set_storage` see it.
     pub storage: HashMap<String, String>,
     /// Exact-URL canned responses, consulted before `response_prefixes`.
@@ -99,6 +101,10 @@ static STATE: OnceLock<Mutex<MockState>> = OnceLock::new();
 /// `MockEnv` must hold this guard.
 static TEST_LOCK: Mutex<()> = Mutex::new(());
 
+pub fn storage_answers(yes: bool) {
+    state().storage_shut = !yes;
+}
+
 pub fn state() -> MutexGuard<'static, MockState> {
     STATE
         .get_or_init(|| Mutex::new(MockState::fresh()))
@@ -125,11 +131,54 @@ pub fn on_prefix(prefix: impl Into<String>, response: HttpResponse) {
     state().response_prefixes.push((prefix.into(), response));
 }
 
+/// Like a CDN that takes ranges: a 200 body answered as 206 with the slice asked for.
+fn ranged(response: &mut HttpResponse, asked: Option<String>, honour: bool, hide_total: bool) -> Result<(), EnvError> {
+    if let (true, 200, Some(range)) = (honour, response.status, asked) {
+        let total = response.body.len();
+        let (from, to) = range
+            .strip_prefix("bytes=")
+            .and_then(|r| r.split_once('-'))
+            .and_then(|(a, b)| Some((a.parse::<usize>().ok()?, b.parse::<usize>().ok()?)))
+            .ok_or_else(|| EnvError::Fetch(format!("bad range {range}")))?;
+        response
+            .headers
+            .retain(|(k, _)| !k.eq_ignore_ascii_case("Content-Length"));
+        if from >= total {
+            // Past the end, as a CDN answers it.
+            response.body = Vec::new();
+            response.status = 416;
+            response
+                .headers
+                .push(("Content-Range".into(), format!("bytes */{total}")));
+        } else {
+            let to = to.min(total - 1);
+            let total_text = if hide_total {
+                "*".to_string()
+            } else {
+                total.to_string()
+            };
+            response.body = response.body[from..=to].to_vec();
+            response.status = 206;
+            response.headers.push((
+                "Content-Range".into(),
+                format!("bytes {from}-{to}/{total_text}"),
+            ));
+            response
+                .headers
+                .push(("Content-Length".into(), (to + 1 - from).to_string()));
+        }
+    }
+    Ok(())
+}
+
 pub struct MockEnv;
 
 impl Env for MockEnv {
     fn fetch(req: HttpRequest) -> TryEnvFuture<HttpResponse> {
         let url = req.url.clone();
+        let asked = req.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("Range")).map(|(_, v)| v.clone());
+        let honour = state().honour_ranges;
+        let hide_total = state().hide_range_total;
         let found = {
             let mut state = state();
             state.requests.push(req);
@@ -144,7 +193,9 @@ impl Env for MockEnv {
         Box::pin(async move {
             // Loud on purpose: an unregistered URL means the test does not describe what the code
             // actually does, and a silent empty 200 would hide that.
-            found.ok_or_else(|| EnvError::Fetch(format!("no canned response for {url}")))
+            let mut response = found.ok_or_else(|| EnvError::Fetch(format!("no canned response for {url}")))?;
+            ranged(&mut response, asked, honour, hide_total)?;
+            Ok(response)
         })
     }
 
@@ -212,42 +263,7 @@ impl Env for MockEnv {
         Box::pin(async move {
             let mut response =
                 found.ok_or_else(|| EnvError::Fetch(format!("no canned response for {url}")))?;
-            // Like a CDN that takes ranges: a 200 body answered as 206 with the slice asked for.
-            if let (true, 200, Some(range)) = (honour, response.status, asked_range) {
-                let total = response.body.len();
-                let (from, to) = range
-                    .strip_prefix("bytes=")
-                    .and_then(|r| r.split_once('-'))
-                    .and_then(|(a, b)| Some((a.parse::<usize>().ok()?, b.parse::<usize>().ok()?)))
-                    .ok_or_else(|| EnvError::Fetch(format!("bad range {range}")))?;
-                response
-                    .headers
-                    .retain(|(k, _)| !k.eq_ignore_ascii_case("Content-Length"));
-                if from >= total {
-                    // Past the end, as a CDN answers it.
-                    response.body = Vec::new();
-                    response.status = 416;
-                    response
-                        .headers
-                        .push(("Content-Range".into(), format!("bytes */{total}")));
-                } else {
-                    let to = to.min(total - 1);
-                    let total_text = if hide_total {
-                        "*".to_string()
-                    } else {
-                        total.to_string()
-                    };
-                    response.body = response.body[from..=to].to_vec();
-                    response.status = 206;
-                    response.headers.push((
-                        "Content-Range".into(),
-                        format!("bytes {from}-{to}/{total_text}"),
-                    ));
-                    response
-                        .headers
-                        .push(("Content-Length".into(), (to + 1 - from).to_string()));
-                }
-            }
+            ranged(&mut response, asked_range, honour, hide_total)?;
             let head = HttpResponseHead {
                 status: response.status,
                 headers: response.headers.clone(),
@@ -274,8 +290,10 @@ impl Env for MockEnv {
         })
     }
     fn get_storage(key: &str) -> TryEnvFuture<Option<String>> {
-        let value = state().storage.get(key).cloned();
-        Box::pin(async move { Ok(value) })
+        let state = state();
+        let value = if state.storage_shut { Err(EnvError::Storage("shut".into())) } else { Ok(state.storage.get(key).cloned()) };
+        drop(state);
+        Box::pin(async move { value })
     }
 
     fn set_storage(key: &str, value: Option<&str>) -> TryEnvFuture<()> {

@@ -26,6 +26,7 @@ pub mod bpm;
 pub mod decode;
 pub mod effects;
 mod live;
+mod opus;
 mod overheard;
 pub mod measured;
 pub mod output;
@@ -102,6 +103,12 @@ pub enum Command {
         token: Token,
         #[serde(default)]
         mix: Option<crate::insight::Mix>,
+    },
+    /// The metronome over `token`; `null` takes it away. Before or after the track is open.
+    SetClicks {
+        token: Token,
+        #[serde(default)]
+        clicks: Option<effects::Clicks>,
     },
     /// Forget the preloaded track (the queue changed under it).
     ClearNext,

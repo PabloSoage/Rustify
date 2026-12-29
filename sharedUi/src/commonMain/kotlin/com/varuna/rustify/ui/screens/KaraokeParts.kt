@@ -45,7 +45,7 @@ import org.jetbrains.compose.resources.stringResource
 /** Turns singing along on and off; [onOn] once it is on. */
 @Composable
 internal fun KaraokeChip(modifier: Modifier = Modifier, onOn: () -> Unit = {}) {
-    val on by Karaoke.on.collectAsState()
+    val on = Karaoke.apart.collectAsState().value == Karaoke.Apart.VOICE
     FilterChip(
         selected = on,
         onClick = {
@@ -58,26 +58,30 @@ internal fun KaraokeChip(modifier: Modifier = Modifier, onOn: () -> Unit = {}) {
     )
 }
 
+/** How the taking apart of a song goes, in words; null when there is nothing to say. */
+@Composable
+internal fun karaokeSaid(state: Karaoke.State): String? = when (state) {
+    Karaoke.State.Off, Karaoke.State.Ready -> null
+    Karaoke.State.FetchingModel -> stringResource(Res.string.karaoke_model)
+    is Karaoke.State.Working -> stringResource(Res.string.karaoke_working, "${(state.part * 100).toInt()} %")
+    Karaoke.State.NotThis -> stringResource(Res.string.karaoke_not_this)
+    Karaoke.State.Impossible -> stringResource(Res.string.karaoke_impossible)
+    is Karaoke.State.Failed -> stringResource(Res.string.karaoke_failed, state.why)
+}
+
 /** Singing along with the song playing: how the voice's leaving goes, and then how much of it is heard. */
 @Composable
-internal fun KaraokeBar(modifier: Modifier = Modifier) {
-    val on by Karaoke.on.collectAsState()
+internal fun KaraokeBar(modifier: Modifier = Modifier, onOn: () -> Unit = {}) {
+    val on = Karaoke.apart.collectAsState().value == Karaoke.Apart.VOICE
     val state by Karaoke.state.collectAsState()
     val prefs = LocalAppPlatform.current.prefs()
     Column(modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            KaraokeChip()
-            val said = when (val now = state) {
-                Karaoke.State.Off, Karaoke.State.Ready -> null
-                Karaoke.State.FetchingModel -> stringResource(Res.string.karaoke_model)
-                is Karaoke.State.Working -> stringResource(Res.string.karaoke_working, "${(now.part * 100).toInt()} %")
-                Karaoke.State.NotThis -> stringResource(Res.string.karaoke_not_this)
-                Karaoke.State.Impossible -> stringResource(Res.string.karaoke_impossible)
-                is Karaoke.State.Failed -> stringResource(Res.string.karaoke_failed, now.why)
-            }
+            KaraokeChip(onOn = onOn)
+            val said = karaokeSaid(state)
             if (on && said != null) Text(said, color = Color.LightGray, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.weight(1f))
             if (on && state == Karaoke.State.Ready) {
-                val level by Karaoke.level.collectAsState()
+                val level = Karaoke.mix.collectAsState().value.voice
                 Text(stringResource(Res.string.karaoke_voice), color = Color.LightGray, fontSize = 13.sp)
                 Slider(level * 100f, { Karaoke.setVoice(prefs, it.toInt()) }, valueRange = 0f..100f, modifier = Modifier.weight(1f))
                 Text("${(level * 100).toInt()} %", color = Color.LightGray, fontSize = 12.sp, modifier = Modifier.width(44.dp))

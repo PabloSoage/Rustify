@@ -277,7 +277,7 @@ object DjVoice {
     /** `tl` code (base language) for Google Translate: the voice language, or the system one. */
     private fun googleTtsLang(context: Context): String {
         val lang = DjSettings.voiceLanguage(settings(context))
-        val base = lang.ifBlank { Locale.getDefault().language }
+        val base = lang.ifBlank { com.varuna.rustify.platform.defaultLanguage() }
         return base.substringBefore('-').lowercase().ifBlank { "en" }
     }
 

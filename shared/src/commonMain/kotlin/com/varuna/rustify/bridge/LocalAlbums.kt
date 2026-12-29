@@ -6,7 +6,7 @@ object LocalAlbums {
     const val UNKNOWN = "Unknown Album"
 
     /** Raised when the scan reads something it did not: every file is read once more. */
-    const val READING = 2
+    const val READING = 3
 
     /** A song's place as one number: the disc first. Null when the tags do not say the track. */
     fun placeOf(disc: Int?, track: Int?): Int? =
@@ -14,29 +14,6 @@ object LocalAlbums {
 
     /** The number in a tag such as "3" or "3/12". */
     fun number(tag: String?): Int? = tag?.trim()?.takeWhile { it.isDigit() }?.toIntOrNull()?.takeIf { it > 0 }
-
-    /** Enough of a file for [yearInId3]: the texts come before the cover. */
-    const val ID3_HEAD = 8 * 1024
-
-    /** The year of an ID3v2.4 tag, whose date (`TDRC`) Android does not read. [head] is how the file begins. */
-    fun yearInId3(head: ByteArray): Int? {
-        fun byte(at: Int) = head[at].toInt() and 0xff
-        fun size(at: Int) = (0..3).fold(0) { sum, i -> (sum shl 7) or (byte(at + i) and 0x7f) }
-        if (head.size < 10 || head.decodeToString(0, 3) != "ID3" || byte(3) != 4) return null
-        // An extended header, when there is one, says its own size.
-        var at = 10 + if (byte(5) and 0x40 != 0 && head.size >= 14) size(10) else 0
-        while (at + 10 < head.size) {
-            val length = size(at + 4)
-            if (byte(at) == 0 || length <= 0) return null
-            if (head.decodeToString(at, at + 4) == "TDRC") {
-                // Digits are the same bytes in every encoding a tag may use, with zeros between them in UTF-16.
-                val text = (at + 11 until minOf(at + 10 + length, head.size)).map { byte(it).toChar() }.filter { it.isDigit() }
-                return text.take(4).joinToString("").takeIf { it.length == 4 }?.toInt()
-            }
-            at += 10 + length
-        }
-        return null
-    }
 
     /** What to call a file with no title. */
     fun titleOf(fileName: String): String = fileName.substringBeforeLast('.').ifBlank { fileName }
@@ -90,4 +67,35 @@ object LocalAlbums {
         recordLabel = null,
         genres = emptyList(),
     )
+
+    private const val UNKNOWN_ARTIST = "Unknown Artist"
+
+    private fun allArtists(tags: LocalTags) = tags.artists.joinToString("; ").ifBlank { UNKNOWN_ARTIST }
+
+    /** One cover per album, keyed as the phone's scanner does, by album and artist. */
+    fun coverKey(tags: LocalTags): String =
+        "${tags.album ?: UNKNOWN}|${tags.albumArtist ?: allArtists(tags)}".lowercase().hashCode().toString()
+
+    /** A file with [tags] as the library has it; [stamp] changes when the file does, [cover] is a URI or "". */
+    fun track(id: String, fileName: String, tags: LocalTags, stamp: String, cover: String, separators: String): FullTrack {
+        val artists = tags.artists.flatMap { ArtistSeparators.split(it, separators) }.distinct().ifEmpty { listOf(allArtists(tags)) }
+        val album = tags.album ?: UNKNOWN
+        val year = tags.year?.takeIf { it > 0 }?.toString()
+        return FullTrack(
+            id = id,
+            name = tags.title ?: titleOf(fileName),
+            artists = artists.map { SimpleArtist("local_artist:$it", it, "", emptyList()) },
+            album = SimpleAlbum(
+                "local_album:$album", album, "", year, year?.let { "year" },
+                if (cover.isNotBlank()) listOf(SpotifyImage(cover, null, null)) else emptyList(),
+                listOfNotNull(tags.albumArtist?.takeIf { it.isNotBlank() }?.let { SimpleArtist("local_artist:$it", it, "", emptyList()) }), null
+            ),
+            durationMs = tags.durationMs.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+            explicit = false,
+            isrc = tags.isrc.orEmpty(),
+            addedAt = stamp,
+            externalUri = cover,
+            albumPlace = placeOf(tags.discNumber, tags.trackNumber),
+        )
+    }
 }

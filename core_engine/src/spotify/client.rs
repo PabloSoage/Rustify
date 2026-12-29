@@ -561,6 +561,8 @@ impl<E: Env> SpotifyClient<E> {
             let mut cache = self.gql_hashes.write().unwrap_or_else(std::sync::PoisonError::into_inner);
             *cache = new_hashes;
         }
+        // They were read out of megabytes of bundles.
+        crate::memory::give_back_soon();
         if let Err(e) = self.save_hashes_to_disk() {
             E::log(LogLevel::Info, "Spotify", &format!("Failed to save hashes to disk cache: {}", e));
         }

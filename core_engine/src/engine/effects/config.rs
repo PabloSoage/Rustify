@@ -11,6 +11,8 @@ pub struct EffectsConfig {
     pub auto_eq: AutoEqConfig,
     pub level: LevelConfig,
     pub stereo: StereoConfig,
+    /// The impulse response everything goes through ([`crate::convolve`]), by its path; none is empty.
+    pub impulse: String,
     pub fades: FadeConfig,
     /// Playback rate without a change of pitch. Android's slider goes 0.5 to 2; the engine takes
     /// 0.25 to 4.
@@ -21,6 +23,10 @@ pub struct EffectsConfig {
     pub skip_silence: bool,
     /// How much of the voice is heard in a song whose voice was taken out ([`crate::voice`]), 0 to 1.
     pub voice: f32,
+    /// And of its drums, its bass and the rest, in one with every part on its own.
+    pub drums: f32,
+    pub bass: f32,
+    pub others: f32,
 }
 
 impl Default for EffectsConfig {
@@ -30,21 +36,33 @@ impl Default for EffectsConfig {
             auto_eq: AutoEqConfig::default(),
             level: LevelConfig::default(),
             stereo: StereoConfig::default(),
+            impulse: String::new(),
             fades: FadeConfig::default(),
             speed: 1.0,
             pitch_semitones: 0.0,
             skip_silence: false,
             voice: 0.0,
+            drums: 1.0,
+            bass: 1.0,
+            others: 1.0,
         }
     }
 }
 
 impl EffectsConfig {
+    /// How much of each part of a separated song is heard.
+    pub fn mix(&self) -> crate::voice::Mix {
+        [self.drums, self.bass, self.others, self.voice]
+    }
+
     /// The same settings with every number inside what the engine can do: a NaN from a slider or a
     /// band far past Nyquist must not reach a filter.
     pub fn sanitized(mut self) -> Self {
         self.speed = finite_or(self.speed, 1.0).clamp(0.25, 4.0);
         self.voice = finite_or(self.voice, 0.0).clamp(0.0, 1.0);
+        for part in [&mut self.drums, &mut self.bass, &mut self.others] {
+            *part = finite_or(*part, 1.0).clamp(0.0, 1.0);
+        }
         self.pitch_semitones = finite_or(self.pitch_semitones, 0.0).clamp(-12.0, 12.0);
         self.eq.preamp_db = finite_or(self.eq.preamp_db, 0.0).clamp(-24.0, 24.0);
         for band in &mut self.eq.bands {
@@ -60,6 +78,9 @@ impl EffectsConfig {
         self.stereo.balance = self.stereo.balance.clamp(-100, 100);
         self.stereo.width = finite_or(self.stereo.width, 1.0).clamp(0.0, 2.0);
         self.stereo.reverb = finite_or(self.stereo.reverb, 0.0).clamp(0.0, 1.0);
+        for gain in self.stereo.ears.as_flattened_mut() {
+            *gain = finite_or(*gain, 0.0).clamp(-24.0, 24.0);
+        }
         self.fades.pause_ms = self.fades.pause_ms.min(5_000);
         self.fades.between_songs_ms = self.fades.between_songs_ms.min(12_000);
         self.fades.crossfade_ms = self.fades.crossfade_ms.min(12_000);
@@ -197,7 +218,12 @@ pub struct StereoConfig {
     pub width: f32,
     /// A room around the music: 0 none, 1 a cathedral ([`Reverb`]).
     pub reverb: f32,
+    /// What each ear needs at [`EAR_HZ`], in dB, by the hearing test: left, right.
+    pub ears: [[f32; 6]; 2],
 }
+
+/// Where the hearing test listens, in Hz.
+pub const EAR_HZ: [f64; 6] = [250.0, 500.0, 1_000.0, 2_000.0, 4_000.0, 8_000.0];
 
 impl Default for StereoConfig {
     fn default() -> Self {
@@ -208,6 +234,7 @@ impl Default for StereoConfig {
             voice_reduction: false,
             width: 1.0,
             reverb: 0.0,
+            ears: [[0.0; 6]; 2],
         }
     }
 }

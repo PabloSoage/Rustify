@@ -16,12 +16,19 @@
     <string name="backend_ytdlp">yt-dlp (YouTube)</string>
     <string name="settings_stream_cache">Gespeicherte Songs</string>
     <string name="settings_stream_cache_enabled">Songs auf diesem Gerät behalten</string>
-    <string name="settings_stream_cache_desc">Ein einmal gespielter Song bleibt hier gespeichert: Beim nächsten Mal startet er sofort, verbraucht keine Daten und läuft auch ganz ohne Verbindung. Bis zu 512 MB; die ältesten werden zuerst gelöscht. Songs, die schon auf deinem Handy sind, werden nie kopiert. Ist dies aus, startet auch der lokale Player-Server nicht.</string>
+    <string name="settings_stream_cache_desc">Ein einmal gespielter Song bleibt hier gespeichert: Beim nächsten Mal startet er sofort, verbraucht keine Daten und läuft auch ganz ohne Verbindung. Sie gehören nicht zum Cache: Wird er geleert, auch vom System, bleiben sie hier. Fehlt Platz, gehen zuerst die am längsten nicht gespielten. Songs, die schon auf deinem Handy sind, werden nie kopiert. Ist dies aus, startet auch der lokale Player-Server nicht.</string>
     <string name="settings_stream_cache_using">%1$s belegt</string>
     <string name="settings_stream_cache_clear">Leeren</string>
     <!-- E104 — Settings categories -->
 
     <string name="settings_storage">Speicher</string>
+    <string name="storage_apart">In Spuren zerlegte Songs (Karaoke, Üben)</string>
+    <string name="storage_streamed">Audio-Cache</string>
+    <string name="storage_of_cache">Davon sind %1$s Cache: Das System darf ihn selbst leeren, und was du behältst, bleibt.</string>
+    <string name="storage_images">Cover und Bilder</string>
+    <string name="storage_languages">Sprachen zum Übersetzen von Songtexten</string>
+    <string name="storage_lists">Deine Listen, zum sofortigen Öffnen</string>
+    <string name="storage_other">Alles andere</string>
     <string name="settings_download_mp3">In MP3 umwandeln</string>
     <string name="settings_download_mp3_desc">Aus: Downloads behalten das Audio, wie es geliefert wird (Opus oder M4A), kleiner und ohne Qualitätsverlust. An: MP3 mit 320 kbit/s für Player, die nichts anderes lesen.</string>
     <string name="playback_waiting_network">Keine Verbindung — es geht hier weiter, sobald das Netz zurück ist</string>
@@ -32,27 +39,17 @@
     <string name="radio_after_context">%1$s-Radio</string>
 
     <!-- LibraryScreen extras -->
-    <string name="library_tab_liked_tracks">Lieblingssongs</string>
 
     <string name="track_menu_url_not_found">Audio nicht gefunden</string>
     <string name="track_menu_download_error">Downloadfehler</string>
     <string name="track_menu_downloaded_toast">Song heruntergeladen: %1$s</string>
 
     <!-- Library -->
-    <string name="library_tab_playlists">Playlists</string>
-    <string name="library_tab_albums">Alben</string>
-    <string name="library_tab_artists">Künstler</string>
-    <string name="auto_section_queue">Läuft gerade</string>
-    <string name="auto_section_local">Lokal</string>
-    <string name="auto_local_favorites">Favoriten</string>
-    <string name="auto_local_tracks">Alle Songs</string>
-    <string name="local_group_playlists">Playlists</string>
 
     <!-- General -->
     <string name="general_retry">Erneut versuchen</string>
 
     <!-- E40 — YouTube Music -->
-    <string name="ytm_title">YouTube Music</string>
 
     <!-- E90 — DJ IA -->
     <string name="settings_dj_local_note">Es wird geprüft, ob dieses Handy KI auf dem Gerät hat…</string>
@@ -216,8 +213,9 @@
     <string name="common_total">Gesamt</string>
     <string name="notif_mode_in_order">Der Reihe nach</string>
     <string name="notif_mode_shuffle">Zufall</string>
+    <string name="notif_channel">Wiedergabe</string>
+    <string name="notif_channel_desc">Wiedergabesteuerung von Rustify</string>
     <string name="notif_mode_repeat">Wiederholen</string>
-    <string name="auto_section_recent">Kürzlich gespielt</string>
     <string name="settings_headphones">Kopfhörer und Auto</string>
     <string name="settings_video">Video</string>
     <string name="downloads_channel">Downloads</string>
@@ -229,6 +227,7 @@
     <string name="playback_retrying">Neuer Versuch (%1$d/2)…</string>
     <string name="travel_no_maps_app">Keine App konnte die Route öffnen</string>
     <string name="settings_offload_blocked_karaoke">Beim Mitsingen nicht aktiv: Die Stimme wird in der App wieder beigemischt.</string>
+    <string name="settings_offload_blocked_metronome">Bei eingeschaltetem Metronom nicht aktiv: Die Klicks werden in der App hinzugefügt.</string>
     <string name="settings_karaoke">Karaoke</string>
     <string name="settings_watch">Uhr</string>
     <string name="settings_watch_hint">Rustify für Wear OS zeigt, was hier läuft, samt Songtext, und speichert Lieder auf der Uhr für unterwegs ohne Handy.</string>
@@ -236,4 +235,7 @@
     <string name="settings_watch_ready">Rustify ist installiert</string>
     <string name="settings_watch_without">Ohne Rustify</string>
     <string name="settings_watch_how">So installierst du es auf einer Uhr</string>
+    <string name="update_available_subtitle">Eine neue Version von Rustify steht zum Herunterladen und Installieren bereit.</string>
+    <string name="update_version_transition">Installiert: %1$s → Neu: %2$s</string>
+    <string name="update_later">Später</string>
 </resources>

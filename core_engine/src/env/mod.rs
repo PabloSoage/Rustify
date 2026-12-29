@@ -92,6 +92,8 @@ pub enum Method {
     Put,
     Delete,
     Head,
+    /// WebDAV's: what is in a folder.
+    Propfind,
 }
 
 impl Method {
@@ -102,6 +104,7 @@ impl Method {
             Method::Put => "PUT",
             Method::Delete => "DELETE",
             Method::Head => "HEAD",
+            Method::Propfind => "PROPFIND",
         }
     }
 }

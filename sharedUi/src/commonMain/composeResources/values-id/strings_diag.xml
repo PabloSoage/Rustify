@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_diagnostics">Diagnostik / Log</string>
+    <string name="settings_capture_logs">Rekam log</string>
+    <string name="settings_capture_logs_desc">Merekam logcat aplikasi ini untuk mendiagnosis masalah tanpa ADB.</string>
+    <string name="settings_view_logs">Lihat log</string>
+
+    <string name="settings_rustify_link">Tautan Rustify</string>
+    <string name="settings_wrapper_host">Host sendiri (mis. user.github.io)</string>
+    <string name="settings_wrapper_host_desc">Domain milikmu yang memuat assetlinks.json. Kosongkan untuk memakai rustify:// (tanpa verifikasi kuat). Host terverifikasi ditetapkan saat build.</string>
+    <string name="settings_share_as_rustify">Bagikan sebagai tautan Rustify</string>
+    <string name="settings_share_as_rustify_desc">Membungkus tautan Spotify yang dibagikan agar terbuka di Rustify.</string>
+
+    <string name="log_viewer_title">Log</string>
+    <string name="log_filter_tag">Filter menurut tag</string>
+    <string name="log_level_all">Semua</string>
+    <string name="log_level_help">Info tingkat log</string>
+    <string name="log_autoscroll">Gulir otomatis</string>
+    <string name="log_dump_now">Dump sekarang</string>
+    <string name="log_share">Bagikan</string>
+    <string name="log_export">Ekspor</string>
+    <string name="log_clear">Bersihkan</string>
+    <string name="log_exported">Log diekspor</string>
+    <string name="log_capture_error">Perekaman log tidak tersedia: %1$s</string>
+</resources>

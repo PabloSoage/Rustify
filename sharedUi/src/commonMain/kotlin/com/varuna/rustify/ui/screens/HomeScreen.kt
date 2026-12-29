@@ -28,7 +28,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.Construction
 import androidx.compose.material.icons.filled.Devices
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Menu
@@ -66,7 +68,18 @@ import coil3.compose.AsyncImage
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.bridge.BrowseSection
 import com.varuna.rustify.bridge.BrowseSectionItem
+import com.varuna.rustify.bridge.FeedProvider
+import com.varuna.rustify.bridge.FullTrack
+import com.varuna.rustify.bridge.HomeFeedMixer
+import com.varuna.rustify.bridge.HomeFeedMode
+import com.varuna.rustify.bridge.MixedCollectionItem
+import com.varuna.rustify.bridge.YtmHome
+import com.varuna.rustify.bridge.toFullTrack
 import com.varuna.rustify.ui.components.PlaylistItemCard
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.FilterChip
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,6 +91,7 @@ fun HomeScreen(
     onRetry: () -> Unit,
     onItemClick: (BrowseSectionItem) -> Unit,
     onSettingsClick: () -> Unit,
+    onToolsClick: () -> Unit,
     onDownloadsClick: () -> Unit,
     onNewReleasesClick: () -> Unit,
     onMetricsClick: () -> Unit,
@@ -85,6 +99,7 @@ fun HomeScreen(
     onDjClick: () -> Unit = {},
     onSoundsClick: () -> Unit = {},
     onTravelClick: () -> Unit = {},
+    onFriendsClick: () -> Unit = {},
     onWebPlayerClick: () -> Unit = {},
     /** What you were in the middle of, newest first. Empty is the normal state on a fresh install. */
     continueListening: List<com.varuna.rustify.bridge.ListeningSession> = emptyList(),
@@ -101,7 +116,12 @@ fun HomeScreen(
     publicSections: List<BrowseSection> = emptyList(),
     /** What the history offers again; nothing on a fresh install. */
     again: com.varuna.rustify.bridge.ListenAgain = com.varuna.rustify.bridge.ListenAgain(),
-    againActions: HomeAgainActions? = null
+    againActions: HomeAgainActions? = null,
+    /** Whose recommendations are shown, when there are two to choose from ([youtube]). */
+    feedMode: HomeFeedMode = HomeFeedMode.ALL,
+    onFeedModeChange: (HomeFeedMode) -> Unit = {},
+    /** Null with YouTube Music switched off in Settings. */
+    youtube: HomeYouTube? = null,
 ) {
     val darkBackground = AppBackground
     val gradientColor = Color(0xFF2E2E2E)
@@ -130,14 +150,26 @@ fun HomeScreen(
             // Jam is reachable from the queue sheet too, but a guest joins before playing anything.
             var showJam by remember { mutableStateOf(false) }
             val services = com.varuna.rustify.ui.LocalAppServices.current
-            if (showJam) services.JamDialog(onDismiss = { showJam = false })
+            if (showJam) JamDialog(onDismiss = { showJam = false })
             var showDevices by remember { mutableStateOf(false) }
             if (showDevices) MyDevicesDialog(onDismiss = { showDevices = false })
             val activeDownloads by services.activeDownloadCount.collectAsState()
+            val sections = if (isSignedIn) browseSections.orEmpty() else publicSections
+            val mode = if (youtube == null) HomeFeedMode.SPOTIFY else feedMode
+            val withSpotify = mode != HomeFeedMode.YOUTUBE_MUSIC
+            val withYouTube = mode != HomeFeedMode.SPOTIFY
+            // The gesture's own spinner, and not for the load that comes with opening Home.
+            var pulled by remember { mutableStateOf(false) }
+            val refreshing = isRunning || (pulled && youtube?.loading == true)
+            LaunchedEffect(youtube?.loading) { if (youtube?.loading == false) pulled = false }
+            fun refresh() {
+                if (withSpotify) onRetry()
+                if (withYouTube) youtube?.let { pulled = true; it.onRefresh() }
+            }
 
             PullToRefreshBox(
-                isRefreshing = isRunning,
-                onRefresh = onRetry,
+                isRefreshing = refreshing,
+                onRefresh = ::refresh,
                 modifier = Modifier.fillMaxSize()
             ) {
             LazyColumn(
@@ -171,20 +203,23 @@ fun HomeScreen(
                         val newReleasesLabel = stringResource(Res.string.home_new_releases)
                         val metricsLabel = stringResource(Res.string.home_metrics)
                         val webPlayerLabel = stringResource(Res.string.web_player_title)
+                        val toolsLabel = stringResource(Res.string.tools)
                         val downloadsLabel = stringResource(Res.string.home_downloads)
                         val settingsLabel = stringResource(Res.string.home_settings)
                         val jamLabel = stringResource(Res.string.jam_title)
                         val devicesLabel = stringResource(Res.string.my_devices)
+                        val friendsLabel = stringResource(Res.string.friends)
+                        val friends by com.varuna.rustify.friends.Friends.ui.collectAsState()
 
                         // Hamburger icon opens a small context menu, with icons and labels
                         // aligned via DropdownMenuItem's leadingIcon slot.
                         Box {
                             IconButton(onClick = { menuOpen = true }) {
-                                if (activeDownloads > 0) {
+                                if (activeDownloads + friends.unread > 0) {
                                     androidx.compose.material3.BadgedBox(
                                         badge = {
                                             androidx.compose.material3.Badge(containerColor = Color.Red) {
-                                                Text(activeDownloads.toString(), color = Color.White)
+                                                Text((activeDownloads + friends.unread).toString(), color = Color.White)
                                             }
                                         }
                                     ) {
@@ -198,12 +233,14 @@ fun HomeScreen(
                             AppMenu(menuOpen, { menuOpen = false }) {
                                 AppMenuItem(djLabel, Icons.Default.Radio) { menuOpen = false; onDjClick() }
                                 AppMenuItem(jamLabel, Icons.Default.Groups) { menuOpen = false; showJam = true }
+                                AppMenuItem(friendsLabel, Icons.Default.Forum, badge = friends.unread) { menuOpen = false; onFriendsClick() }
                                 AppMenuItem(travelLabel, Icons.Default.Map) { menuOpen = false; onTravelClick() }
                                 AppMenuItem(newReleasesLabel, Icons.Default.NewReleases) { menuOpen = false; onNewReleasesClick() }
                                 AppMenuDivider()
                                 AppMenuItem(metricsLabel, Icons.Default.BarChart) { menuOpen = false; onMetricsClick() }
                                 AppMenuItem(downloadsLabel, Icons.Default.FileDownload, badge = activeDownloads) { menuOpen = false; onDownloadsClick() }
                                 AppMenuItem(devicesLabel, Icons.Default.Devices) { menuOpen = false; showDevices = true }
+                                AppMenuItem(toolsLabel, Icons.Default.Construction) { menuOpen = false; onToolsClick() }
                                 AppMenuItem(webPlayerLabel, Icons.Default.Public) { menuOpen = false; onWebPlayerClick() }
                                 AppMenuDivider()
                                 AppMenuItem(settingsLabel, Icons.Default.Settings) { menuOpen = false; onSettingsClick() }
@@ -217,7 +254,7 @@ fun HomeScreen(
                 val year = com.varuna.rustify.ui.currentYear()
                 val december = com.varuna.rustify.platform.currentTimeMillis() >=
                     com.varuna.rustify.ui.startOfYearMillis(year + 1) - 31L * 24 * 3_600_000
-                if (december) {
+                if (december && (again.songs.isNotEmpty() || again.shortcuts.isNotEmpty())) {
                     item {
                         var showRecap by remember { mutableStateOf(false) }
                         if (showRecap) RecapDialog(year = year, spotifyRepo = spotifyRepo, onDismiss = { showRecap = false })
@@ -261,39 +298,42 @@ fun HomeScreen(
                     item(key = "mixes") { MixesRow(com.varuna.rustify.bridge.HomeMixes.current, againActions) }
                 }
 
-                when {
-                    !isSignedIn -> item {
-                        SignInCard(sessionExpired = sessionExpired, onSignIn = onSignIn)
-                    }
-                    browseSections == null && isRunning -> item {
-                        Box(Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(color = AccentColor)
+                // Just above what it chooses: everything before this row is the listener's own.
+                if (youtube != null) item(key = "feed-mode") { FeedModes(mode, onFeedModeChange) }
+
+                if (mode == HomeFeedMode.ALL || mode == HomeFeedMode.SPOTIFY) {
+                    if (mode == HomeFeedMode.ALL) item { ServiceHeading(stringResource(Res.string.home_spotify_recommendations)) }
+                    when {
+                        !isSignedIn -> item {
+                            SignInCard(sessionExpired = sessionExpired, onSignIn = onSignIn)
+                        }
+                        browseSections == null && isRunning -> item {
+                            Box(Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator(color = AccentColor)
+                            }
+                        }
+                        errorMessage != null -> item {
+                            // A notice, not the screen: what is cached below and everything above it
+                            // (the menu, settings, what you were in the middle of) stays usable.
+                            OfflineNotice(
+                                showingCached = browseSections != null,
+                                detail = errorMessage,
+                                onRetry = onRetry
+                            )
                         }
                     }
-                    errorMessage != null -> item {
-                        // A notice, not the screen: what is cached below and everything above it
-                        // (the menu, settings, what you were in the middle of) stays usable.
-                        OfflineNotice(
-                            showingCached = browseSections != null,
-                            detail = errorMessage,
-                            onRetry = onRetry
-                        )
-                    }
-                }
-
-                if (!isSignedIn) {
-                    items(publicSections) { section ->
+                    items(sections) { section ->
                         BrowseSectionView(section = section, onItemClick = onItemClick)
                     }
                 }
 
-                browseSections?.takeIf { isSignedIn }?.let { sections ->
-                    items(sections) { section ->
-                        BrowseSectionView(
-                            section = section,
-                            onItemClick = onItemClick
-                        )
-                    }
+                if (youtube != null && (mode == HomeFeedMode.ALL || mode == HomeFeedMode.YOUTUBE_MUSIC)) {
+                    if (mode == HomeFeedMode.ALL) item { ServiceHeading(stringResource(Res.string.home_ytm_recommendations)) }
+                    youTubeShelves(youtube, offerAccount = mode == HomeFeedMode.YOUTUBE_MUSIC)
+                }
+
+                if (youtube != null && mode == HomeFeedMode.MIX) item(key = "mix") {
+                    MixedFeed(sections, again.songs, youtube, onItemClick, onRetry = ::refresh)
                 }
             }
             }
@@ -301,9 +341,134 @@ fun HomeScreen(
     }
 }
 
+/** YouTube Music on Home: its shelves, and what opens from them. */
+class HomeYouTube(
+    val home: YtmHome?,
+    val loading: Boolean,
+    val failed: Boolean,
+    val connected: Boolean,
+    val currentTrackId: String?,
+    val onRefresh: () -> Unit,
+    val onConnect: () -> Unit,
+    val onPlay: (List<FullTrack>, Int) -> Unit,
+    val onOpenAlbum: (String, String) -> Unit,
+    val onOpenArtist: (String, String) -> Unit,
+    val onOpenPlaylist: (String, String) -> Unit,
+)
+
+private fun LazyListScope.youTubeShelves(youtube: HomeYouTube, offerAccount: Boolean) {
+    if (offerAccount && !youtube.connected) item(key = "ytm-account") {
+        ConnectCard(
+            stringResource(Res.string.home_ytm_connect_title), stringResource(Res.string.home_ytm_connect_body),
+            stringResource(Res.string.ytm_account_connect), youtube.onConnect,
+        )
+    }
+    val shelves = youtube.home?.shelves.orEmpty()
+    if (youtube.failed && !youtube.loading) item(key = "ytm-failed") {
+        OfflineNotice(showingCached = shelves.isNotEmpty(), detail = stringResource(Res.string.ytm_home_load_failed), onRetry = youtube.onRefresh)
+    }
+    if (shelves.isEmpty() && youtube.loading) items(2) { ShelfPlaceholder(listRows = it == 0) }
+    items(shelves) { shelf ->
+        YtmShelf(shelf, youtube.currentTrackId, youtube.onPlay, youtube.onOpenAlbum, youtube.onOpenArtist, youtube.onOpenPlaylist)
+    }
+}
+
+/** Both services in the same rows, each thing saying whose it is where its artist goes. */
+@Composable
+private fun MixedFeed(
+    sections: List<BrowseSection>,
+    again: List<com.varuna.rustify.metrics.PlayEvent>,
+    youtube: HomeYouTube,
+    onItemClick: (BrowseSectionItem) -> Unit,
+    onRetry: () -> Unit,
+) {
+    val yours = com.varuna.rustify.bridge.HomeMixes.current.yours
+    val mix = remember(sections, again, yours, youtube.home) {
+        val spotify = (yours + again.map { it.toFullTrack() })
+            .filter { com.varuna.rustify.bridge.TrackRef.parse(it.id) is com.varuna.rustify.bridge.TrackRef.Spotify }
+        HomeFeedMixer.buildMix(spotifySections = sections, spotifyTracks = spotify, ytmHome = youtube.home)
+    }
+    val names = mapOf(
+        FeedProvider.SPOTIFY to stringResource(Res.string.provider_spotify),
+        FeedProvider.YOUTUBE_MUSIC to stringResource(Res.string.ytm_title),
+    )
+    fun credit(text: String, provider: FeedProvider) = listOf(text, names.getValue(provider)).filter { it.isNotBlank() }.joinToString(" · ")
+    fun cover(url: String) = listOf(com.varuna.rustify.bridge.SpotifyImage(url, 640, 640))
+
+    when {
+        !mix.isEmpty -> {}
+        youtube.loading -> return ShelfPlaceholder(listRows = false)
+        else -> return OfflineNotice(showingCached = false, detail = stringResource(Res.string.home_mix_empty), onRetry = onRetry)
+    }
+    val songs = remember(mix) { mix.tracks.map { it.track } }
+    if (songs.isNotEmpty()) CardRow(stringResource(Res.string.home_mix_tracks_title)) {
+        itemsIndexed(mix.tracks) { i, item ->
+            PlaylistItemCard(
+                title = item.track.name,
+                subtitle = credit(item.track.artists.joinToString(", ") { it.name }, item.provider),
+                images = item.track.album?.images,
+                onClick = { youtube.onPlay(songs, i) },
+            )
+        }
+    }
+    if (mix.collections.isNotEmpty()) CardRow(stringResource(Res.string.home_mix_collections_title)) {
+        items(mix.collections) { item ->
+            PlaylistItemCard(title = item.title, subtitle = credit(item.subtitle, item.provider), images = cover(item.imageUrl)) {
+                when (item) {
+                    is MixedCollectionItem.SpotifyItem -> onItemClick(item.item)
+                    is MixedCollectionItem.YtmAlbumItem -> youtube.onOpenAlbum(item.album.browseId, item.album.title)
+                    is MixedCollectionItem.YtmPlaylistItem -> youtube.onOpenPlaylist(item.playlist.playlistId, item.playlist.title)
+                }
+            }
+        }
+    }
+}
+
+/** A title over a row of cards that scrolls sideways. */
+@Composable
+private fun CardRow(title: String, cards: LazyListScope.() -> Unit) = Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, color = Color.White),
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+    )
+    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), content = cards)
+}
+
+/** Over a service's sections when both are on the screen: a size above the sections' own titles. */
+@Composable
+private fun ServiceHeading(text: String) = Text(
+    text, color = Color.White,
+    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp),
+)
+
+@Composable
+private fun FeedModes(selected: HomeFeedMode, onSelect: (HomeFeedMode) -> Unit) = LazyRow(
+    contentPadding = PaddingValues(horizontal = 16.dp),
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+) {
+    items(HomeFeedMode.entries) { mode ->
+        val name = when (mode) {
+            HomeFeedMode.ALL -> Res.string.search_filter_all
+            HomeFeedMode.SPOTIFY -> Res.string.provider_spotify
+            HomeFeedMode.YOUTUBE_MUSIC -> Res.string.ytm_title
+            HomeFeedMode.MIX -> Res.string.home_tab_mix
+        }
+        FilterChip(selected = mode == selected, onClick = { onSelect(mode) }, label = { Text(stringResource(name)) })
+    }
+}
+
 /** Where Spotify's sections go when no account is connected. Everything else on Home still works. */
 @Composable
-private fun SignInCard(sessionExpired: Boolean, onSignIn: () -> Unit) {
+private fun SignInCard(sessionExpired: Boolean, onSignIn: () -> Unit) = ConnectCard(
+    stringResource(if (sessionExpired) Res.string.spotify_session_expired else Res.string.spotify_sign_in_title),
+    stringResource(Res.string.spotify_sign_in_body), stringResource(Res.string.spotify_sign_in), onSignIn,
+)
+
+/** What an account would bring, and the way to connect it. */
+@Composable
+private fun ConnectCard(title: String, body: String, action: String, onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -311,16 +476,12 @@ private fun SignInCard(sessionExpired: Boolean, onSignIn: () -> Unit) {
             .background(Color(0xFF1E1E1E), androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
             .padding(20.dp)
     ) {
-        Text(
-            stringResource(if (sessionExpired) Res.string.spotify_session_expired else Res.string.spotify_sign_in_title),
-            color = Color.White,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-        )
+        Text(title, color = Color.White, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
         Spacer(Modifier.height(6.dp))
-        Text(stringResource(Res.string.spotify_sign_in_body), color = Color.LightGray, fontSize = 13.sp)
+        Text(body, color = Color.LightGray, fontSize = 13.sp)
         Spacer(Modifier.height(14.dp))
-        Button(onClick = onSignIn, colors = ButtonDefaults.buttonColors(containerColor = AccentColor)) {
-            Text(stringResource(Res.string.spotify_sign_in), color = Color.Black, fontWeight = FontWeight.Bold)
+        Button(onClick = onClick, colors = ButtonDefaults.buttonColors(containerColor = AccentColor)) {
+            Text(action, color = Color.Black, fontWeight = FontWeight.Bold)
         }
     }
 }

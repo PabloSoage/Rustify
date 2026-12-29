@@ -58,11 +58,11 @@ import org.jetbrains.compose.resources.stringResource
 
 /** The answer as `status` and body in one string: `200 {…}`; `0 ` when the server did not answer. */
 private fun request(method: String, path: String, body: String?): Promise<JsString> = js(
-    """fetch(path, { method: method, body: body === null ? undefined : body })
+    """fetch(path, { method: method, body: body === null ? undefined : body, headers: body === null ? {} : { 'Content-Type': 'application/json' } })
         .then(function(r) { return r.text().then(function(t) { return r.status + ' ' + t; }); }, function() { return '0 '; })"""
 )
 
-private suspend fun ask(method: String, path: String, body: String? = null): Pair<Int, String> {
+internal suspend fun askServer(method: String, path: String, body: String? = null): Pair<Int, String> {
     val answer = request(method, path, body).await<JsString>().toString()
     return (answer.substringBefore(' ').toIntOrNull() ?: 0) to answer.substringAfter(' ')
 }
@@ -110,16 +110,16 @@ object WebMcp {
     }
 
     /** Null when the server did not answer. */
-    suspend fun state(): State? = read(ask("GET", "api/mcp"))
+    suspend fun state(): State? = read(askServer("GET", "api/mcp"))
 
     suspend fun set(enabled: Boolean): State? =
-        read(ask("POST", "api/mcp", buildJsonObject { put("enabled", enabled) }.toString()))
+        read(askServer("POST", "api/mcp", buildJsonObject { put("enabled", enabled) }.toString()))
             .also { if (it?.enabled == true) turnedOn.trySend(Unit) }
 
     suspend fun serve(host: McpHost, version: String) {
         val server = rustifyMcpServer(host, version)
         while (true) {
-            val (status, body) = ask("GET", "api/mcp/next?page=$page&playing=${host.player.state.value.isPlaying}")
+            val (status, body) = askServer("GET", "api/mcp/next?page=$page&playing=${host.player.state.value.isPlaying}")
             when (status) {
                 200 -> {
                     val message = runCatching { parseObject(body) }.getOrNull() ?: continue
@@ -131,7 +131,7 @@ object WebMcp {
                         Log.w("WebMcp", "an MCP call failed", e)
                         ""
                     }
-                    ask("POST", "api/mcp/answer/${message["id"].optString()}", answer)
+                    askServer("POST", "api/mcp/answer/${message["id"].optString()}", answer)
                 }
                 204 -> Unit
                 410 -> withTimeoutOrNull(OFF_MS) { turnedOn.receive() }

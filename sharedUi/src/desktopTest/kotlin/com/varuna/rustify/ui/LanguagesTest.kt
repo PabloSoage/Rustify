@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
  * (what the service, the widgets and the notifications say) is held to the same.
  */
 class LanguagesTest {
-    private val languages = listOf("es", "ja", "pt", "fr", "de", "it", "ru", "zh")
+    private val languages = listOf("es", "ja", "pt", "fr", "de", "it", "ru", "zh", "pl", "tr", "id")
     private val module = File(System.getProperty("user.dir"))
     private val roots = listOf(File(module, "src/commonMain/composeResources"), File(module, "../app/src/main/res"))
 
@@ -41,7 +41,7 @@ class LanguagesTest {
             val english = strings(File(root, "values"))
             assertTrue(english.size > 100, "the strings were found in $root")
             for (language in languages) {
-                val translated = strings(File(root, "values-$language"))
+                val translated = strings(File(root, if (language == "id" && "res" == root.name) "values-in" else "values-$language"))
                 assertEquals(
                     emptySet(),
                     english.keys.map { it.substringBefore('#') }.toSet() - translated.keys.map { it.substringBefore('#') }.toSet(),

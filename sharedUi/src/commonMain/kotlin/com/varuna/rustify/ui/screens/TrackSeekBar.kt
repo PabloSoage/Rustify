@@ -19,6 +19,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.JoinInner
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
@@ -26,7 +27,6 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,7 +55,7 @@ import kotlin.math.roundToInt
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun TrackSeekBar(positionMs: Long, durationMs: Long, insight: SongInsight?, onVisualizer: () -> Unit = {}, onGoesWith: () -> Unit = {}, onSeek: (Long) -> Unit) {
+internal fun TrackSeekBar(positionMs: Long, durationMs: Long, insight: SongInsight?, onVisualizer: () -> Unit = {}, onGoesWith: () -> Unit = {}, onPractise: () -> Unit = {}, onSeek: (Long) -> Unit) {
     var dragged by remember { mutableStateOf<Float?>(null) }
     var chords by rememberSaveable { mutableStateOf(false) }
     val end = durationMs.toFloat().coerceAtLeast(1f)
@@ -67,7 +67,8 @@ internal fun TrackSeekBar(positionMs: Long, durationMs: Long, insight: SongInsig
     )
 
     val state = remember { SliderState(shown / end) }
-    LaunchedEffect(shown, end) { state.value = shown / end }
+    // Here and not in an effect, which would draw two frames more each time the song moves on.
+    state.value = shown / end
     Slider(
         state = state,
         onValueChange = { dragged = it * end },
@@ -104,7 +105,8 @@ internal fun TrackSeekBar(positionMs: Long, durationMs: Long, insight: SongInsig
         Text(clock(durationMs), color = Color.LightGray, fontSize = 12.sp)
     }
     AnimatedVisibility(chords && insight?.chords?.isNotEmpty() == true) {
-        insight?.let { ChordsNow(it, shown.toLong(), onVisualizer, onGoesWith) }
+        // In a column: what is animated is laid one over another.
+        insight?.let { Column { ChordsNow(it, shown.toLong(), onVisualizer, onGoesWith, onPractise) } }
     }
 }
 
@@ -113,7 +115,7 @@ private fun clock(ms: Long): String = formatMinSecUs(ms / 60_000, ms / 1000 % 60
 /** "8A · Am · 124 BPM", what is known of it. */
 internal fun factsOf(insight: SongInsight): String = listOfNotNull(
     insight.key?.let { SongInsight.camelot(it) },
-    insight.key?.let { SongInsight.chordName(it) },
+    insight.key?.let { SongInsight.chordName(it, SongInsight.notesOf(it)) },
     insight.bpm?.let { "${it.roundToInt()} BPM" },
 ).joinToString(" · ")
 
@@ -141,25 +143,38 @@ private fun Wave(wave: List<Int>, played: Float, modifier: Modifier) {
 
 /** The chord sounding, the one that comes, and the beat of the bar. */
 @Composable
-private fun ChordsNow(insight: SongInsight, positionMs: Long, onVisualizer: () -> Unit, onGoesWith: () -> Unit) {
+private fun ChordsNow(insight: SongInsight, positionMs: Long, onVisualizer: () -> Unit, onGoesWith: () -> Unit, onPractise: () -> Unit) {
     val (now, next) = insight.chordsAt(positionMs)
     val beat = insight.beatAt(positionMs)
+    val count = insight.meter ?: 4
     Row(
         Modifier.fillMaxWidth().padding(top = 10.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
-        for (i in 0..3) {
-            Box(Modifier.padding(2.dp).size(7.dp).clip(CircleShape).background(if (i == beat) AccentColor else Color.White.copy(alpha = 0.2f)))
+        if (insight.beats.isNotEmpty()) Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                for (i in 0 until count) {
+                    // The first of the bar is the one that is counted aloud.
+                    val color = if (i == beat) AccentColor else Color.White.copy(alpha = 0.2f)
+                    Box(Modifier.padding(2.dp).size(if (i == 0) 9.dp else 7.dp).clip(CircleShape).background(color))
+                }
+            }
+            Text(if (count == 6) "6/8" else "$count/4", color = Color.Gray, fontSize = 11.sp)
         }
+        // Before the first chord, or between two, the one that comes: something to put the fingers on.
         Text(
-            now ?: "–", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 18.dp).width(76.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            now ?: next ?: "–", color = Color.White.copy(alpha = if (now == null) 0.35f else 1f), fontSize = 30.sp, fontWeight = FontWeight.Bold,
+            maxLines = 1, softWrap = false, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(16.sp, 30.sp),
+            modifier = Modifier.padding(horizontal = 12.dp).width(92.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
         Column {
             Text(stringResource(Res.string.chord_next), color = Color.Gray, fontSize = 11.sp)
             Text(next ?: "–", color = Color(0xFFB8B8B8), fontSize = 18.sp)
         }
         Spacer(Modifier.width(12.dp))
+        IconButton(onClick = onPractise) {
+            Icon(Icons.Default.MusicNote, contentDescription = stringResource(Res.string.practise), tint = Color.White)
+        }
         IconButton(onClick = onVisualizer) {
             Icon(Icons.Default.GraphicEq, contentDescription = stringResource(Res.string.visualizer), tint = Color.White)
         }

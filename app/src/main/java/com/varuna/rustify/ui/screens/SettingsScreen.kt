@@ -49,6 +49,8 @@ import com.varuna.rustify.R
 import com.varuna.rustify.Screen
 import com.varuna.rustify.ui.SettingsSlot
 import com.varuna.rustify.ui.ShellHost
+import com.varuna.rustify.ui.resources.Res as SharedRes
+import com.varuna.rustify.ui.resources.smart_downloads
 import com.yausername.youtubedl_android.YoutubeDL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -102,7 +104,6 @@ fun AndroidSettingsSections(slot: SettingsSlot, host: ShellHost) {
         SettingsSlot.STORAGE -> StorageSection(context)
         SettingsSlot.DEVICES -> {
             CastingSection()
-            JamSection(context)
             com.varuna.rustify.watch.WatchSection()
             AndroidAutoPreviewSection(context)
         }
@@ -132,7 +133,6 @@ fun androidSettingsIndex(): List<Pair<String, SettingsSlot>> = listOf(
     R.string.settings_extraction_engine to SettingsSlot.SOURCES,
     R.string.settings_stream_cache to SettingsSlot.DOWNLOADS,
     R.string.settings_storage to SettingsSlot.DOWNLOADS,
-    R.string.jam_title to SettingsSlot.DEVICES,
     R.string.settings_watch to SettingsSlot.DEVICES,
     R.string.settings_debug to SettingsSlot.DEVICES,
     R.string.update_check to SettingsSlot.ADVANCED,
@@ -262,144 +262,64 @@ internal fun VideoSection(context: Context) {
 @Composable
 internal fun StorageSection(context: Context) {
     SettingsTitle(stringResource(R.string.settings_storage))
-
     SettingsCard {
-        // Measured off the main thread, once per visit (4.7). It walks every file the app
-        // keeps - the yt-dlp Python install alone is thousands of them - and opens the APK
-        // as a zip. Done inline in composition, as it was, that ran on the main thread on
-        // every recomposition: most of the seconds this screen took to appear.
-        val sizes by androidx.compose.runtime.produceState<StorageSizes?>(null) {
-            value = withContext(Dispatchers.IO) { measureStorage(context) }
+        val smart = org.jetbrains.compose.resources.stringResource(SharedRes.string.smart_downloads)
+        // Off the main thread, once per visit: it walks every file the app keeps, and yt-dlp's Python alone is thousands.
+        val parts by androidx.compose.runtime.produceState(emptyList<StoragePart>()) {
+            value = withContext(Dispatchers.IO) { measureStorage(context, smart) }
         }
-        val measured = sizes ?: StorageSizes()
-        val ytdlpBinaryBytes = measured.ytdlp
-        val ffmpegBinaryBytes = measured.ffmpeg
-        val ffprobeBinaryBytes = measured.ffprobe
-        val localMusicCacheBytes = measured.localMusic
-        val spotifyCacheBytes = measured.spotify
-        val userDataBytes = measured.userData
-        val audioCacheBytes = measured.audioCache
-        val imageCacheBytes = measured.imageCache
-        val totalBytes = measured.total
-
-        fun formatBytesLocal(bytes: Long): String = when {
-            bytes >= 1024L * 1024 * 1024 -> "%.1f GB".format(bytes / (1024.0 * 1024 * 1024))
-            bytes >= 1024 * 1024 -> "%.1f MB".format(bytes / (1024.0 * 1024))
-            bytes >= 1024 -> "%.1f KB".format(bytes / 1024.0)
-            else -> "$bytes B"
-        }
-
-        // Storage breakdown rows
-        @Composable
-        fun StorageRow(label: String, bytes: Long, color: Color) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.size(10.dp).clip(RoundedCornerShape(2.dp)).background(color))
-                    Spacer(modifier = Modifier.padding(start = 8.dp).width(8.dp))
-                    Text(label, color = Color.LightGray, fontSize = 13.sp)
-                }
-                Text(formatBytesLocal(bytes), color = Color.White, fontSize = 13.sp)
+        val cache by androidx.compose.runtime.produceState(0L) { value = withContext(Dispatchers.IO) { sizeOf(context.cacheDir) } }
+        val total = parts.sumOf { it.bytes }
+        parts.forEach { part ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(10.dp).clip(RoundedCornerShape(2.dp)).background(part.color))
+                Text(part.name ?: stringResource(part.title), color = Color.LightGray, fontSize = 13.sp, modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
+                Text(android.text.format.Formatter.formatShortFileSize(context, part.bytes), color = Color.White, fontSize = 13.sp)
             }
         }
-
-        Spacer(modifier = Modifier.height(4.dp))
-        if (ytdlpBinaryBytes > 0) StorageRow("yt-dlp (Python Env)", ytdlpBinaryBytes, Color(0xFFE91E63))
-        if (ffmpegBinaryBytes > 0) StorageRow("FFmpeg Binary", ffmpegBinaryBytes, Color(0xFF9C27B0))
-        if (ffprobeBinaryBytes > 0) StorageRow("FFprobe Binary", ffprobeBinaryBytes, Color(0xFF673AB7))
-        if (localMusicCacheBytes > 0) StorageRow("Local Music Cache", localMusicCacheBytes, Color(0xFF00BCD4))
-        if (spotifyCacheBytes > 0) StorageRow("Spotify Cache", spotifyCacheBytes, Color(0xFF8BC34A))
-        StorageRow("Other User Data", userDataBytes, AccentColor)
-        StorageRow("Audio Cache", audioCacheBytes, Color(0xFFFF9800))
-        StorageRow("Image Cache", imageCacheBytes, Color(0xFF2196F3))
-        Spacer(modifier = Modifier.height(4.dp))
-        StorageRow("Total", totalBytes, Color.White)
-
-        Spacer(modifier = Modifier.height(16.dp))
-        // Storage donut chart.
-        val chartColors = listOf(Color(0xFFE91E63), Color(0xFF9C27B0), Color(0xFF673AB7), Color(0xFF00BCD4), Color(0xFF8BC34A), Color(0xFF1DB954), Color(0xFFFF9800), Color(0xFF2196F3))
-        val chartValues = listOf(ytdlpBinaryBytes.toFloat(), ffmpegBinaryBytes.toFloat(), ffprobeBinaryBytes.toFloat(), localMusicCacheBytes.toFloat(), spotifyCacheBytes.toFloat(), userDataBytes.toFloat(), audioCacheBytes.toFloat(), imageCacheBytes.toFloat())
-        val totalForChart = chartValues.sum()
-        if (totalForChart > 0) {
-            Box(
-                modifier = Modifier.fillMaxWidth().height(160.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Canvas(modifier = Modifier.size(140.dp)) {
-                    val strokeWidth = 14.dp.toPx()
-                    val radius = (size.minDimension - strokeWidth) / 2
-                    val topLeft = Offset(
-                        (size.width - radius * 2) / 2,
-                        (size.height - radius * 2) / 2
-                    )
-                    val arcSize = Size(radius * 2, radius * 2)
-                    var startAngle = -90f
-                    for (i in chartValues.indices) {
-                        if (chartValues[i] > 0) {
-                            val sweep = (chartValues[i] / totalForChart) * 360f
-                            drawArc(
-                                color = chartColors[i],
-                                startAngle = startAngle,
-                                sweepAngle = sweep,
-                                useCenter = false,
-                                topLeft = topLeft,
-                                size = arcSize,
-                                style = Stroke(width = strokeWidth)
-                            )
-                            startAngle += sweep
-                        }
-                    }
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(formatBytesLocal(totalBytes), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Hint(stringResource(R.string.common_total))
+        if (total == 0L) return@SettingsCard
+        Box(Modifier.fillMaxWidth().height(172.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.size(140.dp)) {
+                val stroke = 14.dp.toPx()
+                val across = Size(size.minDimension - stroke, size.minDimension - stroke)
+                var from = -90f
+                parts.forEach { part ->
+                    val sweep = 360f * part.bytes / total
+                    drawArc(part.color, from, sweep, useCenter = false, topLeft = Offset(stroke / 2, stroke / 2), size = across, style = Stroke(stroke))
+                    from += sweep
                 }
             }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(android.text.format.Formatter.formatShortFileSize(context, total), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Hint(stringResource(R.string.common_total))
+            }
         }
+        Hint(stringResource(R.string.storage_of_cache, android.text.format.Formatter.formatShortFileSize(context, cache)))
     }
 }
 
-/** What the storage breakdown in General shows, in bytes. All zero until measured. */
-private data class StorageSizes(
-    val ytdlp: Long = 0, val ffmpeg: Long = 0, val ffprobe: Long = 0,
-    val localMusic: Long = 0, val spotify: Long = 0, val userData: Long = 0,
-    val audioCache: Long = 0, val imageCache: Long = 0, val total: Long = 0,
-)
+/** [name] when it is a program's and has no translation. */
+private class StoragePart(val title: Int, val bytes: Long, val color: Color, val name: String? = null)
 
-/** Walks the app's directories and reads the bundled binaries' sizes. Disk-heavy: call it off the main thread. */
-private fun measureStorage(context: Context): StorageSizes {
-    fun File.dirSize(): Long {
-        if (!exists()) return 0L
-        return if (isDirectory) listFiles()?.sumOf { it.dirSize() } ?: 0L else length()
-    }
-    val filesDir = context.filesDir
-    val cacheDir = context.cacheDir
-    val ytdlp = File(context.noBackupFilesDir, "youtubedl-android").dirSize()
-    var ffmpeg = 0L
-    var ffprobe = 0L
-    runCatching {
-        java.util.zip.ZipFile(context.applicationInfo.sourceDir).use { apk ->
-            for (entry in apk.entries()) {
-                if (entry.name.endsWith("libffmpeg.zip.so")) ffmpeg = entry.size
-                if (entry.name.endsWith("libffprobe.zip.so")) ffprobe = entry.size
-            }
-        }
-    }
-    val localMusic = File(filesDir, "covers").dirSize() + File(filesDir, "local_music_cache.json").length()
-    val spotify = listOf(
-        "spotify_liked_tracks_cache.json", "spotify_saved_playlists_cache.json",
-        "spotify_saved_albums_cache.json", "spotify_followed_artists_cache.json"
-    ).sumOf { File(filesDir, it).length() }
-    val allFiles = filesDir.dirSize()
-    val audio = File(cacheDir, "audio_cache").dirSize()
-    val images = File(cacheDir, "image_cache").dirSize()
-    return StorageSizes(
-        ytdlp = ytdlp, ffmpeg = ffmpeg, ffprobe = ffprobe,
-        localMusic = localMusic, spotify = spotify,
-        userData = maxOf(0L, allFiles - (localMusic + spotify)),
-        audioCache = audio, imageCache = images,
-        total = allFiles + audio + images + ytdlp + ffmpeg,
+private fun sizeOf(vararg files: File): Long = files.sumOf { top -> top.walkTopDown().filter { it.isFile }.sumOf { it.length() } }
+
+/** Everything the app has on the disk, the largest first. Walks its folders: call it off the main thread. */
+private fun measureStorage(context: Context, smart: String): List<StoragePart> {
+    val files = context.filesDir
+    val cache = context.cacheDir
+    val known = listOf(
+        StoragePart(R.string.storage_apart, sizeOf(File(files, "singing")), Color(0xFFFFC107)),
+        StoragePart(R.string.settings_stream_cache, sizeOf(File(com.varuna.rustify.audio.StreamRouting.cacheRoot(context))), Color(0xFFFF9800)),
+        StoragePart(0, sizeOf(File(files, "offline")), Color(0xFF9C27B0), name = smart),
+        StoragePart(R.string.storage_streamed, sizeOf(File(cache, "audio_cache")), Color(0xFFFF5722)),
+        StoragePart(R.string.storage_images, sizeOf(File(cache, "image_cache"), File(files, "covers")), Color(0xFF2196F3)),
+        StoragePart(R.string.storage_languages, sizeOf(File(context.noBackupFilesDir, "com.google.mlkit.translate.models")), Color(0xFF00BCD4)),
+        StoragePart(R.string.storage_lists, files.listFiles { f -> f.name.endsWith("_cache.json") }.orEmpty().sumOf { it.length() }, Color(0xFF8BC34A)),
+        StoragePart(0, sizeOf(File(context.noBackupFilesDir, "youtubedl-android")), Color(0xFFE91E63), name = "yt-dlp"),
+        StoragePart(0, sizeOf(File(context.dataDir, "app_webview"), File(cache, "WebView")), Color(0xFF607D8B), name = "WebView"),
+        StoragePart(0, sizeOf(File(context.applicationInfo.sourceDir).parentFile!!), Color(0xFF795548), name = "Rustify"),
     )
+    // Of the whole folder, so that nothing the app keeps goes unsaid.
+    val rest = sizeOf(context.dataDir, File(context.applicationInfo.sourceDir).parentFile!!) - known.sumOf { it.bytes }
+    return (known.sortedByDescending { it.bytes } + StoragePart(R.string.storage_other, rest.coerceAtLeast(0), Color(0xFF1DB954))).filter { it.bytes >= 1024 }
 }

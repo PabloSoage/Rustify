@@ -16,12 +16,19 @@
     <string name="backend_ytdlp">yt-dlp (YouTube)</string>
     <string name="settings_stream_cache">已存储的歌曲</string>
     <string name="settings_stream_cache_enabled">在此设备上保留歌曲</string>
-    <string name="settings_stream_cache_desc">播放过的歌曲会保留在这里，再次播放时立即开始、不耗流量，没有网络也能播放。最多 512 MB，最旧的先删除。手机里已有的歌曲不会被复制。关闭后，本地播放服务器也不会启动。</string>
+    <string name="settings_stream_cache_desc">播放过的歌曲会保留在这里，再次播放时立即开始、不耗流量，没有网络也能播放。它们不属于缓存：清空缓存或系统自动清理时都会保留。空间不足时，先删除最久没听的。手机里已有的歌曲不会被复制。关闭后，本地播放服务器也不会启动。</string>
     <string name="settings_stream_cache_using">已用 %1$s</string>
     <string name="settings_stream_cache_clear">清空</string>
     <!-- E104 — Settings categories -->
 
     <string name="settings_storage">存储</string>
+    <string name="storage_apart">已分轨的歌曲（卡拉 OK、练习）</string>
+    <string name="storage_streamed">音频缓存</string>
+    <string name="storage_of_cache">其中 %1$s 是缓存：系统可能会自动清理，而你保存的内容不受影响。</string>
+    <string name="storage_images">封面和图片</string>
+    <string name="storage_languages">用于翻译歌词的语言</string>
+    <string name="storage_lists">你的列表（便于立即打开）</string>
+    <string name="storage_other">其他</string>
     <string name="settings_download_mp3">转换为 MP3</string>
     <string name="settings_download_mp3_desc">关闭：下载保留原始音频（Opus 或 M4A），体积更小且无音质损失。开启：转为 320 kbps MP3，供只支持 MP3 的播放器使用。</string>
     <string name="playback_waiting_network">没有网络，恢复后将从这里继续</string>
@@ -32,27 +39,17 @@
     <string name="radio_after_context">%1$s 电台</string>
 
     <!-- LibraryScreen extras -->
-    <string name="library_tab_liked_tracks">喜欢的歌曲</string>
 
     <string name="track_menu_url_not_found">找不到音频</string>
     <string name="track_menu_download_error">下载出错</string>
     <string name="track_menu_downloaded_toast">歌曲已下载：%1$s</string>
 
     <!-- Library -->
-    <string name="library_tab_playlists">歌单</string>
-    <string name="library_tab_albums">专辑</string>
-    <string name="library_tab_artists">艺人</string>
-    <string name="auto_section_queue">正在播放</string>
-    <string name="auto_section_local">本地</string>
-    <string name="auto_local_favorites">收藏</string>
-    <string name="auto_local_tracks">所有歌曲</string>
-    <string name="local_group_playlists">歌单</string>
 
     <!-- General -->
     <string name="general_retry">重试</string>
 
     <!-- E40 — YouTube Music -->
-    <string name="ytm_title">YouTube Music</string>
 
     <!-- E90 — DJ IA -->
     <string name="settings_dj_local_note">正在检查这部手机是否有设备端 AI……</string>
@@ -216,8 +213,9 @@
     <string name="common_total">总计</string>
     <string name="notif_mode_in_order">顺序播放</string>
     <string name="notif_mode_shuffle">随机播放</string>
+    <string name="notif_channel">播放</string>
+    <string name="notif_channel_desc">Rustify 的播放控件</string>
     <string name="notif_mode_repeat">循环播放</string>
-    <string name="auto_section_recent">最近播放</string>
     <string name="settings_headphones">耳机和汽车</string>
     <string name="settings_video">视频</string>
     <string name="downloads_channel">下载</string>
@@ -229,6 +227,7 @@
     <string name="playback_retrying">正在重试（%1$d/2）…</string>
     <string name="travel_no_maps_app">没有应用可以打开路线</string>
     <string name="settings_offload_blocked_karaoke">卡拉 OK 时不使用：人声在应用内重新混合。</string>
+    <string name="settings_offload_blocked_metronome">开启节拍器时不使用：节拍声在应用内加入。</string>
     <string name="settings_karaoke">卡拉 OK</string>
     <string name="settings_watch">手表</string>
     <string name="settings_watch_hint">Wear OS 版 Rustify 显示此处播放的内容和歌词，并可把歌曲存到手表，出门不用带手机。</string>
@@ -236,4 +235,7 @@
     <string name="settings_watch_ready">已安装 Rustify</string>
     <string name="settings_watch_without">未安装 Rustify</string>
     <string name="settings_watch_how">如何安装到手表</string>
+    <string name="update_available_subtitle">新版本的 Rustify 已准备好下载和安装。</string>
+    <string name="update_version_transition">已安装：%1$s → 新版本：%2$s</string>
+    <string name="update_later">稍后</string>
 </resources>

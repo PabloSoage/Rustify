@@ -4,7 +4,7 @@
 //! fixed predictors and one Rice parameter for every 256 samples. A few per cent larger than what the
 //! reference encoder does with its linear prediction, and a hundred lines.
 
-use std::io::{self, Seek, SeekFrom, Write};
+use std::io::{self, Read, Seek, SeekFrom, Write};
 
 const BLOCK: usize = 4096;
 /// 2⁴ parts of 256 samples.
@@ -58,12 +58,37 @@ pub struct Writer<W: Write + Seek> {
     waiting: Vec<Vec<i32>>,
     frames: u64,
     samples: u64,
+    /// The smallest frame and the largest, in bytes.
+    sizes: (u32, u32),
+    tagged: bool,
 }
 
 impl<W: Write + Seek> Writer<W> {
     pub fn new(mut out: W, rate: u32, channels: usize) -> io::Result<Self> {
-        out.write_all(&header(rate, channels, 0))?;
-        Ok(Writer { out, rate, channels, waiting: vec![Vec::new(); channels], frames: 0, samples: 0 })
+        out.write_all(&header(rate, channels, 0, (0, 0)))?;
+        Ok(Writer { out, rate, channels, waiting: vec![Vec::new(); channels], frames: 0, samples: 0, sizes: (u32::MAX, 0), tagged: false })
+    }
+
+    /// With what it is written after the first block: `TITLE`, `ARTIST` and so on.
+    pub fn with_tags(mut out: W, rate: u32, channels: usize, tags: &[(&str, &str)]) -> io::Result<Self> {
+        if tags.is_empty() {
+            return Self::new(out, rate, channels);
+        }
+        let mut said = Vec::new();
+        let text = |said: &mut Vec<u8>, s: &str| {
+            said.extend((s.len() as u32).to_le_bytes());
+            said.extend(s.as_bytes());
+        };
+        text(&mut said, "Rustify");
+        said.extend((tags.len() as u32).to_le_bytes());
+        tags.iter().for_each(|(k, v)| text(&mut said, &format!("{k}={v}")));
+        let mut start = header(rate, channels, 0, (0, 0));
+        start[4] = 0;
+        out.write_all(&start)?;
+        // The last block of metadata, and a comment.
+        out.write_all(&(0x8400_0000 | said.len() as u32).to_be_bytes())?;
+        out.write_all(&said)?;
+        Ok(Writer { out, rate, channels, waiting: vec![Vec::new(); channels], frames: 0, samples: 0, sizes: (u32::MAX, 0), tagged: true })
     }
 
     /// Interleaved samples, -1..1; what is louder is clipped.
@@ -86,7 +111,14 @@ impl<W: Write + Seek> Writer<W> {
         }
         // How long it is, now that it is known: without it nobody can seek in it.
         self.out.seek(SeekFrom::Start(0))?;
-        self.out.write_all(&header(self.rate, self.channels, self.samples))?;
+        // And how large its frames get: Android's player gives its decoder 32 KiB for each when it is not said, and those
+        // of eight channels are larger.
+        let sizes = if self.frames > 0 { self.sizes } else { (0, 0) };
+        let mut start = header(self.rate, self.channels, self.samples, sizes);
+        if self.tagged {
+            start[4] = 0;
+        }
+        self.out.write_all(&start)?;
         self.out.flush()
     }
 
@@ -110,6 +142,8 @@ impl<W: Write + Seek> Writer<W> {
         let crc = crc16(&bits.out);
         bits.put(u64::from(crc), 16);
         self.out.write_all(&bits.out)?;
+        let size = bits.out.len() as u32;
+        self.sizes = (self.sizes.0.min(size), self.sizes.1.max(size));
         self.waiting.iter_mut().for_each(|q| drop(q.drain(..n)));
         self.frames += 1;
         self.samples += n as u64;
@@ -118,14 +152,14 @@ impl<W: Write + Seek> Writer<W> {
 }
 
 /// `fLaC` and the one block of metadata that has to be there.
-fn header(rate: u32, channels: usize, samples: u64) -> Vec<u8> {
+fn header(rate: u32, channels: usize, samples: u64, sizes: (u32, u32)) -> Vec<u8> {
     let mut bits = Bits { out: b"fLaC".to_vec(), held: 0, n: 0 };
     bits.put(0x80, 8); // the last block of metadata, STREAMINFO
     bits.put(34, 24);
     bits.put(BLOCK as u64, 16);
     bits.put(BLOCK as u64, 16);
-    bits.put(0, 24); // the frames' sizes, not said
-    bits.put(0, 24);
+    bits.put(sizes.0.into(), 24);
+    bits.put(sizes.1.into(), 24);
     bits.put(u64::from(rate), 20);
     bits.put(channels as u64 - 1, 3);
     bits.put(15, 5);
@@ -209,6 +243,166 @@ fn subframe(bits: &mut Bits, x: &[i32]) {
     }
 }
 
+struct BitsIn<R: Read> {
+    from: R,
+    held: u64,
+    n: u32,
+}
+
+impl<R: Read> BitsIn<R> {
+    fn get(&mut self, bits: u32) -> io::Result<u64> {
+        while self.n < bits {
+            let mut byte = [0];
+            self.from.read_exact(&mut byte)?;
+            self.held = self.held << 8 | u64::from(byte[0]);
+            self.n += 8;
+        }
+        self.n -= bits;
+        Ok(self.held >> self.n & ((1u64 << bits) - 1))
+    }
+
+    fn signed16(&mut self) -> io::Result<i64> {
+        Ok(i64::from(self.get(16)? as u16 as i16))
+    }
+
+    fn zeros(&mut self) -> io::Result<u64> {
+        let mut zeros = 0;
+        while self.get(1)? == 0 {
+            zeros += 1;
+        }
+        Ok(zeros)
+    }
+
+    /// Undoes [`subframe`].
+    fn subframe(&mut self, n: usize, out: &mut Vec<i64>) -> io::Result<()> {
+        out.clear();
+        let kind = self.get(8)? >> 1;
+        if kind == 0 {
+            let v = self.signed16()?;
+            out.resize(n, v);
+            return Ok(());
+        }
+        let order = match kind {
+            8..=12 => kind as usize - 8,
+            _ => return Err(not_ours()),
+        };
+        for _ in 0..order {
+            let v = self.signed16()?;
+            out.push(v);
+        }
+        if self.get(2)? != 1 {
+            return Err(not_ours());
+        }
+        let partitions = self.get(4)? as u32;
+        for p in 0..1usize << partitions {
+            let k = self.get(5)? as u32;
+            for _ in if p == 0 { order } else { 0 }..n >> partitions {
+                let v = self.zeros()? << k | self.get(k)?;
+                let r = (v >> 1) as i64 ^ -((v & 1) as i64);
+                let back = |i: usize| out[out.len() - i];
+                let x = match order {
+                    0 => r,
+                    1 => r + back(1),
+                    2 => r + 2 * back(1) - back(2),
+                    3 => r + 3 * back(1) - 3 * back(2) + back(3),
+                    _ => r + 4 * back(1) - 6 * back(2) + 4 * back(3) - back(4),
+                };
+                out.push(x);
+            }
+        }
+        Ok(())
+    }
+}
+
+fn not_ours() -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidData, "not a file written here")
+}
+
+/// Reads what [`Writer`] writes, and nothing else: the phone's core has no decoder.
+pub struct Reader<R: Read> {
+    bits: BitsIn<R>,
+    channels: usize,
+    rate: u32,
+    left: u64,
+    one: Vec<i64>,
+}
+
+impl<R: Read> Reader<R> {
+    pub fn new(from: R) -> io::Result<Self> {
+        let mut bits = BitsIn { from, held: 0, n: 0 };
+        let mut start = [0; 42];
+        bits.from.read_exact(&mut start)?;
+        // STREAMINFO is all the metadata there is.
+        if &start[..5] != b"fLaC\x80" {
+            return Err(not_ours());
+        }
+        Ok(Reader {
+            bits,
+            channels: usize::from(start[20] >> 1 & 7) + 1,
+            rate: u32::from_be_bytes([0, start[18], start[19], start[20]]) >> 4,
+            left: u64::from(start[21] & 15) << 32 | u64::from(u32::from_be_bytes([start[22], start[23], start[24], start[25]])),
+            one: Vec::with_capacity(BLOCK),
+        })
+    }
+
+    pub fn channels(&self) -> usize {
+        self.channels
+    }
+
+    pub fn rate(&self) -> u32 {
+        self.rate
+    }
+
+    /// The next block, interleaved, in place of what `out` had; false at the end.
+    pub fn next(&mut self, out: &mut Vec<f32>) -> io::Result<bool> {
+        if self.left == 0 {
+            return Ok(false);
+        }
+        let bits = &mut self.bits;
+        if bits.get(16)? != 0xFFF8 {
+            return Err(not_ours());
+        }
+        let rate_code = bits.get(8)? & 15;
+        bits.get(8)?;
+        let number = bits.get(8)? as u8;
+        for _ in 1..number.leading_ones().max(1) {
+            bits.get(8)?;
+        }
+        let n = bits.get(16)? as usize + 1;
+        bits.get(if rate_code >= 0b1100 { 24 } else { 8 })?;
+        out.clear();
+        out.resize(n * self.channels, 0.0);
+        for channel in 0..self.channels {
+            bits.subframe(n, &mut self.one)?;
+            for (frame, x) in out.chunks_exact_mut(self.channels).zip(&self.one) {
+                frame[channel] = *x as f32 / 32_767.0;
+            }
+        }
+        // The bits up to a whole byte, and the frame's sum.
+        bits.n -= bits.n % 8;
+        bits.get(16)?;
+        self.left = self.left.saturating_sub(n as u64);
+        Ok(true)
+    }
+}
+
+/// Copies two channels of a file written by [`Writer`], those from `first`, to a file of their own.
+pub fn pair_of<W: Write + Seek>(file: impl Read, first: usize, out: W) -> io::Result<()> {
+    let mut reader = Reader::new(file)?;
+    let channels = reader.channels();
+    if first + 2 > channels {
+        return Err(not_ours());
+    }
+    let mut writer = Writer::new(out, reader.rate(), 2)?;
+    let (mut block, mut pair) = (Vec::new(), Vec::new());
+    while reader.next(&mut block)? {
+        pair.clear();
+        pair.extend(block.chunks_exact(channels).flat_map(|f| [f[first], f[first + 1]]));
+        writer.write(&pair)?;
+    }
+    writer.finish()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -240,6 +434,61 @@ mod tests {
             assert_eq!(&bytes[49..49 + end.len()], end, "{rate}");
             assert_eq!(crc8(&bytes[42..49 + end.len()]), bytes[49 + end.len()], "{rate}");
         }
+    }
+
+    #[test]
+    fn the_header_says_how_large_the_frames_are() {
+        let mut seed = 7u32;
+        let noise: Vec<f32> = (0..BLOCK * 2 * 8)
+            .map(|_| {
+                seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+                (seed >> 16) as f32 / 32_768.0 - 1.0
+            })
+            .collect();
+        let bytes = written(&noise, 44_100, 8);
+        let said = |at: usize| u32::from_be_bytes([0, bytes[at], bytes[at + 1], bytes[at + 2]]) as usize;
+        let (least, most) = (said(12), said(15));
+        assert_eq!(least + most, bytes.len() - 42);
+        assert!(most > 32_768, "{most}");
+        assert_eq!(&written(&[], 44_100, 8)[12..18], [0; 6]);
+    }
+
+    #[test]
+    fn two_channels_come_out_as_they_went_in() {
+        // A long one, so that the frames' numbers take two bytes; -32 768 cannot come from a sample of -1.
+        let mut seed = 7u32;
+        let samples: Vec<f32> = (0..BLOCK * 130 + 77)
+            .flat_map(|i| {
+                seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+                let noise = ((seed >> 16 & 0x7FFF) as f32 - 16_000.0).round() / 32_767.0;
+                let tone = ((i as f32 * 0.03).sin() * 20_000.0).round() / 32_767.0;
+                [0.0, 1.0, noise, tone, tone, noise, -1.0, 0.0]
+            })
+            .collect();
+        let whole = written(&samples, 44_100, 8);
+        for first in [0, 2, 4, 6] {
+            let mut out = io::Cursor::new(Vec::new());
+            pair_of(&whole[..], first, &mut out).unwrap();
+            let two: Vec<f32> = samples.chunks(8).flat_map(|f| [f[first], f[first + 1]]).collect();
+            assert!(out.into_inner() == written(&two, 44_100, 2), "from {first}");
+        }
+        assert!(pair_of(&whole[..], 7, io::Cursor::new(Vec::new())).is_err());
+        assert!(pair_of(&whole[..5_000], 0, io::Cursor::new(Vec::new())).is_err());
+    }
+
+    #[cfg(feature = "engine")]
+    #[test]
+    fn what_it_is_called_is_written_too() {
+        let mut out = io::Cursor::new(Vec::new());
+        let mut w = Writer::with_tags(&mut out, 44_100, 2, &[("TITLE", "J\u{f3}ga"), ("ARTIST", "Bj\u{f6}rk")]).unwrap();
+        w.write(&[0.25; 20_000]).unwrap();
+        w.finish().unwrap();
+        let bytes = out.into_inner();
+        let has = |s: &str| bytes.windows(s.len()).any(|w| w == s.as_bytes());
+        assert!(has("TITLE=J\u{f3}ga") && has("ARTIST=Bj\u{f6}rk"));
+        let mut decoder = crate::engine::decode::Decoder::open(Box::new(io::Cursor::new(bytes)), Some("flac")).unwrap();
+        assert_eq!((decoder.channels(), decoder.duration_ms()), (2, Some(226)));
+        assert_eq!(decoder.next_block().unwrap().unwrap().samples[0], 0.25);
     }
 
     #[cfg(feature = "engine")]

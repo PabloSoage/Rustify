@@ -16,12 +16,19 @@
     <string name="backend_ytdlp">yt-dlp (YouTube)</string>
     <string name="settings_stream_cache">Сохранённые треки</string>
     <string name="settings_stream_cache_enabled">Хранить треки на устройстве</string>
-    <string name="settings_stream_cache_desc">Уже прослушанный трек остаётся здесь: повторное воспроизведение начинается сразу, не тратит трафик и работает без сети. До 512 МБ; самые старые удаляются первыми. Треки, которые уже есть на телефоне, не копируются. Если выключить, локальный сервер плеера тоже не запустится.</string>
+    <string name="settings_stream_cache_desc">Уже прослушанный трек остаётся здесь: повторное воспроизведение начинается сразу, не тратит трафик и работает без сети. Они не входят в кэш: если его очистите вы или система, они останутся. Когда места не хватает, первыми удаляются те, что вы не слушали дольше всего. Треки, которые уже есть на телефоне, не копируются. Если выключить, локальный сервер плеера тоже не запустится.</string>
     <string name="settings_stream_cache_using">Занято %1$s</string>
     <string name="settings_stream_cache_clear">Очистить</string>
     <!-- E104 — Settings categories -->
 
     <string name="settings_storage">Хранилище</string>
+    <string name="storage_apart">Песни, разделённые на дорожки (караоке, разучивание)</string>
+    <string name="storage_streamed">Кэш аудио</string>
+    <string name="storage_of_cache">Из этого %1$s — кэш: система может очистить его сама, а сохранённое останется.</string>
+    <string name="storage_images">Обложки и изображения</string>
+    <string name="storage_languages">Языки для перевода текстов</string>
+    <string name="storage_lists">Ваши списки для мгновенного открытия</string>
+    <string name="storage_other">Всё остальное</string>
     <string name="settings_download_mp3">Конвертировать в MP3</string>
     <string name="settings_download_mp3_desc">Выкл.: загрузки сохраняют звук как есть (Opus или M4A) — меньше места и без потери качества. Вкл.: MP3 320 кбит/с для плееров, которые больше ничего не читают.</string>
     <string name="playback_waiting_network">Нет сети — продолжим отсюда, когда она появится</string>
@@ -32,27 +39,17 @@
     <string name="radio_after_context">Радио: %1$s</string>
 
     <!-- LibraryScreen extras -->
-    <string name="library_tab_liked_tracks">Любимые треки</string>
 
     <string name="track_menu_url_not_found">Не удалось найти аудио</string>
     <string name="track_menu_download_error">Ошибка скачивания</string>
     <string name="track_menu_downloaded_toast">Трек скачан: %1$s</string>
 
     <!-- Library -->
-    <string name="library_tab_playlists">Плейлисты</string>
-    <string name="library_tab_albums">Альбомы</string>
-    <string name="library_tab_artists">Исполнители</string>
-    <string name="auto_section_queue">Сейчас играет</string>
-    <string name="auto_section_local">Локальные</string>
-    <string name="auto_local_favorites">Избранное</string>
-    <string name="auto_local_tracks">Все треки</string>
-    <string name="local_group_playlists">Плейлисты</string>
 
     <!-- General -->
     <string name="general_retry">Повторить</string>
 
     <!-- E40 — YouTube Music -->
-    <string name="ytm_title">YouTube Music</string>
 
     <!-- E90 — DJ IA -->
     <string name="settings_dj_local_note">Проверяем, есть ли на этом телефоне ИИ…</string>
@@ -216,8 +213,9 @@
     <string name="common_total">Всего</string>
     <string name="notif_mode_in_order">По порядку</string>
     <string name="notif_mode_shuffle">Вперемешку</string>
+    <string name="notif_channel">Воспроизведение</string>
+    <string name="notif_channel_desc">Управление воспроизведением Rustify</string>
     <string name="notif_mode_repeat">Повтор</string>
-    <string name="auto_section_recent">Недавно прослушанное</string>
     <string name="settings_headphones">Наушники и машина</string>
     <string name="settings_video">Видео</string>
     <string name="downloads_channel">Загрузки</string>
@@ -229,6 +227,7 @@
     <string name="playback_retrying">Повторная попытка (%1$d/2)…</string>
     <string name="travel_no_maps_app">Ни одно приложение не смогло открыть маршрут</string>
     <string name="settings_offload_blocked_karaoke">Не используется в режиме караоке: голос подмешивается в приложении.</string>
+    <string name="settings_offload_blocked_metronome">Не используется с включённым метрономом: щелчки добавляются в приложении.</string>
     <string name="settings_karaoke">Караоке</string>
     <string name="settings_watch">Часы</string>
     <string name="settings_watch_hint">Rustify для Wear OS показывает, что играет здесь, с текстом песни, и хранит песни на часах, чтобы выходить без телефона.</string>
@@ -236,4 +235,7 @@
     <string name="settings_watch_ready">Rustify установлен</string>
     <string name="settings_watch_without">Без Rustify</string>
     <string name="settings_watch_how">Как установить на часы</string>
+    <string name="update_available_subtitle">Новая версия Rustify готова к загрузке и установке.</string>
+    <string name="update_version_transition">Установлена: %1$s → Новая: %2$s</string>
+    <string name="update_later">Позже</string>
 </resources>

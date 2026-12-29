@@ -25,4 +25,15 @@ class SongInsightTest {
         assertEquals("Am" to null, song.chordsAt(9_000))
         assertEquals(listOf(-1, 3, 0, 0, 1), listOf(0L, 100L, 600L, 1_000L, 1_100L).map { song.beatAt(it) })
     }
+
+    @Test
+    fun `a song is written with the notes of its key`() {
+        fun written(key: Int, vararg notes: Int) = notes.map { SongInsight.notesOf(key)[it] }
+        assertEquals(listOf("D♭", "E♭", "A♭", "B♭"), written(5, 1, 3, 8, 10))
+        assertEquals(listOf("C♯", "D♯", "F♯", "G♯", "B♭"), written(4, 1, 3, 6, 8, 10))
+        assertEquals(listOf("F♯", "B♭"), written(7, 6, 10))
+        assertEquals(listOf("E♭", "G♭"), written(12 + 3, 3, 6))
+        assertEquals(listOf("G♯", "D♯"), written(12 + 8, 8, 3))
+        assertEquals(SongInsight.NOTES, SongInsight.notesOf(null))
+    }
 }

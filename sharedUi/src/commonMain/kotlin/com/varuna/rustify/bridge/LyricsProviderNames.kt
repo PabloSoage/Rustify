@@ -2,6 +2,7 @@
 package com.varuna.rustify.bridge
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import com.varuna.rustify.ui.resources.Res
 import com.varuna.rustify.ui.resources.lyrics_mine
 import com.varuna.rustify.ui.resources.lyrics_provider_file
@@ -28,6 +29,7 @@ fun lyricsProviderNameRes(id: String): StringResource? = when (id) {
 /** Every provider's name, resolved in the app's language: id to name. */
 @Composable
 fun lyricsProviderNames(): Map<String, String> =
+    Plugins.all.collectAsState().value.associate { Plugins.providerId(it.manifest.id) to it.manifest.name } +
     listOf(
         SpotifyLyricsProvider.id, LrcLibProvider.id, MusixmatchProvider.id, GeniusProvider.id,
         PetitLyricsProvider.id, LyricsChain.LOCAL, LyricsChain.MINE,

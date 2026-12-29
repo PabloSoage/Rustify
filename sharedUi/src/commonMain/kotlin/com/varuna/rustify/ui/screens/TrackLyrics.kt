@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.playPauseLabel
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,6 +27,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.CircularProgressIndicator
@@ -165,6 +168,8 @@ internal fun LyricsProviderSwitcher(
     }
 }
 
+private const val KEY_TRANSLATE = "lyrics_translate"
+
 @Composable
 fun LyricsView(
     lyricsResult: LyricsResult?,
@@ -191,26 +196,32 @@ fun LyricsView(
     // Translation (4.7): off until asked for, then one line under each line. See AppServices.translateLyrics.
     val services = LocalAppServices.current
     val platform = com.varuna.rustify.ui.LocalAppPlatform.current
-    var translateOn by remember(trackKey) { mutableStateOf(false) }
-    var translation by remember(trackKey) { mutableStateOf<LyricsTranslation?>(null) }
-    var partialTranslation by remember(trackKey) { mutableStateOf<LyricsTranslation?>(null) }
+    // Remembered, like the romanised lines: whoever wants to understand one song wants it with the next.
+    val prefs = remember { platform.prefs() }
+    var translateOn by remember { mutableStateOf(prefs.getBoolean(KEY_TRANSLATE, false)) }
+    // Only what was asked for by hand says why nothing came.
+    var askedNow by remember(trackKey) { mutableStateOf(false) }
     val sourceLines = remember(lyricsResult) {
         lyricsResult?.synced?.takeIf { it.isNotEmpty() }?.map { it.text }
             ?: lyricsResult?.plain?.lines()
             ?: emptyList()
     }
+    var translation by remember(sourceLines) { mutableStateOf<LyricsTranslation?>(null) }
+    var partialTranslation by remember(sourceLines) { mutableStateOf<LyricsTranslation?>(null) }
     LaunchedEffect(translateOn, sourceLines) {
         if (translateOn && translation == null && sourceLines.isNotEmpty()) {
-            translation = services.translateLyrics(
-                trackKey ?: sourceLines.hashCode().toString(), sourceLines,
+            val kept = com.varuna.rustify.ui.KeptTranslations(platform.cacheDir)
+            val target = services.translationTarget()
+            val sung = lyricsResult?.synced?.indexOfLast { it.timeMs <= currentPositionMs - offsetMs }?.coerceAtLeast(0) ?: 0
+            translation = kept.of(sourceLines, target) ?: services.translateLyrics(
+                "${trackKey.orEmpty()}#${sourceLines.hashCode()}", sourceLines, sung,
                 onProgress = { partial -> partialTranslation = partial }
-            )
+            ).also { if (it is LyricsTranslation.Translated) kept.keep(sourceLines, target, it) }
         }
     }
     val translated = ((translation ?: partialTranslation) as? LyricsTranslation.Translated)?.lines?.takeIf { translateOn }
     // Romanised lines (5.8.1), by the core and offline. Remembered for every song: whoever wants to read
     // along with one Japanese song wants it with the next.
-    val prefs = remember { platform.prefs() }
     var romanizeOn by remember { mutableStateOf(prefs.getBoolean("lyrics_romanize", false)) }
     var romanized by remember(sourceLines) { mutableStateOf<List<String?>?>(null) }
     LaunchedEffect(sourceLines) {
@@ -225,7 +236,7 @@ fun LyricsView(
         .takeIf { it.isNotEmpty() }
         ?.let { sets -> sourceLines.indices.map { i -> sets.mapNotNull { it.getOrNull(i)?.takeIf(String::isNotBlank) } } }    // Say why nothing appeared (4.7.1): the icon only turning grey read as "the button does nothing".
     LaunchedEffect(translation, partialTranslation, translateOn) {
-        if (!translateOn) return@LaunchedEffect
+        if (!translateOn || !askedNow) return@LaunchedEffect
         fun name(code: String) = languageDisplayName(code.substringBefore('-'))
         val msg = when (val o = translation ?: partialTranslation) {
             is LyricsTranslation.Downloading ->
@@ -379,7 +390,12 @@ fun LyricsView(
             val notNeeded = translation is LyricsTranslation.NotNeeded
             val failed = translation is LyricsTranslation.Failed
             IconButton(
-                onClick = { translateOn = !translateOn; if (failed) translation = null },
+                onClick = {
+                    translateOn = !translateOn
+                    askedNow = translateOn
+                    prefs.putBoolean(KEY_TRANSLATE, translateOn)
+                    if (failed) translation = null
+                },
                 modifier = Modifier.align(Alignment.TopEnd).size(32.dp)
             ) {
                 if (translateOn && translation == null) CircularProgressIndicator(color = spotifyGreen, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
@@ -440,7 +456,7 @@ private fun sungPath(text: TextLayoutResult, sung: Float): Path {
 
 /** The lyrics on the whole screen, which stays on while they are there. */
 @Composable
-internal fun LyricsFullScreen(track: FullTrack, onDismiss: () -> Unit, lyrics: @Composable () -> Unit) {
+internal fun LyricsFullScreen(track: FullTrack, lines: List<LyricLine>, playing: Boolean, onPlayPause: () -> Unit, onDismiss: () -> Unit, lyrics: @Composable () -> Unit) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
             Modifier.fillMaxSize().background(com.varuna.rustify.ui.theme.AppBackground).keepScreenOn()
@@ -451,11 +467,18 @@ internal fun LyricsFullScreen(track: FullTrack, onDismiss: () -> Unit, lyrics: @
                     Text(track.name, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     Text(track.artists.joinToString(", ") { it.name }, color = Color.LightGray, fontSize = 14.sp, maxLines = 1)
                 }
+                IconButton(onClick = onPlayPause) {
+                    Icon(
+                        if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, tint = Color.White,
+                        contentDescription = playPauseLabel(playing),
+                    )
+                }
                 IconButton(onClick = onDismiss) {
                     Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.lyrics_close), tint = Color.White)
                 }
             }
             KaraokeBar(Modifier.padding(top = 4.dp))
+            KaraokeScore(track.id, lines)
             Box(Modifier.weight(1f).fillMaxWidth()) { lyrics() }
         }
     }

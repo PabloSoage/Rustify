@@ -45,7 +45,7 @@ internal class SamplePlayers(
         fun play()
 
         /** The song from this device, or null. */
-        fun fileFor(track: FullTrack): String?
+        suspend fun fileFor(track: FullTrack): String?
 
         /** An address it was found at before, or null. */
         fun addressFor(trackId: String): String?
@@ -89,9 +89,11 @@ internal class SamplePlayers(
         }
     }
 
+    suspend fun urlOf(track: FullTrack): String? = hereNow(track) ?: foundElsewhere(track)
+
     private suspend fun hereNow(track: FullTrack): String? = withContext(Dispatchers.IO) {
         val trackId = track.id ?: return@withContext null
-        (TrackRef.parse(trackId) as? TrackRef.Local)?.let { return@withContext it.uri }
+        (TrackRef.parse(trackId) as? TrackRef.Local)?.let { return@withContext com.varuna.rustify.bridge.DavMusic.playable(it.uri) }
         // The year's favourites are the songs most likely to be here already, and finding one again
         // is seconds of silence: a file, the stream cache, or an address that is still good.
         runCatching {

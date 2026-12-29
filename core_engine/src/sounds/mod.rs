@@ -8,6 +8,7 @@
 //! and not all of them, and once read they stay in memory: five thousand are three megabytes.
 
 pub mod map;
+pub mod pace;
 pub mod set;
 pub mod wish;
 

@@ -144,6 +144,7 @@ class EnginePlayerController(
     override fun playSample(track: FullTrack, startMs: Long) = player.sample(track, startMs)
     override suspend fun sampleSounds(): Boolean = player.sampleSounds()
 
+    override suspend fun urlOf(track: FullTrack): String? = player.urlOf(track)
     override suspend fun prepareSamples(samples: List<Pair<FullTrack, Long>>) = player.prepareSamples(samples.map { it.first })
 
     override fun endSample() = player.endSample()
@@ -158,7 +159,7 @@ class EnginePlayerController(
             val queue = player.ui.value.queue
             // The row asked for, when it holds that track: a playlist can repeat a song.
             val i = queueIndex?.takeIf { it in queue.indices && queue[it].id == trackId } ?: queue.indexOfFirst { it.id == trackId }
-            if (i >= 0) player.jumpTo(i, youtubeId = youtubeId)
+            if (i >= 0 && askRoom?.invoke("jumpTo", i) != true) player.jumpTo(i, youtubeId = youtubeId)
         }
     }
 
@@ -208,6 +209,11 @@ class EnginePlayerController(
             player.togglePause()
         }
     }
+    override var askRoom: ((String, Int?) -> Boolean)? by player::intercept
+
+    override fun positionNow(): Long =
+        if (isCasting) state.value.positionMs else player.positionNow(PlaybackSpeed.speed(platform.prefs()))
+
     override fun seekTo(positionMs: Long) {
         if (isCasting) {
             scope.launch { com.varuna.rustify.cast.CastSession.seekTo(positionMs) }
@@ -273,15 +279,8 @@ class EnginePlayerController(
         beforeShuffle = null
     }
 
-    /**
-     * [tracks] shuffled song by song, or album by album when that is chosen ([AlbumShuffle]): then
-     * what is left of [current]'s album plays on before the rest.
-     */
-    private fun inShuffledOrder(tracks: List<FullTrack>, current: FullTrack?): List<FullTrack> {
-        if (!AlbumShuffle.enabled(settings)) return tracks.shuffled()
-        val albumOf: (FullTrack) -> String? = { t -> t.album?.id?.takeIf { it.isNotBlank() } ?: t.album?.name }
-        return AlbumShuffle.arrange(tracks, albumOf, firstAlbum = current?.let(albumOf))
-    }
+    /** [tracks] shuffled as it was chosen; what is left of [current]'s album or work may go first. */
+    private fun inShuffledOrder(tracks: List<FullTrack>, current: FullTrack?): List<FullTrack> = QueueShuffle.arrange(tracks, current, settings)
 
     /** The song playing stays where it is, first; the rest come after it in a random order. */
     private fun shuffleRest() {
@@ -444,7 +443,13 @@ class EnginePlayerController(
     /** The A-B button: mark A, mark B (the loop starts), clear. */
     override fun pressAbRepeat() {
         val ui = player.ui.value
-        val next = _abRepeat.value.press(ui.current?.id, ui.positionMs)
+        loop(_abRepeat.value.press(ui.current?.id, ui.positionMs))
+    }
+
+    override fun setAbRepeat(a: Long?, b: Long?) =
+        loop(if (a == null || b == null) AbRepeat.NONE else AbRepeat.NONE.between(player.ui.value.current?.id, a, b))
+
+    private fun loop(next: AbRepeat) {
         _abRepeat.value = next
         abWatcher?.cancel()
         if (!next.isLooping) return
@@ -538,11 +543,11 @@ class EnginePlayerController(
         val trackId = track.id ?: return null
         val prefs = platform.prefs()
         if (!prefs.getBoolean("settings_match_local_first", false)) return null
-        if (prefs.getStringSet("local_music_directories", emptySet()).isEmpty()) return null
+        if (!LocalLibrary.isThere(prefs)) return null
         return withContext(Dispatchers.IO) {
             if (com.varuna.rustify.bridge.UserAlternatives.isUserSet(platform.filesDir, trackId)) return@withContext null
             val match = LocalLibrary.findLocalMatch(platform.filesDir, track)
-            com.varuna.rustify.bridge.TrackRef.localUriOf(match?.id)?.takeIf { it.startsWith("file:") }
+            TrackRef.localUriOf(match?.id)?.let { com.varuna.rustify.bridge.DavMusic.playable(it) }
         }
     }
 

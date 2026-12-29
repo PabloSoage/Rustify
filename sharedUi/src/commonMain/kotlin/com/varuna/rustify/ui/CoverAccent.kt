@@ -1,6 +1,7 @@
 package com.varuna.rustify.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
@@ -17,6 +18,7 @@ import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import com.varuna.rustify.bridge.CoreRequests
 import com.varuna.rustify.platform.Log
+import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.Look
 import kotlinx.coroutines.CancellationException
 
@@ -41,13 +43,34 @@ fun CoverAccent(cover: String?) {
     }
 }
 
+/** On a computer the window's frame goes on with the player's backdrop: [cover] blurred at half strength, or the dark over a video. */
+@Composable
+fun FrameLike(cover: String?, overVideo: Boolean) {
+    if (LocalAppPlatform.current.kind != AppPlatform.Kind.DESKTOP) return
+    val context = LocalPlatformContext.current
+    LaunchedEffect(cover, overVideo, Look.black) {
+        Look.top = if (overVideo) Color(0xFF0A0A0A) else cover?.let { pixelsOf(it, context) }?.let { half(it.take(SIDE * SIDE / 3), AppBackground) }
+    }
+    DisposableEffect(Unit) { onDispose { Look.top = null } }
+}
+
+/** The average of [pixels], halfway to [under]. */
+internal fun half(pixels: List<Int>, under: Color): Color {
+    fun average(shift: Int) = pixels.sumOf { it shr shift and 0xFF } / 255f / pixels.size
+    return Color((average(16) + under.red) / 2, (average(8) + under.green) / 2, (average(0) + under.blue) / 2)
+}
+
 /** The colour that stands out in [cover], 0xRRGGBB; null for a grey one. */
-internal suspend fun colourOf(cover: String, context: PlatformContext): Int? {
-    val request = ImageRequest.Builder(context).data(cover).size(SIDE * 2).readable().build()
+internal suspend fun colourOf(cover: String, context: PlatformContext): Int? =
+    pixelsOf(cover, context)?.let { CoreRequests.accentOf(it)?.and(0xFFFFFF) }
+
+/** [side] by [side] pixels of [cover], 0xAARRGGBB. */
+internal suspend fun pixelsOf(cover: String, context: PlatformContext, side: Int = SIDE): IntArray? {
+    val request = ImageRequest.Builder(context).data(cover).size(side * 2).readable().build()
     val painter = (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.asPainter(context) ?: return null
-    val small = ImageBitmap(SIDE, SIDE)
-    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(small), Size(SIDE.toFloat(), SIDE.toFloat())) { with(painter) { draw(size) } }
-    val pixels = IntArray(SIDE * SIDE)
+    val small = ImageBitmap(side, side)
+    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(small), Size(side.toFloat(), side.toFloat())) { with(painter) { draw(size) } }
+    val pixels = IntArray(side * side)
     small.readPixels(pixels)
-    return CoreRequests.accentOf(pixels)?.and(0xFFFFFF)
+    return pixels
 }

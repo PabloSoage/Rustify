@@ -8,6 +8,7 @@ import com.varuna.rustify.webplayer.WebPlayerScripts.JS_EME_RELAX
 import com.varuna.rustify.webplayer.WebPlayerScripts.JS_ERROR_HOOK
 import com.varuna.rustify.webplayer.WebPlayerScripts.JS_MEDIA_FN
 import com.varuna.rustify.webplayer.WebPlayerScripts.JS_MEDIA_HOOK
+import com.varuna.rustify.webplayer.WebPlayerScripts.JS_QUIET
 import com.varuna.rustify.webplayer.WebPlayerScripts.JS_MEDIA_REPORT
 import com.varuna.rustify.webplayer.WebPlayerScripts.JS_NET_HOOK
 import com.varuna.rustify.webplayer.WebPlayerScripts.JS_PAGE_NOTICE
@@ -794,6 +795,7 @@ object WebPlayerController {
             wv.evaluateJavascript(JS_ERROR_HOOK, null)
             wv.evaluateJavascript(JS_EME_RELAX, null)
             wv.evaluateJavascript(JS_MEDIA_HOOK, null)
+            if (cachedAdblock) wv.evaluateJavascript(JS_QUIET, null)
             wv.evaluateJavascript(JS_TAP_TO_PLAY, null)
             wv.evaluateJavascript(JS_POINTER_BRIDGE, null)
         }

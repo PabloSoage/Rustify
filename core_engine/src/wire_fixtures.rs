@@ -579,15 +579,27 @@ fn all_fixtures() -> Vec<String> {
     check(golden(
         "SoundsMap",
         &crate::sounds::map::Map {
-            songs: vec![crate::sounds::map::Point { song, x: 0.25, y: 0.75, region: 1, energy: 0.5 }],
-            regions: vec![crate::sounds::map::Region { x: 0.5, y: 0.125, words: vec!["jazz"], songs: 9 }],
+            songs: vec![crate::sounds::map::Point {
+                song,
+                at: [0.25, 0.75],
+                deep: [0.25, 0.75, 0.5],
+                room: [0.125, 0.25],
+                region: 1,
+                energy: 0.5,
+                near: vec![2, 3],
+                mixes: vec![3],
+                bpm: Some(120.0),
+                key: Some(3),
+            }],
+            regions: vec![crate::sounds::map::Region { at: [0.5, 0.125], deep: [0.5, 0.125, 0.25], words: vec!["jazz"], songs: 9 }],
+            gap: [0.0625, 0.125],
         },
     ));
     check(golden(
         "VoiceProgress",
         &crate::voice::Progress { state: "failed", done_ms: 1_500, path: Some("/x".to_string()), error: Some("no".to_string()) },
     ));
-    check(golden("Singing", &crate::voice::Singing { step_ms: 50, levels: vec![0, 255], came_from: None }));
+    check(golden("Singing", &crate::voice::Singing { step_ms: 50, levels: vec![0, 255], notes: vec![0, 6900], came_from: None }));
     check(golden(
         "BackupKey",
         &crate::backup::BackupKey {
@@ -602,6 +614,7 @@ fn all_fixtures() -> Vec<String> {
             name: "Björk".to_string(),
             handle: "@bjork".to_string(),
             image_url: "https://yt3.ggpht.com/me=s108".to_string(),
+            refreshed_cookie: None,
         },
     ));
     check(golden(

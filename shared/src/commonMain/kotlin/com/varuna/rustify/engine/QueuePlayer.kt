@@ -2,6 +2,7 @@
 package com.varuna.rustify.engine
 
 import com.varuna.rustify.bridge.FullTrack
+import com.varuna.rustify.bridge.PARTS_ENDING
 import com.varuna.rustify.bridge.SUNG_ENDING
 import com.varuna.rustify.bridge.SongMix
 import com.varuna.rustify.metrics.PlayEvent
@@ -95,6 +96,7 @@ interface SongEar {
 data class SongSource(val track: FullTrack, val url: String) {
     /** Its voice comes apart ([Singing]). */
     val sung: Boolean get() = url.endsWith(SUNG_ENDING)
+    val inParts: Boolean get() = url.endsWith(PARTS_ENDING)
 }
 
 /** What a screen shows. Top-level rather than nested so Swift sees it as `PlayerUi`. */
@@ -193,6 +195,13 @@ class QueuePlayer(
     @Serializable
     private data class Saved(val state: QueueState = QueueState(), val tracks: List<FullTrack> = emptyList())
 
+    /** Where in the saved songs, apart: a line, where they are megabytes for a long list. [id] is the song's, as a check. */
+    @Serializable
+    private data class Place(val id: String = "", val index: Int = 0, val positionMs: Long = 0, val repeat: String = "off", val shuffle: Boolean = false)
+
+    /** The songs [store] holds already. */
+    private var savedTracks: List<FullTrack>? = null
+
     @Serializable
     private data class ReduceAnswer(val state: QueueState = QueueState(), val effects: List<JsonObject> = emptyList()) {
         val plays: Boolean get() = effects.any { it["type"]?.jsonPrimitive?.content == "play" }
@@ -245,6 +254,14 @@ class QueuePlayer(
         listenObserver?.started(track, l.startedAt)
     }
 
+    /** When the last position came: four a second. */
+    private var positionAt = 0L
+
+    /** Where what is heard is at this moment. */
+    fun positionNow(speed: Float): Long = _ui.value.let { ui ->
+        ui.positionMs + if (ui.playing && !ui.loading) ((currentTimeMillis() - positionAt).coerceIn(0, 1_000) * speed).toLong() else 0
+    }
+
     private fun progressListening(positionMs: Long) {
         val l = listening ?: return
         val now = currentTimeMillis()
@@ -293,13 +310,25 @@ class QueuePlayer(
             .getOrNull() ?: return
         if (saved.tracks.isEmpty() || saved.state.queue.size != saved.tracks.size) return
         tracks = saved.tracks
+        savedTracks = tracks
         state = saved.state
+        runCatching { store?.getString(PLACE_KEY)?.let { json.decodeFromString(Place.serializer(), it) } }.getOrNull()?.let {
+            if (state.queue.getOrNull(it.index) == it.id) state = state.copy(index = it.index, positionMs = it.positionMs, repeat = it.repeat, shuffle = it.shuffle)
+        }
         _ui.update { it.copy(queue = tracks, index = state.index, positionMs = state.positionMs) }
     }
 
     private fun save() {
         val target = store ?: return
-        runCatching { target.putString(STORE_KEY, json.encodeToString(Saved.serializer(), Saved(state, tracks))) }
+        runCatching {
+            // A list is never changed in place: another one is another object.
+            if (savedTracks !== tracks) {
+                target.putString(STORE_KEY, json.encodeToString(Saved.serializer(), Saved(state, tracks)))
+                savedTracks = tracks
+            }
+            val place = Place(state.queue.getOrNull(state.index).orEmpty(), state.index, state.positionMs, state.repeat, state.shuffle)
+            target.putString(PLACE_KEY, json.encodeToString(Place.serializer(), place))
+        }
             .onFailure { Log.w(TAG, "could not save the queue", it) }
     }
 
@@ -313,6 +342,7 @@ class QueuePlayer(
             engineRunning = true
             // Set before the engine was there to take them.
             effects?.let { backend.send(EngineCommand.SetEffects(it)) }
+            launch { com.varuna.rustify.studio.Clicks.now.collect { click() } }
             backend.events().collect { onEvent(it) }
         }
     }
@@ -349,7 +379,8 @@ class QueuePlayer(
         // By position, not by equality: a playlist can hold the same song twice, and starting at the
         // second copy must not land on the first. Tracks dropped above shift the index down.
         val first = if (list.getOrNull(start)?.id != null) list.take(start).count { it.id != null } else 0
-        tracks = playable
+        // The same songs are the same list, which [save] does not write again.
+        if (tracks != playable) tracks = playable
         failuresInARow = 0
         // A radio on its way was for the queue this one replaces.
         radioJob?.cancel()
@@ -366,7 +397,7 @@ class QueuePlayer(
      * Asked before "next" and "previous" act; answering true means someone else took them — a Jam
      * guest sends them to the host instead of moving on alone.
      */
-    var intercept: ((String) -> Boolean)? = null
+    var intercept: ((String, Int?) -> Boolean)? = null
 
     /** Whether "previous" always goes back a song, instead of restarting one well under way. */
     var previousAlways: () -> Boolean = { false }
@@ -391,12 +422,12 @@ class QueuePlayer(
     private var radioSeed: String? = null
 
     fun next() {
-        if (intercept?.invoke("next") == true) return
+        if (intercept?.invoke("next", null) == true) return
         reduce(buildJsonObject { put("type", "next") }, moving = true)
     }
 
     fun previous() {
-        if (intercept?.invoke("previous") == true) return
+        if (intercept?.invoke("previous", null) == true) return
         reduce(buildJsonObject {
             put("type", "previous")
             if (previousAlways()) put("always", true)
@@ -519,10 +550,20 @@ class QueuePlayer(
         preloadNext()
     }
 
+    /** Puts the metronome over the song playing, if it is on for it. */
+    private fun click() {
+        val clicks = com.varuna.rustify.studio.Clicks.now.value?.takeIf { it.first == tracks.getOrNull(state.index)?.id }?.second
+        if (clicks == null && !clicking) return
+        clicking = clicks != null
+        if (currentToken != 0L) backend.send(EngineCommand.SetClicks(currentToken, clicks))
+    }
+
+    private var clicking = false
+
     /** Has the engine listen to [track] as it plays it. */
     private fun overhear(token: Long, track: FullTrack, url: String) {
         val id = track.id ?: return
-        if (ear?.overhears(track, url) == true) backend.send(EngineCommand.Hear(token, id))
+        if (!url.startsWith("spotify:") && ear?.overhears(track, url) == true) backend.send(EngineCommand.Hear(token, id))
     }
 
     /** Listens to the song playing and then to the one [preloaded], and joins them if both are known. */
@@ -532,6 +573,8 @@ class QueuePlayer(
         val current = tracks.getOrNull(state.index) ?: return
         val (url, next) = currentUrl to preloaded?.let { tracks.getOrNull(indexOfToken[it.first] ?: -1) }
         earJob?.cancel()
+        // What another program plays is not here to be heard.
+        if (url.startsWith("spotify:")) return
         earJob = scope.launch {
             // Skipping through a list starts one of these per song: only a song left to play is listened to.
             delay(EAR_SETTLES_MS)
@@ -671,6 +714,9 @@ class QueuePlayer(
         return sampleStreams.getOrPut(id) { scope.async { resolver.resolve(track, localCopy, hint = null) } }.await()
     }
 
+    /** Where [track]'s sound is, whether it plays or not. */
+    suspend fun urlOf(track: FullTrack): String? = resolver.resolve(track, localCopy, hint = null)?.url?.takeIf { it.isNotEmpty() }
+
     /** Returns when the first of [tracks] can be opened; the others follow, one at a time. */
     suspend fun prepareSamples(tracks: List<FullTrack>) {
         val first = tracks.firstOrNull() ?: return
@@ -726,12 +772,21 @@ class QueuePlayer(
         }
     }
 
+    /** Paused before it could sound: it loads all the same, and waits. */
+    private var held = false
+
     fun play() {
+        held = false
         if (!_ui.value.playing) togglePause()
     }
 
     fun pause() {
-        if (_ui.value.playing) togglePause()
+        if (_ui.value.playing) return togglePause()
+        if (_ui.value.loading && currentToken != 0L) {
+            held = true
+            // In case it is the engine that is loading it by now.
+            backend.send(EngineCommand.Pause)
+        }
     }
 
     fun togglePause() {
@@ -852,6 +907,7 @@ class QueuePlayer(
         auditionToken = 0
         dropPreload()
         _sounding.value = null
+        held = false
         _ui.update { it.copy(loading = true, positionMs = startMs, durationMs = null, error = null) }
         scope.launch {
             // A long track started from the top picks up where it was left.
@@ -872,7 +928,7 @@ class QueuePlayer(
                 return@launch
             }
             currentUrl = audio.url
-            backend.send(EngineCommand.Load(token, audio.url, startAt, gainOf(audio), play = true))
+            backend.send(EngineCommand.Load(token, audio.url, startAt, gainOf(audio), play = !held))
             // From its start: what is only half heard is not known.
             if (startAt == 0L && hint == null) overhear(token, track, audio.url)
         }
@@ -930,6 +986,7 @@ class QueuePlayer(
             is EngineEvent.Ready -> if (event.token == currentToken) {
                 failuresInARow = 0
                 if (event.token != goesOn) startListening(event.token)
+                click()
                 _ui.update { it.copy(loading = false, durationMs = event.durationMs) }
                 tracks.getOrNull(state.index)?.let { _sounding.value = SongSource(it, currentUrl) }
                 hear(null)
@@ -939,6 +996,7 @@ class QueuePlayer(
             is EngineEvent.Position -> if (event.token == currentToken) {
                 progressListening(event.positionMs)
                 state = state.copy(positionMs = event.positionMs)
+                positionAt = currentTimeMillis()
                 _ui.update { it.copy(positionMs = event.positionMs) }
                 tracks.getOrNull(state.index)?.let { rememberPlace(it, event.positionMs, force = false) }
             }
@@ -954,6 +1012,7 @@ class QueuePlayer(
                 // It is the row that was preloaded, past any blocked song the reducer knows nothing of.
                 indexOfToken[event.to]?.let { to -> state = state.copy(index = to) }
                 _ui.update { it.copy(index = state.index, positionMs = 0, durationMs = null) }
+                click()
                 tracks.getOrNull(state.index)?.let { _sounding.value = SongSource(it, currentUrl) }
                 hear(null)
                 preloadNext()
@@ -1088,5 +1147,6 @@ class QueuePlayer(
         const val FAILED = -1L
         // v2: the queue became FullTrack (v1 held YtmTrack and was never released).
         const val STORE_KEY = "queue_v2"
+        const val PLACE_KEY = "queue_place"
     }
 }

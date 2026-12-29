@@ -226,6 +226,8 @@ class MainActivity : ComponentActivity() {
                     return extractAnyLink(payload)                       // Spotify or YTM
                 }
             }
+            if (uri?.scheme == "rustify" && uri.host == "server") return "server:" + uri.encodedQuery.orEmpty()
+            if (uri?.scheme == "rustify" && uri.host == "friend") return "friend:" + uri.encodedQuery.orEmpty()
             if (uri?.host == "open.spotify.com") {
                 // pathSegments ignores the intl-xx prefix automatically: look for the entity type.
                 val segs = uri.pathSegments
@@ -266,6 +268,9 @@ class MainActivity : ComponentActivity() {
             }
         } else if (intent?.action == com.varuna.rustify.util.AppShortcuts.ACTION) {
             return intent.getStringExtra(com.varuna.rustify.util.AppShortcuts.EXTRA_TARGET)?.let { "shortcut:$it" }
+        } else if (intent?.action == android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) {
+            // With nothing said it is "play music".
+            return "say:" + intent.getStringExtra(android.app.SearchManager.QUERY).orEmpty()
         } else if (intent?.action == "com.varuna.rustify.action.VIEW_NOW_PLAYING") {
             return "NOW_PLAYING"
         }
@@ -330,7 +335,7 @@ class MainActivity : ComponentActivity() {
         
         val prefs = getSharedPreferences("rustify_settings", MODE_PRIVATE)
         val appLang = prefs.getString("app_language", "system") ?: "system"
-        val langCode = if (appLang == "system") java.util.Locale.getDefault().language else appLang
+        val langCode = if (appLang == "system") com.varuna.rustify.platform.defaultLanguage() else appLang
         com.varuna.rustify.bridge.NativeEngine.setLanguageNative(langCode)
 
         com.varuna.rustify.platform.CrashNote.install(filesDir)

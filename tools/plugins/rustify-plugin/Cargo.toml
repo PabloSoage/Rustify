@@ -1,0 +1,11 @@
+[package]
+name = "rustify-plugin"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+description = "Writes plugins for the Rustify music player"
+publish = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

@@ -28,6 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Block
@@ -37,6 +38,8 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Diversity3
 import androidx.compose.material.icons.filled.JoinInner
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -323,6 +326,12 @@ fun TrackOptionsMenuBottomSheet(
                     onClick = { showPlaylistSelector = true }
                 )
 
+                if (com.varuna.rustify.ui.screens.isLongRecording(track)) MenuOptionItem(
+                    icon = Icons.Default.Album,
+                    label = stringResource(if (TrackRef.isStream(track.id)) Res.string.chapters else Res.string.session_title),
+                    onClick = { com.varuna.rustify.ui.screens.Overlays.session = track; onDismiss() }
+                )
+
                 if (com.varuna.rustify.player.rememberSongInsight(track.id) != null) MenuOptionItem(
                     icon = Icons.Default.JoinInner,
                     label = stringResource(Res.string.goes_with_title),
@@ -330,9 +339,28 @@ fun TrackOptionsMenuBottomSheet(
                 )
 
                 if (!isStream) MenuOptionItem(
+                    icon = Icons.Default.Tune,
+                    label = stringResource(Res.string.way),
+                    onClick = { com.varuna.rustify.ui.screens.Overlays.way = track; onDismiss() }
+                )
+
+                if (!isStream) MenuOptionItem(
+                    icon = Icons.Default.Diversity3,
+                    label = stringResource(Res.string.versions),
+                    onClick = { com.varuna.rustify.ui.screens.Overlays.versions = track; onDismiss() }
+                )
+
+                if (!isStream) MenuOptionItem(
                     icon = Icons.Default.History,
                     label = stringResource(Res.string.story_title),
                     onClick = { com.varuna.rustify.ui.screens.Overlays.story = track; onDismiss() }
+                )
+
+                val friends by com.varuna.rustify.friends.Friends.ui.collectAsState()
+                if (!isStream && friends.on) MenuOptionItem(
+                    icon = Icons.AutoMirrored.Filled.Send,
+                    label = stringResource(Res.string.friends_send),
+                    onClick = { com.varuna.rustify.ui.screens.Overlays.sendTo = com.varuna.rustify.friends.Friends.toSend(track); onDismiss() }
                 )
 
                 if (TrackSelection.canHold(track)) MenuOptionItem(

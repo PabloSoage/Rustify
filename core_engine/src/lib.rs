@@ -8,10 +8,14 @@
 // `.await` — is checked on the library, where clippy is clean.
 #![cfg_attr(test, allow(clippy::await_holding_lock))]
 
+pub mod abx;
 pub mod adblock_engine;
 pub mod backup;
 pub mod blend;
+pub mod chapters;
+pub mod dav;
 pub mod devices;
+pub mod home;
 pub mod request;
 pub mod romanize;
 mod sealed;
@@ -19,6 +23,7 @@ pub mod addon;
 pub mod audio;
 pub mod autoeq;
 mod dispatch;
+pub mod cores;
 pub mod dsp;
 #[cfg(feature = "engine")]
 pub mod engine;
@@ -30,9 +35,13 @@ pub mod media_controls;
 pub mod window_style;
 #[cfg(feature = "secure-store")]
 pub mod secrets;
+pub mod far;
+pub mod friends;
 pub mod feel;
 pub mod insight;
 pub mod nn;
+pub mod noise;
+pub mod hum;
 pub mod lyrics;
 pub mod tempo;
 pub mod tonal;
@@ -48,21 +57,31 @@ pub mod feeds;
 pub mod games;
 pub mod alarm;
 pub mod chromecast;
+pub mod collection;
+pub mod convolve;
 pub mod color;
 pub mod lights;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub mod discord;
 pub mod open_sources;
+pub mod pieces;
 pub mod playlists;
 pub mod recognize;
 pub mod resample;
+pub mod memory;
 pub mod metrics;
 pub mod player;
+pub mod plugin;
 pub mod scrobble;
 pub mod jam;
 pub mod search;
 pub mod server;
+pub mod session;
 pub mod sounds;
+pub mod pitch;
+pub mod quality;
+pub mod stretch;
+pub mod structure;
 pub mod spotify;
 pub mod subsonic;
 pub mod types;
@@ -88,7 +107,7 @@ pub(crate) fn get_runtime() -> &'static Runtime {
     RUNTIME.get_or_init(|| {
         // Tokio's default is a thread per core (32 on a big PC) for work that is waiting on the network
         // nearly all of its time; the CPU's own work goes to threads of its own.
-        let workers = std::thread::available_parallelism().map_or(2, |n| n.get()).clamp(2, 4);
+        let workers = std::thread::available_parallelism().map_or(2, |n| n.get()).clamp(2, 8);
         tokio::runtime::Builder::new_multi_thread()
             .worker_threads(workers)
             .thread_name("rustify-core")

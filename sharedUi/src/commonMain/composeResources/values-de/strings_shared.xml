@@ -88,10 +88,7 @@
     <string name="web_downloads_on_server">Downloads werden auf dem Server in seinem Download-Ordner gespeichert und gehören dann in jedem Browser, der ihn öffnet, zu seiner Musik.</string>
     <string name="web_downloads_no_folder">Der Server hat keinen Ordner für Downloads. Starte ihn mit --download-dir, um aus dem Browser herunterzuladen.</string>
     <string name="server_link_title">Dein Rustify-Server</string>
-    <string name="server_link_desc">Gib deinem eigenen rustify-server (die Weboberfläche auf deinem NAS oder Computer) die Spotify-Sitzung dieser App, damit er mit deinem Konto startet. Am Konto ändert sich nichts.</string>
-    <string name="server_link_no_session">Melde dich zuerst in dieser App bei Spotify an.</string>
     <string name="server_link_address">Serveradresse (https://… oder http:// in deinem Netz)</string>
-    <string name="server_link_button">Server verknüpfen</string>
     <string name="server_link_ok">Verknüpft: Die Weboberfläche des Servers hat jetzt dein Spotify-Konto.</string>
     <string name="server_link_insecure">Nicht über einfaches http an eine Adresse außerhalb deines Netzes: Die Sitzung ginge unverschlüsselt hinaus. Nimm https.</string>
     <string name="server_link_bad_address">Das ist keine Serveradresse.</string>
@@ -164,7 +161,6 @@
     <string name="my_devices_problem_room">Sie ließen sich nicht zum gemeinsamen Spielen verbinden.</string>
     <string name="my_devices_previous">Zurück</string>
     <string name="my_devices_next_song">Weiter</string>
-    <string name="my_devices_play_pause">Abspielen oder pausieren</string>
     <string name="my_devices_close">Schließen</string>
     <string name="ytm_account">YouTube-Music-Konto</string>
     <string name="ytm_account_desc">Optional. Zeigt die Bibliothek deines Kontos neben der auf diesem Gerät und speichert Likes und Ergänzungen zu Playlists auch dort. Songs laufen weiterhin ohne dein Konto.</string>
@@ -563,7 +559,12 @@ Strg + ↑ ↓: Lautstärke</string>
     <string name="sounds_play">Abspielen</string>
     <string name="sounds_again">Andere</string>
     <string name="sounds_like">Klingt nach: %1$s</string>
-    <string name="sounds_map_desc">Ähnlich klingende Lieder liegen beieinander. Tippe auf eine Stelle, um sie zu hören, oder zeichne eine Linie, der die Warteschlange folgt.</string>
+    <string name="sounds_map_desc">Lieder, die ähnlich klingen, liegen beisammen. Tippe auf einen Bereich, um hineinzugehen, und auf ein Lied, um zu sehen, welche dazu passen.</string>
+    <string name="sounds_map_deep">In 3D ansehen</string>
+    <string name="sounds_map_flat">Von oben ansehen</string>
+    <string name="sounds_map_mixes">Grüne Linien: Tempo und Tonart passen, sie lassen sich gut mischen.</string>
+    <string name="sounds_map_songs">%1$d Lieder</string>
+    <string name="sounds_map_go">Zum Bereich %1$s</string>
     <string name="sounds_map_drawing">Zeichne eine Linie über die Karte: Die Lieder daran werden in dieser Reihenfolge gespielt.</string>
     <string name="sounds_map_draw">Linie zum Abspielen zeichnen</string>
     <string name="sounds_map_whole">Ganze Karte zeigen</string>

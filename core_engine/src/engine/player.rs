@@ -86,8 +86,8 @@ struct Track {
     level: Level,
     /// `level`, as a linear gain that moves smoothly when the settings change.
     gain: Ramp,
-    /// How much of the voice is heard, in a song whose voice comes apart ([`crate::voice`]); `None` in any other.
-    voice: Option<Ramp>,
+    /// How much of each part is heard, in a song that comes apart ([`crate::voice`]); `None` in any other.
+    mix: Option<[Ramp; 4]>,
     resampler: Option<Resampler>,
     /// Where the decoder is in the track's own time: `base_ms` plus `frames` at its rate.
     base_ms: u64,
@@ -112,7 +112,7 @@ impl Track {
             decoder,
             gain: Ramp::at(level.linear(cfg)),
             level,
-            voice: None,
+            mix: None,
             resampler: None,
             base_ms: start_ms,
             frames: 0,
@@ -157,7 +157,7 @@ struct Shaping {
     between_ms: u32,
     skip_silence: bool,
     level: LevelConfig,
-    voice: f32,
+    mix: crate::voice::Mix,
 }
 
 /// One decoded block, converted to the device's format.
@@ -207,6 +207,8 @@ pub(crate) struct Player<E: Env> {
     preloading: Option<Token>,
     /// How the current track goes into that `Token`.
     mix: Option<(Token, crate::insight::Mix)>,
+    /// The metronome, and the track it is over.
+    clicks: Option<(Token, effects::Clicks)>,
     wants_play: bool,
     volume: f32,
     fade_ms: u32,
@@ -248,6 +250,7 @@ impl<E: Env> Player<E> {
             loading: None,
             preloading: None,
             mix: None,
+            clicks: None,
             wants_play: false,
             volume: 1.0,
             fade_ms: 0,
@@ -408,6 +411,9 @@ impl<E: Env> Player<E> {
                 self.mix = mix.map(|m| (token, m));
                 self.cue_next();
             }
+            Msg::Cmd(Command::SetClicks { token, clicks }) => {
+                self.clicks = clicks.map(|c| (token, c));
+            }
             Msg::Cmd(Command::ClearNext) => {
                 self.next = None;
                 self.mix = None;
@@ -517,7 +523,7 @@ impl<E: Env> Player<E> {
             between_ms: self.effects.fades.between_songs_ms,
             skip_silence: self.effects.skip_silence,
             level: self.effects.level,
-            voice: self.effects.voice,
+            mix: self.effects.mix(),
         }
     }
 
@@ -821,8 +827,8 @@ impl<E: Env> Player<E> {
                 None => self.current.as_ref().map(|t| t.token),
             };
             let step = match (self.current.as_mut(), self.xfade.as_mut()) {
-                (Some(outgoing), Some(x)) => crossfade_step(outgoing, x, format, &how),
-                (Some(track), None) => produce(track, format, &how),
+                (Some(outgoing), Some(x)) => crossfade_step(outgoing, x, format, &how, self.clicks.as_ref()),
+                (Some(track), None) => produce(track, format, &how, self.clicks.as_ref()),
                 (None, _) => return,
             };
             match step {
@@ -1090,6 +1096,7 @@ fn produce(
     track: &mut Track,
     format: Format,
     how: &Shaping,
+    clicks: Option<&(Token, effects::Clicks)>,
 ) -> Result<Option<Produced>, EngineError> {
     let Some(block) = track.decoder.next_block()? else {
         if let Some(overheard) = track.overheard.take() {
@@ -1103,11 +1110,16 @@ fn produce(
     let rate = block.sample_rate.max(1);
     let mut channels = block.channels.max(1);
     let mut samples = block.samples;
-    if channels == 4 && track.sung() {
-        let voice = track.voice.get_or_insert_with(|| Ramp::at(how.voice));
-        voice.set(how.voice, effects::smooth_frames(rate));
-        samples = samples.as_chunks::<4>().0.iter().flat_map(|f| crate::voice::fold(f, voice.tick())).collect();
+    if matches!(channels, 4 | 8) && track.sung() {
+        let mix = track.mix.get_or_insert_with(|| how.mix.map(Ramp::at));
+        for (part, to) in mix.iter_mut().zip(how.mix) {
+            part.set(to, effects::smooth_frames(rate));
+        }
+        samples = samples.chunks_exact(channels).flat_map(|f| crate::voice::fold(f, &std::array::from_fn(|i| mix[i].tick()))).collect();
         channels = 2;
+    }
+    if let Some((_, clicks)) = clicks.filter(|(token, _)| *token == track.token) {
+        clicks.over(&mut samples, channels, rate, track.position_ms());
     }
     let frames = (samples.len() / channels) as u64;
     let dropped = if how.skip_silence {
@@ -1167,13 +1179,14 @@ fn crossfade_step(
     x: &mut Crossfade,
     format: Format,
     how: &Shaping,
+    clicks: Option<&(Token, effects::Clicks)>,
 ) -> Result<Option<Produced>, EngineError> {
     // Neither skips silence while they overlap: their ends are what is being mixed.
     let plain = Shaping {
         skip_silence: false,
         ..*how
     };
-    let Some(incoming) = produce(&mut x.incoming, format, &plain)? else {
+    let Some(incoming) = produce(&mut x.incoming, format, &plain, clicks)? else {
         return Ok(None);
     };
     let mut mixed = incoming.samples;
@@ -1181,7 +1194,7 @@ fn crossfade_step(
     mixed.drain(..left_out);
     x.skip -= left_out;
     while !x.outgoing_done && x.outgoing.len() < mixed.len() {
-        match produce(outgoing, format, &plain) {
+        match produce(outgoing, format, &plain, clicks) {
             Ok(Some(block)) => match &mut x.stretch {
                 Some(stretch) => stretch.process(&block.samples, &mut x.outgoing),
                 None => x.outgoing.extend_from_slice(&block.samples),

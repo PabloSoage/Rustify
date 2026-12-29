@@ -1,13 +1,24 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/player/AudioSettings.kt
 package com.varuna.rustify.player
 
+import com.varuna.rustify.bridge.CoreRequests
 import com.varuna.rustify.bridge.NativeEngine
 import com.varuna.rustify.bridge.RustifyJson
 import com.varuna.rustify.engine.EffectsConfig
+import com.varuna.rustify.engine.Hearing
 import com.varuna.rustify.engine.SongJoin
 import com.varuna.rustify.engine.StandardEqualizer
 import com.varuna.rustify.engine.StereoConfig
+import com.varuna.rustify.platform.IO
 import com.varuna.rustify.platform.KeyValueStore
+import com.varuna.rustify.studio.Impulse
+import com.varuna.rustify.ui.AppFile
+import com.varuna.rustify.ui.child
+import com.varuna.rustify.ui.deleteFile
+import com.varuna.rustify.ui.fullPath
+import com.varuna.rustify.ui.writeAllBytes
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
@@ -55,6 +66,7 @@ object AutoEqProfiles {
  * and its subclass goes through their controllers instead.
  */
 open class AudioSettings(val prefs: KeyValueStore) {
+
     /** One band of the equaliser: its centre, its range and where it is, in millibels. */
     data class EqBand(val index: Int, val centerHz: Int, val minMb: Int, val maxMb: Int, val levelMb: Int)
 
@@ -107,6 +119,38 @@ open class AudioSettings(val prefs: KeyValueStore) {
 
     // ── The rest of the effects ─────────────────────────────────────────────────────────────────
 
+    /** What each ear needs ([Hearing]); null for nothing. */
+    fun ears(): List<List<Float>>? = Hearing.read(prefs.getString(EffectsConfig.KEY_EARS))
+
+    fun setEars(gains: List<List<Float>>?) {
+        prefs.putString(EffectsConfig.KEY_EARS, gains?.let(Hearing::write).orEmpty())
+        effectsChanged()
+    }
+
+    /** The impulse response in use, by the name its file had; null for none. */
+    fun impulse(): String? = prefs.getString(KEY_IMPULSE_NAME)?.takeIf { prefs.getString(EffectsConfig.KEY_IMPULSE).orEmpty().isNotEmpty() }
+
+    /** Keeps [wav] in [folder] and puts everything through it; null leaves it. Throws for a file that is none. */
+    suspend fun setImpulse(folder: AppFile, name: String, wav: ByteArray?): Impulse? {
+        val before = prefs.getString(EffectsConfig.KEY_IMPULSE).orEmpty()
+        val about = wav?.let { CoreRequests.impulseRead(it) }
+        // By what is in it, so that another of the same name is another file.
+        val file = wav?.let { folder.child("impulse-${it.contentHashCode().toUInt()}.wav") }
+        if (file != null) withContext(Dispatchers.IO) { file.writeAllBytes(wav) }
+        prefs.putString(KEY_IMPULSE_NAME, name)
+        prefs.putString(EffectsConfig.KEY_IMPULSE, file?.fullPath.orEmpty())
+        effectsChanged()
+        if (before.isNotEmpty() && before != file?.fullPath) withContext(Dispatchers.IO) { runCatching { AppFile(before).deleteFile() } }
+        return about
+    }
+
+    /** iOS moves the app's folder with each update: the file is where [folder] is now. */
+    fun findImpulse(folder: AppFile) {
+        val kept = prefs.getString(EffectsConfig.KEY_IMPULSE).orEmpty().ifEmpty { return }
+        val now = folder.child(kept.replace('\\', '/').substringAfterLast('/')).fullPath
+        if (now != kept) prefs.putString(EffectsConfig.KEY_IMPULSE, now)
+    }
+
     open fun stereo(): StereoConfig = StereoConfig(
         balance = prefs.getInt(EffectsConfig.KEY_STEREO_BALANCE, 0),
         mono = prefs.getBoolean(EffectsConfig.KEY_STEREO_MONO, false),
@@ -156,6 +200,7 @@ open class AudioSettings(val prefs: KeyValueStore) {
     fun setPreviousAlways(on: Boolean) = prefs.putBoolean(KEY_PREVIOUS_ALWAYS, on)
 
     companion object {
+        private const val KEY_IMPULSE_NAME = "impulse_name"
         const val KEY_AUTOPLAY_RADIO = "settings_autoplay_radio"
         const val KEY_PREVIOUS_ALWAYS = "previous_always_goes_back"
     }

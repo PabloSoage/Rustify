@@ -17,7 +17,9 @@ import com.varuna.rustify.ui.Microphone
 import com.varuna.rustify.ui.Sound
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -40,33 +42,28 @@ class AndroidMicrophone(private val context: Context) : Microphone {
     private suspend fun allowed(): Boolean {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) return true
         val answer = CompletableDeferred<Boolean>().also { asking = it }
-        ask()
+        withContext(Dispatchers.Main) { ask() }
         return answer.await()
     }
 
     @SuppressLint("MissingPermission") // [allowed] is that check.
-    override suspend fun record(ms: Int): Sound? {
-        if (!allowed()) return null
-        return withContext(Dispatchers.IO) {
-            val room = maxOf(AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT), RATE)
-            val recorder = AudioRecord(MediaRecorder.AudioSource.MIC, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, room)
-            try {
-                if (recorder.state != AudioRecord.STATE_INITIALIZED) return@withContext null
-                recorder.startRecording()
-                val samples = ShortArray((RATE.toLong() * ms / 1_000).toInt())
-                var have = 0
-                while (have < samples.size) {
-                    ensureActive()
-                    val read = recorder.read(samples, have, minOf(samples.size - have, RATE / 10))
-                    if (read <= 0) return@withContext null
-                    have += read
-                }
-                Sound(samples, RATE)
-            } finally {
-                recorder.release()
+    override fun hear(): Flow<Sound> = flow {
+        if (!allowed()) return@flow
+        val room = maxOf(AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT), RATE)
+        val recorder = AudioRecord(MediaRecorder.AudioSource.MIC, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, room)
+        try {
+            if (recorder.state != AudioRecord.STATE_INITIALIZED) return@flow
+            recorder.startRecording()
+            while (true) {
+                val piece = ShortArray(RATE / 20)
+                val read = recorder.read(piece, 0, piece.size)
+                if (read <= 0) return@flow
+                emit(Sound(if (read == piece.size) piece else piece.copyOf(read), RATE))
             }
+        } finally {
+            recorder.release()
         }
-    }
+    }.flowOn(Dispatchers.IO)
 
     private companion object {
         const val RATE = 16_000

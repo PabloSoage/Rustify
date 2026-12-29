@@ -42,6 +42,16 @@ pub async fn get_json_or_default<E: Env, T: DeserializeOwned + Default>(key: &st
     }
 }
 
+/// Reads what is about to be changed and written back. Nothing there, or something nobody can read any more, is
+/// the default; storage that did not answer is an error, or the change would be written over what was there.
+pub async fn get_json_to_change<E: Env, T: DeserializeOwned + Default>(key: &str) -> Result<T, EnvError> {
+    match get_json::<E, T>(key).await {
+        Ok(value) => Ok(value.unwrap_or_default()),
+        Err(EnvError::Serde(_)) => Ok(T::default()),
+        Err(e) => Err(e),
+    }
+}
+
 /// Maps a storage key onto a safe file name.
 ///
 /// Keys come from code, not from users, but this is the function that stands between a key and the

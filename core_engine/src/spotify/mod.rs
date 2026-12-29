@@ -9,6 +9,7 @@ mod web_player;
 pub mod models;
 pub mod user;
 pub mod album;
+pub mod analysis;
 pub mod artist;
 pub mod playlist;
 pub mod track;

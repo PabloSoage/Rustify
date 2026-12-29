@@ -23,7 +23,7 @@ impl Overheard {
         let (tx, rx) = channel();
         let listening = move || {
             let rt = crate::get_runtime();
-            if rt.block_on(insight::known::<E>(&track_id)).is_some_and(|k| k.sound.is_some()) {
+            if rt.block_on(insight::known::<E>(&track_id)).is_some_and(|k| k.is_whole()) {
                 return;
             }
             let mut listener: Option<(Listener, u32, usize)> = None;
@@ -37,7 +37,7 @@ impl Overheard {
                         listener.push(&samples);
                     }
                     Heard::End => {
-                        let Some(heard) = listener.and_then(|l| l.0.finish()) else { return };
+                        let Some(heard) = listener.and_then(|l| l.0.finish(rt.block_on(insight::told_meter::<E>(&track_id)))) else { return };
                         if rt.block_on(insight::keep::<E>(&track_id, &heard)).is_ok() {
                             let _ = events.send(Event::Heard { token });
                         }

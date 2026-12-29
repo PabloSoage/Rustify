@@ -18,6 +18,11 @@ import com.varuna.rustify.ui.AppServices
 import com.varuna.rustify.ui.LyricsTranslation
 import com.varuna.rustify.ui.screens.CanvasVideoPlayer
 import com.varuna.rustify.ui.screens.YouTubeVideoPlayer
+import androidx.core.net.toUri
+import androidx.documentfile.provider.DocumentFile
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.StateFlow
 
 /** [AppServices] over the objects the phone always had; everything is available here. */
@@ -25,6 +30,39 @@ class AndroidAppServices(context: Context) : AppServices {
     private val app = context.applicationContext
 
     override fun can(feature: AppServices.Feature): Boolean = true
+
+    private val noise by lazy { com.varuna.rustify.audio.NoiseLoop(app) }
+    override suspend fun noise(sound: com.varuna.rustify.studio.NoiseSound?, level: Float) = noise.play(sound, level)
+
+    override val pulse: ((Boolean) -> Unit)? by lazy {
+        @Suppress("DEPRECATION") // VibratorManager is Android 12's.
+        val motor = app.getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator
+        motor?.takeIf { it.hasVibrator() }?.let { vibrator ->
+            { strong: Boolean ->
+                val effect = if (android.os.Build.VERSION.SDK_INT >= 26) android.os.VibrationEffect.createOneShot(if (strong) 38 else 22, if (vibrator.hasAmplitudeControl()) (if (strong) 230 else 110) else android.os.VibrationEffect.DEFAULT_AMPLITUDE) else null
+                @Suppress("DEPRECATION")
+                if (effect != null) vibrator.vibrate(effect) else vibrator.vibrate(if (strong) 38L else 22L)
+            }
+        }
+    }
+
+    override val motion: kotlinx.coroutines.flow.Flow<Float>? by lazy {
+        val sensors = app.getSystemService(Context.SENSOR_SERVICE) as? android.hardware.SensorManager
+        val one = sensors?.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER)
+        one?.let {
+            kotlinx.coroutines.flow.callbackFlow {
+                val listener = object : android.hardware.SensorEventListener {
+                    override fun onSensorChanged(event: android.hardware.SensorEvent) {
+                        val (x, y, z) = event.values
+                        trySend(kotlin.math.sqrt(x * x + y * y + z * z) / android.hardware.SensorManager.GRAVITY_EARTH)
+                    }
+                    override fun onAccuracyChanged(sensor: android.hardware.Sensor?, accuracy: Int) = Unit
+                }
+                sensors.registerListener(listener, it, 20_000)
+                awaitClose { sensors.unregisterListener(listener) }
+            }
+        }
+    }
 
     override fun systemAccent(): androidx.compose.ui.graphics.Color? =
         if (android.os.Build.VERSION.SDK_INT >= 31) androidx.compose.ui.graphics.Color(app.getColor(android.R.color.system_accent1_200)) else null
@@ -34,6 +72,29 @@ class AndroidAppServices(context: Context) : AppServices {
 
     override suspend fun withLocalFile(trackId: String, writes: Boolean, block: suspend (path: String) -> Unit) =
         com.varuna.rustify.bridge.LocalFiles.with(app, trackId, writes, block)
+
+    private val downloadFolder: String?
+        get() = app.getSharedPreferences("rustify_settings", Context.MODE_PRIVATE).getString("download_directory", null)?.takeIf { it.isNotBlank() }
+
+    // The core writes files, and the user's folder is not one: they are made here first.
+    override fun writeFolder(name: String): String? =
+        downloadFolder?.let { java.io.File(app.cacheDir, "cut/$name").also { dir -> dir.deleteRecursively() }.path }
+
+    override suspend fun moveIn(files: List<String>): Boolean = withContext(Dispatchers.IO) {
+        val from = files.map { java.io.File(it) }
+        val moved = runCatching {
+            val tree = checkNotNull(DocumentFile.fromTreeUri(app, checkNotNull(downloadFolder).toUri()))
+            val name = checkNotNull(from.first().parentFile).name
+            val into = checkNotNull(tree.findFile(name)?.takeIf { it.isDirectory } ?: tree.createDirectory(name))
+            for (file in from) {
+                val out = checkNotNull(into.createFile("audio/flac", file.name))
+                checkNotNull(app.contentResolver.openOutputStream(out.uri)).use { to -> file.inputStream().use { it.copyTo(to) } }
+                file.delete()
+            }
+        }.onFailure { android.util.Log.w("AndroidAppServices", "the songs could not be put in the folder", it) }
+        from.firstOrNull()?.parentFile?.deleteRecursively()
+        moved.isSuccess
+    }
 
     override fun hasAlarm() = true
     override fun alarmSetsVolume() = true
@@ -82,8 +143,8 @@ class AndroidAppServices(context: Context) : AppServices {
 
     override val audioSettings = com.varuna.rustify.player.AndroidAudioSettings(app)
 
-    override suspend fun translateLyrics(key: String, lines: List<String>, onProgress: (LyricsTranslation) -> Unit): LyricsTranslation =
-        LyricsTranslator.translate(key, lines, onProgress = onProgress)
+    override suspend fun translateLyrics(key: String, lines: List<String>, from: Int, onProgress: (LyricsTranslation) -> Unit): LyricsTranslation =
+        LyricsTranslator.translate(key, lines, from = from, onProgress = onProgress)
 
     override fun translationTarget(): String = LyricsTranslator.targetLanguage()
 
@@ -98,13 +159,7 @@ class AndroidAppServices(context: Context) : AppServices {
         YouTubeVideoPlayer(video, AudioPlayerService.getInstance(app))
     }
 
-    @Composable
-    override fun JamDialog(onDismiss: () -> Unit) = com.varuna.rustify.ui.components.JamDialog(onDismiss = onDismiss)
-
-    @Composable
-    override fun inJam(): Boolean = Jam.ui.collectAsState().value.role != Jam.Role.NONE
-
-    override val jamRoom: com.varuna.rustify.jam.JamRoom = Jam.room(app)
+    override val jam: com.varuna.rustify.jam.JamSession = Jam.of(app)
 
     @Composable
     override fun djActive(): Boolean = DjAutoController.state.collectAsState().value != null
@@ -136,6 +191,13 @@ class AndroidAppServices(context: Context) : AppServices {
     // Gemini Nano, the same model the DJ's local mode uses.
     private val chat by lazy { com.varuna.rustify.dj.NanoChatModel(app) }
     override fun chatModel(): com.varuna.rustify.dj.ChatModel = chat
+
+    override suspend fun clearAudioCache() = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        // Through the player, which has it open: its folder pulled from under it would leave it reading what is not there.
+        val cache = com.varuna.rustify.player.AudioPlayerService.getCache(app)
+        cache.keys.toList().forEach(cache::removeResource)
+        listOf("noise", "tools", "cut", "WebView").forEach { java.io.File(app.cacheDir, it).deleteRecursively() }
+    }
 
     override val logs: com.varuna.rustify.util.LogBook get() = com.varuna.rustify.util.LogCapture
 }

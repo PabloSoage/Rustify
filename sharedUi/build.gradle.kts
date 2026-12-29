@@ -141,10 +141,20 @@ kotlin {
     }
 }
 
+// src/commonMain/composeResources, with Indonesian under its old name too: Android calls it "in" up to 14
+// and "id" from 15 on, as everything else does, and Compose looks for the folder of that very name.
+val interfaceResources = tasks.register<Sync>("interfaceResources") {
+    val sources = layout.projectDirectory.dir("src/commonMain/composeResources")
+    from(sources)
+    from(sources.dir("values-id")) { into("values-in") }
+    into(layout.buildDirectory.dir("interfaceResources"))
+}
+
 compose.resources {
     // Res.string.x, the generated accessors, under one package the app and the desktop import.
     packageOfResClass = "com.varuna.rustify.ui.resources"
     publicResClass = true
+    customDirectory("commonMain", interfaceResources.map { layout.projectDirectory.dir(it.destinationDir.path) })
 }
 
 // The Google OAuth client the desktop and iOS sign in to Drive with: the phone's "browser" client

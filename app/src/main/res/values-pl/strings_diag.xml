@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_diagnostics">Diagnostyka / Dzienniki</string>
+    <string name="settings_capture_logs">Zapisuj dzienniki</string>
+    <string name="settings_capture_logs_desc">Zapisuje logcat tej aplikacji, by diagnozować problemy bez ADB.</string>
+    <string name="settings_view_logs">Pokaż dzienniki</string>
+
+</resources>

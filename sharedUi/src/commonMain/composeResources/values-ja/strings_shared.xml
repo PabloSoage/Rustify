@@ -86,10 +86,7 @@
     <string name="web_downloads_on_server">ダウンロードはサーバーのダウンロード用フォルダーに保存され、どのブラウザーから開いてもその音楽に加わります。</string>
     <string name="web_downloads_no_folder">サーバーにダウンロード用フォルダーがありません。ブラウザーからダウンロードするには --download-dir を付けて起動してください。</string>
     <string name="server_link_title">自分の Rustify サーバー</string>
-    <string name="server_link_desc">このアプリの Spotify セッションを自分の rustify-server（NAS やパソコンの Web 版）に渡し、アカウントで開けるようにします。アカウントは変更されません。</string>
-    <string name="server_link_no_session">先にこのアプリで Spotify にログインしてください。</string>
     <string name="server_link_address">サーバーのアドレス（https://…、またはネットワーク内の http://）</string>
-    <string name="server_link_button">サーバーと連携</string>
     <string name="server_link_ok">連携しました。サーバーの Web 版で Spotify アカウントが使えます。</string>
     <string name="server_link_insecure">ネットワーク外のアドレスへ暗号化なしの http では送れません。セッションが丸見えになります。https を使ってください。</string>
     <string name="server_link_bad_address">サーバーのアドレスではありません。</string>
@@ -162,7 +159,6 @@
     <string name="my_devices_problem_room">同時再生のための接続ができませんでした。</string>
     <string name="my_devices_previous">前へ</string>
     <string name="my_devices_next_song">次へ</string>
-    <string name="my_devices_play_pause">再生／一時停止</string>
     <string name="my_devices_close">閉じる</string>
     <string name="ytm_account">YouTube Music アカウント</string>
     <string name="ytm_account_desc">任意。アカウントのライブラリをこのデバイスのものと並べて表示し、「いいね」やプレイリストへの追加をアカウントにも保存します。曲の再生にアカウントは使いません。</string>
@@ -561,7 +557,12 @@ Ctrl + ↑ ↓：音量</string>
     <string name="sounds_play">再生</string>
     <string name="sounds_again">別の曲</string>
     <string name="sounds_like">音の特徴：%1$s</string>
-    <string name="sounds_map_desc">似た音の曲が近くに集まります。場所をタップすると再生、線を描くとキューがそれをたどります。</string>
+    <string name="sounds_map_desc">音の似た曲が集まっています。エリアをタップすると中に入り、曲をタップするとその曲に合う曲が見えます。</string>
+    <string name="sounds_map_deep">3Dで見る</string>
+    <string name="sounds_map_flat">上から見る</string>
+    <string name="sounds_map_mixes">緑の線：テンポとキーが合うので、きれいにつながります。</string>
+    <string name="sounds_map_songs">%1$d曲</string>
+    <string name="sounds_map_go">エリア「%1$s」へ</string>
     <string name="sounds_map_drawing">マップに線を描くと、その近くの曲が順番に再生されます。</string>
     <string name="sounds_map_draw">線を描いて再生</string>
     <string name="sounds_map_whole">全体を表示</string>

@@ -88,10 +88,7 @@
     <string name="web_downloads_on_server">Загрузки сохраняются на сервере, в его папке загрузок, и становятся частью его музыки в любом браузере, который его открывает.</string>
     <string name="web_downloads_no_folder">У сервера нет папки для загрузок. Запустите его с --download-dir, чтобы скачивать из браузера.</string>
     <string name="server_link_title">Ваш сервер Rustify</string>
-    <string name="server_link_desc">Передайте своему rustify-server (веб-интерфейс на NAS или компьютере) сессию Spotify этого приложения, чтобы он открывался с вашим аккаунтом. В самом аккаунте ничего не меняется.</string>
-    <string name="server_link_no_session">Сначала войдите в Spotify в этом приложении.</string>
     <string name="server_link_address">Адрес сервера (https://… или http:// в вашей сети)</string>
-    <string name="server_link_button">Привязать сервер</string>
     <string name="server_link_ok">Привязано: у веб-интерфейса сервера теперь ваш аккаунт Spotify.</string>
     <string name="server_link_insecure">По обычному http за пределы вашей сети нельзя: сессия ушла бы в открытом виде. Используйте https.</string>
     <string name="server_link_bad_address">Это не адрес сервера.</string>
@@ -164,7 +161,6 @@
     <string name="my_devices_problem_room">Не удалось соединить устройства для совместного воспроизведения.</string>
     <string name="my_devices_previous">Назад</string>
     <string name="my_devices_next_song">Вперёд</string>
-    <string name="my_devices_play_pause">Играть или пауза</string>
     <string name="my_devices_close">Закрыть</string>
     <string name="ytm_account">Аккаунт YouTube Music</string>
     <string name="ytm_account_desc">Необязательно. Показывает медиатеку аккаунта рядом с медиатекой устройства и сохраняет туда ваши лайки и добавления в плейлисты. Сами треки по-прежнему играют без вашего аккаунта.</string>
@@ -563,7 +559,12 @@ Ctrl + ↑ ↓: громкость</string>
     <string name="sounds_play">Слушать</string>
     <string name="sounds_again">Другие</string>
     <string name="sounds_like">Звучит как: %1$s</string>
-    <string name="sounds_map_desc">Похожие песни рядом. Коснитесь места, чтобы услышать его, или проведите линию, и очередь пойдёт по ней.</string>
+    <string name="sounds_map_desc">Похожие по звучанию песни лежат рядом. Нажмите на область, чтобы войти в неё, и на песню, чтобы увидеть, какие к ней подходят.</string>
+    <string name="sounds_map_deep">Показать в 3D</string>
+    <string name="sounds_map_flat">Показать сверху</string>
+    <string name="sounds_map_mixes">Зелёные линии: темп и тональность подходят, такие песни хорошо сводятся.</string>
+    <string name="sounds_map_songs">Песен: %1$d</string>
+    <string name="sounds_map_go">К области %1$s</string>
     <string name="sounds_map_drawing">Проведите линию по карте: песни вдоль неё прозвучат по порядку.</string>
     <string name="sounds_map_draw">Нарисовать линию для прослушивания</string>
     <string name="sounds_map_whole">Вся карта</string>

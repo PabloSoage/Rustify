@@ -45,6 +45,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
+import com.varuna.rustify.bridge.Plugins
+import androidx.compose.runtime.collectAsState
 import com.varuna.rustify.bridge.SongInsight
 import com.varuna.rustify.player.PlayerController
 import com.varuna.rustify.player.rememberSongInsight
@@ -72,12 +74,18 @@ internal fun Visualizer(player: PlayerController, onDismiss: () -> Unit) {
     val track = state.currentTrack
     val insight = rememberSongInsight(track?.id)
     val position = rememberSmoothPosition(state.positionMs, state.isPlaying)
-    var tunnel by rememberSaveable { mutableStateOf(false) }
+    // The halo, the tunnel, and then the plugins' own; a tap goes to the next.
+    var shown by rememberSaveable { mutableStateOf(0) }
+    val plugins = Plugins.all.collectAsState().value.filter { it.does(Plugins.VISUAL) }
+    LaunchedEffect(Unit) { Plugins.ready() }
+    val plugin = plugins.getOrNull(shown - 2)
+    val tunnel = shown == 1
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().background(Color.Black).keepScreenOn().noRippleClickable { tunnel = !tunnel }) {
+        Box(Modifier.fillMaxSize().background(Color.Black).keepScreenOn().noRippleClickable { shown = (shown + 1) % (2 + plugins.size) }) {
             val look = remember(insight) { Look(insight ?: SongInsight()) }
-            Canvas(Modifier.fillMaxSize()) { if (tunnel) tunnel(look, position.value) else halo(look, position.value) }
-            if (!tunnel) AsyncImage(
+            if (plugin != null) PluginPicture(plugin, look, position, insight)
+            else Canvas(Modifier.fillMaxSize()) { if (tunnel) tunnel(look, position.value) else halo(look, position.value) }
+            if (shown == 0) AsyncImage(
                 model = track?.album?.images?.maxByOrNull { it.width ?: 0 }?.url,
                 contentDescription = null, contentScale = ContentScale.Crop,
                 modifier = Modifier.align(Alignment.Center).size(COVER_DP.dp).graphicsLayer {
@@ -136,7 +144,7 @@ internal class Look(private val insight: SongInsight) {
         val i = insight.beats.binarySearch(ms).let { if (it >= 0) it else -it - 2 }
         if (i < 0) return 0f
         val since = (ms - insight.beats[i]).toFloat()
-        return exp(-since / 170f) * if ((i - insight.bar).mod(4) == 0) 1f else 0.6f
+        return exp(-since / 170f) * if (insight.beatAt(insight.beats[i]) == 0) 1f else 0.6f
     }
 
     /** How loud it is there, 0 to 1, without steps from one stretch to the next. */
@@ -158,10 +166,10 @@ internal class Look(private val insight: SongInsight) {
     }
 
     private fun of(chord: Int): Color {
-        if (chord !in 0 until SongInsight.NO_CHORD) return Color(0xFF8A8A8A)
-        val minor = chord >= 12
+        val root = SongInsight.rootOf(chord) ?: return Color(0xFF8A8A8A)
+        val minor = SongInsight.isMinor(chord)
         // Fifth by fifth round the hues, a minor chord with its relative major and darker.
-        val hue = (if (minor) (chord + 3) % 12 else chord) * 7 % 12 * 30f
+        val hue = (if (minor) (root + 3) % 12 else root) * 7 % 12 * 30f
         return Color.hsl(hue, 0.75f, if (minor) 0.5f else 0.62f)
     }
 }

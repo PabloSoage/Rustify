@@ -75,6 +75,7 @@ import com.varuna.rustify.ui.screens.HomeScreen
 import com.varuna.rustify.ui.screens.LibraryScreen
 import com.varuna.rustify.ui.screens.MetricsScreen
 import com.varuna.rustify.ui.screens.NewReleasesScreen
+import com.varuna.rustify.ui.screens.Overlays
 import com.varuna.rustify.ui.screens.PlaylistScreen
 import com.varuna.rustify.ui.screens.RadioScreen
 import com.varuna.rustify.ui.screens.SearchScreen
@@ -87,6 +88,7 @@ import com.varuna.rustify.ui.screens.YtMusicSearchScreen
 import com.varuna.rustify.util.LinkTarget
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import com.varuna.rustify.key
 import com.varuna.rustify.Screen
 import com.varuna.rustify.bridge.toFullTrack
 import com.varuna.rustify.homeError
@@ -141,10 +143,30 @@ fun RustifyApp(
             com.varuna.rustify.metrics.SpotifyPlays.keepSyncing(platform.prefs(), spotifyRepo)
         }
     }
+    // And in YouTube Music's.
+    val ytmAccount = com.varuna.rustify.bridge.YtmAccountSession.isConnected
+    LaunchedEffect(ytmAccount) {
+        if (ytmAccount) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            com.varuna.rustify.metrics.YtmPlays.keepSyncing(platform.prefs(), Unit)
+        }
+    }
     // The saved session was revoked: Home says so in place of its sections, once, instead of the
     // whole app turning into a login screen as it did up to 3.7.
     var sessionExpired by remember { mutableStateOf(false) }
     var showWebView by remember { mutableStateOf(false) }
+    var showYtmConnectDialog by remember { mutableStateOf(false) }
+    var showOnboarding by remember {
+        mutableStateOf(
+            com.varuna.rustify.ui.screens.OnboardingState.shouldShow(
+                prefs = platform.prefs(),
+                hasSpotifySession = spotifyRepo.hasSavedSession(),
+                hasYtmSession = com.varuna.rustify.bridge.YtmAccountSession.hasSavedCookie(platform),
+            )
+        )
+    }
+    var homeFeedMode by remember {
+        mutableStateOf(com.varuna.rustify.bridge.HomeFeedMode.load(platform.prefs()))
+    }
     var browseSections by remember { mutableStateOf<List<BrowseSection>?>(null) }
     // What you were in the middle of. Refreshed whenever Home becomes visible, because it changes
     // while you are elsewhere in the app — playing something is what updates it.
@@ -154,8 +176,15 @@ fun RustifyApp(
     var listenAgain by remember { mutableStateOf(com.varuna.rustify.bridge.ListenAgain()) }
     LaunchedEffect(Unit) { services.resumeDownloads() }
     LaunchedEffect(Unit) { com.varuna.rustify.bridge.SmartDownloads.start(platform, ytmRepo, services.lyrics) }
-    LaunchedEffect(Unit) { com.varuna.rustify.bridge.YtmAccountSession.start(platform) }
+    LaunchedEffect(Unit) {
+        com.varuna.rustify.bridge.YtmAccountSession.start(
+            platform = platform,
+            refreshCookie = shell::refreshYtmCookie,
+            clearProfile = shell::clearYtmLoginProfile,
+        )
+    }
     com.varuna.rustify.ui.screens.MyDevicesPresence(spotifyRepo, ytmRepo)
+    com.varuna.rustify.ui.screens.FriendsPresence()
     /** The row being resumed, if any — it refetches the context, which is not instant. */
     var resumingSessionId by remember { mutableStateOf<String?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -199,7 +228,7 @@ fun RustifyApp(
         back = { if (navigationStack.size > 1) navigationStack.removeAt(navigationStack.lastIndex) },
         isSignedInNow = { isLoggedIn },
         signIn = { showWebView = true },
-        isSigningInNow = { showWebView },
+        isSigningInNow = { showWebView || showOnboarding || showYtmConnectDialog },
         signedOut = {
             shell.onSignedOut()
             isLoggedIn = false
@@ -280,6 +309,7 @@ fun RustifyApp(
                     if (result.success) {
                         isLoggedIn = true
                         sessionExpired = false
+                        com.varuna.rustify.ui.screens.OnboardingState.markCompleted(platform.prefs())
                         // Whatever sent us to the login screen is over. Without this, the "Saved
                         // session expired" that the start-up restore left here outlived the login
                         // that answered it, and Home showed it with a retry button over a session
@@ -301,6 +331,33 @@ fun RustifyApp(
                 }
             },
             onCancel = { showWebView = false }
+        )
+        return
+    }
+
+    if (showYtmConnectDialog) {
+        com.varuna.rustify.ui.screens.YtmConnectDialog(
+            shell = shell,
+            onDone = {
+                showYtmConnectDialog = false
+                if (com.varuna.rustify.bridge.YtmAccountSession.isConnected) {
+                    com.varuna.rustify.ui.screens.OnboardingState.markCompleted(platform.prefs())
+                }
+            },
+        )
+    }
+
+    if (showOnboarding) {
+        com.varuna.rustify.ui.screens.OnboardingScreen(
+            spotifyConnected = isLoggedIn,
+            spotifyBusy = isRunning,
+            spotifyError = errorMessage,
+            onConnectSpotify = { showWebView = true },
+            onConnectYtm = { showYtmConnectDialog = true },
+            onDone = {
+                com.varuna.rustify.ui.screens.OnboardingState.markCompleted(platform.prefs())
+                showOnboarding = false
+            },
         )
         return
     }
@@ -334,6 +391,10 @@ fun RustifyApp(
     val lightsContext = coil3.compose.LocalPlatformContext.current
     LaunchedEffect(Unit) { if (lightsPlatform.kind != AppPlatform.Kind.WEB) Lights.follow(audioPlayerService, lightsPlatform.prefs(), lightsServices, lightsContext) }
     LaunchedEffect(Unit) { DiscordStatus.follow(audioPlayerService, lightsPlatform) }
+    LaunchedEffect(Unit) { NowPlayingFiles.follow(audioPlayerService, lightsPlatform) }
+    LaunchedEffect(Unit) { lightsServices.pulse?.let { com.varuna.rustify.player.BeatPulse.follow(audioPlayerService, lightsPlatform.prefs(), it) } }
+    // Not tied to the screen: a song keeps its way with the app closed.
+    LaunchedEffect(Unit) { FollowedSongs.start(audioPlayerService, lightsPlatform, lightsServices) }
     LaunchedEffect(Unit) { com.varuna.rustify.util.RecentDownloads.follow(lightsServices.downloads, lightsPlatform.prefs()) }
     CoverAccent(currentTrack?.album?.images?.lastOrNull()?.url)
 
@@ -515,50 +576,13 @@ fun RustifyApp(
         contentWindowInsets = if (isLandscape || isTravelScreen) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets
     ) { paddingValues ->
         val contentModifier = if (isLandscape) {
-            modifier.fillMaxSize()
+            // Above the miniplayer. The song's own screen and the map have none, and take it all.
+            val whole = isTravelScreen || currentScreen is Screen.TrackDetail
+            modifier.fillMaxSize().padding(bottom = if (whole) 0.dp else paddingValues.calculateBottomPadding())
         } else {
             modifier.fillMaxSize().padding(paddingValues)
         }
-        val screenKey = when (currentScreen) {
-            is Screen.Home -> "Home"
-            is Screen.Search -> "Search"
-            is Screen.Library -> "Library"
-            is Screen.PlaylistDetail -> "PlaylistDetail_${currentScreen.id}"
-            is Screen.AlbumDetail -> "AlbumDetail_${currentScreen.id}"
-            is Screen.ArtistDetail -> "ArtistDetail_${currentScreen.id}"
-            is Screen.ArtistAllSongs -> "ArtistAllSongs_${currentScreen.id}"
-            is Screen.TrackDetail -> "TrackDetail_${currentScreen.id}"
-            is Screen.RadioDetail -> "RadioDetail_${currentScreen.trackId}"
-            is Screen.YtmSearch -> "YtmSearch"
-            is Screen.YtmAlbumDetail -> "YtmAlbumDetail_${currentScreen.browseId}"
-            is Screen.YtmArtistDetail -> "YtmArtistDetail_${currentScreen.channelId}"
-            is Screen.YtmPlaylistDetail -> "YtmPlaylistDetail_${currentScreen.playlistId}"
-            is Screen.YtmLocalPlaylistDetail -> "YtmLocalPlaylistDetail_${currentScreen.localId}"
-            is Screen.Settings -> "Settings"
-            is Screen.WebPlayer -> "WebPlayer"
-            is Screen.MatchEditor -> "MatchEditor"
-            is Screen.Downloads -> "Downloads"
-            is Screen.CustomDownload -> "CustomDownload"
-            is Screen.LogViewer -> "LogViewer"
-            is Screen.NanoChat -> "NanoChat"
-            is Screen.AudioLab -> "AudioLab"
-            is Screen.Metrics -> "Metrics"
-            is Screen.SmartPlaylists -> "SmartPlaylists"
-            is Screen.Blend -> "Blend"
-            is Screen.Sounds -> "Sounds"
-            is Screen.Stations -> "Stations"
-            is Screen.Podcasts -> "Podcasts"
-            is Screen.ImportPlaylist -> "ImportPlaylist"
-            is Screen.WhatSong -> "WhatSong"
-            is Screen.PodcastDetail -> "Podcast_${currentScreen.item.id}"
-            is Screen.Guess -> "Guess"
-            is Screen.Minigames -> "Minigames"
-            is Screen.Tundle -> "Tundle"
-            is Screen.NewReleases -> "NewReleases"
-            is Screen.Dj -> "Dj"
-            is Screen.Travel -> "Travel"
-            is Screen.TravelWithDestination -> "TravelDest_${currentScreen.lat}_${currentScreen.lon}"
-        }
+        val screenKey = currentScreen.key()
 
         val screenContent = remember(currentScreen) {
             movableContentOf {
@@ -605,6 +629,14 @@ fun RustifyApp(
                         LaunchedEffect(isLoggedIn) {
                             if (!isLoggedIn) publicSections = com.varuna.rustify.bridge.PublicHome.sections(platform, spotifyRepo)
                         }
+                        val withYtm = remember { platform.prefs().getBoolean("enable_ytm_music", true) }
+                        val ytmConnected = com.varuna.rustify.bridge.YtmAccountSession.isConnected
+                        val ytmSeeds = remember(currentTrack?.id, ytmRepo.favorites.size, ytmConnected) {
+                            com.varuna.rustify.ui.screens.ytmHomeSeeds(currentTrack?.id, ytmRepo.allFavorites)
+                        }
+                        // Kept three hours, and asked only when it is going to be seen.
+                        val showsYtm = withYtm && homeFeedMode != com.varuna.rustify.bridge.HomeFeedMode.SPOTIFY
+                        LaunchedEffect(currentScreen, ytmConnected, showsYtm) { if (showsYtm) ytmRepo.ensureHome(ytmSeeds) }
                         HomeScreen(
                             spotifyRepo = spotifyRepo,
                             browseSections = browseSections,
@@ -614,6 +646,24 @@ fun RustifyApp(
                             isSignedIn = isLoggedIn,
                             sessionExpired = sessionExpired,
                             onSignIn = { showWebView = true },
+                            feedMode = homeFeedMode,
+                            onFeedModeChange = { mode ->
+                                homeFeedMode = mode
+                                com.varuna.rustify.bridge.HomeFeedMode.save(platform.prefs(), mode)
+                            },
+                            youtube = if (!withYtm) null else com.varuna.rustify.ui.screens.HomeYouTube(
+                                home = ytmRepo.home,
+                                loading = ytmRepo.isHomeLoading,
+                                failed = ytmRepo.homeLoadFailed,
+                                connected = ytmConnected,
+                                currentTrackId = currentTrack?.id,
+                                onRefresh = { coroutineScope.launch { ytmRepo.ensureHome(ytmSeeds, force = true) } },
+                                onConnect = { showYtmConnectDialog = true },
+                                onPlay = { tracks, index -> audioPlayerService.loadPlaylist(tracks, index) },
+                                onOpenAlbum = { id, title -> navigationStack.add(Screen.YtmAlbumDetail(id, title)) },
+                                onOpenArtist = { id, name -> navigationStack.add(Screen.YtmArtistDetail(id, name)) },
+                                onOpenPlaylist = { id, title -> navigationStack.add(Screen.YtmPlaylistDetail(id, title)) },
+                            ),
                             onRetry = {
                                 if (!isLoggedIn) {
                                     coroutineScope.launch { publicSections = com.varuna.rustify.bridge.PublicHome.sections(platform, spotifyRepo, refresh = true) }
@@ -645,6 +695,7 @@ fun RustifyApp(
                                 navigationStack.add(Screen.Settings)
                             },
                             onSoundsClick = { navigationStack.add(Screen.Sounds()) },
+                            onToolsClick = { navigationStack.add(Screen.Tools()) },
                             onDownloadsClick = {
                                 navigationStack.add(Screen.Downloads)
                             },
@@ -657,6 +708,7 @@ fun RustifyApp(
                             onDjClick = {
                                 navigationStack.add(Screen.Dj)
                             },
+                            onFriendsClick = { navigationStack.add(Screen.Friends()) },
                             onTravelClick = {
                                 navigationStack.add(Screen.Travel)
                             },
@@ -738,6 +790,7 @@ fun RustifyApp(
                             onStations = { navigationStack.add(Screen.Stations) },
                             onPodcasts = { navigationStack.add(Screen.Podcasts) },
                             onMinigames = { navigationStack.add(Screen.Minigames) },
+                            onTools = { navigationStack.add(Screen.Tools()) },
                             onAddToQueue = { track -> audioPlayerService.enqueue(track) },
                             onGoToQueue = {
                                 currentTrack?.id?.let { id ->
@@ -756,6 +809,7 @@ fun RustifyApp(
                         )
                     }
                     is Screen.Library -> {
+                        val localMusic = stringResource(Res.string.settings_local_music)
                         LibraryScreen(
                             spotifyRepo = spotifyRepo,
                             isSignedIn = isLoggedIn,
@@ -785,13 +839,14 @@ fun RustifyApp(
                             onArtistClick = { id -> navigationStack.add(Screen.ArtistDetail(id)) },
                             onSmartPlaylists = { navigationStack.add(Screen.SmartPlaylists) },
                             onBlend = { navigationStack.add(Screen.Blend) },
+                            onFriends = { navigationStack.add(Screen.Friends()) },
                             onSounds = { navigationStack.add(Screen.Sounds()) },
                             onStations = { navigationStack.add(Screen.Stations) },
                             onPodcasts = { navigationStack.add(Screen.Podcasts) },
                             onImport = { navigationStack.add(Screen.ImportPlaylist) },
                             onWhatSong = { navigationStack.add(Screen.WhatSong(listen = false)) },
                             onGoToRadio = { id, name -> navigationStack.add(Screen.RadioDetail(id, name)) },
-                            onOpenSettings = { settingsCategory = SettingsSlot.SOURCES.name; navigationStack.add(Screen.Settings) },
+                            onOpenSettings = { Overlays.setting = localMusic; settingsCategory = SettingsSlot.SOURCES.name; navigationStack.add(Screen.Settings) },
                             ytmRepo = ytmRepo,
                             onYtmOpenSearch = { navigationStack.add(Screen.YtmSearch) },
                             onYtmOpenAlbum = { id, title -> navigationStack.add(Screen.YtmAlbumDetail(id, title)) },
@@ -1088,6 +1143,7 @@ fun RustifyApp(
                         onSmartPlaylists = { navigationStack.add(Screen.SmartPlaylists) },
                     )
                 }
+                is Screen.Tools -> com.varuna.rustify.ui.screens.ToolsScreen(currentScreen.tool, host, 0.dp)
                 is Screen.Minigames -> com.varuna.rustify.ui.screens.MinigamesScreen(
                     onTundle = { navigationStack.add(Screen.Tundle) },
                     onGuess = { navigationStack.add(Screen.Guess) },
@@ -1130,6 +1186,14 @@ fun RustifyApp(
                 is Screen.Blend -> com.varuna.rustify.ui.screens.BlendScreen(
                     spotifyRepo = spotifyRepo,
                     onPlay = { tracks, index -> audioPlayerService.loadPlaylist(tracks, index) },
+                    onBack = { host.back() },
+                )
+                is Screen.Friends -> com.varuna.rustify.ui.screens.FriendsScreen(
+                    chat = currentScreen.chat,
+                    player = audioPlayerService,
+                    onChat = { navigationStack.add(Screen.Friends(it)) },
+                    onSearch = { com.varuna.rustify.bridge.SearchFor.text = it; navigationStack.add(Screen.Search) },
+                    onLink = { navigateDeepLink(it, navigationStack, audioPlayerService, shell::resolveMapsLink) },
                     onBack = { host.back() },
                 )
                 is Screen.SmartPlaylists -> com.varuna.rustify.ui.screens.SmartPlaylistsScreen(

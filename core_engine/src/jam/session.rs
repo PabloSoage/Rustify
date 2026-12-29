@@ -147,7 +147,7 @@ fn current() -> Option<Arc<Live>> {
 // it is aws-lc, which needs CMake and NASM to cross-compile for Android; and what a recorded session
 // would show, once such a computer exists, is payloads sealed with a key that never crossed it.
 #[allow(deprecated)]
-fn tls_config() -> rustls::ClientConfig {
+pub(crate) fn tls_config() -> rustls::ClientConfig {
     let mut roots = rustls::RootCertStore::empty();
     roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
     rustls::ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))

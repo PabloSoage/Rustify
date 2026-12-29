@@ -78,11 +78,11 @@ internal fun AndroidAutoPreviewSection(context: Context) {
         if (enabled) {
             Spacer(Modifier.height(12.dp))
             // Async load (as in the car): also resolves Spotify playlists and albums.
-            var nodes by remember { mutableStateOf<List<com.varuna.rustify.player.AndroidAutoBrowse.Node>>(emptyList()) }
+            var nodes by remember { mutableStateOf<List<com.varuna.rustify.player.BrowseTree.Node>>(emptyList()) }
             var loadingNodes by remember { mutableStateOf(false) }
             LaunchedEffect(path) {
                 loadingNodes = true
-                nodes = com.varuna.rustify.player.AndroidAutoBrowse.childrenAsync(context, path.last(), ytmRepo)
+                nodes = com.varuna.rustify.player.BrowseTree.children(com.varuna.rustify.ui.AndroidAppPlatform(context), com.varuna.rustify.player.AudioPlayerService.getInstance(context), path.last(), ytmRepo)
                 loadingNodes = false
             }
             if (path.size > 1) {

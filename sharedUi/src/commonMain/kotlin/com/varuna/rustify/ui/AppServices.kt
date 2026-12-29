@@ -20,6 +20,24 @@ interface AppServices {
     fun can(feature: Feature): Boolean
 
     // Tempo, measured from the audio (Android decodes a window of the track with MediaCodec).
+    /** Where the core can write a folder called [name] for whoever uses this; null while there is nowhere (the web, or no folder chosen). */
+    fun writeFolder(name: String): String? = null
+
+    /** What was written in [writeFolder] goes where they will find it. */
+    suspend fun moveIn(files: List<String>): Boolean = true
+
+    /** [sound] under the music, or alone, at [level] (0 to 1); null stops it. Where the core plays, it plays it. */
+    suspend fun noise(sound: com.varuna.rustify.studio.NoiseSound?, level: Float) = com.varuna.rustify.bridge.CoreRequests.noisePlay(sound, level)
+
+    /** Opens or ends a party on the server and says what plays; null where there is no server to hold it. */
+    suspend fun party(open: Boolean?, took: List<String>, now: String?): PartyState? = null
+
+    /** The motor of the device, once, harder when it is [strong]; null where there is none. */
+    val pulse: ((strong: Boolean) -> Unit)? get() = null
+
+    /** How hard the device is being moved, in g, some fifty times a second, for as long as it is collected; null where it does not know. */
+    val motion: kotlinx.coroutines.flow.Flow<Float>? get() = null
+
     /** Audio tap for the audio lab screen (live PCM samples and rate); null where unavailable. */
     val audioLab: AudioLabTap? get() = null
 
@@ -51,10 +69,10 @@ interface AppServices {
 
     /**
      * Translates lyrics [lines] into the system's language (Android: ML Kit, on the device).
-     * [onProgress] gets partial outcomes (a model downloading, the lines done so far). Without
+     * Those from the one numbered [from], which is being sung, come first. [onProgress] gets partial outcomes (a model downloading, the lines done so far). Without
      * [Feature.TRANSLATION] it answers [LyricsTranslation.Failed] with [LyricsTranslation.UNAVAILABLE].
      */
-    suspend fun translateLyrics(key: String, lines: List<String>, onProgress: (LyricsTranslation) -> Unit): LyricsTranslation
+    suspend fun translateLyrics(key: String, lines: List<String>, from: Int, onProgress: (LyricsTranslation) -> Unit): LyricsTranslation
 
     /** The language [translateLyrics] translates into, as a language code. */
     fun translationTarget(): String
@@ -70,19 +88,8 @@ interface AppServices {
     @Composable
     fun PlayerVideo(video: Pair<String, String?>)
 
-    /**
-     * The Jam dialog. Android's is over its own Jam and the desktop's over the shared JamSession
-     * until the two are one (docs serie-4.x/27 §2.7), so each platform hands its own in.
-     */
-    @Composable
-    fun JamDialog(onDismiss: () -> Unit)
-
-    /** Whether this device is in a Jam right now (the player's Jam button goes green). */
-    @Composable
-    fun inJam(): Boolean
-
-    /** The same Jam, for "My devices" to open and enter by itself. */
-    val jamRoom: com.varuna.rustify.jam.JamRoom? get() = null
+    /** Listening together: the dialog's, the settings' and "My devices"', which opens and enters rooms by itself. */
+    val jam: com.varuna.rustify.jam.JamSession? get() = null
 
     /** Whether an autonomous DJ session is running (its button shows on the player). */
     @Composable
@@ -159,6 +166,9 @@ interface AppServices {
      * tuner, so theirs is what is opened; it is the radio that still works with the network down.
      */
     fun fmRadio(): (() -> Unit)? = null
+
+    /** Empties the player's cache, where there is one ([Feature.AUDIO_CACHE]). */
+    suspend fun clearAudioCache() {}
 
     /** The app's own log, for the log viewer. */
     val logs: com.varuna.rustify.util.LogBook
