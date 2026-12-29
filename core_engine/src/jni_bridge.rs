@@ -562,16 +562,17 @@ pub extern "system" fn Java_com_varuna_rustify_engine_SystemMediaControls_stopNa
     })
 }
 
-/// JNI Bridge: paints the desktop window's frame in the app's colours (a dark title bar on
+/// JNI Bridge: paints the desktop window's frame in the colour given (a dark title bar on
 /// Windows; nothing elsewhere). `hwnd` is the window's native handle. Answers whether it took.
 #[cfg(feature = "window-style")]
 #[no_mangle]
-pub extern "system" fn Java_com_varuna_rustify_engine_WindowStyle_darkFrameNative<'local>(
+pub extern "system" fn Java_com_varuna_rustify_engine_WindowStyle_frameNative<'local>(
     _env: EnvUnowned<'local>,
     _class: JClass<'local>,
     hwnd: jni::sys::jlong,
+    rgb: jni::sys::jint,
 ) -> jni::sys::jboolean {
-    window_style::dark_frame(hwnd as isize)
+    window_style::frame(hwnd as isize, rgb as u32)
 }
 
 /// JNI Bridge: sets the Windows AppUserModelID and registers `DisplayName` + `IconUri` under HKCU

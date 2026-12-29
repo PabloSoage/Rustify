@@ -351,6 +351,7 @@ fun TrackScreen(
                     val showVideo = mediaTab == 2 && videoUrl != null
                     val isVideoOrCanvas = showCanvas || showVideo
                     var uiVisible by remember { mutableStateOf(true) }
+                    com.varuna.rustify.ui.FrameLike(imgUrl, isVideoOrCanvas)
 
                     Box(modifier = Modifier.fillMaxSize()) {
                         // ── Background layer ──

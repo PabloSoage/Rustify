@@ -32,6 +32,9 @@ object Look {
         private set
     var black by mutableStateOf(false)
         private set
+    /** What the window shows along its top while that is not [AppBackground], for the frame around it on a computer. */
+    var top by mutableStateOf<Color?>(null)
+
     /** Empty for the green it always was. */
     var choice by mutableStateOf("")
         private set

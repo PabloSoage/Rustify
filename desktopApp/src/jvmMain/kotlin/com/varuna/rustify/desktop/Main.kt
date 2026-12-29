@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
@@ -360,7 +361,11 @@ fun main(args: Array<String>) {
             }
             // The window's native handle is what Windows attaches the media overlay to.
             val handle = window.windowHandle
-            LaunchedEffect(handle) { com.varuna.rustify.engine.WindowStyle.darkFrame(handle) }
+            LaunchedEffect(handle) {
+                snapshotFlow { com.varuna.rustify.ui.theme.Look.top ?: com.varuna.rustify.ui.theme.AppBackground }.collect {
+                    com.varuna.rustify.engine.WindowStyle.frame(handle, it.toArgb())
+                }
+            }
             LaunchedEffect(handle) {
                 MediaKeys.run(
                     player = player,

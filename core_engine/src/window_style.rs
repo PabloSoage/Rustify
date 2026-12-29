@@ -8,17 +8,14 @@
 //! Linux and macOS draw nothing here: their frames come from the window manager and follow the
 //! system's dark theme already.
 
-/// The app's background, `#121212`, as DWM wants a colour: `0x00BBGGRR`.
-#[cfg(windows)]
-const CAPTION: u32 = 0x0012_1212;
 /// The title's text, white.
 #[cfg(windows)]
 const TEXT: u32 = 0x00FF_FFFF;
 
-/// Gives the window `hwnd` a dark frame. Returns whether DWM took it: Windows 10 before 20H1 knows
+/// Gives the window `hwnd` a dark frame, its title bar in `rgb`: what the app shows right under it. Returns whether DWM took it: Windows 10 before 20H1 knows
 /// none of these attributes and keeps its frame, which is not an error worth more than a log line.
 #[cfg(windows)]
-pub fn dark_frame(hwnd: isize) -> bool {
+pub fn frame(hwnd: isize, rgb: u32) -> bool {
     use windows_sys::Win32::Graphics::Dwm::{
         DwmSetWindowAttribute, DWMWA_CAPTION_COLOR, DWMWA_TEXT_COLOR, DWMWA_USE_IMMERSIVE_DARK_MODE,
     };
@@ -40,13 +37,25 @@ pub fn dark_frame(hwnd: isize) -> bool {
     // Dark mode first (Windows 10 20H1 and later): it darkens the buttons too. The colours after it
     // (Windows 11) match the bar to the app exactly; on Windows 10 they fail and dark mode stays.
     let dark = set(DWMWA_USE_IMMERSIVE_DARK_MODE as u32, 1);
-    let caption = set(DWMWA_CAPTION_COLOR as u32, CAPTION);
+    let caption = set(DWMWA_CAPTION_COLOR as u32, bgr(rgb));
     set(DWMWA_TEXT_COLOR as u32, TEXT);
     dark || caption
 }
 
+/// `0xRRGGBB` as DWM wants a colour: `0x00BBGGRR`.
+#[cfg(windows)]
+fn bgr(rgb: u32) -> u32 {
+    rgb.swap_bytes() >> 8
+}
+
+#[cfg(all(test, windows))]
+#[test]
+fn a_colour_is_turned_round_for_dwm() {
+    assert_eq!(bgr(0xFF1D_B954), 0x0054_B91D);
+}
+
 #[cfg(not(windows))]
-pub fn dark_frame(_hwnd: isize) -> bool {
+pub fn frame(_hwnd: isize, _rgb: u32) -> bool {
     false
 }
 
