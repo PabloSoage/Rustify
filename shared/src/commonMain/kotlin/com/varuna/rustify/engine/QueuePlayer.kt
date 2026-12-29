@@ -195,6 +195,13 @@ class QueuePlayer(
     @Serializable
     private data class Saved(val state: QueueState = QueueState(), val tracks: List<FullTrack> = emptyList())
 
+    /** Where in the saved songs, apart: a line, where they are megabytes for a long list. [id] is the song's, as a check. */
+    @Serializable
+    private data class Place(val id: String = "", val index: Int = 0, val positionMs: Long = 0, val repeat: String = "off", val shuffle: Boolean = false)
+
+    /** The songs [store] holds already. */
+    private var savedTracks: List<FullTrack>? = null
+
     @Serializable
     private data class ReduceAnswer(val state: QueueState = QueueState(), val effects: List<JsonObject> = emptyList()) {
         val plays: Boolean get() = effects.any { it["type"]?.jsonPrimitive?.content == "play" }
@@ -303,13 +310,25 @@ class QueuePlayer(
             .getOrNull() ?: return
         if (saved.tracks.isEmpty() || saved.state.queue.size != saved.tracks.size) return
         tracks = saved.tracks
+        savedTracks = tracks
         state = saved.state
+        runCatching { store?.getString(PLACE_KEY)?.let { json.decodeFromString(Place.serializer(), it) } }.getOrNull()?.let {
+            if (state.queue.getOrNull(it.index) == it.id) state = state.copy(index = it.index, positionMs = it.positionMs, repeat = it.repeat, shuffle = it.shuffle)
+        }
         _ui.update { it.copy(queue = tracks, index = state.index, positionMs = state.positionMs) }
     }
 
     private fun save() {
         val target = store ?: return
-        runCatching { target.putString(STORE_KEY, json.encodeToString(Saved.serializer(), Saved(state, tracks))) }
+        runCatching {
+            // A list is never changed in place: another one is another object.
+            if (savedTracks !== tracks) {
+                target.putString(STORE_KEY, json.encodeToString(Saved.serializer(), Saved(state, tracks)))
+                savedTracks = tracks
+            }
+            val place = Place(state.queue.getOrNull(state.index).orEmpty(), state.index, state.positionMs, state.repeat, state.shuffle)
+            target.putString(PLACE_KEY, json.encodeToString(Place.serializer(), place))
+        }
             .onFailure { Log.w(TAG, "could not save the queue", it) }
     }
 
@@ -360,7 +379,8 @@ class QueuePlayer(
         // By position, not by equality: a playlist can hold the same song twice, and starting at the
         // second copy must not land on the first. Tracks dropped above shift the index down.
         val first = if (list.getOrNull(start)?.id != null) list.take(start).count { it.id != null } else 0
-        tracks = playable
+        // The same songs are the same list, which [save] does not write again.
+        if (tracks != playable) tracks = playable
         failuresInARow = 0
         // A radio on its way was for the queue this one replaces.
         radioJob?.cancel()
@@ -1127,5 +1147,6 @@ class QueuePlayer(
         const val FAILED = -1L
         // v2: the queue became FullTrack (v1 held YtmTrack and was never released).
         const val STORE_KEY = "queue_v2"
+        const val PLACE_KEY = "queue_place"
     }
 }

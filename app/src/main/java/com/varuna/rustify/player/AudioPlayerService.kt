@@ -28,7 +28,6 @@ import com.varuna.rustify.bridge.NativeEngine
 import com.varuna.rustify.bridge.TrackRef
 import com.varuna.rustify.engine.SongSource
 import com.varuna.rustify.bridge.effectiveCoverUrl
-import com.varuna.rustify.bridge.fromJson
 import com.varuna.rustify.bridge.SmartDownloads
 import com.varuna.rustify.bridge.largest
 import com.varuna.rustify.metrics.ListeningTracker
@@ -1632,10 +1631,8 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         // would land on the wrong songs. Dropped rather than stored wrong — the same rule the
         // listening sessions already follow.
         if (ids.size != st.queue.size) return
-        val queueJson =
-            org.json.JSONArray().also { array -> ids.forEach { array.put(it) } }.toString()
         mainScope.launch(Dispatchers.IO) {
-            runCatching { NativeEngine.markListened(context.id, queueJson, trackId) }
+            runCatching { NativeEngine.markListened(context.id, com.varuna.rustify.bridge.encodeWireString(ids), trackId) }
                 .onFailure { android.util.Log.w("AudioPlayerService", "could not mark $trackId", it) }
         }
     }
@@ -1891,11 +1888,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
     // -----------------------------------------------------------------------
 
     private fun notifyQueueChanged(queue: List<FullTrack>) {
-        // Build the array properly: "local:" ids carry a content URI, so hand-rolling the JSON risked
-        // emitting something the Rust side can't parse if an id ever contains a quote or backslash.
-        val arr = org.json.JSONArray()
-        queue.forEach { t -> t.id?.let { arr.put(it) } }
-        NativeEngine.updateQueueNative(arr.toString())
+        NativeEngine.updateQueueNative(com.varuna.rustify.bridge.encodeWireString(queue.mapNotNull { it.id }))
         // Refresh the "Queue" node of the Android Auto tree (its content is the playback queue; without
         // notifying, the car keeps showing the old cached queue).
         MediaBrowserNotifier.notifyChildrenChanged("sec_queue")
@@ -2883,8 +2876,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         if (TrackRef.isLocal(seed) || TrackRef.isStream(seed)) return false
         val fetched = runCatching {
             withContext(Dispatchers.IO) {
-                val array = org.json.JSONArray(NativeEngine.getSpotifyTrackRadio(seed))
-                (0 until array.length()).map { FullTrack.fromJson(array.getJSONObject(it)) }
+                com.varuna.rustify.bridge.decodeWire<List<FullTrack>>(NativeEngine.getSpotifyTrackRadio(seed))
             }
         }.getOrElse {
             android.util.Log.e("AudioPlayerService", "Error loading radio tracks", it)

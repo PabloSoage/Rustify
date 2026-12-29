@@ -1,6 +1,8 @@
 package com.varuna.rustify.engine
 
 import com.varuna.rustify.bridge.FullTrack
+import com.varuna.rustify.platform.KeyValueStore
+import com.varuna.rustify.platform.MemoryStore
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +32,12 @@ class QueuePlayerTest {
         override fun send(command: EngineCommand) { sent += command }
         override fun events(): Flow<EngineEvent> = incoming
         val actions = mutableListOf<JsonObject>()
-        override fun reduce(stateJson: String, actionJson: String): String {
+        /** Whether each answer asks for the queue to be kept, as the core's do. */
+        var keeps = false
+        override fun reduce(stateJson: String, actionJson: String): String =
+            answer(stateJson, actionJson).let { if (keeps) it.replace("\"effects\":[", "\"effects\":[{\"type\":\"persist\"},").replace("},]", "}]") else it }
+
+        private fun answer(stateJson: String, actionJson: String): String {
             val action = Json.parseToJsonElement(actionJson).jsonObject
             actions += action
             val type = action["type"]?.jsonPrimitive?.content
@@ -70,6 +77,28 @@ class QueuePlayerTest {
             places.remove(trackId)
             return """{"success":true}"""
         }
+    }
+
+    @Test
+    fun aSongThatGoesOnKeepsItsPlaceAndNotTheListAgain() {
+        val kept = MemoryStore()
+        val written = mutableListOf<String>()
+        val store = object : KeyValueStore by kept {
+            override fun putString(key: String, value: String?) { written += key; kept.putString(key, value) }
+        }
+        val backend = FakeBackend().apply { keeps = true }
+        val player = QueuePlayer(CoroutineScope(Dispatchers.Unconfined), backend, store)
+        player.playAll(listOf(ytm("a", "A"), ytm("b", "B"), ytm("c", "C")), 0)
+        player.next()
+        player.jumpTo(2)
+        assertEquals(1, written.count { it == "queue_v2" }, "the songs once")
+
+        val again = QueuePlayer(CoroutineScope(Dispatchers.Unconfined), FakeBackend(), kept).also { it.restore() }
+        assertEquals(2, again.ui.value.index)
+        assertEquals("ytm:c", again.ui.value.current?.id)
+        // A place of other songs is not believed.
+        kept.putString("queue_place", """{"id":"ytm:z","index":1}""")
+        assertEquals(0, QueuePlayer(CoroutineScope(Dispatchers.Unconfined), FakeBackend(), kept).also { it.restore() }.ui.value.index)
     }
 
     private fun ytm(video: String, name: String) = FullTrack(id = "ytm:$video", name = name)
