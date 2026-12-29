@@ -324,4 +324,6 @@
     <string name="plugins_facts">Dati sui brani</string>
     <string name="plugins_visual">Visualizzatore</string>
     <string name="server_only_here">Questo server risponde solo alla sua macchina. Avvialo con --bind 0.0.0.0:8484 perché altri lo raggiungano.</string>
+    <string name="without_card">Disegna senza la scheda grafica</string>
+    <string name="without_card_desc">Usa meno memoria e più processore, per computer vecchi o condivisi. Dal prossimo avvio.</string>
 </resources>

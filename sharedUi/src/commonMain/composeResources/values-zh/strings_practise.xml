@@ -324,4 +324,6 @@
     <string name="plugins_facts">歌曲资料</string>
     <string name="plugins_visual">可视化</string>
     <string name="server_only_here">此服务器只响应本机。请使用 --bind 0.0.0.0:8484 启动，以便其他设备访问。</string>
+    <string name="without_card">不使用显卡绘制</string>
+    <string name="without_card_desc">占用更少内存、更多处理器，适合老旧或共用的电脑。下次启动时生效。</string>
 </resources>

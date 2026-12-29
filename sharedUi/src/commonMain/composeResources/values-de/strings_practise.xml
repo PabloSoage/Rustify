@@ -324,4 +324,6 @@
     <string name="plugins_facts">Fakten zu Songs</string>
     <string name="plugins_visual">Visualisierung</string>
     <string name="server_only_here">Dieser Server antwortet nur auf seinem eigenen Rechner. Starte ihn mit --bind 0.0.0.0:8484, damit andere ihn erreichen.</string>
+    <string name="without_card">Ohne Grafikkarte zeichnen</string>
+    <string name="without_card_desc">Braucht weniger Speicher und mehr Prozessor, für alte oder geteilte Rechner. Ab dem nächsten Start.</string>
 </resources>

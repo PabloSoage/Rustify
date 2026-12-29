@@ -324,4 +324,6 @@
     <string name="plugins_facts">曲の情報</string>
     <string name="plugins_visual">ビジュアライザー</string>
     <string name="server_only_here">このサーバーは自身のマシンにしか応答しません。他の機器から接続するには --bind 0.0.0.0:8484 を付けて起動してください。</string>
+    <string name="without_card">グラフィックカードを使わずに描画</string>
+    <string name="without_card_desc">メモリの使用量が減り、CPU の負荷が増えます。古い、または共有のパソコン向け。次回の起動から有効です。</string>
 </resources>

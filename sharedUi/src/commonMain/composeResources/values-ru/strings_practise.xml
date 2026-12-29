@@ -324,4 +324,6 @@
     <string name="plugins_facts">Сведения о песнях</string>
     <string name="plugins_visual">Визуализатор</string>
     <string name="server_only_here">Этот сервер отвечает только своему компьютеру. Запустите его с --bind 0.0.0.0:8484, чтобы к нему подключались другие.</string>
+    <string name="without_card">Рисовать без видеокарты</string>
+    <string name="without_card_desc">Меньше памяти и больше работы процессору, для старых или общих компьютеров. Со следующего запуска.</string>
 </resources>

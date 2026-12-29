@@ -324,4 +324,6 @@
     <string name="plugins_facts">Infos sur les morceaux</string>
     <string name="plugins_visual">Visualiseur</string>
     <string name="server_only_here">Ce serveur ne répond qu’à sa propre machine. Lance-le avec --bind 0.0.0.0:8484 pour que d’autres y accèdent.</string>
+    <string name="without_card">Dessiner sans la carte graphique</string>
+    <string name="without_card_desc">Utilise moins de mémoire et plus de processeur, pour les ordinateurs anciens ou partagés. Dès le prochain démarrage.</string>
 </resources>

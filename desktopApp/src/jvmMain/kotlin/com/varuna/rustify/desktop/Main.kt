@@ -126,6 +126,7 @@ fun main(args: Array<String>) {
     com.varuna.rustify.platform.CrashNote.install(AppDirs.data)
     // The macOS title bar in dark, as Windows' (WindowStyle): AWT reads it before the first window.
     System.setProperty("apple.awt.application.appearance", "NSAppearanceNameDarkAqua")
+    com.varuna.rustify.ui.DesktopSettings.chooseCard(DesktopStores.named(com.varuna.rustify.ui.AppPlatform.SETTINGS))
 
     coil3.SingletonImageLoader.setSafe {
         com.varuna.rustify.ui.newRustifyImageLoader(

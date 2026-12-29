@@ -84,6 +84,8 @@ import com.varuna.rustify.ui.resources.update_succeeded_toast
 import com.varuna.rustify.ui.resources.update_up_to_date
 import com.varuna.rustify.ui.resources.update_verifying
 import com.varuna.rustify.ui.resources.update_version_transition
+import com.varuna.rustify.ui.resources.without_card
+import com.varuna.rustify.ui.resources.without_card_desc
 import com.varuna.rustify.ui.screens.SettingSwitchRow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -96,6 +98,14 @@ private val CardColor = Color(0xFF1E1E1E)
 object DesktopSettings {
     /** Closing the window leaves Rustify playing in the tray (default: closing quits). */
     const val CLOSE_TO_TRAY = "desktop_close_to_tray"
+
+    /** The window is drawn by the processor: some 70 MB less of memory, and more work for it. */
+    const val WITHOUT_CARD = "desktop_without_card"
+
+    /** Before anything is drawn. */
+    fun chooseCard(prefs: com.varuna.rustify.platform.KeyValueStore) {
+        if (prefs.getBoolean(WITHOUT_CARD, false)) System.setProperty("skiko.renderApi", "SOFTWARE")
+    }
 
     /** The phone's key, so the switch means the same on both. */
     const val CHECK_UPDATES_ON_START = "check_updates_on_start"
@@ -132,6 +142,17 @@ internal fun DesktopWindowSection() {
             desc = stringResource(Res.string.floating_player_desc),
             checked = FloatingPlayer.open,
             onChange = { FloatingPlayer.show(prefs, it) },
+        )
+        Spacer(Modifier.height(12.dp))
+        var withoutCard by remember { mutableStateOf(prefs.getBoolean(DesktopSettings.WITHOUT_CARD, false)) }
+        SettingSwitchRow(
+            title = stringResource(Res.string.without_card),
+            desc = stringResource(Res.string.without_card_desc),
+            checked = withoutCard,
+            onChange = {
+                withoutCard = it
+                prefs.putBoolean(DesktopSettings.WITHOUT_CARD, it)
+            },
         )
     }
     SettingsTitle(stringResource(Res.string.settings_shortcuts))
