@@ -16,14 +16,15 @@
     <string name="backend_ytdlp">yt-dlp (YouTube)</string>
     <string name="settings_stream_cache">Сохранённые треки</string>
     <string name="settings_stream_cache_enabled">Хранить треки на устройстве</string>
-    <string name="settings_stream_cache_desc">Уже прослушанный трек остаётся здесь: повторное воспроизведение начинается сразу, не тратит трафик и работает без сети. До 512 МБ; самые старые удаляются первыми. Треки, которые уже есть на телефоне, не копируются. Если выключить, локальный сервер плеера тоже не запустится.</string>
+    <string name="settings_stream_cache_desc">Уже прослушанный трек остаётся здесь: повторное воспроизведение начинается сразу, не тратит трафик и работает без сети. Они не входят в кэш: если его очистите вы или система, они останутся. Когда места не хватает, первыми удаляются те, что вы не слушали дольше всего. Треки, которые уже есть на телефоне, не копируются. Если выключить, локальный сервер плеера тоже не запустится.</string>
     <string name="settings_stream_cache_using">Занято %1$s</string>
     <string name="settings_stream_cache_clear">Очистить</string>
     <!-- E104 — Settings categories -->
 
     <string name="settings_storage">Хранилище</string>
     <string name="storage_apart">Песни, разделённые на дорожки (караоке, разучивание)</string>
-    <string name="storage_streamed">Прослушанное</string>
+    <string name="storage_streamed">Кэш аудио</string>
+    <string name="storage_of_cache">Из этого %1$s — кэш: система может очистить его сама, а сохранённое останется.</string>
     <string name="storage_images">Обложки и изображения</string>
     <string name="storage_languages">Языки для перевода текстов</string>
     <string name="storage_lists">Ваши списки для мгновенного открытия</string>

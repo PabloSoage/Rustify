@@ -14,7 +14,8 @@
 
     <string name="settings_storage">ストレージ</string>
     <string name="storage_apart">パートに分けた曲（カラオケ・練習）</string>
-    <string name="storage_streamed">再生した曲</string>
+    <string name="storage_streamed">音声キャッシュ</string>
+    <string name="storage_of_cache">このうち %1$s がキャッシュです。システムが自動で消すことがありますが、保存したものは残ります。</string>
     <string name="storage_images">ジャケットと画像</string>
     <string name="storage_languages">歌詞翻訳用の言語</string>
     <string name="storage_lists">すぐ開くためのリスト</string>
@@ -112,7 +113,7 @@
     <string name="backend_ytdlp">yt-dlp（YouTube）</string>
     <string name="settings_stream_cache">保存した曲</string>
     <string name="settings_stream_cache_enabled">この端末に曲を保存する</string>
-    <string name="settings_stream_cache_desc">一度再生した曲はここに残るので、次からはすぐに再生でき、通信も使わず、オフラインでも聴けます。最大512MBで、古いものから消えます。端末にすでにある曲がコピーされることはありません。オフにすると端末内のプレイヤー用サーバーも起動しなくなります。</string>
+    <string name="settings_stream_cache_desc">一度再生した曲はここに残るので、次からはすぐに再生でき、通信も使わず、オフラインでも聴けます。キャッシュとは別なので、キャッシュを消しても（システムが自動で消しても）ここに残ります。容量が足りなくなると、最後に聴いたのが古い曲から消えます。端末にすでにある曲がコピーされることはありません。オフにすると端末内のプレイヤー用サーバーも起動しなくなります。</string>
     <string name="settings_stream_cache_using">%1$s を使用中</string>
     <string name="settings_stream_cache_clear">消去</string>
     <!-- E104 — 設定カテゴリ -->

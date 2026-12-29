@@ -579,7 +579,7 @@
     <string name="settings_drive_sync_now">Sincronizar agora</string>
     <string name="artist_all_songs">Ver todas as músicas</string>
     <string name="settings_cache_max">Tamanho máximo do cache: %1$d MB</string>
-    <string name="settings_cache_max_hint">Vale para o áudio na próxima reprodução e para as imagens depois de reiniciar o app.</string>
+    <string name="settings_cache_max_hint">Vale para o áudio na próxima reprodução e para as imagens depois de reiniciar o app. Guarda só o que pode ser baixado de novo. As músicas guardadas, os downloads e o karaokê ficam à parte, cada um com seu limite.</string>
     <string name="settings_drive_details">O que é sincronizado</string>
     <string name="settings_drive_details_desc">Estes itens são salvos no Drive a cada sincronização (união, vale a última gravação).</string>
     <string name="settings_close">Fechar</string>

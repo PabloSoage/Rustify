@@ -92,6 +92,7 @@ const OPEN: &[&str] = &[
     "getAlternativeTrack", "updateQueue", "installAddon", "listAddons", "uninstallAddon", "setAddonEnabled",
     "reorderAddons", "resolveViaAddon", "jamNewCode", "jamJoin", "jamPoll", "jamPublishState", "jamSend",
     "jamKick", "jamLeave", "registerLocalStream", "forgetLocalStream", "streamCacheSize", "clearStreamCache",
+    "streamCacheMost",
     "castUrlFor", "castSession", "romanize", "listenAgain", "spotifyRecentPlays", "topGenres", "backupKey",
     "backupSeal", "backupOpen", "devicesNewKey", "devicesJoin", "devicesPoll", "devicesPublish",
     "devicesSend", "devicesLeave", "friendsNewKey", "friendsLink", "friendsReadLink", "friendsJoin",
@@ -147,7 +148,7 @@ pub fn vet(method: &str, args: String, stream_cache: &str, singing: &str) -> Res
     }
     let pointer = match method {
         "registerLocalStream" => "/request/cacheRoot",
-        "streamCacheSize" | "clearStreamCache" => "/cacheRoot",
+        "streamCacheSize" | "clearStreamCache" | "streamCacheMost" => "/cacheRoot",
         "voiceState" | "voiceModel" | "voiceForget" | "voiceTrim" | "voicePart" | "mashup" | "noiseFile" | "toneFile" => "/dir",
         "chaptersFind" => "/path",
         _ => return Ok(args),

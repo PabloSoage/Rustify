@@ -489,7 +489,7 @@ private fun SongCard(one: MapSong, onClose: () -> Unit, onPlay: () -> Unit) {
                 val more = listOfNotNull(
                     one.song.artistNames.joinToString(", ").ifEmpty { null }, one.bpm?.let { "${it.roundToInt()} BPM" }, one.key?.let(SongInsight::camelot),
                 )
-                Text(more.joinToString(" · "), color = Color.Gray, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(more.joinToString(" · "), color = Color.Gray, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Button(onPlay) { Text(stringResource(Res.string.sounds_play)) }
             IconButton(onClose) { Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.settings_back), tint = Color.White) }

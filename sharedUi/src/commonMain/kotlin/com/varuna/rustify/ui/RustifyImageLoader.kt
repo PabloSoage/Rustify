@@ -25,10 +25,12 @@ fun newRustifyImageLoader(
     context: PlatformContext,
     cacheDir: AppFile,
     prefs: KeyValueStore,
+    /** How much of the cache is theirs, where the audio has the rest. */
+    tenths: Int = 10,
     /** What this platform adds or leaves out: the web has no disk of its own and no fetcher found by itself. */
     configure: (ImageLoader.Builder.() -> Unit)? = null,
 ): ImageLoader {
-    val cacheMaxMb = prefs.getInt("cache_max_mb", 500).coerceIn(100, 8192).toLong()
+    val cacheMaxMb = prefs.getInt("cache_max_mb", 500).coerceIn(100, 8192).toLong() * tenths / 10
     return ImageLoader.Builder(context)
         .memoryCache {
             MemoryCache.Builder()

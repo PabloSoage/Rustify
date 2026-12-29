@@ -14,13 +14,14 @@
     <string name="backend_ytdlp">yt-dlp (YouTube)</string>
     <string name="settings_stream_cache">Zapisane utwory</string>
     <string name="settings_stream_cache_enabled">Przechowuj utwory na tym urządzeniu</string>
-    <string name="settings_stream_cache_desc">Utwór odtworzony raz zostaje tutaj, więc następnym razem rusza od razu, nie zużywa danych i działa zupełnie bez połączenia. Do 512 MB; najstarsze znikają pierwsze. Utwory, które już są w telefonie, nigdy nie są kopiowane. Po wyłączeniu nie uruchamia się też lokalny serwer odtwarzacza.</string>
+    <string name="settings_stream_cache_desc">Utwór odtworzony raz zostaje tutaj, więc następnym razem rusza od razu, nie zużywa danych i działa zupełnie bez połączenia. Nie należą do pamięci podręcznej: gdy ją wyczyścisz ty albo system, zostają tutaj. Gdy brakuje miejsca, pierwsze znikają te najdawniej słuchane. Utwory, które już są w telefonie, nigdy nie są kopiowane. Po wyłączeniu nie uruchamia się też lokalny serwer odtwarzacza.</string>
     <string name="settings_stream_cache_using">Zajęte: %1$s</string>
     <string name="settings_stream_cache_clear">Wyczyść</string>
 
     <string name="settings_storage">Pamięć</string>
     <string name="storage_apart">Rozdzielone utwory (karaoke, ćwiczenie)</string>
-    <string name="storage_streamed">Historia słuchania</string>
+    <string name="storage_streamed">Pamięć podręczna dźwięku</string>
+    <string name="storage_of_cache">Z tego %1$s to pamięć podręczna: system może ją sam wyczyścić, a to, co zachowujesz, zostaje.</string>
     <string name="storage_images">Okładki i obrazy</string>
     <string name="storage_languages">Języki do tłumaczenia tekstów</string>
     <string name="storage_lists">Twoje listy, by otwierały się od razu</string>

@@ -16,14 +16,15 @@
     <string name="backend_ytdlp">yt-dlp (YouTube)</string>
     <string name="settings_stream_cache">Gespeicherte Songs</string>
     <string name="settings_stream_cache_enabled">Songs auf diesem Gerät behalten</string>
-    <string name="settings_stream_cache_desc">Ein einmal gespielter Song bleibt hier gespeichert: Beim nächsten Mal startet er sofort, verbraucht keine Daten und läuft auch ganz ohne Verbindung. Bis zu 512 MB; die ältesten werden zuerst gelöscht. Songs, die schon auf deinem Handy sind, werden nie kopiert. Ist dies aus, startet auch der lokale Player-Server nicht.</string>
+    <string name="settings_stream_cache_desc">Ein einmal gespielter Song bleibt hier gespeichert: Beim nächsten Mal startet er sofort, verbraucht keine Daten und läuft auch ganz ohne Verbindung. Sie gehören nicht zum Cache: Wird er geleert, auch vom System, bleiben sie hier. Fehlt Platz, gehen zuerst die am längsten nicht gespielten. Songs, die schon auf deinem Handy sind, werden nie kopiert. Ist dies aus, startet auch der lokale Player-Server nicht.</string>
     <string name="settings_stream_cache_using">%1$s belegt</string>
     <string name="settings_stream_cache_clear">Leeren</string>
     <!-- E104 — Settings categories -->
 
     <string name="settings_storage">Speicher</string>
     <string name="storage_apart">In Spuren zerlegte Songs (Karaoke, Üben)</string>
-    <string name="storage_streamed">Was du gehört hast</string>
+    <string name="storage_streamed">Audio-Cache</string>
+    <string name="storage_of_cache">Davon sind %1$s Cache: Das System darf ihn selbst leeren, und was du behältst, bleibt.</string>
     <string name="storage_images">Cover und Bilder</string>
     <string name="storage_languages">Sprachen zum Übersetzen von Songtexten</string>
     <string name="storage_lists">Deine Listen, zum sofortigen Öffnen</string>

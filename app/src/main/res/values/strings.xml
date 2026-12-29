@@ -16,14 +16,15 @@
     <string name="backend_ytdlp">yt-dlp (YouTube)</string>
     <string name="settings_stream_cache">Stored songs</string>
     <string name="settings_stream_cache_enabled">Keep songs on this device</string>
-    <string name="settings_stream_cache_desc">A song you have played once is kept here, so playing it again starts straight away, uses no data and works with no connection at all. Up to 512 MB; the oldest go first. Songs already on your phone are never copied. Turning it off also keeps the local player server from starting at all.</string>
+    <string name="settings_stream_cache_desc">A song you have played once is kept here, so playing it again starts straight away, uses no data and works with no connection at all. They are not part of the cache: emptying it, or the system doing so, leaves them here. When there is no room, those played longest ago go first. Songs already on your phone are never copied. Turning it off also keeps the local player server from starting at all.</string>
     <string name="settings_stream_cache_using">Using %1$s</string>
     <string name="settings_stream_cache_clear">Clear</string>
     <!-- E104 — Settings categories -->
 
     <string name="settings_storage">Storage</string>
     <string name="storage_apart">Songs taken apart (karaoke, practice)</string>
-    <string name="storage_streamed">What you have listened to</string>
+    <string name="storage_streamed">Audio cache</string>
+    <string name="storage_of_cache">Of all this, %1$s is cache: the system may empty it by itself, and what you keep stays.</string>
     <string name="storage_images">Covers and pictures</string>
     <string name="storage_languages">Languages for translating lyrics</string>
     <string name="storage_lists">Your lists, to open at once</string>

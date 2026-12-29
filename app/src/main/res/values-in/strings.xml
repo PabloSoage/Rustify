@@ -14,13 +14,14 @@
     <string name="backend_ytdlp">yt-dlp (YouTube)</string>
     <string name="settings_stream_cache">Lagu tersimpan</string>
     <string name="settings_stream_cache_enabled">Simpan lagu di perangkat ini</string>
-    <string name="settings_stream_cache_desc">Lagu yang pernah diputar disimpan di sini, jadi saat diputar lagi langsung mulai, tanpa kuota, dan tetap jalan tanpa koneksi. Hingga 512 MB; yang terlama dihapus dulu. Lagu yang sudah ada di ponselmu tidak pernah disalin. Jika dimatikan, server pemutar lokal juga tidak dijalankan sama sekali.</string>
+    <string name="settings_stream_cache_desc">Lagu yang pernah diputar disimpan di sini, jadi saat diputar lagi langsung mulai, tanpa kuota, dan tetap jalan tanpa koneksi. Lagu ini bukan bagian dari cache: jika cache dikosongkan, olehmu atau oleh sistem, lagu tetap di sini. Saat ruang habis, yang paling lama tidak diputar dihapus dulu. Lagu yang sudah ada di ponselmu tidak pernah disalin. Jika dimatikan, server pemutar lokal juga tidak dijalankan sama sekali.</string>
     <string name="settings_stream_cache_using">Memakai %1$s</string>
     <string name="settings_stream_cache_clear">Bersihkan</string>
 
     <string name="settings_storage">Penyimpanan</string>
     <string name="storage_apart">Lagu yang dipisah (karaoke, latihan)</string>
-    <string name="storage_streamed">Yang sudah kamu dengarkan</string>
+    <string name="storage_streamed">Cache audio</string>
+    <string name="storage_of_cache">Dari semua ini, %1$s adalah cache: sistem bisa mengosongkannya sendiri, dan yang kamu simpan tetap ada.</string>
     <string name="storage_images">Sampul dan gambar</string>
     <string name="storage_languages">Bahasa untuk menerjemahkan lirik</string>
     <string name="storage_lists">Daftarmu, agar langsung terbuka</string>

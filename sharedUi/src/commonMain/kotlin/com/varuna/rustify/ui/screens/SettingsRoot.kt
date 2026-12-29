@@ -301,6 +301,7 @@ private fun CategorySections(slot: SettingsSlot, shell: AppShell, host: ShellHos
             shell.SettingsSections(slot, host)
             // A browser keeps nothing: the server has its own cache.
             if (here) SmartDownloadsSection()
+            KaraokeSection()
             CacheStorageSection()
             shell.SettingsSections(SettingsSlot.STORAGE, host)
         }
@@ -368,7 +369,6 @@ private fun CategorySections(slot: SettingsSlot, shell: AppShell, host: ShellHos
 fun BetweenSongs(skipSilence: Boolean = true) {
     SettingsTitle(stringResource(Res.string.settings_between_songs))
     SongJoinSection()
-    KaraokeSection()
     PauseFadeSection()
     if (skipSilence) {
         SkipSilenceSection()

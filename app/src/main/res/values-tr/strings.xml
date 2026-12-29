@@ -14,13 +14,14 @@
     <string name="backend_ytdlp">yt-dlp (YouTube)</string>
     <string name="settings_stream_cache">Saklanan şarkılar</string>
     <string name="settings_stream_cache_enabled">Şarkıları bu cihazda sakla</string>
-    <string name="settings_stream_cache_desc">Bir kez çaldığın şarkı burada saklanır; tekrar çaldığında hemen başlar, veri harcamaz ve hiç bağlantı olmadan da çalışır. En çok 512 MB; en eskiler önce silinir. Zaten telefonunda olan şarkılar asla kopyalanmaz. Kapatırsan yerel oynatıcı sunucusu da hiç başlamaz.</string>
+    <string name="settings_stream_cache_desc">Bir kez çaldığın şarkı burada saklanır; tekrar çaldığında hemen başlar, veri harcamaz ve hiç bağlantı olmadan da çalışır. Önbelleğin parçası değildirler: önbelleği sen ya da sistem temizlese de burada kalırlar. Yer kalmayınca önce en uzun süredir çalınmayanlar silinir. Zaten telefonunda olan şarkılar asla kopyalanmaz. Kapatırsan yerel oynatıcı sunucusu da hiç başlamaz.</string>
     <string name="settings_stream_cache_using">%1$s kullanılıyor</string>
     <string name="settings_stream_cache_clear">Temizle</string>
 
     <string name="settings_storage">Depolama</string>
     <string name="storage_apart">Ayrıştırılmış şarkılar (karaoke, çalışma)</string>
-    <string name="storage_streamed">Dinlediklerin</string>
+    <string name="storage_streamed">Ses önbelleği</string>
+    <string name="storage_of_cache">Bunun %1$s kadarı önbellek: sistem onu kendiliğinden temizleyebilir, sakladıkların kalır.</string>
     <string name="storage_images">Kapaklar ve görseller</string>
     <string name="storage_languages">Söz çevirisi için diller</string>
     <string name="storage_lists">Hemen açılsın diye listelerin</string>

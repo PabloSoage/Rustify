@@ -556,7 +556,7 @@
     <string name="settings_drive_sync_now">Şimdi eşitle</string>
     <string name="artist_all_songs">Tüm şarkıları gör</string>
     <string name="settings_cache_max">En büyük önbellek: %1$d MB</string>
-    <string name="settings_cache_max_hint">Seste bir sonraki çalışta, görsellerde uygulama yeniden başlayınca geçerli olur.</string>
+    <string name="settings_cache_max_hint">Seste bir sonraki çalışta, görsellerde uygulama yeniden başlayınca geçerli olur. Yalnızca yeniden indirilebilecekleri tutar. Saklanan şarkılar, indirmeler ve karaoke ayrıdır, her birinin kendi sınırı vardır.</string>
     <string name="settings_drive_details">Neler eşitlenir</string>
     <string name="settings_drive_details_desc">Bunlar her eşitlemede Drive’a yedeklenir (birleşim + son yazan kazanır).</string>
     <string name="settings_close">Kapat</string>

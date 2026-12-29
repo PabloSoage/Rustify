@@ -16,14 +16,15 @@
     <string name="backend_ytdlp">yt-dlp (YouTube)</string>
     <string name="settings_stream_cache">Canciones guardadas</string>
     <string name="settings_stream_cache_enabled">Guardar canciones en este dispositivo</string>
-    <string name="settings_stream_cache_desc">Una canción que ya has escuchado se queda aquí, así que volver a ponerla empieza al instante, no gasta datos y funciona sin conexión. Hasta 512 MB; primero se van las más antiguas. Las canciones que ya están en tu móvil no se copian nunca. Desactivarlo detiene también el servidor local del reproductor.</string>
+    <string name="settings_stream_cache_desc">Una canción que ya has escuchado se queda aquí, así que volver a ponerla empieza al instante, no gasta datos y funciona sin conexión. No forman parte de la caché: aunque la borres, o lo haga el sistema, siguen aquí. Si falta sitio, primero se van las que llevas más tiempo sin poner. Las canciones que ya están en tu móvil no se copian nunca. Desactivarlo detiene también el servidor local del reproductor.</string>
     <string name="settings_stream_cache_using">Ocupando %1$s</string>
     <string name="settings_stream_cache_clear">Vaciar</string>
     <!-- E104 — Categorías de ajustes -->
 
     <string name="settings_storage">Almacenamiento</string>
     <string name="storage_apart">Canciones separadas en pistas (karaoke, práctica)</string>
-    <string name="storage_streamed">Lo que has escuchado</string>
+    <string name="storage_streamed">Caché de audio</string>
+    <string name="storage_of_cache">De todo esto, %1$s es caché: el sistema puede vaciarla por su cuenta y lo que guardas se queda.</string>
     <string name="storage_images">Carátulas e imágenes</string>
     <string name="storage_languages">Idiomas para traducir letras</string>
     <string name="storage_lists">Tus listas, para abrir al momento</string>

@@ -167,6 +167,9 @@ interface AppServices {
      */
     fun fmRadio(): (() -> Unit)? = null
 
+    /** Empties the player's cache, where there is one ([Feature.AUDIO_CACHE]). */
+    suspend fun clearAudioCache() {}
+
     /** The app's own log, for the log viewer. */
     val logs: com.varuna.rustify.util.LogBook
 

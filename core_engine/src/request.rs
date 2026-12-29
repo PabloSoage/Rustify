@@ -128,6 +128,7 @@ pub const METHODS: &[&str] = &[
     "farVoice",
     "voiceForget",
     "voiceTrim",
+    "streamCacheMost",
     "voiceLevels",
     "voicePart",
     "mashup",
@@ -402,7 +403,7 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
             serialize_result::<_, String>(Ok(sounds::pace::for_steps(&rt.block_on(sounds::all::<Real>()), steps, most)))
         }
         // The same recording under several ids → [[song]]
-        "soundsTwins" => serialize_result::<_, String>(Ok(sounds::pace::twins(&rt.block_on(sounds::all::<Real>())))),
+        "soundsTwins" => serialize_result::<_, String>(Ok(rt.block_on(sounds::pace::twins::<Real>()))),
         // {dir, trackId, parts?: every part on its own, or the voice alone} → voice::Progress and whether the network is there. Being asked for, the song is not the first to go
         "voiceState" => {
             let dir: String = arg(args, "dir")?;
@@ -458,6 +459,14 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
             done::<crate::env::EnvError>(Ok(()))
         }
         // {dir, most} → the bytes the songs take after letting go of those sung longest ago
+        "streamCacheMost" => {
+            let (root, most) = (arg::<String>(args, "cacheRoot")?, arg(args, "most")?);
+            crate::server::cache::set_most(most);
+            serialize_result::<_, String>(Ok(rt.block_on(async {
+                crate::server::cache::sweep(&root, most).await;
+                crate::server::cache::size(&root).await
+            })))
+        }
         "voiceTrim" => serialize_result::<_, String>(Ok(voice::trim(std::path::Path::new(&arg::<String>(args, "dir")?), arg(args, "most")?))),
         // {dir, trackId, part: 0 drums, 1 bass, 2 the rest, 3 the voice} → the path of its own stereo file, for whoever asks to keep and delete
         "voicePart" => serialize_result(voice::part_alone(

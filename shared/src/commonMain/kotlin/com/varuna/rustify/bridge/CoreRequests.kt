@@ -575,6 +575,8 @@ object CoreRequests {
     suspend fun voiceStop(trackId: String) = done("voiceStop") { put("trackId", trackId) }
 
     /** Lets go of the songs sung longest ago until they take [most] bytes; answers what they take. */
+    /** What the songs kept once played may take from now on; those over it go, and answers what is left. */
+    suspend fun streamCacheMost(cacheRoot: String, most: Long): Long = decodeCheckedWire(ask("streamCacheMost") { put("cacheRoot", cacheRoot); put("most", most) })
     suspend fun voiceTrim(dir: String, most: Long): Long = decodeCheckedWire(ask("voiceTrim") { put("dir", dir); put("most", most) })
 
     /** One of the four parts of a song already apart, as a file of its own: whoever asks deletes it once kept. */

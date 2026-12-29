@@ -78,7 +78,7 @@ extern "C" {
  *   jamNewCode {}  jamJoin {config}  jamPoll {timeoutMs}  jamPublishState {state}
  *   jamSend {command}  jamKick {id}  jamLeave {}
  *   startLocalServer {}  registerLocalStream {request}  registerLocalFile {path, mime}  forgetLocalStream {handle}
- *   streamCacheSize {cacheRoot}  clearStreamCache {cacheRoot}
+ *   streamCacheSize {cacheRoot}  clearStreamCache {cacheRoot}  streamCacheMost {cacheRoot, most}
  *   openCastListener {bindTo, device}  closeCastListener {}  castUrlFor {handle}  castSession {}
  *   engineStart {}  engineSend {command}  enginePoll {timeoutMs}  engineStop {}  engineOutputDevice {}  engineTap {n}
  *   decodeToWav {src, dst}

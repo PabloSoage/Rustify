@@ -49,6 +49,8 @@ import com.varuna.rustify.R
 import com.varuna.rustify.Screen
 import com.varuna.rustify.ui.SettingsSlot
 import com.varuna.rustify.ui.ShellHost
+import com.varuna.rustify.ui.resources.Res as SharedRes
+import com.varuna.rustify.ui.resources.smart_downloads
 import com.yausername.youtubedl_android.YoutubeDL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -261,10 +263,12 @@ internal fun VideoSection(context: Context) {
 internal fun StorageSection(context: Context) {
     SettingsTitle(stringResource(R.string.settings_storage))
     SettingsCard {
+        val smart = org.jetbrains.compose.resources.stringResource(SharedRes.string.smart_downloads)
         // Off the main thread, once per visit: it walks every file the app keeps, and yt-dlp's Python alone is thousands.
         val parts by androidx.compose.runtime.produceState(emptyList<StoragePart>()) {
-            value = withContext(Dispatchers.IO) { measureStorage(context) }
+            value = withContext(Dispatchers.IO) { measureStorage(context, smart) }
         }
+        val cache by androidx.compose.runtime.produceState(0L) { value = withContext(Dispatchers.IO) { sizeOf(context.cacheDir) } }
         val total = parts.sumOf { it.bytes }
         parts.forEach { part ->
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -290,26 +294,32 @@ internal fun StorageSection(context: Context) {
                 Hint(stringResource(R.string.common_total))
             }
         }
+        Hint(stringResource(R.string.storage_of_cache, android.text.format.Formatter.formatShortFileSize(context, cache)))
     }
 }
 
 /** [name] when it is a program's and has no translation. */
 private class StoragePart(val title: Int, val bytes: Long, val color: Color, val name: String? = null)
 
+private fun sizeOf(vararg files: File): Long = files.sumOf { top -> top.walkTopDown().filter { it.isFile }.sumOf { it.length() } }
+
 /** Everything the app has on the disk, the largest first. Walks its folders: call it off the main thread. */
-private fun measureStorage(context: Context): List<StoragePart> {
-    fun sizeOf(vararg files: File): Long = files.sumOf { top -> top.walkTopDown().filter { it.isFile }.sumOf { it.length() } }
+private fun measureStorage(context: Context, smart: String): List<StoragePart> {
     val files = context.filesDir
     val cache = context.cacheDir
     val known = listOf(
         StoragePart(R.string.storage_apart, sizeOf(File(files, "singing")), Color(0xFFFFC107)),
-        StoragePart(R.string.storage_streamed, sizeOf(File(cache, "stream-cache"), File(cache, "audio_cache")), Color(0xFFFF9800)),
+        StoragePart(R.string.settings_stream_cache, sizeOf(File(com.varuna.rustify.audio.StreamRouting.cacheRoot(context))), Color(0xFFFF9800)),
+        StoragePart(0, sizeOf(File(files, "offline")), Color(0xFF9C27B0), name = smart),
+        StoragePart(R.string.storage_streamed, sizeOf(File(cache, "audio_cache")), Color(0xFFFF5722)),
         StoragePart(R.string.storage_images, sizeOf(File(cache, "image_cache"), File(files, "covers")), Color(0xFF2196F3)),
         StoragePart(R.string.storage_languages, sizeOf(File(context.noBackupFilesDir, "com.google.mlkit.translate.models")), Color(0xFF00BCD4)),
         StoragePart(R.string.storage_lists, files.listFiles { f -> f.name.endsWith("_cache.json") }.orEmpty().sumOf { it.length() }, Color(0xFF8BC34A)),
         StoragePart(0, sizeOf(File(context.noBackupFilesDir, "youtubedl-android")), Color(0xFFE91E63), name = "yt-dlp"),
+        StoragePart(0, sizeOf(File(context.dataDir, "app_webview"), File(cache, "WebView")), Color(0xFF607D8B), name = "WebView"),
+        StoragePart(0, sizeOf(File(context.applicationInfo.sourceDir).parentFile!!), Color(0xFF795548), name = "Rustify"),
     )
     // Of the whole folder, so that nothing the app keeps goes unsaid.
-    val rest = sizeOf(files, cache, context.noBackupFilesDir) - known.sumOf { it.bytes }
+    val rest = sizeOf(context.dataDir, File(context.applicationInfo.sourceDir).parentFile!!) - known.sumOf { it.bytes }
     return (known.sortedByDescending { it.bytes } + StoragePart(R.string.storage_other, rest.coerceAtLeast(0), Color(0xFF1DB954))).filter { it.bytes > 0 }
 }

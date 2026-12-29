@@ -556,7 +556,7 @@
     <string name="settings_drive_sync_now">Sinkronkan sekarang</string>
     <string name="artist_all_songs">Lihat semua lagu</string>
     <string name="settings_cache_max">Ukuran cache maks.: %1$d MB</string>
-    <string name="settings_cache_max_hint">Berlaku untuk audio pada pemutaran berikutnya dan untuk gambar setelah aplikasi dimulai ulang.</string>
+    <string name="settings_cache_max_hint">Berlaku untuk audio pada pemutaran berikutnya dan untuk gambar setelah aplikasi dimulai ulang. Isinya hanya yang bisa diambil lagi. Lagu tersimpan, unduhan, dan karaoke terpisah, masing-masing dengan batasnya sendiri.</string>
     <string name="settings_drive_details">Yang disinkronkan</string>
     <string name="settings_drive_details_desc">Item ini dicadangkan ke Drive di setiap sinkronisasi (digabung, tulisan terakhir yang dipakai).</string>
     <string name="settings_close">Tutup</string>

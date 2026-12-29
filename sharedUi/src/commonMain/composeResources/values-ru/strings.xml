@@ -579,7 +579,7 @@
     <string name="settings_drive_sync_now">Синхронизировать</string>
     <string name="artist_all_songs">Все треки</string>
     <string name="settings_cache_max">Максимальный размер кэша: %1$d МБ</string>
-    <string name="settings_cache_max_hint">Для аудио действует со следующего воспроизведения, для картинок — после перезапуска приложения.</string>
+    <string name="settings_cache_max_hint">Для аудио действует со следующего воспроизведения, для картинок — после перезапуска приложения. В нём только то, что можно загрузить снова. Сохранённые треки, загрузки и караоке хранятся отдельно, у каждого свой предел.</string>
     <string name="settings_drive_details">Что синхронизируется</string>
     <string name="settings_drive_details_desc">Эти данные сохраняются на Диск при каждой синхронизации (объединяются, побеждает последняя запись).</string>
     <string name="settings_close">Закрыть</string>

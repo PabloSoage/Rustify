@@ -16,14 +16,15 @@
     <string name="backend_ytdlp">yt-dlp (YouTube)</string>
     <string name="settings_stream_cache">已存储的歌曲</string>
     <string name="settings_stream_cache_enabled">在此设备上保留歌曲</string>
-    <string name="settings_stream_cache_desc">播放过的歌曲会保留在这里，再次播放时立即开始、不耗流量，没有网络也能播放。最多 512 MB，最旧的先删除。手机里已有的歌曲不会被复制。关闭后，本地播放服务器也不会启动。</string>
+    <string name="settings_stream_cache_desc">播放过的歌曲会保留在这里，再次播放时立即开始、不耗流量，没有网络也能播放。它们不属于缓存：清空缓存或系统自动清理时都会保留。空间不足时，先删除最久没听的。手机里已有的歌曲不会被复制。关闭后，本地播放服务器也不会启动。</string>
     <string name="settings_stream_cache_using">已用 %1$s</string>
     <string name="settings_stream_cache_clear">清空</string>
     <!-- E104 — Settings categories -->
 
     <string name="settings_storage">存储</string>
     <string name="storage_apart">已分轨的歌曲（卡拉 OK、练习）</string>
-    <string name="storage_streamed">听过的内容</string>
+    <string name="storage_streamed">音频缓存</string>
+    <string name="storage_of_cache">其中 %1$s 是缓存：系统可能会自动清理，而你保存的内容不受影响。</string>
     <string name="storage_images">封面和图片</string>
     <string name="storage_languages">用于翻译歌词的语言</string>
     <string name="storage_lists">你的列表（便于立即打开）</string>

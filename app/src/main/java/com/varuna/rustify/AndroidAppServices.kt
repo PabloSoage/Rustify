@@ -192,5 +192,12 @@ class AndroidAppServices(context: Context) : AppServices {
     private val chat by lazy { com.varuna.rustify.dj.NanoChatModel(app) }
     override fun chatModel(): com.varuna.rustify.dj.ChatModel = chat
 
+    override suspend fun clearAudioCache() = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        // Through the player, which has it open: its folder pulled from under it would leave it reading what is not there.
+        val cache = com.varuna.rustify.player.AudioPlayerService.getCache(app)
+        cache.keys.toList().forEach(cache::removeResource)
+        listOf("noise", "tools", "cut", "WebView").forEach { java.io.File(app.cacheDir, it).deleteRecursively() }
+    }
+
     override val logs: com.varuna.rustify.util.LogBook get() = com.varuna.rustify.util.LogCapture
 }

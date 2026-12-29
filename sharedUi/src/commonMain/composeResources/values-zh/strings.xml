@@ -579,7 +579,7 @@
     <string name="settings_drive_sync_now">立即同步</string>
     <string name="artist_all_songs">查看所有歌曲</string>
     <string name="settings_cache_max">最大缓存：%1$d MB</string>
-    <string name="settings_cache_max_hint">音频在下次播放时生效，图片在重启应用后生效。</string>
+    <string name="settings_cache_max_hint">音频在下次播放时生效，图片在重启应用后生效。其中只有可以重新获取的内容。已保存的歌曲、下载和卡拉 OK 分开存放，各有各的上限。</string>
     <string name="settings_drive_details">同步的内容</string>
     <string name="settings_drive_details_desc">每次同步时，这些内容都会备份到云端硬盘（合并，以最后写入为准）。</string>
     <string name="settings_close">关闭</string>

@@ -64,6 +64,7 @@ internal fun StreamCacheSection(context: Context) {
     }
 
     LaunchedEffect(Unit) { refreshSize() }
+    var most by remember { mutableStateOf(com.varuna.rustify.audio.StreamRouting.most(context)) }
 
     SettingsTitle(stringResource(R.string.settings_stream_cache))
     SettingsCard {
@@ -81,6 +82,10 @@ internal fun StreamCacheSection(context: Context) {
         Spacer(Modifier.height(6.dp))
         Hint(stringResource(R.string.settings_stream_cache_desc))
         Spacer(Modifier.height(14.dp))
+        SpaceLimit(most, listOf(256, 512, 1024, 2048, 5120, 10240)) {
+            most = it
+            scope.launch { bytes = com.varuna.rustify.audio.StreamRouting.setMost(context, it) }
+        }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text(
                 stringResource(R.string.settings_stream_cache_using, formatBytes(bytes)),

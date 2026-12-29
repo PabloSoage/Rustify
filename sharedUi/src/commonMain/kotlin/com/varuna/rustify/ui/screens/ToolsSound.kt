@@ -106,7 +106,7 @@ internal fun ColumnScope.NoiseTool(player: PlayerController) {
         Hint(stringResource(Res.string.beats_desc))
         Spacer(Modifier.height(8.dp))
         val beats = sound.beats
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             BrainWave.entries.forEach { wave ->
                 val name = when (wave) {
                     BrainWave.DELTA -> Res.string.wave_delta

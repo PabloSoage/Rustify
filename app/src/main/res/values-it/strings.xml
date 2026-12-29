@@ -16,14 +16,15 @@
     <string name="backend_ytdlp">yt-dlp (YouTube)</string>
     <string name="settings_stream_cache">Brani conservati</string>
     <string name="settings_stream_cache_enabled">Conserva i brani su questo dispositivo</string>
-    <string name="settings_stream_cache_desc">Un brano già ascoltato resta qui: riascoltarlo parte subito, non consuma dati e funziona anche senza connessione. Fino a 512 MB; i più vecchi vengono eliminati per primi. I brani già presenti sul telefono non vengono mai copiati. Disattivandolo non parte nemmeno il server locale del lettore.</string>
+    <string name="settings_stream_cache_desc">Un brano già ascoltato resta qui: riascoltarlo parte subito, non consuma dati e funziona anche senza connessione. Non fanno parte della cache: svuotarla, anche da parte del sistema, li lascia qui. Se manca spazio, vanno via per primi quelli ascoltati meno di recente. I brani già presenti sul telefono non vengono mai copiati. Disattivandolo non parte nemmeno il server locale del lettore.</string>
     <string name="settings_stream_cache_using">%1$s in uso</string>
     <string name="settings_stream_cache_clear">Svuota</string>
     <!-- E104 — Settings categories -->
 
     <string name="settings_storage">Archiviazione</string>
     <string name="storage_apart">Brani divisi in tracce (karaoke, pratica)</string>
-    <string name="storage_streamed">Ciò che hai ascoltato</string>
+    <string name="storage_streamed">Cache audio</string>
+    <string name="storage_of_cache">Di tutto questo, %1$s è cache: il sistema può svuotarla da solo e ciò che conservi resta.</string>
     <string name="storage_images">Copertine e immagini</string>
     <string name="storage_languages">Lingue per tradurre i testi</string>
     <string name="storage_lists">Le tue liste, per aprirle subito</string>

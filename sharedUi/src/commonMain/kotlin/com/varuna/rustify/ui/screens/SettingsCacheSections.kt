@@ -190,14 +190,18 @@ fun CacheStorageSection() {
 
     var audioCacheSize by remember { mutableLongStateOf(0L) }
     var imageCacheSize by remember { mutableLongStateOf(0L) }
+    var wholeCacheSize by remember { mutableLongStateOf(0L) }
+    val services = LocalAppServices.current
 
     fun updateCacheSizes() {
         coroutineScope.launch(Dispatchers.IO) {
             val aSize = if (hasAudioCache) platform.cacheDir.child("audio_cache").treeSize() else 0L
             val iSize = SingletonImageLoader.get(platformContext).diskCache?.size ?: 0L
+            val whole = platform.cacheDir.treeSize()
             withContext(Dispatchers.Main) {
                 audioCacheSize = aSize
                 imageCacheSize = iSize
+                wholeCacheSize = maxOf(whole, aSize + iSize)
             }
         }
     }
@@ -215,7 +219,7 @@ fun CacheStorageSection() {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(stringResource(Res.string.settings_cleanup), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            val totalSizeMb = (audioCacheSize + imageCacheSize) / (1024 * 1024)
+            val totalSizeMb = wholeCacheSize / (1024 * 1024)
             Text("$totalSizeMb MB", color = Color.Gray, fontSize = 14.sp)
         }
         if (hasAudioCache) {
@@ -242,7 +246,7 @@ fun CacheStorageSection() {
                 Button(
                     onClick = {
                         coroutineScope.launch(Dispatchers.IO) {
-                            platform.cacheDir.child("audio_cache").deleteTree()
+                            services.clearAudioCache()
                             withContext(Dispatchers.Main) {
                                 platform.toast(Res.string.settings_cache_audio_cleared)
                                 updateCacheSizes()

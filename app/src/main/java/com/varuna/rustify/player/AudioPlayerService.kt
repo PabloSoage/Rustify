@@ -123,7 +123,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                     val cacheDir = java.io.File(context.cacheDir, "audio_cache")
                     // Maximum size configurable in Settings (pref cache_max_mb, default 500 MB).
                     val maxMb = context.getSharedPreferences("rustify_settings", Context.MODE_PRIVATE)
-                        .getInt("cache_max_mb", 500).coerceIn(100, 8192)
+                        .getInt("cache_max_mb", 500).coerceIn(100, 8192) * 7 / 10 // the covers have the rest
                     val evictor = androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor(maxMb.toLong() * 1024 * 1024)
                     val databaseProvider = StandaloneDatabaseProvider(context)
                     SimpleCache(cacheDir, evictor, databaseProvider).also { downloadCache = it }
@@ -297,6 +297,17 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
             }
         })
 
+    private val keepPlayed = KeepPlayed(context, getCache(context))
+
+    private fun forgetKept(trackId: String) {
+        keepPlayed.forget(trackId)
+        com.varuna.rustify.audio.StreamRouting.forget(context, trackId)
+    }
+
+    private fun settleKept() {
+        mainScope.launch(Dispatchers.IO) { runCatching { keepPlayed.settle(_state.value.currentTrack?.id) } }
+    }
+
     private val retryCountMap = java.util.concurrent.ConcurrentHashMap<String, Int>()
     // Network failures, counted apart: they set the backoff and never make a track be skipped.
     private val networkRetryCount = java.util.concurrent.ConcurrentHashMap<String, Int>()
@@ -316,7 +327,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
     private val clickTrack = ClickTrack()
 
     private val exoPlayer: ExoPlayer = ExoPlayer.Builder(context)
-        .setMediaSourceFactory(DefaultMediaSourceFactory(cacheDataSourceFactory))
+        .setMediaSourceFactory(DefaultMediaSourceFactory(OnceCached(cacheDataSourceFactory, dataSourceFactory)))
         // Load the whole song, not Media3's default 50 s ahead (4.9). Reported from the car: a song
         // loaded and paused before driving into a garage played its 50 s, ran dry with no signal,
         // and the failure skipped the queue. A song is 3–5 MB; holding all of it also leaves no idle
@@ -439,6 +450,8 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
             if (com.varuna.rustify.audio.StreamRouting.isEnabled(context)) {
                 LocalStreamServer.ensureStarted()
             }
+            com.varuna.rustify.audio.StreamRouting.applyMost(context)
+            runCatching { keepPlayed.dropDoubles() }
         }
 
         // Off the main thread: this constructor runs on it (see PlaybackStateFile).
@@ -626,6 +639,10 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                         exoPlayer.pause()
                     }
                 }
+            }
+
+            override fun onIsLoadingChanged(isLoading: Boolean) {
+                if (!isLoading) settleKept()
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
@@ -1186,7 +1203,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                             com.varuna.rustify.audio.AudioSourceRegistry.invalidateLastGood(trackId)
                             val alternative = NativeEngine.getAlternativeTrackNative(trackId).isNotBlank() &&
                                 com.varuna.rustify.bridge.UserAlternatives.isUserSet(context.filesDir, trackId)
-                            if (alternative) com.varuna.rustify.audio.StreamRouting.forget(context, trackId)
+                            if (alternative) forgetKept(trackId)
                         }
 
                         android.util.Log.d("AudioPlayerService", "Resolving stream URL via audio chain for $trackId (hint=$youtubeId)...")
@@ -1265,7 +1282,13 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                 val mediaItem = MediaItem.Builder()
                     .setUri(playbackUrl)
                     .setMediaMetadata(metadata)
-                    .apply { setCustomCacheKey(if (effectiveYoutubeId.isNullOrBlank()) trackId else "${trackId}_${effectiveYoutubeId}") }
+                    .apply {
+                        val key = if (effectiveYoutubeId.isNullOrBlank()) trackId else "${trackId}_${effectiveYoutubeId}"
+                        setCustomCacheKey(key)
+                        if (!isPreview && !TrackRef.isStream(trackId) && playbackUrl.startsWith("http") && !playbackUrl.startsWith(LOOPBACK_PREFIX)) {
+                            keepPlayed.expect(trackId, key)
+                        }
+                    }
                     .build()
 
                 resolvedStreamUrls[trackId] = playbackUrl
@@ -2993,7 +3016,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
             // a corrupt entry would be served again on every retry and nothing short of emptying the
             // whole cache could clear it. A retry of a network stream leaves the cache alone.
             if (resolvedStreamUrls[it]?.startsWith(LOOPBACK_PREFIX) == true) {
-                com.varuna.rustify.audio.StreamRouting.forget(context, it)
+                forgetKept(it)
             }
             resolvedStreamUrls.remove(it)
             preResolvedUrls.remove(it)
@@ -3269,7 +3292,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         removeCachedStreamUrl(trackId)
         com.varuna.rustify.audio.AudioSourceRegistry.invalidateLastGood(trackId)
         // The stored audio too: the stream cache would otherwise keep serving the wrong recording.
-        com.varuna.rustify.audio.StreamRouting.forget(context, trackId)
+        forgetKept(trackId)
         mainScope.launch { Karaoke.forget(singingDir, trackId) }
     }
 
@@ -3277,7 +3300,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         com.varuna.rustify.bridge.UserAlternatives.remove(context.filesDir, trackId)
         SmartDownloads.forget(platform, trackId)
         removeCachedStreamUrl(trackId)
-        com.varuna.rustify.audio.StreamRouting.forget(context, trackId)
+        forgetKept(trackId)
         mainScope.launch { Karaoke.forget(singingDir, trackId) }
     }
 

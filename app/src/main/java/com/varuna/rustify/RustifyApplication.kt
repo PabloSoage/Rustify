@@ -43,5 +43,5 @@ class RustifyApplication : Application(), coil3.SingletonImageLoader.Factory {
  */
 fun rustifyImageLoader(context: Context): coil3.ImageLoader {
     val platform = AndroidAppPlatform(context)
-    return newRustifyImageLoader(context, platform.cacheDir, platform.prefs())
+    return newRustifyImageLoader(context, platform.cacheDir, platform.prefs(), tenths = 3)
 }

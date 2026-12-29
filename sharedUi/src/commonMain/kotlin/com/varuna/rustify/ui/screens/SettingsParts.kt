@@ -343,10 +343,14 @@ fun SettingName(text: String, modifier: Modifier = Modifier) {
     Text(text, color = Color.White, fontSize = 15.sp, modifier = modifier.settingsTarget(text))
 }
 
+/** Where there is room to read them, [Hint]s are whole. */
+val LocalHintsWhole = staticCompositionLocalOf { false }
+
 /** What a setting does, in two lines; the rest of a longer one opens with a tap. */
 @Composable
 fun Hint(text: String, modifier: Modifier = Modifier) {
-    var open by remember(text) { mutableStateOf(false) }
+    val whole = LocalHintsWhole.current
+    var open by remember(text, whole) { mutableStateOf(whole) }
     var longer by remember(text) { mutableStateOf(false) }
     Text(
         text, color = Color(0xFF9A9A9A), fontSize = 12.sp, lineHeight = 17.sp,
@@ -395,7 +399,7 @@ fun SettingLink(title: String, icon: ImageVector? = null, detail: String = "", o
         }
         Column(Modifier.weight(1f)) {
             Text(title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-            if (detail.isNotEmpty()) Text(detail, color = Color(0xFF9A9A9A), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (detail.isNotEmpty()) Text(detail, color = Color(0xFF9A9A9A), fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Color(0xFF6A6A6A))
     }

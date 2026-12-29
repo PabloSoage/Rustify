@@ -556,7 +556,7 @@
     <string name="settings_drive_sync_now">Synchronizuj teraz</string>
     <string name="artist_all_songs">Zobacz wszystkie utwory</string>
     <string name="settings_cache_max">Maks. rozmiar pamięci podręcznej: %1$d MB</string>
-    <string name="settings_cache_max_hint">Dla dźwięku działa od następnego odtworzenia, dla obrazów po ponownym uruchomieniu aplikacji.</string>
+    <string name="settings_cache_max_hint">Dla dźwięku działa od następnego odtworzenia, dla obrazów po ponownym uruchomieniu aplikacji. Zawiera tylko to, co można pobrać ponownie. Zapisane utwory, pobrane pliki i karaoke są osobno, każde z własnym limitem.</string>
     <string name="settings_drive_details">Co jest synchronizowane</string>
     <string name="settings_drive_details_desc">Te elementy trafiają na Dysk przy każdej synchronizacji (suma obu stron, wygrywa ostatni zapis).</string>
     <string name="settings_close">Zamknij</string>

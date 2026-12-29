@@ -11,6 +11,7 @@ import androidx.compose.material.icons.automirrored.filled.DirectionsRun
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -81,11 +82,13 @@ private fun ToolPage(title: String, bottomPadding: Dp, onBack: () -> Unit, conte
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.settings_back), tint = Color.White) }
             Text(title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
-        Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).wrapContentWidth().widthIn(max = 752.dp).fillMaxWidth()
-                .padding(horizontal = 16.dp).padding(bottom = bottomPadding + 16.dp),
-            content = content,
-        )
+        CompositionLocalProvider(LocalHintsWhole provides true) {
+            Column(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).wrapContentWidth().widthIn(max = 752.dp).fillMaxWidth()
+                    .padding(horizontal = 16.dp).padding(bottom = bottomPadding + 16.dp),
+                content = content,
+            )
+        }
     }
 }
 

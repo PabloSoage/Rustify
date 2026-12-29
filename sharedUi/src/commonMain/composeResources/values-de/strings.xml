@@ -579,7 +579,7 @@
     <string name="settings_drive_sync_now">Jetzt synchronisieren</string>
     <string name="artist_all_songs">Alle Songs ansehen</string>
     <string name="settings_cache_max">Maximale Cache-Größe: %1$d MB</string>
-    <string name="settings_cache_max_hint">Gilt für Audio ab der nächsten Wiedergabe und für Bilder nach einem Neustart der App.</string>
+    <string name="settings_cache_max_hint">Gilt für Audio ab der nächsten Wiedergabe und für Bilder nach einem Neustart der App. Er enthält nur, was sich erneut laden lässt. Gespeicherte Songs, Downloads und Karaoke sind getrennt, jeweils mit eigenem Limit.</string>
     <string name="settings_drive_details">Was synchronisiert wird</string>
     <string name="settings_drive_details_desc">Diese Daten werden bei jeder Synchronisierung in Drive gesichert (zusammengeführt, der letzte Stand gewinnt).</string>
     <string name="settings_close">Schließen</string>

@@ -579,7 +579,7 @@
     <string name="settings_drive_sync_now">Synchroniser</string>
     <string name="artist_all_songs">Voir tous les titres</string>
     <string name="settings_cache_max">Taille maximale du cache : %1$d Mo</string>
-    <string name="settings_cache_max_hint">S'applique à l'audio dès la prochaine lecture et aux images après le redémarrage de l'application.</string>
+    <string name="settings_cache_max_hint">S'applique à l'audio dès la prochaine lecture et aux images après le redémarrage de l'application. Il ne contient que ce qui peut être retéléchargé. Les titres conservés, les téléchargements et le karaoké sont à part, chacun avec sa limite.</string>
     <string name="settings_drive_details">Ce qui est synchronisé</string>
     <string name="settings_drive_details_desc">Ces éléments sont sauvegardés dans Drive à chaque synchronisation (fusion, la dernière écriture l'emporte).</string>
     <string name="settings_close">Fermer</string>

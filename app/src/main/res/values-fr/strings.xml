@@ -16,14 +16,15 @@
     <string name="backend_ytdlp">yt-dlp (YouTube)</string>
     <string name="settings_stream_cache">Titres conservés</string>
     <string name="settings_stream_cache_enabled">Conserver les titres sur cet appareil</string>
-    <string name="settings_stream_cache_desc">Un titre déjà écouté est conservé ici : le réécouter démarre aussitôt, sans consommer de données et même sans connexion. Jusqu\'à 512 Mo ; les plus anciens partent d\'abord. Les titres déjà présents sur votre téléphone ne sont jamais copiés. Désactiver cette option empêche aussi le serveur local du lecteur de démarrer.</string>
+    <string name="settings_stream_cache_desc">Un titre déjà écouté est conservé ici : le réécouter démarre aussitôt, sans consommer de données et même sans connexion. Ils ne font pas partie du cache : le vider, ou laisser le système le faire, ne les efface pas. Quand la place manque, ceux écoutés il y a le plus longtemps partent d\'abord. Les titres déjà présents sur votre téléphone ne sont jamais copiés. Désactiver cette option empêche aussi le serveur local du lecteur de démarrer.</string>
     <string name="settings_stream_cache_using">%1$s utilisés</string>
     <string name="settings_stream_cache_clear">Vider</string>
     <!-- E104 — Settings categories -->
 
     <string name="settings_storage">Stockage</string>
     <string name="storage_apart">Titres séparés en pistes (karaoké, pratique)</string>
-    <string name="storage_streamed">Ce que vous avez écouté</string>
+    <string name="storage_streamed">Cache audio</string>
+    <string name="storage_of_cache">De tout cela, %1$s est du cache : le système peut le vider de lui-même, et ce que vous conservez reste.</string>
     <string name="storage_images">Pochettes et images</string>
     <string name="storage_languages">Langues pour traduire les paroles</string>
     <string name="storage_lists">Vos listes, pour une ouverture immédiate</string>
