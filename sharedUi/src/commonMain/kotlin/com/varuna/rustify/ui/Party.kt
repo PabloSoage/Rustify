@@ -46,9 +46,12 @@ object Party {
             var opening: Boolean? = true
             var took = emptyList<String>()
             while (true) {
-                val song = player.state.value.currentTrack
+                val st = player.state.value
+                // With what is already in the queue, or whoever asked for it would think it lost.
+                val ahead = st.queue.drop(player.currentQueuePosition(st) + 1).take(AHEAD)
+                val names = (listOfNotNull(st.currentTrack) + ahead).joinToString("  →  ") { "${it.artists.joinToString(", ") { a -> a.name }} – ${it.name}" }
                 try {
-                    val now = services.party(opening, took, song?.let { "${it.artists.joinToString(", ") { a -> a.name }} – ${it.name}" }) ?: break
+                    val now = services.party(opening, took, names.ifEmpty { null }) ?: break
                     failed.value = false
                     opening = null
                     took = emptyList()

@@ -58,6 +58,7 @@ internal val SETTINGS_INDEX = listOf(
     Indexed(Res.string.jam_title, SettingsSlot.DEVICES, ALL),
     Indexed(Res.string.settings_casting, SettingsSlot.DEVICES, DISK),
     Indexed(Res.string.server_link_title, SettingsSlot.DEVICES, ALL),
+    Indexed(Res.string.my_server_invite, SettingsSlot.DEVICES, ALL),
     Indexed(Res.string.my_server_players, SettingsSlot.DEVICES, ALL),
     Indexed(Res.string.home_title, SettingsSlot.DEVICES, HERE),
     Indexed(Res.string.orders_apps, SettingsSlot.DEVICES, ANDROID),

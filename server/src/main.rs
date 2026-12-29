@@ -25,8 +25,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use axum::body::Bytes;
-use axum::extract::{DefaultBodyLimit, Path, State};
+use axum::extract::{DefaultBodyLimit, Path, Request, State};
 use axum::http::{header, HeaderValue, StatusCode};
+use axum::middleware::Next;
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{any, get, post};
 use axum::Router;
@@ -267,7 +268,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             // The release carries each big file already compressed beside it (release.yml): a NAS spent
             // a second of processor on them at every first visit. Without the .br, compressed here.
             let files = ServeDir::new(root).precompressed_br().fallback(ServeFile::new(root.join("index.html")));
-            router.fallback_service(Compression::new(files))
+            let files = Router::new().fallback_service(Compression::new(files)).layer(axum::middleware::from_fn(kept));
+            router.fallback_service(files)
         }
         None => {
             tracing::warn!("no web interface (--web-root); serving the API only");
@@ -289,6 +291,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .with_graceful_shutdown(shutdown())
         .await?;
     Ok(())
+}
+
+/// How long a browser may keep a file of the page without asking. With nothing said it guessed, and showed the page of
+/// before an update. What is named after its contents, the wasm, never changes.
+async fn kept(request: Request, next: Next) -> Response {
+    let named = request.uri().path().ends_with(".wasm");
+    let mut response = next.run(request).await;
+    // A file that is not there is answered with the page.
+    let wasm = response.headers().get(header::CONTENT_TYPE).is_some_and(|t| t.as_bytes().starts_with(b"application/wasm"));
+    let keep = if named && wasm { "private, max-age=31536000, immutable" } else { "no-cache" };
+    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static(keep));
+    response
 }
 
 /// What every answer carries: the type it says is the type it is, no other site frames it, and the

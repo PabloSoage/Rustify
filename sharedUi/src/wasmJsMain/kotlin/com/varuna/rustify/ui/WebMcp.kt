@@ -58,7 +58,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** The answer as `status` and body in one string: `200 {…}`; `0 ` when the server did not answer. */
 private fun request(method: String, path: String, body: String?): Promise<JsString> = js(
-    """fetch(path, { method: method, body: body === null ? undefined : body })
+    """fetch(path, { method: method, body: body === null ? undefined : body, headers: body === null ? {} : { 'Content-Type': 'application/json' } })
         .then(function(r) { return r.text().then(function(t) { return r.status + ' ' + t; }); }, function() { return '0 '; })"""
 )
 
