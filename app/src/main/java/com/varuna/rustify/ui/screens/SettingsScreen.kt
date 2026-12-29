@@ -321,5 +321,5 @@ private fun measureStorage(context: Context, smart: String): List<StoragePart> {
     )
     // Of the whole folder, so that nothing the app keeps goes unsaid.
     val rest = sizeOf(context.dataDir, File(context.applicationInfo.sourceDir).parentFile!!) - known.sumOf { it.bytes }
-    return (known.sortedByDescending { it.bytes } + StoragePart(R.string.storage_other, rest.coerceAtLeast(0), Color(0xFF1DB954))).filter { it.bytes > 0 }
+    return (known.sortedByDescending { it.bytes } + StoragePart(R.string.storage_other, rest.coerceAtLeast(0), Color(0xFF1DB954))).filter { it.bytes >= 1024 }
 }

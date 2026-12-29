@@ -152,7 +152,7 @@ private fun Chip(label: String, selected: Boolean, onClick: () -> Unit) = Filter
 
 @Composable
 internal fun FeedHeading(text: String) = Text(
-    text, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp),
+    text, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 16.dp, bottom = 4.dp),
 )
 
 @Composable

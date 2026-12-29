@@ -225,11 +225,10 @@ final class WalkthroughTests: XCTestCase {
 
     /// The voice taken out of the local song: the model is downloaded, run here, and the player moves to the copy.
     private func karaoke() {
-        guard tap("Library"), tap("Local Music") else { return }
-        guard tap("Sung by nobody") else { return }
+        guard tap("Library"), tap("Local Music"), scrollTo(element("Harbour Lights")), tap("Harbour Lights") else { return }
         step("karaoke-playing", shows: "Pause", timeout: 20)
         // The song's name is in the list and, below it, in the mini player, which opens the player.
-        let named = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "Sung by nobody"))
+        let named = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "Harbour Lights"))
         guard let mini = named.allElementsBoundByIndex.filter({ $0.isHittable }).max(by: { $0.frame.minY < $1.frame.minY }) else {
             XCTFail("no mini player")
             return
@@ -265,14 +264,15 @@ final class WalkthroughTests: XCTestCase {
         _ = back()
     }
 
-    /// The music asked for by how it sounds, with the one or two songs there are here.
+    /// The music asked for by how it sounds, and its map, of what demo-songs.py made.
     private func sounds() {
         guard tap("Home"), tap("Play something like") else { return }
         step("sounds", shows: "Something calm")
         let now = element("Listen now")
         if now.waitForExistence(timeout: 5) {
             now.tap()
-            sleep(20)
+            // Listened to one after another, on what this Mac has free.
+            for _ in 0..<30 where exactly("Listen now").exists || element("Stop").exists { sleep(10) }
         }
         guard tap("Happy, for a party") else { return }
         step("sounds-asked", shows: "Understood", timeout: 20)
@@ -280,8 +280,16 @@ final class WalkthroughTests: XCTestCase {
         sleep(2)
         record("sounds-session")
         guard tapExactly("Map") else { return }
-        sleep(2)
+        sleep(5)
         record("sounds-map")
+        XCTAssertFalse(element("The map needs at least").exists, "the songs were not listened to")
+        // An area by its name, "electro, techno": the highest thing on the screen with a comma.
+        let areas = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", ", "))
+        if let area = areas.allElementsBoundByIndex.filter({ $0.isHittable && $0.frame.height < 80 }).min(by: { $0.frame.minY < $1.frame.minY }) {
+            area.tap()
+            sleep(3)
+            record("sounds-map-area")
+        }
         _ = back()
     }
 
