@@ -95,7 +95,12 @@ internal object LoginHelper {
  * One run of the helper: [await] starts it and waits for its answer, [stop] closes it. [stop] may come
  * first, from any thread, and more than once.
  */
-internal class LoginSession(private val helper: File, private val youtubeMusic: Boolean = false) {
+internal class LoginSession(
+    private val helper: File,
+    private val youtubeMusic: Boolean = false,
+    private val profileDir: File? = null,
+    private val silentRefresh: Boolean = false,
+) {
     private val lock = Any()
     private var process: Process? = null
     private var stopped = false
@@ -105,7 +110,17 @@ internal class LoginSession(private val helper: File, private val youtubeMusic: 
         val p = try {
             synchronized(lock) {
                 if (stopped) return@withContext LoginOutcome.Closed
-                ProcessBuilder(listOfNotNull(LoginHelper.runnable(helper).absolutePath, "--watch-stdin", "--youtube-music".takeIf { youtubeMusic }))
+                val cmd = buildList {
+                    add(LoginHelper.runnable(helper).absolutePath)
+                    add("--watch-stdin")
+                    if (youtubeMusic) add("--youtube-music")
+                    if (silentRefresh) add("--refresh")
+                    profileDir?.let {
+                        add("--profile-dir")
+                        add(it.absolutePath)
+                    }
+                }
+                ProcessBuilder(cmd)
                     // WebKitGTK and WebView2 talk on stderr; to the app's, not into a pipe nobody empties.
                     .redirectError(ProcessBuilder.Redirect.INHERIT)
                     .start()

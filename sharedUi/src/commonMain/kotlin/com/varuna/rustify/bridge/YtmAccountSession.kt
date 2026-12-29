@@ -40,6 +40,7 @@ object YtmAccountSession {
     private const val COOKIE = "ytm_account_cookie"
     private const val CACHE = "ytm_account.json"
     private const val FRESH_MS = 30 * 60_000L
+    private const val KEEP_ALIVE_INTERVAL_MS = 4 * 60 * 60_000L
     private const val HISTORY_SYNC_MIN_INTERVAL_MS = 15 * 60_000L
     private const val HISTORY_SYNC_MAX_BACKOFF_MS = 60 * 60_000L
 
@@ -58,10 +59,14 @@ object YtmAccountSession {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var platform: AppPlatform? = null
+    private var silentCookieRefresher: (suspend () -> String?)? = null
+    private var clearLoginProfile: (() -> Unit)? = null
     private var readAt = 0L
     private var sessionEpoch = 0L
     private var startupJob: Job? = null
+    private var keepAliveJob: Job? = null
     private val historySyncLock = Mutex()
+    private val silentRefreshLock = Mutex()
     private var lastHistorySyncAt = 0L
     private var historyNextAllowedAt = 0L
     private var historyBackoffMs = HISTORY_SYNC_MIN_INTERVAL_MS
@@ -71,7 +76,13 @@ object YtmAccountSession {
         !platform.prefs().getString(COOKIE).isNullOrBlank()
 
     /** Signs in again with the kept cookie: the core forgets it with the process. */
-    fun start(platform: AppPlatform) {
+    fun start(
+        platform: AppPlatform,
+        refreshCookie: (suspend () -> String?)? = null,
+        clearProfile: (() -> Unit)? = null,
+    ) {
+        if (refreshCookie != null) this.silentCookieRefresher = refreshCookie
+        if (clearProfile != null) this.clearLoginProfile = clearProfile
         if (this.platform != null) return
         this.platform = platform
         val cookie = platform.prefs().getString(COOKIE)?.takeIf { it.isNotBlank() } ?: return
@@ -112,26 +123,52 @@ object YtmAccountSession {
         var success = false
         try {
             val who = CoreRequests.ytmSignIn(cookie)
+            val persistedCookie = who.refreshedCookie?.takeIf { it.isNotBlank() } ?: cookie
+            val cleanAccount = who.copy(refreshedCookie = null)
             withContext(Dispatchers.Main) {
                 if (expectedEpoch != sessionEpoch) return@withContext
-                account = who
-                platform?.prefs()?.putString(COOKIE, cookie)
+                account = cleanAccount
+                platform?.prefs()?.putString(COOKIE, persistedCookie)
                 YtMusicRepository.invalidateHomeCache()
                 historyNextAllowedAt = 0L
                 historyBackoffMs = HISTORY_SYNC_MIN_INTERVAL_MS
+                startKeepAlive(expectedEpoch)
                 success = true
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            // Without the message: it could quote what was pasted.
-            Log.w(TAG, "sign-in failed: ${classifyError(e)}")
-            withContext(Dispatchers.Main) {
-                if (expectedEpoch != sessionEpoch) return@withContext
-                problem = when {
-                    classifyError(e) != ErrorKind.AUTH -> Problem.NETWORK
-                    known -> Problem.EXPIRED
-                    else -> Problem.REFUSED
+            val kind = classifyError(e)
+            // When Google rotates DBSC-bound cookies while the app was closed, silently renew them
+            // through the persistent WebView profile before declaring the session expired.
+            if (known && kind == ErrorKind.AUTH) {
+                val renewed = trySilentRenew(expectedEpoch)
+                if (renewed != null) {
+                    val retried = runCatching { CoreRequests.ytmSignIn(renewed) }.getOrNull()
+                    if (retried != null) {
+                        val persistedCookie = retried.refreshedCookie?.takeIf { it.isNotBlank() } ?: renewed
+                        val cleanAccount = retried.copy(refreshedCookie = null)
+                        withContext(Dispatchers.Main) {
+                            if (expectedEpoch != sessionEpoch) return@withContext
+                            account = cleanAccount
+                            platform?.prefs()?.putString(COOKIE, persistedCookie)
+                            YtMusicRepository.invalidateHomeCache()
+                            startKeepAlive(expectedEpoch)
+                            success = true
+                        }
+                    }
+                }
+            }
+            if (!success) {
+                // Without the message: it could quote what was pasted.
+                Log.w(TAG, "sign-in failed: $kind")
+                withContext(Dispatchers.Main) {
+                    if (expectedEpoch != sessionEpoch) return@withContext
+                    problem = when {
+                        kind != ErrorKind.AUTH -> Problem.NETWORK
+                        known -> Problem.EXPIRED
+                        else -> Problem.REFUSED
+                    }
                 }
             }
         } finally {
@@ -145,10 +182,64 @@ object YtmAccountSession {
         return success
     }
 
+    private suspend fun trySilentRenew(expectedEpoch: Long): String? = silentRefreshLock.withLock {
+        if (expectedEpoch != sessionEpoch) return@withLock null
+        val refresher = silentCookieRefresher ?: return@withLock null
+        runCatching { refresher() }.getOrNull()?.takeIf { it.isNotBlank() }
+    }
+
+    /** Renews an expired session silently via the persistent WebView profile and re-signs into core. */
+    private suspend fun recoverExpiredSession(epoch: Long): Boolean {
+        val renewed = trySilentRenew(epoch) ?: return false
+        val who = runCatching { CoreRequests.ytmSignIn(renewed) }.getOrNull() ?: return false
+        val toStore = who.refreshedCookie?.takeIf { it.isNotBlank() } ?: renewed
+        return withContext(Dispatchers.Main) {
+            if (epoch != sessionEpoch) return@withContext false
+            account = who.copy(refreshedCookie = null)
+            platform?.prefs()?.putString(COOKIE, toStore)
+            problem = null
+            true
+        }
+    }
+
+    /** Quietly rotates short-lived Google session cookies while the app stays open. */
+    private fun startKeepAlive(epoch: Long) {
+        keepAliveJob?.cancel()
+        keepAliveJob = scope.launch {
+            while (epoch == sessionEpoch && isConnected) {
+                delay(KEEP_ALIVE_INTERVAL_MS)
+                if (epoch != sessionEpoch || !isConnected) return@launch
+                val currentCookie = platform?.prefs()?.getString(COOKIE)?.takeIf { it.isNotBlank() } ?: return@launch
+                val result = runCatching { CoreRequests.ytmSignIn(currentCookie) }
+                if (result.isSuccess) {
+                    result.getOrNull()?.refreshedCookie?.takeIf { it.isNotBlank() }?.let { updated ->
+                        if (epoch == sessionEpoch) platform?.prefs()?.putString(COOKIE, updated)
+                    }
+                } else {
+                    val err = result.exceptionOrNull()
+                    if (err is CancellationException) throw err
+                    if (err is Exception && classifyError(err) == ErrorKind.AUTH) {
+                        val renewed = trySilentRenew(epoch)
+                        if (renewed != null) {
+                            runCatching { CoreRequests.ytmSignIn(renewed) }.onSuccess { who ->
+                                val toStore = who.refreshedCookie?.takeIf { it.isNotBlank() } ?: renewed
+                                if (epoch == sessionEpoch) platform?.prefs()?.putString(COOKIE, toStore)
+                            }
+                        }
+                    } else if (err != null) {
+                        Log.w(TAG, "session keep-alive failed: ${classifyError(err)}")
+                    }
+                }
+            }
+        }
+    }
+
     suspend fun disconnect() {
         withContext(Dispatchers.Main) {
             startupJob?.cancel()
             startupJob = null
+            keepAliveJob?.cancel()
+            keepAliveJob = null
             sessionEpoch++
             platform?.prefs()?.remove(COOKIE)
             account = null
@@ -160,7 +251,10 @@ object YtmAccountSession {
             historyNextAllowedAt = 0L
             historyBackoffMs = HISTORY_SYNC_MIN_INTERVAL_MS
         }
-        withContext(Dispatchers.IO) { cacheFile()?.writeTextAtomically("{}") }
+        withContext(Dispatchers.IO) {
+            cacheFile()?.writeTextAtomically("{}")
+            runCatching { clearLoginProfile?.invoke() }
+        }
         runCatching { CoreRequests.ytmSignOut() }
         YtMusicRepository.invalidateHomeCache(clear = true)
         LibraryChanges.notifyChanged()
@@ -179,7 +273,17 @@ object YtmAccountSession {
         if (epoch < 0L) return
         var syncedOk = false
         try {
-            val read = CoreRequests.ytmLibrary()
+            val read = try {
+                CoreRequests.ytmLibrary()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (classifyError(e) == ErrorKind.AUTH && recoverExpiredSession(epoch)) {
+                    CoreRequests.ytmLibrary()
+                } else {
+                    throw e
+                }
+            }
             withContext(Dispatchers.Main) {
                 if (epoch != sessionEpoch) return@withContext
                 // A part that did not answer this time is unknown, not empty: what was there stays.

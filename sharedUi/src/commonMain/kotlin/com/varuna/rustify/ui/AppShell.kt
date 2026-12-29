@@ -23,6 +23,15 @@ interface AppShell {
      */
     val ytmSignIn: (@Composable (onCookie: (String) -> Unit, onCancel: () -> Unit) -> Unit)? get() = null
 
+    /**
+     * Silently renews YouTube Music cookies using the platform's persistent login WebView profile
+     * (handles Google DBSC / short-lived `*PSIDTS` rotation without prompting the user again).
+     */
+    suspend fun refreshYtmCookie(): String? = null
+
+    /** Clears any persistent YouTube Music WebView profile on explicit disconnect. */
+    fun clearYtmLoginProfile() = Unit
+
     /** A sign-in that failed: Android clears the WebView's cookies so the next one starts clean. */
     fun onLoginFailed()
 

@@ -175,14 +175,31 @@ class DesktopAppShell(
         }
     }
 
+    private fun ytmProfileDir(): File = File(com.varuna.rustify.platform.AppDirs.data, "ytm_webview")
+
     override val ytmSignIn: (@Composable (onCookie: (String) -> Unit, onCancel: () -> Unit) -> Unit)? by lazy {
         LoginHelper.locate()?.let { helper -> { onCookie, onCancel -> YtmWindow(helper, onCookie, onCancel) } }
+    }
+
+    override suspend fun refreshYtmCookie(): String? {
+        val helper = LoginHelper.locate() ?: return null
+        val profile = ytmProfileDir()
+        if (!profile.isDirectory) return null
+        val session = LoginSession(helper, youtubeMusic = true, profileDir = profile, silentRefresh = true)
+        return when (val outcome = session.await()) {
+            is LoginOutcome.SignedIn -> outcome.spDc
+            else -> null
+        }
+    }
+
+    override fun clearYtmLoginProfile() {
+        runCatching { ytmProfileDir().deleteRecursively() }
     }
 
     /** Google's page is open in the helper's window and this one waits for it. */
     @Composable
     private fun YtmWindow(helper: File, onCookie: (String) -> Unit, onCancel: () -> Unit) {
-        val session = remember(helper) { LoginSession(helper, youtubeMusic = true) }
+        val session = remember(helper) { LoginSession(helper, youtubeMusic = true, profileDir = ytmProfileDir()) }
         val signedIn by rememberUpdatedState(onCookie)
         val cancelled by rememberUpdatedState(onCancel)
         var failure by remember { mutableStateOf<String?>(null) }

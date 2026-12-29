@@ -602,6 +602,7 @@ fn all_fixtures() -> Vec<String> {
             name: "Björk".to_string(),
             handle: "@bjork".to_string(),
             image_url: "https://yt3.ggpht.com/me=s108".to_string(),
+            refreshed_cookie: None,
         },
     ));
     check(golden(
