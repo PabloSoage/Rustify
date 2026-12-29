@@ -631,6 +631,32 @@ object CoreRequests {
     suspend fun recordSides(releaseId: Long): List<Int> = decodeCheckedWire(ask("recordSides") { put("releaseId", releaseId) })
     suspend fun usualSetlist(artist: String, key: String): UsualSetlist = decodeCheckedWire(ask("usualSetlist") { put("artist", artist); put("key", key) })
 
+    /** The songs of a WebDAV folder; without tags those whose stamp is the one in [known], by path. */
+    suspend fun davScan(door: DavMusic.Door, excluded: List<String>, known: Map<String, String>): List<DavMusic.Song> =
+        decodeCheckedWire(ask("davScan") {
+            put("door", RustifyJson.encodeToJsonElement(DavMusic.Door.serializer(), door))
+            put("excluded", strings(excluded))
+            put("known", JsonObject(known.mapValues { JsonPrimitive(it.value) }))
+        })
+
+    /** Fails when that folder cannot be read. */
+    suspend fun davLook(door: DavMusic.Door) =
+        done("davLook") { put("door", RustifyJson.encodeToJsonElement(DavMusic.Door.serializer(), door)) }
+
+    suspend fun davCover(door: DavMusic.Door, path: String): LocalCover? = decodeCheckedWire(ask("davCover") {
+        put("door", RustifyJson.encodeToJsonElement(DavMusic.Door.serializer(), door))
+        put("path", path)
+    })
+
+    /** This device's own address for the song at [path]; null while its server is not running. */
+    suspend fun davOpen(door: DavMusic.Door, path: String): String? = decodeCheckedWire(ask("davOpen") {
+        put("door", RustifyJson.encodeToJsonElement(DavMusic.Door.serializer(), door))
+        put("path", path)
+    })
+
+    /** Hands the system what the core's allocator keeps free: when nobody looks at the app. */
+    suspend fun giveMemoryBack() = done("giveMemoryBack")
+
     /** How loud the voice is all through the song; null until it has been taken out once. */
     suspend fun voiceLevels(trackId: String): Singing? = decodeCheckedWire(ask("voiceLevels") { put("trackId", trackId) })
 

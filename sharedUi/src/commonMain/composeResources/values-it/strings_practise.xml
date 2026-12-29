@@ -273,4 +273,8 @@
     <string name="my_server_gone">Il server non ha risposto come previsto. Se non riconosce più questa app, scollegala e ricollegala.</string>
     <string name="my_server_no_folders">Il server è stato avviato senza cartelle di musica (--music-dir).</string>
     <string name="my_server_renew">Crea un’altra password</string>
+    <string name="dav_title">Musica nel tuo cloud o NAS (WebDAV)</string>
+    <string name="dav_desc">Una cartella di Nextcloud, di un Synology o di qualsiasi server WebDAV, come una cartella in più della tua musica. I brani suonano da lì; per elencarli si leggono solo i tag.</string>
+    <string name="dav_address">Indirizzo della cartella</string>
+    <string name="dav_ok">Collegata. Lettura dei brani in corso.</string>
 </resources>

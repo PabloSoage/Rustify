@@ -149,6 +149,7 @@ fn to_reqwest_method(method: Method) -> reqwest::Method {
         Method::Put => reqwest::Method::PUT,
         Method::Delete => reqwest::Method::DELETE,
         Method::Head => reqwest::Method::HEAD,
+        Method::Propfind => reqwest::Method::from_bytes(b"PROPFIND").unwrap_or_default(),
     }
 }
 

@@ -273,4 +273,8 @@
     <string name="my_server_gone">Der Server hat nicht wie erwartet geantwortet. Kennt er diese App nicht mehr, trenne sie und verbinde sie neu.</string>
     <string name="my_server_no_folders">Der Server wurde ohne Musikordner gestartet (--music-dir).</string>
     <string name="my_server_renew">Neues Passwort erstellen</string>
+    <string name="dav_title">Musik in deiner Cloud oder auf dem NAS (WebDAV)</string>
+    <string name="dav_desc">Ein Ordner in Nextcloud, auf einer Synology oder einem anderen WebDAV-Server, als weiterer Ordner deiner Musik. Die Songs werden von dort abgespielt; zum Auflisten werden nur ihre Tags gelesen.</string>
+    <string name="dav_address">Adresse des Ordners</string>
+    <string name="dav_ok">Verbunden. Die Songs werden gelesen.</string>
 </resources>

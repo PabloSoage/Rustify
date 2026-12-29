@@ -3,6 +3,7 @@ package com.varuna.rustify.audio
 import android.content.Context
 import android.net.Uri
 import android.os.PowerManager
+import com.varuna.rustify.bridge.DavMusic
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.JniCore
 import com.varuna.rustify.bridge.RustifyJson
@@ -70,7 +71,7 @@ object LocalLoudness {
                     cached(context, id) == null && !LocalReplayGain.hasTags(context, id)
                 val listen = SongInsights.enabled(prefs) && SongInsights.worthIt(track) && !SongInsights.knows(id)
                 if (!level && !listen) continue
-                val uri = (if (local) Uri.parse(TrackRef.localUriOf(id)) else StreamRouting.keptFile(context, id, KEPT_MS) ?: streamOf(id)?.let(Uri::parse)) ?: continue
+                val uri = (if (local) TrackRef.localUriOf(id)?.let { DavMusic.playable(it) }?.let(Uri::parse) else StreamRouting.keptFile(context, id, KEPT_MS) ?: streamOf(id)?.let(Uri::parse)) ?: continue
                 val started = android.os.SystemClock.elapsedRealtime()
                 val tags = listen(context, id, uri) ?: continue
                 android.util.Log.i(TAG, "$tags in ${android.os.SystemClock.elapsedRealtime() - started} ms")

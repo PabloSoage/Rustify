@@ -90,6 +90,7 @@ object M3u {
     fun pathOf(trackId: String): String? {
         val uri = trackId.removePrefix("local:")
         if (uri.startsWith("file:")) return filePath(uri)
+        if (DavMusic.isHere(uri)) return DavMusic.FOLDER + uri.removePrefix(DavMusic.SCHEME)
         val doc = uri.substringAfterLast("/document/", "").ifEmpty { return null }
         val id = percentDecode(doc)
         val colon = id.indexOf(':')

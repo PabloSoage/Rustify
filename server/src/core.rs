@@ -17,6 +17,11 @@ use tokio::sync::{oneshot, Semaphore};
 /// and its own address there; from a browser they would be any file and any address.
 #[cfg(test)]
 pub const RESERVED: &[&str] = &[
+    "giveMemoryBack",
+    "davScan",
+    "davLook",
+    "davCover",
+    "davOpen",
     "initCacheDir",
     "initSpotifyCacheDir",
     "startLocalServer",

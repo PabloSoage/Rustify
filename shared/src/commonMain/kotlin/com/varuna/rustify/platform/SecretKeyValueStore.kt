@@ -93,7 +93,7 @@ class SecretKeyValueStore(
             "lastfm_api_key", "lastfm_secret", "lastfm_session", "listenbrainz_token",
             "dj_api_key", "dj_custom_providers", "dj_voice_cloud_key",
             "travel_maptiler_key", "travel_geocoding_api_key",
-            "setlistfm_api_key", "kids_pin", "my_server_session",
+            "setlistfm_api_key", "kids_pin", "my_server_session", "dav_password",
         )
     }
 }

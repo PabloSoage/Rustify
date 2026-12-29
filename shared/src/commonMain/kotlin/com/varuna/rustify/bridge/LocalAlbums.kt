@@ -90,4 +90,35 @@ object LocalAlbums {
         recordLabel = null,
         genres = emptyList(),
     )
+
+    private const val UNKNOWN_ARTIST = "Unknown Artist"
+
+    private fun allArtists(tags: LocalTags) = tags.artists.joinToString("; ").ifBlank { UNKNOWN_ARTIST }
+
+    /** One cover per album, keyed as the phone's scanner does, by album and artist. */
+    fun coverKey(tags: LocalTags): String =
+        "${tags.album ?: UNKNOWN}|${tags.albumArtist ?: allArtists(tags)}".lowercase().hashCode().toString()
+
+    /** A file with [tags] as the library has it; [stamp] changes when the file does, [cover] is a URI or "". */
+    fun track(id: String, fileName: String, tags: LocalTags, stamp: String, cover: String, separators: String): FullTrack {
+        val artists = tags.artists.flatMap { ArtistSeparators.split(it, separators) }.distinct().ifEmpty { listOf(allArtists(tags)) }
+        val album = tags.album ?: UNKNOWN
+        val year = tags.year?.takeIf { it > 0 }?.toString()
+        return FullTrack(
+            id = id,
+            name = tags.title ?: titleOf(fileName),
+            artists = artists.map { SimpleArtist("local_artist:$it", it, "", emptyList()) },
+            album = SimpleAlbum(
+                "local_album:$album", album, "", year, year?.let { "year" },
+                if (cover.isNotBlank()) listOf(SpotifyImage(cover, null, null)) else emptyList(),
+                listOfNotNull(tags.albumArtist?.takeIf { it.isNotBlank() }?.let { SimpleArtist("local_artist:$it", it, "", emptyList()) }), null
+            ),
+            durationMs = tags.durationMs.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+            explicit = false,
+            isrc = tags.isrc.orEmpty(),
+            addedAt = stamp,
+            externalUri = cover,
+            albumPlace = placeOf(tags.discNumber, tags.trackNumber),
+        )
+    }
 }

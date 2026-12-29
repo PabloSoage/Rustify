@@ -1,6 +1,7 @@
 // shared/src/commonMain/kotlin/com/varuna/rustify/engine/StreamResolver.kt
 package com.varuna.rustify.engine
 
+import com.varuna.rustify.bridge.DavMusic
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.TrackRef
 import kotlinx.serialization.Serializable
@@ -95,7 +96,11 @@ class StreamResolver(
             // A file on this computer is played from where it is: no resolver, and not through the
             // core's local server either, which would add a hop to something that has no problem.
             // Only a file:// URI names one; a phone's content:// track has nothing here to open.
-            is TrackRef.Local -> return if (ref.uri.startsWith("file:")) Stream(url = ref.uri) else null
+            is TrackRef.Local -> return when {
+                ref.uri.startsWith("file:") -> Stream(url = ref.uri)
+                DavMusic.isHere(ref.uri) -> DavMusic.playable(ref.uri)?.let { Stream(url = it) }
+                else -> null
+            }
             // `#live` is how the core's engine knows a stream that never ends (engine/live.rs).
             is TrackRef.Radio -> return Stream(url = ref.url + "#live")
             is TrackRef.Episode -> return keptCopy?.invoke(track) ?: Stream(url = ref.url)

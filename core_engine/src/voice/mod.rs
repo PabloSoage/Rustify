@@ -621,6 +621,7 @@ impl Drop for Work {
         if jobs.get(&self.track_id).is_some_and(|j| j.error.is_none()) {
             jobs.remove(&self.track_id);
         }
+        crate::memory::give_back_soon();
     }
 }
 

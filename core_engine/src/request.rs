@@ -12,12 +12,13 @@
 // `RESERVED` — none of these does.
 
 use crate::env::android::AndroidEnv as Real;
-use crate::{abx, alarm, autoeq, backup, blend, collection, convolve, far, hum, noise, lyrics, color, lights, devices, feeds, games, get_runtime, insight, matcher, metrics, open_sources, playlists, chromecast, recognize, romanize, serialize_result, session, sounds, voice, youtube};
+use crate::{abx, alarm, autoeq, backup, blend, collection, convolve, dav, far, hum, noise, lyrics, color, lights, devices, feeds, games, get_runtime, insight, matcher, metrics, open_sources, playlists, chromecast, recognize, romanize, serialize_result, session, sounds, voice, youtube};
 use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 
 /// Every method answered here, for `ffi::METHODS`'s test and the header.
 pub const METHODS: &[&str] = &[
+    "giveMemoryBack",
     "romanize",
     "listenAgain",
     "spotifyRecentPlays",
@@ -105,6 +106,10 @@ pub const METHODS: &[&str] = &[
     "voiceStart",
     "voiceStop",
     "farListen",
+    "davScan",
+    "davLook",
+    "davCover",
+    "davOpen",
     "farVoice",
     "voiceForget",
     "voiceTrim",
@@ -293,6 +298,10 @@ fn mashup(dir: &str, voice: &str, base: &str) -> Result<Mashup, String> {
 fn run(method: &str, args: &Value) -> Result<String, String> {
     let rt = get_runtime();
     Ok(match method {
+        "giveMemoryBack" => {
+            crate::memory::give_back();
+            done(Ok::<_, String>(()))
+        }
         // {trackId} → insight::Insight, or null for a song not listened to yet
         "songInsight" => serialize_result::<_, String>(Ok(rt.block_on(insight::known::<Real>(&arg::<String>(args, "trackId")?)))),
         // {trackId, path} → the same, listening to the file (or URL) when it had not been; needs the engine
@@ -388,6 +397,17 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
         }
         #[cfg(not(feature = "engine"))]
         "voiceStart" => serialize_result::<(), _>(Err("this build has no audio engine (feature engine)")),
+        // {door: {base, user, password}, excluded: [path], known: {path: stamp}} → [dav::Song]
+        "davScan" => {
+            let (excluded, known) = (arg(args, "excluded")?, arg(args, "known")?);
+            serialize_result(rt.block_on(dav::scan::<Real>(arg(args, "door")?, excluded, known)))
+        }
+        // {door}: whether the folder can be read
+        "davLook" => done(rt.block_on(dav::look::<Real>(&arg(args, "door")?))),
+        // {door, path} → tags::Cover, or null
+        "davCover" => serialize_result(rt.block_on(dav::cover::<Real>(arg(args, "door")?, &arg::<String>(args, "path")?))),
+        // {door, path} → this device's own address for it, or null while the local server is not running
+        "davOpen" => serialize_result::<_, String>(Ok(dav::open::<Real>(&arg(args, "door")?, &arg::<String>(args, "path")?))),
         // {server, session, trackId, uri} → what one's own server hears in the song, kept here too
         "farListen" => serialize_result(rt.block_on(far::listen::<Real>(&far_server(args)?, &arg::<String>(args, "trackId")?, &arg::<String>(args, "uri")?))),
         // {server, session, dir, trackId, uri, parts?}: `voiceStart`, done by it; the song has been read when this answers
@@ -760,7 +780,7 @@ mod tests {
     fn a_missing_argument_says_which_and_never_panics() {
         for method in METHODS {
             // The ones that would touch the network or the disk need arguments first, or a session.
-            if matches!(*method, "devicesLeave" | "devicesPoll" | "ytmSignOut" | "soundsMap" | "coresToSpare" | "sessionStop" | "scrobblesState" | "scrobblesStop") {
+            if matches!(*method, "giveMemoryBack" | "devicesLeave" | "devicesPoll" | "ytmSignOut" | "soundsMap" | "coresToSpare" | "sessionStop" | "scrobblesState" | "scrobblesStop") {
                 continue;
             }
             let answer: Value = serde_json::from_str(&answer(method, &json!({})).unwrap()).unwrap();

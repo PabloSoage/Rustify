@@ -1,5 +1,6 @@
 package com.varuna.rustify.player
 
+import com.varuna.rustify.bridge.DavMusic
 import com.varuna.rustify.bridge.CoreRequests
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.LocalLibrary
@@ -46,7 +47,8 @@ object LibraryEar {
         val here = LinkedHashMap<String, Pair<FullTrack, String>>()
         LocalLibrary.cachedLocalTracks(platform.filesDir).forEach { track ->
             val id = track.id ?: return@forEach
-            val url = TrackRef.localUriOf(id) ?: return@forEach
+            // Those in a folder elsewhere would all be fetched whole: each is heard when it plays.
+            val url = TrackRef.localUriOf(id)?.takeUnless(DavMusic::isHere) ?: return@forEach
             if (SongInsights.worthIt(track)) here[id] = track to url
         }
         likes().forEach { track ->

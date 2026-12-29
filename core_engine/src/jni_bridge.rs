@@ -10,11 +10,15 @@
 //
 // A new method goes in `dispatch` or `request`, not here.
 
-use jni::objects::{JClass, JString};
-use jni::sys::{jboolean, jint, jstring, JNI_FALSE, JNI_TRUE};
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex};
+
+use jni::objects::{JClass, JFloatArray, JString};
+use jni::sys::{jboolean, jfloatArray, jint, jstring};
 use jni::{EnvUnowned, Outcome};
 
-use crate::{adblock_engine, dispatch, env, insight, serialize_result, tempo, voice, BRIDGE_FAILURE_JSON};
+use crate::env::android::AndroidEnv;
+use crate::{adblock_engine, dispatch, env, insight, locked, serialize_result, tempo, voice, BRIDGE_FAILURE_JSON};
 #[cfg(feature = "media-controls")]
 use crate::spotify;
 #[cfg(feature = "media-controls")]
@@ -35,7 +39,7 @@ macro_rules! jni_bridge {
         match env_outcome.into_outcome() {
             Outcome::Ok(j_str) => j_str,
             _ => {
-                <env::android::AndroidEnv as env::Env>::log(
+                <AndroidEnv as env::Env>::log(
                     env::LogLevel::Error,
                     "Engine",
                     "bridge failed or panicked; answering with a permanent failure",
@@ -68,28 +72,92 @@ pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_callNative<'local>
     })
 }
 
+/// What `f` answers, or the type's nothing when it failed or panicked.
+fn or_nothing<'local, R: Default>(env: &mut EnvUnowned<'local>, f: impl FnOnce(&mut jni::Env<'local>) -> jni::errors::Result<R>) -> R {
+    match env.with_env(f).into_outcome() {
+        Outcome::Ok(value) => value,
+        _ => R::default(),
+    }
+}
+
+thread_local! {
+    /// Where a thread's samples are copied to: a player sends hundreds of blocks a second, all of one length.
+    static BLOCK: std::cell::Cell<Vec<f32>> = const { std::cell::Cell::new(Vec::new()) };
+}
+
+/// `f` over the first `n` of `samples` (all of them without it), copied out of the JVM into this thread's own block.
+fn with_samples<'local, R>(
+    env: &mut jni::Env<'local>,
+    samples: &JFloatArray<'local>,
+    n: Option<jint>,
+    f: impl FnOnce(&mut jni::Env<'local>, &mut [f32]) -> jni::errors::Result<R>,
+) -> jni::errors::Result<R> {
+    let all = samples.len(env)?;
+    let mut block = BLOCK.take();
+    block.resize(n.map_or(all, |n| (n.max(0) as usize).min(all)), 0.0);
+    let answer = samples.get_region(env, 0, &mut block).and_then(|()| f(env, &mut block));
+    BLOCK.set(block);
+    answer
+}
+
+/// What Android feeds with samples, by the id it holds. An id and not a pointer handed to Kotlin: one used after
+/// its end finds nothing. Each is in its own lock, so songs are heard side by side and a push that takes seconds
+/// holds nobody else.
+struct Held<T>(Mutex<BTreeMap<jint, Arc<Mutex<Option<T>>>>>);
+
+impl<T> Held<T> {
+    const fn new() -> Self {
+        Self(Mutex::new(BTreeMap::new()))
+    }
+
+    /// Its id, never 0.
+    fn hold(&self, it: T) -> jint {
+        let mut all = locked(&self.0);
+        let id = all.last_key_value().map_or(1, |(last, _)| last.wrapping_add(1).max(1));
+        all.insert(id, Arc::new(Mutex::new(Some(it))));
+        id
+    }
+
+    fn with<R>(&self, id: jint, f: impl FnOnce(&mut T) -> R) -> Option<R> {
+        let it = locked(&self.0).get(&id).cloned()?;
+        let answer = locked(&it).as_mut().map(f);
+        answer
+    }
+
+    /// Lets go of it, once whoever is at it has done.
+    fn end(&self, id: jint) -> Option<T> {
+        let it = locked(&self.0).remove(&id)?;
+        let last = locked(&it).take();
+        last
+    }
+}
+
+/// The impulse responses in Android's chain of effects.
+static CONVOLVERS: Held<crate::convolve::Convolver> = Held::new();
+/// The songs Android is decoding to measure.
+static HEARINGS: Held<insight::Hearing> = Held::new();
+/// The songs Android is decoding to take their voice out (`voice`).
+static SEPARATIONS: Held<voice::Work> = Held::new();
+/// The long recording Android is decoding (`session`): one at a time.
+static SESSION: Mutex<Option<crate::session::Work>> = Mutex::new(None);
+
 /// JNI Bridge: the tempo of mono PCM (-1..1) at `sample_rate`, as a JSON `tempo::Estimate`, or
 /// `null` with under 6 s of audio. CPU only, no I/O; the app calls it off the main thread.
 #[no_mangle]
 pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_tempoOfNative<'local>(
     mut env_unowned: EnvUnowned<'local>,
     _class: JClass<'local>,
-    samples: jni::objects::JFloatArray<'local>,
+    samples: JFloatArray<'local>,
     sample_rate: jint,
 ) -> jstring {
     jni_bridge!(env_unowned, |env| {
-        let n = samples.len(env)?;
-        let mut buf = vec![0f32; n];
-        samples.get_region(env, 0, &mut buf)?;
-        let mut t = tempo::Tempo::new(sample_rate.max(1) as u32);
-        t.push(&buf);
-        serialize_result::<_, String>(Ok(t.estimate()))
+        with_samples(env, &samples, None, |_, block| {
+            let mut t = tempo::Tempo::new(sample_rate.max(1) as u32);
+            t.push(block);
+            Ok(serialize_result::<_, String>(Ok(t.estimate())))
+        })?
     })
 }
-
-/// The impulse responses in Android's chain of effects, by id, as [`HEARINGS`].
-static CONVOLVERS: std::sync::Mutex<std::collections::BTreeMap<i32, crate::convolve::Convolver>> =
-    std::sync::Mutex::new(std::collections::BTreeMap::new());
 
 /// JNI Bridge: the impulse response in the file `path`, for songs at `sample_rate`; 0 if it is none. Reads a file.
 #[no_mangle]
@@ -99,20 +167,10 @@ pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_convolveStartNativ
     path: JString<'local>,
     sample_rate: jint,
 ) -> jint {
-    let made = env_unowned.with_env(|env| -> jni::errors::Result<jint> {
-        let path: String = path.try_to_string(env)?;
-        let wav = std::fs::read(path).ok().and_then(|bytes| crate::convolve::read(&bytes).ok());
-        let Some(wav) = wav else { return Ok(0) };
-        let convolver = crate::convolve::Convolver::new(&wav, sample_rate.max(1) as u32);
-        let mut all = crate::locked(&CONVOLVERS);
-        let id = all.last_key_value().map_or(1, |(last, _)| last.wrapping_add(1).max(1));
-        all.insert(id, convolver);
-        Ok(id)
-    });
-    match made.into_outcome() {
-        Outcome::Ok(id) => id,
-        _ => 0,
-    }
+    or_nothing(&mut env_unowned, |env| {
+        let wav = std::fs::read(path.try_to_string(env)?).ok().and_then(|bytes| crate::convolve::read(&bytes).ok());
+        Ok(wav.map_or(0, |wav| CONVOLVERS.hold(crate::convolve::Convolver::new(&wav, sample_rate.max(1) as u32))))
+    })
 }
 
 /// JNI Bridge: the first `n` of `samples`, interleaved stereo, through it, in place. CPU only.
@@ -121,45 +179,38 @@ pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_convolveNative<'lo
     mut env_unowned: EnvUnowned<'local>,
     _class: JClass<'local>,
     id: jint,
-    samples: jni::objects::JFloatArray<'local>,
+    samples: JFloatArray<'local>,
     n: jint,
 ) {
-    let _ = env_unowned
-        .with_env(|env| -> jni::errors::Result<()> {
-            let mut buf = vec![0f32; (n.max(0) as usize).min(samples.len(env)?)];
-            samples.get_region(env, 0, &mut buf)?;
-            if let Some(convolver) = crate::locked(&CONVOLVERS).get_mut(&id) {
-                convolver.process(&mut buf);
-            }
-            samples.set_region(env, 0, &buf)
+    or_nothing(&mut env_unowned, |env| {
+        with_samples(env, &samples, Some(n), |env, block| match CONVOLVERS.with(id, |c| c.process(block)) {
+            Some(()) => samples.set_region(env, 0, block),
+            None => Ok(()),
         })
-        .into_outcome();
+    })
 }
 
 /// JNI Bridge: lets go of it.
 #[no_mangle]
-pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_convolveEndNative<'local>(_env: EnvUnowned<'local>, _class: JClass<'local>, id: jint) {
-    crate::locked(&CONVOLVERS).remove(&id);
+pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_convolveEndNative<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    id: jint,
+) {
+    CONVOLVERS.end(id);
 }
-
-/// The songs Android is decoding to measure, by the id it holds. A map and not a pointer handed to
-/// Kotlin: an id used after its end finds nothing.
-static HEARINGS: std::sync::Mutex<std::collections::BTreeMap<i32, insight::Hearing>> =
-    std::sync::Mutex::new(std::collections::BTreeMap::new());
 
 /// JNI Bridge: starts hearing a song; answers the id for the next two. Memory only.
 #[no_mangle]
 pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_hearingStartNative<'local>(
-    _env: EnvUnowned<'local>,
+    mut env_unowned: EnvUnowned<'local>,
     _class: JClass<'local>,
     sample_rate: jint,
     channels: jint,
 ) -> jint {
-    let hearing = insight::Hearing::new(sample_rate.max(1) as u32, channels.clamp(1, 16) as usize);
-    let mut hearings = HEARINGS.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    let id = hearings.last_key_value().map_or(1, |(last, _)| last.wrapping_add(1).max(1));
-    hearings.insert(id, hearing);
-    id
+    or_nothing(&mut env_unowned, |_| {
+        Ok(HEARINGS.hold(insight::Hearing::new(sample_rate.max(1) as u32, channels.clamp(1, 16) as usize)))
+    })
 }
 
 /// JNI Bridge: the next `n` samples of the song, interleaved PCM (-1..1). CPU only.
@@ -168,19 +219,15 @@ pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_hearingPushNative<
     mut env_unowned: EnvUnowned<'local>,
     _class: JClass<'local>,
     id: jint,
-    samples: jni::objects::JFloatArray<'local>,
+    samples: JFloatArray<'local>,
     n: jint,
 ) {
-    let _ = env_unowned
-        .with_env(|env| -> jni::errors::Result<()> {
-            let mut buf = vec![0f32; (n.max(0) as usize).min(samples.len(env)?)];
-            samples.get_region(env, 0, &mut buf)?;
-            if let Some(hearing) = HEARINGS.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get_mut(&id) {
-                hearing.push(&buf);
-            }
+    or_nothing(&mut env_unowned, |env| {
+        with_samples(env, &samples, Some(n), |_, block| {
+            HEARINGS.with(id, |hearing| hearing.push(block));
             Ok(())
         })
-        .into_outcome();
+    })
 }
 
 /// JNI Bridge: the end of the song `track_id`: its `loudness::Measured` as JSON, or `null` for silence and
@@ -195,21 +242,16 @@ pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_hearingEndNative<'
 ) -> jstring {
     jni_bridge!(env_unowned, |env| {
         let track_id = track_id.mutf8_chars(env)?.to_string();
-        let hearing = HEARINGS.lock().unwrap_or_else(std::sync::PoisonError::into_inner).remove(&id).filter(|_| !track_id.is_empty());
+        let hearing = HEARINGS.end(id).filter(|_| !track_id.is_empty());
         serialize_result::<_, String>(Ok(hearing.and_then(|h| {
-            if let Some(heard) = h.listener.finish(crate::get_runtime().block_on(insight::told_meter::<env::android::AndroidEnv>(&track_id))) {
+            if let Some(heard) = h.listener.finish(crate::get_runtime().block_on(insight::told_meter::<AndroidEnv>(&track_id))) {
                 // Not kept, it is heard again another time.
-                let _ = crate::get_runtime().block_on(insight::keep::<env::android::AndroidEnv>(&track_id, &heard));
+                let _ = crate::get_runtime().block_on(insight::keep::<AndroidEnv>(&track_id, &heard));
             }
             h.meter.measured()
         })))
     })
 }
-
-/// The songs Android is decoding to take their voice out (`voice`), by the id it holds, as [`HEARINGS`].
-/// Each in its own lock: a push takes seconds, and must not hold the others.
-static SEPARATIONS: std::sync::Mutex<std::collections::BTreeMap<i32, std::sync::Arc<std::sync::Mutex<Option<voice::Work>>>>> =
-    std::sync::Mutex::new(std::collections::BTreeMap::new());
 
 /// JNI Bridge: starts separating a song into `dir`, whose network must be there already; answers the id for
 /// the next two, or 0 when it is being separated already or cannot be (`voiceState` says why). Opens a file.
@@ -223,19 +265,11 @@ pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_voiceStartNative<'
     channels: jint,
     parts: jboolean,
 ) -> jint {
-    let mut id = 0;
-    let _ = env_unowned
-        .with_env(|env| -> jni::errors::Result<()> {
-            let (dir, track_id) = (dir.mutf8_chars(env)?.to_string(), track_id.mutf8_chars(env)?.to_string());
-            let work = voice::Work::start(std::path::Path::new(&dir), &track_id, sample_rate.max(1) as u32, channels.clamp(1, 16) as usize, parts);
-            let Ok(Some(work)) = work else { return Ok(()) };
-            let mut separations = crate::locked(&SEPARATIONS);
-            id = separations.last_key_value().map_or(1, |(last, _)| last.wrapping_add(1).max(1));
-            separations.insert(id, std::sync::Arc::new(std::sync::Mutex::new(Some(work))));
-            Ok(())
-        })
-        .into_outcome();
-    id
+    or_nothing(&mut env_unowned, |env| {
+        let (dir, track_id) = (dir.mutf8_chars(env)?.to_string(), track_id.mutf8_chars(env)?.to_string());
+        let work = voice::Work::start(std::path::Path::new(&dir), &track_id, sample_rate.max(1) as u32, channels.clamp(1, 16) as usize, parts);
+        Ok(work.ok().flatten().map_or(0, |work| SEPARATIONS.hold(work)))
+    })
 }
 
 /// JNI Bridge: the next `n` samples of the song, interleaved PCM (-1..1); false when there is no use in going
@@ -245,20 +279,12 @@ pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_voicePushNative<'l
     mut env_unowned: EnvUnowned<'local>,
     _class: JClass<'local>,
     id: jint,
-    samples: jni::objects::JFloatArray<'local>,
+    samples: JFloatArray<'local>,
     n: jint,
 ) -> jboolean {
-    let mut goes_on = false;
-    let _ = env_unowned
-        .with_env(|env| -> jni::errors::Result<()> {
-            let mut buf = vec![0f32; (n.max(0) as usize).min(samples.len(env)?)];
-            samples.get_region(env, 0, &mut buf)?;
-            let work = crate::locked(&SEPARATIONS).get(&id).cloned();
-            goes_on = work.is_some_and(|w| crate::locked(&w).as_mut().is_some_and(|w| w.push(&buf) == Ok(true)));
-            Ok(())
-        })
-        .into_outcome();
-    if goes_on { JNI_TRUE } else { JNI_FALSE }
+    or_nothing(&mut env_unowned, |env| {
+        with_samples(env, &samples, Some(n), |_, block| Ok(SEPARATIONS.with(id, |work| work.push(block)) == Some(Ok(true))))
+    })
 }
 
 /// JNI Bridge: the end of the song: its file and its voice's levels are kept. `why` says why it could not be
@@ -270,22 +296,16 @@ pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_voiceEndNative<'lo
     id: jint,
     why: JString<'local>,
 ) {
-    let _ = env_unowned
-        .with_env(|env| -> jni::errors::Result<()> {
-            let why = if why.is_null() { None } else { Some(why.mutf8_chars(env)?.to_string()) };
-            let work = crate::locked(&SEPARATIONS).remove(&id).and_then(|w| crate::locked(&w).take());
-            match (work, why) {
-                (Some(work), Some(why)) if why.is_empty() => drop(work.finish::<env::android::AndroidEnv>()),
-                (Some(work), Some(why)) => work.give_up(&why),
-                _ => {}
-            }
-            Ok(())
-        })
-        .into_outcome();
+    or_nothing(&mut env_unowned, |env| {
+        let why = if why.is_null() { None } else { Some(why.mutf8_chars(env)?.to_string()) };
+        match (SEPARATIONS.end(id), why) {
+            (Some(work), Some(why)) if why.is_empty() => drop(work.finish::<AndroidEnv>()),
+            (Some(work), Some(why)) => work.give_up(&why),
+            _ => {}
+        }
+        Ok(())
+    })
 }
-
-/// The long recording Android is decoding (`session`): one at a time.
-static SESSION: std::sync::Mutex<Option<crate::session::Work>> = std::sync::Mutex::new(None);
 
 /// JNI Bridge: starts going through a recording, `ask` being a `session::Ask`; false while another goes through.
 #[no_mangle]
@@ -296,19 +316,15 @@ pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_sessionStartNative
     sample_rate: jint,
     channels: jint,
 ) -> jboolean {
-    let mut started = false;
-    let _ = env_unowned
-        .with_env(|env| -> jni::errors::Result<()> {
-            let Ok(ask) = serde_json::from_str(&ask.mutf8_chars(env)?.to_string()) else { return Ok(()) };
-            let work = crate::session::Work::start::<env::android::AndroidEnv>(ask, sample_rate.max(1) as u32, channels.clamp(1, 16) as usize);
-            started = work.is_some();
-            if started {
-                *crate::locked(&SESSION) = work;
-            }
-            Ok(())
-        })
-        .into_outcome();
-    if started { JNI_TRUE } else { JNI_FALSE }
+    or_nothing(&mut env_unowned, |env| {
+        let Ok(ask) = serde_json::from_str(&ask.mutf8_chars(env)?.to_string()) else { return Ok(false) };
+        let work = crate::session::Work::start::<AndroidEnv>(ask, sample_rate.max(1) as u32, channels.clamp(1, 16) as usize);
+        let started = work.is_some();
+        if started {
+            *locked(&SESSION) = work;
+        }
+        Ok(started)
+    })
 }
 
 /// JNI Bridge: the next `n` samples of the recording, interleaved PCM (-1..1); false when there is no use in going on.
@@ -317,24 +333,24 @@ pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_sessionStartNative
 pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_sessionPushNative<'local>(
     mut env_unowned: EnvUnowned<'local>,
     _class: JClass<'local>,
-    samples: jni::objects::JFloatArray<'local>,
+    samples: JFloatArray<'local>,
     n: jint,
 ) -> jboolean {
-    let mut goes_on = false;
-    let _ = env_unowned
-        .with_env(|env| -> jni::errors::Result<()> {
-            let mut buf = vec![0f32; (n.max(0) as usize).min(samples.len(env)?)];
-            samples.get_region(env, 0, &mut buf)?;
-            let mut session = crate::locked(&SESSION);
-            match session.as_mut().map(|w| w.push(&buf)) {
-                Some(Ok(more)) => goes_on = more,
-                Some(Err(why)) => if let Some(work) = session.take() { work.give_up(&why) },
-                None => {}
-            }
-            Ok(())
+    or_nothing(&mut env_unowned, |env| {
+        with_samples(env, &samples, Some(n), |_, block| {
+            let mut session = locked(&SESSION);
+            Ok(match session.as_mut().map(|w| w.push(block)) {
+                Some(Ok(more)) => more,
+                Some(Err(why)) => {
+                    if let Some(work) = session.take() {
+                        work.give_up(&why);
+                    }
+                    false
+                }
+                None => false,
+            })
         })
-        .into_outcome();
-    if goes_on { JNI_TRUE } else { JNI_FALSE }
+    })
 }
 
 /// JNI Bridge: the end of the recording. `why` as in `voiceEndNative`.
@@ -344,18 +360,16 @@ pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_sessionEndNative<'
     _class: JClass<'local>,
     why: JString<'local>,
 ) {
-    let _ = env_unowned
-        .with_env(|env| -> jni::errors::Result<()> {
-            let why = if why.is_null() { None } else { Some(why.mutf8_chars(env)?.to_string()) };
-            let work = crate::locked(&SESSION).take();
-            match (work, why) {
-                (Some(work), Some(why)) if why.is_empty() => drop(work.finish::<env::android::AndroidEnv>()),
-                (Some(work), Some(why)) => work.give_up(&why),
-                _ => {}
-            }
-            Ok(())
-        })
-        .into_outcome();
+    or_nothing(&mut env_unowned, |env| {
+        let why = if why.is_null() { None } else { Some(why.mutf8_chars(env)?.to_string()) };
+        let work = locked(&SESSION).take();
+        match (work, why) {
+            (Some(work), Some(why)) if why.is_empty() => drop(work.finish::<AndroidEnv>()),
+            (Some(work), Some(why)) => work.give_up(&why),
+            _ => {}
+        }
+        Ok(())
+    })
 }
 
 /// JNI Bridge: compile filter lists (uBO/EasyList syntax) into the blocking engine.
@@ -365,13 +379,7 @@ pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_adblockLoadRulesNa
     _class: JClass<'local>,
     rules: JString<'local>,
 ) -> jboolean {
-    let mut ok = false;
-    let _ = env_unowned.with_env(|env| -> jni::errors::Result<()> {
-        let rules_str = rules.mutf8_chars(env)?.to_string();
-        ok = adblock_engine::load_rules(&rules_str);
-        Ok(())
-    });
-    if ok { JNI_TRUE } else { JNI_FALSE }
+    or_nothing(&mut env_unowned, |env| Ok(adblock_engine::load_rules(&rules.mutf8_chars(env)?.to_string())))
 }
 
 /// JNI Bridge: should this request be blocked? Called once per WebView request, so it must be cheap
@@ -384,33 +392,45 @@ pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_adblockMatchesNati
     source_url: JString<'local>,
     resource_type: JString<'local>,
 ) -> jboolean {
-    let mut blocked = false;
-    let _ = env_unowned.with_env(|env| -> jni::errors::Result<()> {
-        let url_s = url.mutf8_chars(env)?.to_string();
-        let src_s = source_url.mutf8_chars(env)?.to_string();
-        let type_s = resource_type.mutf8_chars(env)?.to_string();
-        blocked = adblock_engine::matches(&url_s, &src_s, &type_s);
-        Ok(())
-    });
-    if blocked { JNI_TRUE } else { JNI_FALSE }
+    or_nothing(&mut env_unowned, |env| {
+        let (url, source) = (url.mutf8_chars(env)?.to_string(), source_url.mutf8_chars(env)?.to_string());
+        Ok(adblock_engine::matches(&url, &source, &resource_type.mutf8_chars(env)?.to_string()))
+    })
 }
 
 /// JNI Bridge: is a compiled engine available?
 #[no_mangle]
 pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_adblockIsReadyNative<'local>(
-    _env: EnvUnowned<'local>,
+    mut env_unowned: EnvUnowned<'local>,
     _class: JClass<'local>,
 ) -> jboolean {
-    if std::panic::catch_unwind(adblock_engine::is_ready).unwrap_or(false) { JNI_TRUE } else { JNI_FALSE }
+    or_nothing(&mut env_unowned, |_| Ok(adblock_engine::is_ready()))
 }
 
 /// JNI Bridge: release the compiled engine (web player closed).
 #[no_mangle]
 pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_adblockClearNative<'local>(
-    _env: EnvUnowned<'local>,
+    mut env_unowned: EnvUnowned<'local>,
     _class: JClass<'local>,
 ) {
-    let _ = std::panic::catch_unwind(adblock_engine::clear);
+    or_nothing(&mut env_unowned, |_| {
+        adblock_engine::clear();
+        Ok(())
+    })
+}
+
+/// `values` as a Java array, or null when it could not be made.
+fn floats<'local>(env: &mut EnvUnowned<'local>, f: impl FnOnce(&mut jni::Env<'local>) -> jni::errors::Result<Vec<f32>>) -> jfloatArray {
+    let made = env.with_env(|env| -> jni::errors::Result<jfloatArray> {
+        let values = f(env)?;
+        let out = env.new_float_array(values.len())?;
+        out.set_region(env, 0, &values)?;
+        Ok(out.into_raw())
+    });
+    match made.into_outcome() {
+        Outcome::Ok(array) => array,
+        _ => std::ptr::null_mut(),
+    }
 }
 
 /// JNI Bridge: analyse one frame of mono PCM. Answers `bands` dB values, then RMS and peak; an empty
@@ -420,25 +440,15 @@ pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_adblockClearNative
 pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_dspAnalyzeNative<'local>(
     mut env_unowned: EnvUnowned<'local>,
     _class: JClass<'local>,
-    samples: jni::objects::JFloatArray<'local>,
+    samples: JFloatArray<'local>,
     sample_rate: jint,
     bands: jint,
     kernel: JString<'local>,
-) -> jni::sys::jfloatArray {
-    let outcome = env_unowned.with_env(|env| -> jni::errors::Result<jni::sys::jfloatArray> {
-        let n = samples.len(env)?;
-        let mut buf = vec![0f32; n];
-        samples.get_region(env, 0, &mut buf)?;
+) -> jfloatArray {
+    floats(&mut env_unowned, |env| {
         let wanted = kernel.mutf8_chars(env)?.to_string();
-        let values = dispatch::analyse_frame(&buf, i64::from(sample_rate), i64::from(bands), &wanted);
-        let out = env.new_float_array(values.len())?;
-        out.set_region(env, 0, &values)?;
-        Ok(out.into_raw())
-    });
-    match outcome.into_outcome() {
-        Outcome::Ok(arr) => arr,
-        _ => std::ptr::null_mut(),
-    }
+        with_samples(env, &samples, None, |_, block| Ok(dispatch::analyse_frame(block, i64::from(sample_rate), i64::from(bands), &wanted)))
+    })
 }
 
 /// JNI Bridge: push one frame into the key and mel analysis. Answers `[columns, key, r, chroma×12,
@@ -449,35 +459,21 @@ pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_dspAnalyzeNative<'
 pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_dspTonalNative<'local>(
     mut env_unowned: EnvUnowned<'local>,
     _class: JClass<'local>,
-    samples: jni::objects::JFloatArray<'local>,
+    samples: JFloatArray<'local>,
     sample_rate: jint,
     reset: jboolean,
-) -> jni::sys::jfloatArray {
-    let outcome = env_unowned.with_env(|env| -> jni::errors::Result<jni::sys::jfloatArray> {
-        let n = samples.len(env)?;
-        let mut buf = vec![0f32; n];
-        samples.get_region(env, 0, &mut buf)?;
-        let values = dispatch::tonal_frame(&buf, i64::from(sample_rate), reset == JNI_TRUE);
-        let out = env.new_float_array(values.len())?;
-        out.set_region(env, 0, &values)?;
-        Ok(out.into_raw())
-    });
-    match outcome.into_outcome() {
-        Outcome::Ok(arr) => arr,
-        _ => std::ptr::null_mut(),
-    }
+) -> jfloatArray {
+    floats(&mut env_unowned, |env| {
+        with_samples(env, &samples, None, |_, block| Ok(dispatch::tonal_frame(block, i64::from(sample_rate), reset)))
+    })
 }
 
 #[cfg(feature = "media-controls")]
-static MEDIA_CONTROLS: std::sync::Mutex<Option<std::sync::Arc<media_controls::Controls>>> =
-    std::sync::Mutex::new(None);
+static MEDIA_CONTROLS: Mutex<Option<Arc<media_controls::Controls>>> = Mutex::new(None);
 
 #[cfg(feature = "media-controls")]
-fn media_controls() -> Option<std::sync::Arc<media_controls::Controls>> {
-    MEDIA_CONTROLS
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .clone()
+fn media_controls() -> Option<Arc<media_controls::Controls>> {
+    locked(&MEDIA_CONTROLS).clone()
 }
 
 /// JNI Bridge: registers with the system's media controls. `hwnd` is the window handle on Windows
@@ -492,13 +488,13 @@ pub extern "system" fn Java_com_varuna_rustify_engine_SystemMediaControls_startN
 ) -> jstring {
     jni_bridge!(env_unowned, |env| {
         let name = display_name.mutf8_chars(env)?.to_string();
-        let mut slot = MEDIA_CONTROLS.lock().unwrap_or_else(|e| e.into_inner());
+        let mut slot = locked(&MEDIA_CONTROLS);
         let started = if slot.is_some() {
             Ok(())
         } else {
             let handle = if hwnd != 0 { Some(hwnd as usize) } else { None };
             media_controls::Controls::start(&name, handle)
-                .map(|controls| *slot = Some(std::sync::Arc::new(controls)))
+                .map(|controls| *slot = Some(Arc::new(controls)))
         };
         serialize_result(started.map(|_| spotify::models::OperationResult {
             success: true,
@@ -557,7 +553,7 @@ pub extern "system" fn Java_com_varuna_rustify_engine_SystemMediaControls_stopNa
     _class: JClass<'local>,
 ) -> jstring {
     jni_bridge!(env_unowned, |_env| {
-        let taken = MEDIA_CONTROLS.lock().unwrap_or_else(|e| e.into_inner()).take();
+        let taken = locked(&MEDIA_CONTROLS).take();
         drop(taken);
         serialize_result::<_, String>(Ok(spotify::models::OperationResult {
             success: true,
@@ -603,6 +599,21 @@ pub extern "system" fn Java_com_varuna_rustify_engine_WindowStyle_registerAppIde
 
 #[cfg(test)]
 mod tests {
+    use super::Held;
+
+    /// Two songs are heard at once, and one that ended is not there for who still holds its id.
+    #[test]
+    fn what_is_held_does_not_hold_the_others() {
+        static HELD: Held<Vec<f32>> = Held::new();
+        let (one, two) = (HELD.hold(vec![1.0]), HELD.hold(vec![2.0]));
+        assert!(one != 0 && two != 0 && one != two);
+        let other = HELD.with(one, |_| std::thread::spawn(move || HELD.with(two, |v| v[0])).join().unwrap());
+        assert_eq!(other, Some(Some(2.0)));
+        assert_eq!(HELD.end(one), Some(vec![1.0]));
+        assert!(HELD.with(one, |_| ()).is_none() && HELD.end(one).is_none());
+        assert_eq!(HELD.end(two), Some(vec![2.0]));
+    }
+
     /// A name that is on one side only is an `UnsatisfiedLinkError` the first time it is called, and no
     /// Android test loads the library.
     #[test]

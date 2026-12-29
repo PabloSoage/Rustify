@@ -665,6 +665,7 @@ pub async fn known<E: Env>(track_id: &str) -> Option<Insight> {
 }
 
 pub async fn keep<E: Env>(track_id: &str, heard: &Insight) -> Result<(), EnvError> {
+    crate::memory::give_back_soon();
     storage::set_json::<E, Insight>(&key_of(track_id), Some(heard)).await
 }
 

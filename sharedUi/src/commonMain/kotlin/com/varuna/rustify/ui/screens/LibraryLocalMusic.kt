@@ -92,7 +92,8 @@ fun LibraryLocalMusic(
     val prefs = platform.prefs("rustify_settings")
     val localMusicDirs = prefs.getStringSet("local_music_directories", emptySet())
     
-    LaunchedEffect(localMusicDirs) {
+    val dav = com.varuna.rustify.bridge.DavMusic.door(prefs)
+    LaunchedEffect(localMusicDirs, dav) {
         spotifyRepo.scanLocalMusic()
     }
 
@@ -143,7 +144,7 @@ fun LibraryLocalMusic(
         }
 
         // Content
-        if (localMusicDirs.isEmpty()) {
+        if (localMusicDirs.isEmpty() && dav == null) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(stringResource(Res.string.library_local_not_configured), color = Color.Gray)

@@ -37,7 +37,11 @@ fn open(path: &str) -> std::io::Result<File> {
 /// The tags of the file at `path`, whose format is told by its contents.
 fn tagged(path: &str, options: ParseOptions) -> Result<TaggedFile, String> {
     let file = open(path).map_err(|e| format!("could not open the file: {e}"))?;
-    Probe::new(BufReader::new(file)).options(options).guess_file_type().map_err(|e| e.to_string())?.read().map_err(|e| e.to_string())
+    tagged_from(BufReader::new(file), options)
+}
+
+fn tagged_from(file: impl std::io::Read + std::io::Seek, options: ParseOptions) -> Result<TaggedFile, String> {
+    Probe::new(file).options(options).guess_file_type().map_err(|e| e.to_string())?.read().map_err(|e| e.to_string())
 }
 
 #[cfg(all(test, unix))]

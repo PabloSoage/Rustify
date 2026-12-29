@@ -273,4 +273,8 @@
     <string name="my_server_gone">服务器的响应不符合预期。如果它不再识别此应用，请断开后重新连接。</string>
     <string name="my_server_no_folders">服务器启动时没有指定音乐文件夹（--music-dir）。</string>
     <string name="my_server_renew">生成新密码</string>
+    <string name="dav_title">云端或 NAS 中的音乐（WebDAV）</string>
+    <string name="dav_desc">把 Nextcloud、Synology 或任何 WebDAV 服务器上的文件夹作为你的又一个音乐文件夹。歌曲从那里播放；列出歌曲时只读取标签。</string>
+    <string name="dav_address">文件夹地址</string>
+    <string name="dav_ok">已连接。正在读取歌曲。</string>
 </resources>

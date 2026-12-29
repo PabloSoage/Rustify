@@ -538,11 +538,11 @@ class EnginePlayerController(
         val trackId = track.id ?: return null
         val prefs = platform.prefs()
         if (!prefs.getBoolean("settings_match_local_first", false)) return null
-        if (prefs.getStringSet("local_music_directories", emptySet()).isEmpty()) return null
+        if (!LocalLibrary.isThere(prefs)) return null
         return withContext(Dispatchers.IO) {
             if (com.varuna.rustify.bridge.UserAlternatives.isUserSet(platform.filesDir, trackId)) return@withContext null
             val match = LocalLibrary.findLocalMatch(platform.filesDir, track)
-            com.varuna.rustify.bridge.TrackRef.localUriOf(match?.id)?.takeIf { it.startsWith("file:") }
+            TrackRef.localUriOf(match?.id)?.let { com.varuna.rustify.bridge.DavMusic.playable(it) }
         }
     }
 

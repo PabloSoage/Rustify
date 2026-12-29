@@ -273,4 +273,8 @@
     <string name="my_server_gone">サーバーから想定どおりの応答がありません。このアプリが認識されなくなった場合は、切断して接続し直してください。</string>
     <string name="my_server_no_folders">サーバーは音楽フォルダーなしで起動しています（--music-dir）。</string>
     <string name="my_server_renew">パスワードを作り直す</string>
+    <string name="dav_title">クラウドや NAS の音楽（WebDAV）</string>
+    <string name="dav_desc">Nextcloud、Synology、その他の WebDAV サーバーのフォルダーを、音楽フォルダーの一つとして使います。曲はそこから再生し、一覧にはタグだけを読み取ります。</string>
+    <string name="dav_address">フォルダーのアドレス</string>
+    <string name="dav_ok">接続しました。曲を読み取っています。</string>
 </resources>

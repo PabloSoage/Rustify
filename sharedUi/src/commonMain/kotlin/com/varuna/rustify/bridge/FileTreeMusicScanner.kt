@@ -109,31 +109,7 @@ class FileTreeMusicScanner(
         // A file lofty cannot read (WebM, or one that is not audio after all) keeps its file name,
         // as the phone's does when the retriever finds no title.
         val tags = readTags(file) ?: LocalTags()
-        val rawArtist = tags.artists.joinToString("; ").ifBlank { UNKNOWN_ARTIST }
-        val artists = tags.artists
-            .flatMap { ArtistSeparators.split(it, request.separators) }
-            .distinct()
-            .ifEmpty { listOf(rawArtist) }
-        val album = tags.album ?: UNKNOWN_ALBUM
-
-        val coverUri = coverFor(file, tags, album, tags.albumArtist ?: rawArtist, request, covers)
-        val year = tags.year?.takeIf { it > 0 }?.toString()
-        return FullTrack(
-            id = trackId,
-            name = tags.title ?: LocalAlbums.titleOf(file.fileName),
-            artists = artists.map { SimpleArtist("local_artist:$it", it, "", emptyList()) },
-            album = SimpleAlbum(
-                "local_album:$album", album, "", year, year?.let { "year" },
-                if (coverUri.isNotBlank()) listOf(SpotifyImage(coverUri, null, null)) else emptyList(),
-                listOfNotNull(tags.albumArtist?.takeIf { it.isNotBlank() }?.let { SimpleArtist("local_artist:$it", it, "", emptyList()) }), null
-            ),
-            durationMs = tags.durationMs.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
-            explicit = false,
-            isrc = tags.isrc.orEmpty(),
-            addedAt = lastModified,
-            externalUri = coverUri,
-            albumPlace = LocalAlbums.placeOf(tags.discNumber, tags.trackNumber),
-        )
+        return LocalAlbums.track(trackId, file.fileName, tags, lastModified, coverFor(file, tags, request, covers), request.separators)
     }
 
     private suspend fun readTags(file: AppFile): LocalTags? = runCatching {
@@ -152,12 +128,10 @@ class FileTreeMusicScanner(
     private suspend fun coverFor(
         file: AppFile,
         tags: LocalTags,
-        album: String,
-        artist: String,
         request: LocalScanRequest,
         covers: Covers,
     ): String {
-        val key = "$album|$artist".lowercase().hashCode().toString()
+        val key = LocalAlbums.coverKey(tags)
         val coverFile = request.coversDir.child("$key.jpg")
         return covers.lockOf(key).withLock {
             if (!coverFile.fileExists() && tags.hasCover) {
@@ -181,8 +155,6 @@ class FileTreeMusicScanner(
         private const val TAG = "LocalMusic"
         /** What the phone's scan takes by extension. */
         private val EXTENSIONS = setOf("mp3", "m4a", "flac", "wav", "ogg", "opus", "webm", "aac")
-        private const val UNKNOWN_ARTIST = "Unknown Artist"
-        private const val UNKNOWN_ALBUM = "Unknown Album"
         const val COVER_MAX_PX = 512
         /** Files read at once: the reads are disk-bound, and a library is thousands of them. */
         private const val PARALLEL_READS = 8

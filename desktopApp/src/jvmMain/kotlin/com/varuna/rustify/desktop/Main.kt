@@ -308,6 +308,17 @@ fun main(args: Array<String>) {
             key(language) { RustifyTheme { com.varuna.rustify.ui.FloatingPlayer.Show(controller, icon, DesktopLinks::raise) } }
         }
 
+        // In the tray, or minimised, the music goes on and nobody sees the covers.
+        LaunchedEffect(Unit) {
+            snapshotFlow { windowVisible && !windowState.isMinimized }.collectLatest { seen ->
+                if (seen) return@collectLatest
+                delay(10_000)
+                coil3.SingletonImageLoader.get(coil3.PlatformContext.INSTANCE).memoryCache?.clear()
+                System.gc()
+                runCatching { com.varuna.rustify.bridge.CoreRequests.giveMemoryBack() }
+            }
+        }
+
         val shortcuts = remember { Shortcuts(controller, { player.ui.value.volume }, player::setVolume) }
         Window(
             onCloseRequest = ::closeRequested,

@@ -131,6 +131,7 @@ fun LocalMusicSection() {
             Button(onClick = addDir, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A))) {
                 Text(stringResource(Res.string.settings_add_folder), color = Color.White)
             }
+            DavFolder()
             if (excludedFolders.isNotEmpty()) {
                 Spacer(Modifier.height(16.dp))
                 Hint(stringResource(Res.string.settings_excluded_folders))

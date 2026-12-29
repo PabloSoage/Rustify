@@ -273,4 +273,8 @@
     <string name="my_server_gone">O servidor não respondeu como esperado. Se já não conhece esta app, desliga-a e volta a ligá-la.</string>
     <string name="my_server_no_folders">O servidor foi iniciado sem pastas de música (--music-dir).</string>
     <string name="my_server_renew">Criar outra palavra-passe</string>
+    <string name="dav_title">Música na tua nuvem ou NAS (WebDAV)</string>
+    <string name="dav_desc">Uma pasta do Nextcloud, de um Synology ou de qualquer servidor WebDAV, como mais uma pasta da tua música. As músicas tocam a partir de lá; para as listar só se leem as etiquetas.</string>
+    <string name="dav_address">Endereço da pasta</string>
+    <string name="dav_ok">Ligada. As músicas estão a ser lidas.</string>
 </resources>

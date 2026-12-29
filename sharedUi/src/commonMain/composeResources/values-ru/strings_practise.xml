@@ -273,4 +273,8 @@
     <string name="my_server_gone">Сервер ответил не так, как ожидалось. Если он больше не узнаёт приложение, отключите его и подключите снова.</string>
     <string name="my_server_no_folders">Сервер запущен без папок с музыкой (--music-dir).</string>
     <string name="my_server_renew">Создать другой пароль</string>
+    <string name="dav_title">Музыка в вашем облаке или на NAS (WebDAV)</string>
+    <string name="dav_desc">Папка Nextcloud, Synology или любого сервера WebDAV как ещё одна папка с вашей музыкой. Песни играют оттуда; для списка читаются только их теги.</string>
+    <string name="dav_address">Адрес папки</string>
+    <string name="dav_ok">Подключено. Песни считываются.</string>
 </resources>

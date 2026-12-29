@@ -3,6 +3,7 @@
 
 package com.varuna.rustify.player
 
+import com.varuna.rustify.bridge.DavMusic
 import com.varuna.rustify.bridge.LocalLibrary
 import android.annotation.SuppressLint
 import android.content.Context
@@ -1131,7 +1132,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                         isLocalTrack = TrackRef.isLocal(trackId) || TrackRef.isStream(trackId),
                         hasHint = hasHint,
                         localFile = {
-                            TrackRef.localUriOf(trackId) ?: SmartDownloads.streamFor(platform, track)?.url ?: TrackRef.streamUrlOf(trackId) ?: trackId
+                            TrackRef.localUriOf(trackId)?.let { DavMusic.playable(it) } ?: SmartDownloads.streamFor(platform, track)?.url ?: TrackRef.streamUrlOf(trackId) ?: trackId
                         },
                         localMatch = {
                             // The kept copy is asked with the hint the caller gave: a ytm: track carries
@@ -1554,12 +1555,11 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
      * beats the local match. Otherwise picking an alternative for a locally-matched track would
      * silently do nothing. An *auto*-persisted mapping does not count, so the local match wins again.
      */
-    private fun localStreamFor(track: FullTrack, youtubeIdHint: String?): String? {
+    private suspend fun localStreamFor(track: FullTrack, youtubeIdHint: String?): String? {
         val trackId = track.id ?: return null
         val prefs = context.getSharedPreferences("rustify_settings", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("settings_match_local_first", false)) return null
-        val dirs = prefs.getStringSet("local_music_directories", emptySet()).orEmpty()
-        if (dirs.isEmpty()) return null
+        if (!LocalLibrary.isThere(platform.prefs())) return null
 
         val hasUserAlternative = !youtubeIdHint.isNullOrBlank() ||
             com.varuna.rustify.bridge.UserAlternatives.isUserSet(context.filesDir, trackId)
@@ -1569,7 +1569,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         }
         val match = LocalLibrary.findLocalMatch(context.filesDir, track)
             ?: return null
-        return TrackRef.localUriOf(match.id)?.also {
+        return TrackRef.localUriOf(match.id)?.let { DavMusic.playable(it) }?.also {
             android.util.Log.d("AudioPlayerService", "Matched Spotify track to local file: $it")
         }
     }
@@ -1682,7 +1682,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         val id = next.id ?: return
         if (!Karaoke.on.value) return
         val url = withContext(Dispatchers.IO) {
-            TrackRef.localUriOf(id) ?: localStreamFor(next, null) ?: SmartDownloads.streamFor(platform, next)?.url
+            TrackRef.localUriOf(id)?.let { DavMusic.playable(it) } ?: localStreamFor(next, null) ?: SmartDownloads.streamFor(platform, next)?.url
                 ?: preResolvedUrls[id] ?: com.varuna.rustify.audio.StreamRouting.keptFile(context, id)?.toString()
         } ?: return
         val st = _state.value
@@ -1855,7 +1855,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         override val isPlaying get() = _state.value.isPlaying
         override fun pause() = pause(immediate = true)
         override fun play() = this@AudioPlayerService.play()
-        override fun fileFor(track: FullTrack) = localStreamFor(track, null)
+        override suspend fun fileFor(track: FullTrack) = localStreamFor(track, null)
         override fun addressFor(trackId: String) = streamUrls[trackId]
     })
 
