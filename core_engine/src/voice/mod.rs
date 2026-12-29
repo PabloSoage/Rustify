@@ -21,7 +21,10 @@ use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::BufWriter;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::mpsc::{channel, sync_channel, Receiver, SyncSender};
 use std::sync::{Arc, Mutex};
+use std::thread::JoinHandle;
 
 use serde::{Deserialize, Serialize};
 
@@ -225,61 +228,107 @@ pub fn touch(path: &Path) {
 }
 
 /// Separates a song as its samples arrive, writing as it goes.
+/// A segment to separate: which one, its samples, and how many of them are written, which is where the next starts.
+struct Piece {
+    at: usize,
+    song: [Vec<f32>; 2],
+    keep: usize,
+}
+
+/// A segment and the samples of each source in it, two channels per source.
+type Apart = (Piece, Result<Vec<Vec<f32>>, String>);
+
+/// What whoever waits for a song sees of it, and how it is told to stop.
+#[derive(Default)]
+struct Going {
+    done_ms: AtomicU64,
+    stop: AtomicBool,
+}
+
+/// Takes the song as it is decoded. Threads of its own separate the segments, and one more joins and writes them:
+/// decoding goes on meanwhile, which on a phone was half of what a song took.
 pub struct Separator {
-    net: Arc<Net>,
-    kernel: Kernel,
-    /// How many segments are separated side by side.
-    at_once: usize,
     resampler: Resampler,
     channels: usize,
     /// The song from where the next segment starts, one queue per channel.
     song: [Vec<f32>; 2],
-    /// Which of the network's sources are written on their own; the voice is the last.
-    sources: &'static [usize],
-    /// The end of each of them in the segment before, shared with the next one: two channels per source.
-    before: Vec<Vec<f32>>,
-    /// `None` once finished.
-    out: Option<flac::Writer<BufWriter<File>>>,
+    /// Segments given out.
+    given: usize,
+    /// `None` once there are no more. It holds one for each worker, and then [`Separator::push`] waits.
+    pieces: Option<SyncSender<Piece>>,
+    workers: Vec<JoinHandle<()>>,
+    joiner: Option<JoinHandle<Result<Joiner, String>>>,
+    going: Arc<Going>,
     part: PathBuf,
     path: PathBuf,
-    levels: Vec<u8>,
-    /// The voice alone, at a quarter of the rate: all that a melody needs.
-    voice: Vec<f32>,
-    /// Samples written, per channel.
-    written: u64,
 }
 
 fn io(e: std::io::Error) -> String {
     format!("the song without its voice: {e}")
 }
 
+fn lost<T>(_: T) -> String {
+    "a segment was lost".into()
+}
+
 impl Separator {
     pub fn new(net: Arc<Net>, rate: u32, channels: usize, path: &Path, parts: bool) -> Result<Separator, String> {
+        Separator::watched(net, rate, channels, path, parts, Arc::default())
+    }
+
+    fn watched(net: Arc<Net>, rate: u32, channels: usize, path: &Path, parts: bool, going: Arc<Going>) -> Result<Separator, String> {
         let sources: &[usize] = if parts { &[DRUMS, BASS, VOICE] } else { &[VOICE] };
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir).map_err(io)?;
         }
         let part = path.with_extension("part");
         let file = BufWriter::new(File::create(&part).map_err(io)?);
-        Ok(Separator {
-            net,
-            kernel: Kernel::best(),
-            at_once: at_once(),
-            resampler: Resampler::new(rate.max(8_000), RATE, 2),
-            channels: channels.max(1),
-            song: Default::default(),
-            sources,
+        let joiner = Joiner {
             before: vec![Vec::new(); sources.len() * 2],
-            out: Some(flac::Writer::new(file, RATE, (sources.len() + 1) * 2).map_err(io)?),
-            part,
-            path: path.to_path_buf(),
+            out: flac::Writer::new(file, RATE, (sources.len() + 1) * 2).map_err(io)?,
             levels: Vec::new(),
             voice: Vec::new(),
             written: 0,
+        };
+        let (kernel, at_once) = (Kernel::best(), at_once());
+        let (pieces, waiting) = sync_channel::<Piece>(at_once);
+        let (done, answers) = channel();
+        let waiting = Arc::new(Mutex::new(waiting));
+        let workers = (0..at_once)
+            .map(|_| {
+                let (net, waiting, done, going) = (net.clone(), waiting.clone(), done.clone(), going.clone());
+                std::thread::spawn(move || loop {
+                    let next = locked(&waiting).recv();
+                    let Ok(piece) = next else { return };
+                    // The rest are taken all the same, so that nobody is left waiting to give one.
+                    if going.stop.load(Ordering::Relaxed) {
+                        continue;
+                    }
+                    let answer = apart(&net, kernel, [&piece.song[0], &piece.song[1]], sources);
+                    // Nobody joins them any more: something failed, and the joiner says what.
+                    if done.send((piece, answer)).is_err() {
+                        return;
+                    }
+                })
+            })
+            .collect();
+        let told = going.clone();
+        let joiner = std::thread::spawn(move || joiner.join(&answers, &told));
+        Ok(Separator {
+            resampler: Resampler::new(rate.max(8_000), RATE, 2),
+            channels: channels.max(1),
+            song: Default::default(),
+            given: 0,
+            pieces: Some(pieces),
+            workers,
+            joiner: Some(joiner),
+            going,
+            part,
+            path: path.to_path_buf(),
         })
     }
 
-    /// The next interleaved samples. Every ten seconds of them, by [`at_once`], it takes as long as the network does.
+    /// The next interleaved samples. It waits when they come faster than they are separated.
     pub fn push(&mut self, samples: &[f32]) -> Result<(), String> {
         let mut stereo = Vec::new();
         remix(samples, self.channels, 2, &mut stereo);
@@ -289,67 +338,108 @@ impl Separator {
             self.song[0].push(frame[0]);
             self.song[1].push(frame[1]);
         }
-        const KEPT: usize = SEGMENT - SHARED;
-        // The first by itself: whoever waits sees that it has begun.
-        let mut ready = if self.written == 0 { 1 } else { self.at_once };
-        while self.song[0].len() >= SEGMENT + KEPT * (ready - 1) {
-            self.segments(&vec![KEPT; ready])?;
-            ready = self.at_once;
+        while self.song[0].len() >= SEGMENT {
+            self.give(SEGMENT - SHARED)?;
+        }
+        // It ends before its time only when something failed.
+        if self.joiner.as_ref().is_some_and(JoinHandle::is_finished) {
+            return Err(self.why());
         }
         Ok(())
+    }
+
+    /// The next segment to whoever is free, and the song from `keep` samples on.
+    fn give(&mut self, keep: usize) -> Result<(), String> {
+        let to = SEGMENT.min(self.song[0].len());
+        let piece = Piece { at: self.given, song: [self.song[0][..to].to_vec(), self.song[1][..to].to_vec()], keep };
+        self.given += 1;
+        for channel in &mut self.song {
+            channel.drain(..keep);
+        }
+        match self.pieces.as_ref().map(|to| to.send(piece)) {
+            Some(Ok(())) => Ok(()),
+            _ => Err(self.why()),
+        }
+    }
+
+    /// Waits for everybody, and says what went wrong.
+    fn why(&mut self) -> String {
+        self.all().err().unwrap_or_else(|| lost(()))
+    }
+
+    fn all(&mut self) -> Result<Joiner, String> {
+        self.pieces = None;
+        for worker in self.workers.drain(..) {
+            worker.join().map_err(lost)?;
+        }
+        self.joiner.take().ok_or_else(|| lost(()))?.join().map_err(lost)?
     }
 
     /// How much of the song is separated.
     pub fn done_ms(&self) -> u64 {
-        self.written * 1000 / u64::from(RATE)
+        self.going.done_ms.load(Ordering::Relaxed)
     }
 
     pub fn finish(mut self) -> Result<Singing, String> {
-        let left = self.song[0].len();
-        if self.written == 0 && left < RATE as usize {
+        if self.given == 0 && self.song[0].len() < RATE as usize {
             return Err("nothing to sing".into());
         }
-        // What is left may be several segments, the last of them filled with silence.
-        let mut keep = vec![SEGMENT - SHARED; left.saturating_sub(SEGMENT).div_ceil(SEGMENT - SHARED)];
-        let rest = left - keep.len() * (SEGMENT - SHARED);
-        if rest > 0 {
-            keep.push(rest);
+        // What is left, the last of it filled with silence.
+        while !self.song[0].is_empty() {
+            let left = self.song[0].len();
+            self.give(if left > SEGMENT { SEGMENT - SHARED } else { left })?;
         }
-        for some in keep.chunks(self.at_once) {
-            self.segments(some)?;
+        let joined = self.all()?;
+        // A worker that was told to stop leaves its segment out.
+        if self.going.stop.load(Ordering::Relaxed) {
+            return Err(lost(()));
         }
-        if let Some(out) = self.out.take() {
-            out.finish().map_err(io)?;
-        }
+        joined.out.finish().map_err(io)?;
         std::fs::rename(&self.part, &self.path).map_err(io)?;
-        let notes = pitch::notes(&self.voice, RATE / VOICE_BY as u32, LEVEL_MS);
-        Ok(Singing { step_ms: LEVEL_MS as u32, levels: std::mem::take(&mut self.levels), notes, came_from: None })
+        let notes = pitch::notes(&joined.voice, RATE / VOICE_BY as u32, LEVEL_MS);
+        Ok(Singing { step_ms: LEVEL_MS as u32, levels: joined.levels, notes, came_from: None })
     }
+}
 
-    /// Separates the next segments side by side, filled with silence when there is less left, and writes the first
-    /// `keep` samples of each, which is where the next one starts.
-    fn segments(&mut self, keep: &[usize]) -> Result<(), String> {
-        let (net, kernel, sources) = (&self.net, self.kernel, self.sources);
-        let song = &self.song;
-        let starts: Vec<usize> = keep.iter().scan(0, |at, k| Some(std::mem::replace(at, *at + k))).collect();
-        let answers: Vec<Result<Vec<Vec<f32>>, String>> = std::thread::scope(|s| {
-            let working: Vec<_> = starts
-                .iter()
-                .map(|&from| {
-                    let to = (from + SEGMENT).min(song[0].len());
-                    s.spawn(move || apart(net, kernel, [&song[0][from..to], &song[1][from..to]], sources))
-                })
-                .collect();
-            working.into_iter().map(|w| w.join().unwrap_or_else(|_| Err("a segment was lost".into()))).collect()
-        });
-        for (apart, keep) in answers.into_iter().zip(keep) {
-            self.write(apart?, *keep)?;
+impl Drop for Separator {
+    fn drop(&mut self) {
+        // The file is let go of first, or Windows does not delete it. After [`Separator::finish`] there is none.
+        self.going.stop.store(true, Ordering::Relaxed);
+        drop(self.all());
+        let _ = std::fs::remove_file(&self.part);
+    }
+}
+
+/// Joins the segments in their order and writes them.
+struct Joiner {
+    /// The end of each source in the segment before, shared with the next one: two channels per source, the voice last.
+    before: Vec<Vec<f32>>,
+    out: flac::Writer<BufWriter<File>>,
+    levels: Vec<u8>,
+    /// The voice alone, at a quarter of the rate: all that a melody needs.
+    voice: Vec<f32>,
+    /// Samples written, per channel.
+    written: u64,
+}
+
+impl Joiner {
+    fn join(mut self, answers: &Receiver<Apart>, going: &Going) -> Result<Joiner, String> {
+        let mut early = BTreeMap::new();
+        let mut next = 0;
+        while let Ok((piece, apart)) = answers.recv() {
+            early.insert(piece.at, (piece, apart?));
+            while let Some((piece, apart)) = early.remove(&next) {
+                self.write(&piece, apart)?;
+                next += 1;
+                going.done_ms.store(self.written * 1000 / u64::from(RATE), Ordering::Relaxed);
+            }
         }
-        Ok(())
+        Ok(self)
     }
 
-    /// The next segment, `apart` already: joined to the one before, and its first `keep` samples written.
-    fn write(&mut self, mut apart: Vec<Vec<f32>>, keep: usize) -> Result<(), String> {
+    /// The next segment, `apart` already: joined to the one before, and the first of it written.
+    fn write(&mut self, piece: &Piece, mut apart: Vec<Vec<f32>>) -> Result<(), String> {
+        let keep = piece.keep;
         for (new, old) in apart.iter_mut().zip(&self.before) {
             for (i, (n, o)) in new.iter_mut().zip(old).enumerate() {
                 let x = (i as f32 + 0.5) / old.len() as f32;
@@ -360,14 +450,12 @@ impl Separator {
         let width = apart.len() + 2;
         let mut all = Vec::with_capacity(keep * width);
         for i in 0..keep {
-            let rest = |c: usize| self.song[c][i] - apart.iter().skip(c).step_by(2).map(|a| a[i]).sum::<f32>();
+            let rest = |c: usize| piece.song[c][i] - apart.iter().skip(c).step_by(2).map(|a| a[i]).sum::<f32>();
             let (others, voice) = apart.split_at(apart.len() - 2);
             all.extend(others.iter().map(|a| a[i]));
             all.extend([rest(0), rest(1), voice[0][i], voice[1][i]]);
         }
-        if let Some(out) = &mut self.out {
-            out.write(&all).map_err(io)?;
-        }
+        self.out.write(&all).map_err(io)?;
         self.written += keep as u64;
         // A segment is whole quarters of a sample but for the last one.
         self.voice.extend(all.chunks_exact(VOICE_BY * width).map(|four| {
@@ -381,21 +469,10 @@ impl Separator {
             // In decibels, from -50 up: a voice is heard the same whether it is a loud one or not.
             self.levels.push(((10.0 * power.max(1e-9).log10() + 50.0) * 5.1).clamp(0.0, 255.0) as u8);
         }
-        for channel in &mut self.song {
-            channel.drain(..keep);
-        }
         for (old, new) in self.before.iter_mut().zip(apart) {
             *old = new[keep..(keep + SHARED).min(new.len())].to_vec();
         }
         Ok(())
-    }
-}
-
-impl Drop for Separator {
-    fn drop(&mut self) {
-        // Closed first, or Windows does not let go of it. After [`Separator::finish`] there is none.
-        self.out = None;
-        let _ = std::fs::remove_file(&self.part);
     }
 }
 
@@ -491,9 +568,8 @@ pub struct Progress {
 
 #[derive(Default)]
 struct Job {
-    done_ms: u64,
+    going: Arc<Going>,
     error: Option<String>,
-    stop: bool,
 }
 
 /// The songs being separated and those that could not be, by id.
@@ -505,7 +581,7 @@ pub fn progress(dir: &Path, track_id: &str, parts: bool) -> Progress {
     }
     match locked(&JOBS).get(track_id) {
         Some(Job { error: Some(e), .. }) => Progress { state: "failed", error: Some(e.clone()), ..Default::default() },
-        Some(job) => Progress { state: "working", done_ms: job.done_ms, ..Default::default() },
+        Some(job) => Progress { state: "working", done_ms: job.going.done_ms.load(Ordering::Relaxed), ..Default::default() },
         None => Progress { state: "none", ..Default::default() },
     }
 }
@@ -513,8 +589,8 @@ pub fn progress(dir: &Path, track_id: &str, parts: bool) -> Progress {
 /// Gives up on the song, if it was being separated, and forgets that it failed.
 pub fn stop(track_id: &str) {
     let mut jobs = locked(&JOBS);
-    match jobs.get_mut(track_id) {
-        Some(job) if job.error.is_none() => job.stop = true,
+    match jobs.get(track_id) {
+        Some(job) if job.error.is_none() => job.going.stop.store(true, Ordering::Relaxed),
         _ => drop(jobs.remove(track_id)),
     }
 }
@@ -533,21 +609,15 @@ pub struct Work {
     track_id: String,
     /// [`Singing::came_from`].
     pub came_from: Option<String>,
+    going: Arc<Going>,
     separator: Option<Separator>,
 }
 
 impl Work {
     /// `Ok(None)` when the song is being separated already.
     pub fn start(dir: &Path, track_id: &str, rate: u32, channels: usize, parts: bool) -> Result<Option<Work>, String> {
-        {
-            let mut jobs = locked(&JOBS);
-            if jobs.get(track_id).is_some_and(|j| j.error.is_none()) {
-                return Ok(None);
-            }
-            jobs.insert(track_id.to_string(), Job::default());
-        }
-        let mut work = Work { track_id: track_id.to_string(), came_from: None, separator: None };
-        let made = net(dir).and_then(|net| Separator::new(net, rate, channels, &song_path(dir, track_id, parts), parts));
+        let Some(mut work) = Work::elsewhere(track_id) else { return Ok(None) };
+        let made = net(dir).and_then(|net| Separator::watched(net, rate, channels, &song_path(dir, track_id, parts), parts, work.going.clone()));
         match made {
             Ok(separator) => {
                 work.separator = Some(separator);
@@ -563,16 +633,19 @@ impl Work {
         if jobs.get(track_id).is_some_and(|j| j.error.is_none()) {
             return None;
         }
-        jobs.insert(track_id.to_string(), Job::default());
-        Some(Work { track_id: track_id.to_string(), came_from: None, separator: None })
+        let going = Arc::<Going>::default();
+        jobs.insert(track_id.to_string(), Job { going: going.clone(), error: None });
+        Some(Work { track_id: track_id.to_string(), came_from: None, going, separator: None })
     }
 
     /// As much of the song as is done; `false` when it was told to stop.
     pub fn told(&self, done_ms: u64) -> bool {
-        locked(&JOBS).get_mut(&self.track_id).is_some_and(|job| {
-            job.done_ms = done_ms;
-            !job.stop
-        })
+        self.going.done_ms.store(done_ms, Ordering::Relaxed);
+        !self.stopped()
+    }
+
+    fn stopped(&self) -> bool {
+        self.going.stop.load(Ordering::Relaxed)
     }
 
     fn failed(&self, error: String) -> String {
@@ -584,15 +657,9 @@ impl Work {
 
     /// `false` when it was told to stop: there is no use in going on.
     pub fn push(&mut self, samples: &[f32]) -> Result<bool, String> {
-        let Some(separator) = &mut self.separator else { return Ok(false) };
-        if let Err(e) = separator.push(samples) {
-            return Err(self.failed(e));
-        }
-        let done = separator.done_ms();
-        Ok(locked(&JOBS).get_mut(&self.track_id).is_some_and(|job| {
-            job.done_ms = done;
-            !job.stop
-        }))
+        let Some(separator) = self.separator.as_mut().filter(|_| !self.going.stop.load(Ordering::Relaxed)) else { return Ok(false) };
+        separator.push(samples).map_err(|e| self.failed(e))?;
+        Ok(!self.stopped())
     }
 
     /// The song is over: its file is there and its voice's levels are kept.
@@ -604,6 +671,7 @@ impl Work {
                 let _ = crate::get_runtime().block_on(storage::set_json::<E, _>(&levels_key(&self.track_id), Some(&singing)));
                 Ok(())
             }
+            Err(_) if self.stopped() => Ok(()),
             Err(e) => Err(self.failed(e)),
         }
     }

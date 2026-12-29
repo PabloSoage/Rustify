@@ -183,7 +183,7 @@ fun MiniPlayer(
                 } else {
                     Icon(
                         imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        contentDescription = if (isPlaying) "Pause" else "Play",
+                        contentDescription = stringResource(Res.string.palette_play_pause),
                         tint = Color.White,
                         modifier = Modifier.size(28.dp)
                     )

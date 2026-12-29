@@ -115,6 +115,15 @@ fun TrackScreenControls(
     isError: Boolean = isCurrentTrack && playerState.isError,
     onSearch: (String) -> Unit = {},
 ) {
+    // Of the song on screen, which is not always the one that sounds.
+    val onPlayPause = {
+        val id = track.id
+        when {
+            isCurrentTrack -> audioPlayerService.togglePlayPause()
+            id != null && playerState.queue.any { it.id == id } -> audioPlayerService.playSpecificTrackInQueue(id)
+            else -> audioPlayerService.loadAndPlay(track)
+        }
+    }
     val showLyrics = LyricsOpen.shown
     val lyricsListState = rememberLazyListState()
 
@@ -337,19 +346,7 @@ fun TrackScreenControls(
                 Surface(
                     modifier = Modifier
                         .size(playSize)
-                        .clickable {
-                            if (isCurrentTrack) {
-                                audioPlayerService.togglePlayPause()
-                            } else {
-                                val id = track.id
-                                val inQueue = playerState.queue.any { it.id == id }
-                                if (inQueue && id != null) {
-                                    audioPlayerService.playSpecificTrackInQueue(id)
-                                } else {
-                                    audioPlayerService.loadAndPlay(track)
-                                }
-                            }
-                        },
+                        .clickable(onClick = onPlayPause),
                     shape = CircleShape,
                     color = if (isBuffering) AccentColor.copy(alpha = 0.4f) else AccentColor
                 ) {
@@ -366,7 +363,7 @@ fun TrackScreenControls(
                         } else {
                             Icon(
                                 imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                contentDescription = if (isPlaying) "Pause" else "Play",
+                                contentDescription = stringResource(Res.string.palette_play_pause),
                                 tint = Color.Black,
                                 modifier = Modifier.size(40.dp)
                             )
@@ -501,7 +498,7 @@ fun TrackScreenControls(
             )
             if (timing) LyricsTimer(track, lyricsResult, audioPlayerService, onChanged = onLyricsChanged) { timing = false }
             // One list at a time: both follow the song through the same state.
-            if (LyricsOpen.full) LyricsFullScreen(track, sung?.synced.orEmpty(), onDismiss = { LyricsOpen.full = false }) { Lyrics(large = true) }
+            if (LyricsOpen.full) LyricsFullScreen(track, sung?.synced.orEmpty(), isPlaying && isCurrentTrack, onPlayPause, onDismiss = { LyricsOpen.full = false }) { Lyrics(large = true) }
             else LyricsProviderSwitcher(track = track, current = lyricsResult, onChange = onLyricsChanged) { Lyrics(large = false) }
         }
     }

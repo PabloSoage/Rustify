@@ -105,7 +105,8 @@ internal fun TrackSeekBar(positionMs: Long, durationMs: Long, insight: SongInsig
         Text(clock(durationMs), color = Color.LightGray, fontSize = 12.sp)
     }
     AnimatedVisibility(chords && insight?.chords?.isNotEmpty() == true) {
-        insight?.let { ChordsNow(it, shown.toLong(), onVisualizer, onGoesWith, onPractise) }
+        // In a column: what is animated is laid one over another.
+        insight?.let { Column { ChordsNow(it, shown.toLong(), onVisualizer, onGoesWith, onPractise) } }
     }
 }
 

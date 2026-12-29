@@ -26,6 +26,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.CircularProgressIndicator
@@ -453,7 +455,7 @@ private fun sungPath(text: TextLayoutResult, sung: Float): Path {
 
 /** The lyrics on the whole screen, which stays on while they are there. */
 @Composable
-internal fun LyricsFullScreen(track: FullTrack, lines: List<LyricLine>, onDismiss: () -> Unit, lyrics: @Composable () -> Unit) {
+internal fun LyricsFullScreen(track: FullTrack, lines: List<LyricLine>, playing: Boolean, onPlayPause: () -> Unit, onDismiss: () -> Unit, lyrics: @Composable () -> Unit) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
             Modifier.fillMaxSize().background(com.varuna.rustify.ui.theme.AppBackground).keepScreenOn()
@@ -463,6 +465,12 @@ internal fun LyricsFullScreen(track: FullTrack, lines: List<LyricLine>, onDismis
                 Column(Modifier.weight(1f)) {
                     Text(track.name, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     Text(track.artists.joinToString(", ") { it.name }, color = Color.LightGray, fontSize = 14.sp, maxLines = 1)
+                }
+                IconButton(onClick = onPlayPause) {
+                    Icon(
+                        if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, tint = Color.White,
+                        contentDescription = stringResource(Res.string.palette_play_pause),
+                    )
                 }
                 IconButton(onClick = onDismiss) {
                     Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.lyrics_close), tint = Color.White)
