@@ -87,7 +87,7 @@ pub async fn hear(State(app): State<App>, body: Bytes) -> Response {
     let said = |name: &str| asked[name].as_str().unwrap_or_default().to_string();
     let parts = asked["parts"] == true;
     let (what, track_id, uri) = (said("what"), said("trackId"), said("uri"));
-    if !matches!(what.as_str(), "insight" | "voice" | "session") || track_id.is_empty() {
+    if !matches!(what.as_str(), "insight" | "voice" | "session" | "abx") || track_id.is_empty() {
         return StatusCode::BAD_REQUEST.into_response();
     }
     // A song at a time: a playlist opened in three pages is not three processors.
@@ -101,6 +101,13 @@ pub async fn hear(State(app): State<App>, body: Bytes) -> Response {
         let args = serde_json::json!({ "trackId": track_id, "path": source.uri }).to_string();
         let answer = app.core.call("songListen", args).await;
         return ([(header::CONTENT_TYPE, "application/json")], answer).into_response();
+    }
+    if what == "abx" {
+        let args = serde_json::json!({ "dir": app.singing_dir(), "uri": source.uri, "atMs": asked["atMs"], "take": asked["take"] }).to_string();
+        let answer = app.core.call("abxMake", args).await;
+        let made = serde_json::from_str::<serde_json::Value>(&answer).is_ok_and(|v| v.get("whole").is_some());
+        let seen = serde_json::json!({ "whole": format!("{SINGING}/abx-whole.wav"), "less": format!("{SINGING}/abx-less.wav") }).to_string();
+        return ([(header::CONTENT_TYPE, "application/json")], if made { seen } else { answer }).into_response();
     }
     if what == "session" {
         // Only listened to: a browser does not say where to write.

@@ -30,6 +30,17 @@ pub struct Stereo {
     width: Ramp,
     left: Ramp,
     right: Ramp,
+    rate: u32,
+    ears: [[f32; 6]; 2],
+    filters: [[(Coeffs, BiquadState); 6]; 2],
+}
+
+/// The filters of one ear, those of a flat one included: they keep what they remember when the gains change.
+fn ear(gains: [f32; 6], rate: u32, was: Option<&[(Coeffs, BiquadState); 6]>) -> [(Coeffs, BiquadState); 6] {
+    std::array::from_fn(|i| {
+        let coeffs = Coeffs::rbj(FilterKind::Peak, EAR_HZ[i], f64::from(gains[i]), 1.1, f64::from(rate));
+        (coeffs, was.map_or_else(BiquadState::default, |w| w[i].1))
+    })
 }
 
 /// -4.5 dB, the crossfeed's level.
@@ -50,6 +61,9 @@ impl Stereo {
             width: Ramp::at(1.0),
             left: Ramp::at(1.0),
             right: Ramp::at(1.0),
+            rate,
+            ears: [[0.0; 6]; 2],
+            filters: [ear([0.0; 6], rate, None); 2],
         }
     }
 
@@ -63,6 +77,10 @@ impl Stereo {
         self.width.set(cfg.width, n);
         self.left.set(left, n);
         self.right.set(right, n);
+        if self.ears != cfg.ears {
+            self.ears = cfg.ears;
+            self.filters = std::array::from_fn(|c| ear(cfg.ears[c], self.rate, Some(&self.filters[c])));
+        }
     }
 
     fn is_bypassed(&self) -> bool {
@@ -73,6 +91,7 @@ impl Stereo {
             && at(&self.width, 1.0)
             && at(&self.left, 1.0)
             && at(&self.right, 1.0)
+            && self.ears == [[0.0; 6]; 2]
     }
 
     /// Processes interleaved stereo in place.
@@ -115,6 +134,11 @@ impl Stereo {
             }
             frame[0] = l * self.left.tick();
             frame[1] = r * self.right.tick();
+            if self.ears != [[0.0; 6]; 2] {
+                for (x, filters) in frame.iter_mut().zip(&mut self.filters) {
+                    *x = filters.iter_mut().fold(f64::from(*x), |x, (c, state)| state.run(c, x)) as f32;
+                }
+            }
         }
     }
 
@@ -122,6 +146,7 @@ impl Stereo {
         self.cross_l = 0.0;
         self.cross_r = 0.0;
         self.bass = 0.0;
+        self.filters.as_flattened_mut().iter_mut().for_each(|f| f.1 = BiquadState::default());
         for ramp in [
             &mut self.voice,
             &mut self.mono,

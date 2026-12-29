@@ -31,6 +31,8 @@ pub const RESERVED: &[&str] = &[
     "songListen",
     "voiceStart",
     "sessionStart",
+    "noisePlay",
+    "abxMake",
     "registerLocalFile",
     "decodeToWav",
     // The server's desk, not the browser's; and a connection to whatever address it is told.
@@ -96,7 +98,8 @@ const OPEN: &[&str] = &[
     "tundleExport", "tundleApply", "tundleMerge", "dspInfo", "dspAnalyze", "dspTonal",
     "coresToSpare", "soundsKeep", "soundsHere", "soundsMissing", "soundsWish", "soundsSession", "soundsMap", "voiceState", "voiceModel",
     "voiceStop", "voiceForget", "voiceTrim", "voiceLevels", "voicePart", "mashup", "djExport",
-    "sessionState", "sessionStop", "chapters", "chaptersKeep", "cueRead", "cueWrite",
+    "sessionState", "sessionStop", "chapters", "chaptersKeep", "cueRead", "cueWrite", "noiseFile", "toneFile", "humFind",
+    "scrobblesBring", "scrobblesState", "scrobblesStop", "collectionRead", "recordSides", "usualSetlist",
 ];
 
 /// The methods that read a file and write nothing, which may reach the music the server offers.
@@ -135,7 +138,7 @@ pub fn vet(method: &str, args: String, stream_cache: &str, singing: &str) -> Res
     let pointer = match method {
         "registerLocalStream" => "/request/cacheRoot",
         "streamCacheSize" | "clearStreamCache" => "/cacheRoot",
-        "voiceState" | "voiceModel" | "voiceForget" | "voiceTrim" | "voicePart" | "mashup" => "/dir",
+        "voiceState" | "voiceModel" | "voiceForget" | "voiceTrim" | "voicePart" | "mashup" | "noiseFile" | "toneFile" => "/dir",
         _ => return Ok(args),
     };
     let mut value: serde_json::Value = serde_json::from_str(&args).map_err(|_| "the arguments are not JSON")?;

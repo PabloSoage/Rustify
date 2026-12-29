@@ -14,6 +14,7 @@ mod fetch;
 mod files;
 mod hear;
 mod mcp;
+mod party;
 mod spotify_window;
 mod stream;
 
@@ -88,6 +89,8 @@ pub struct Inner {
     pub guard: auth::Guard,
     /// AI agents, handed to the page that is open.
     pub mcp: mcp::Mcp,
+    /// What the guests of a party ask for.
+    pub party: party::Party,
     pub secure_cookies: bool,
     /// A page opened at this machine needs no password (`--password-on-this-machine` turns it off).
     pub trust_this_machine: bool,
@@ -199,6 +202,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         sessions: auth::Sessions::load(&data),
         guard: auth::Guard::default(),
         mcp: mcp::Mcp::load(&data),
+        party: party::Party::default(),
         secure_cookies: args.secure_cookies,
         trust_this_machine: !args.password_on_this_machine,
         stream_port,
@@ -226,6 +230,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/mcp", get(mcp::state).post(mcp::set))
         .route("/api/mcp/next", get(mcp::next))
         .route("/api/mcp/answer/{id}", post(mcp::answer))
+        .route("/api/party", post(party::host))
+        .route("/party", get(party::page))
+        .route("/party/state", get(party::state))
+        .route("/party/search", get(party::search))
+        .route("/party/vote", post(party::vote))
         .route("/api/spotify-window", get(spotify_window::available).post(spotify_window::open))
         .route("/api/stream/{handle}", get(stream::forward))
         .route("/api/file", post(files::handle).layer(DefaultBodyLimit::max(MAX_CALL_BYTES)))
@@ -291,7 +300,7 @@ async fn call(State(app): State<App>, Path(method): Path<String>, body: Bytes) -
         Err(why) => return (StatusCode::FORBIDDEN, why).into_response(),
     };
     let mut answer = app.core.call(&method, args).await;
-    if matches!(method.as_str(), "voiceState" | "voicePart" | "mashup") {
+    if matches!(method.as_str(), "voiceState" | "voicePart" | "mashup" | "noiseFile" | "toneFile") {
         answer = hear::seen_by_the_page(answer);
     }
     ([(header::CONTENT_TYPE, "application/json")], answer).into_response()

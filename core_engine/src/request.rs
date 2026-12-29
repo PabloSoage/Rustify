@@ -12,7 +12,7 @@
 // `RESERVED` — none of these does.
 
 use crate::env::android::AndroidEnv as Real;
-use crate::{alarm, backup, blend, lyrics, color, lights, devices, feeds, games, get_runtime, insight, matcher, metrics, open_sources, playlists, chromecast, recognize, romanize, serialize_result, session, sounds, voice, youtube};
+use crate::{abx, alarm, backup, blend, collection, hum, noise, lyrics, color, lights, devices, feeds, games, get_runtime, insight, matcher, metrics, open_sources, playlists, chromecast, recognize, romanize, serialize_result, session, sounds, voice, youtube};
 use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 
@@ -109,6 +109,17 @@ pub const METHODS: &[&str] = &[
     "voiceLevels",
     "voicePart",
     "mashup",
+    "noisePlay",
+    "noiseFile",
+    "toneFile",
+    "abxMake",
+    "humFind",
+    "scrobblesBring",
+    "scrobblesState",
+    "scrobblesStop",
+    "collectionRead",
+    "recordSides",
+    "usualSetlist",
     "sessionStart",
     "sessionState",
     "sessionStop",
@@ -389,6 +400,39 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
         )),
         // {dir, voice, base: track ids, both taken apart} → its path when it is made, or how much of it is, 0 to 1; asked again until then
         "mashup" => serialize_result(mashup(&arg::<String>(args, "dir")?, &arg::<String>(args, "voice")?, &arg::<String>(args, "base")?)),
+        // {sound: noise::Sound or null, level}: on an output of its own
+        #[cfg(feature = "desktop-audio")]
+        "noisePlay" => done(noise::play(arg(args, "sound")?, arg(args, "level")?).map_err(crate::env::EnvError::Other)),
+        #[cfg(not(feature = "desktop-audio"))]
+        "noisePlay" => serialize_result::<(), _>(Err("this build has no audio engine (feature desktop-audio)")),
+        // {dir, sound} → the path of a file to loop ; {dir, hz, db, ear: 0 or 1} → that of a tone
+        "noiseFile" => serialize_result(noise::file(std::path::Path::new(&arg::<String>(args, "dir")?), arg(args, "sound")?).map_err(|e| crate::env::EnvError::Storage(e.to_string()))),
+        "toneFile" => serialize_result(
+            noise::tone(std::path::Path::new(&arg::<String>(args, "dir")?), arg(args, "hz")?, arg(args, "db")?, arg(args, "ear")?).map_err(|e| crate::env::EnvError::Storage(e.to_string())),
+        ),
+        // {dir, uri, atMs, take: abx::Taken} → abx::Pair
+        "abxMake" => serialize_result(abx::make::<Real>(std::path::Path::new(&arg::<String>(args, "dir")?), &arg::<String>(args, "uri")?, arg(args, "atMs")?, arg(args, "take")?)),
+        // {notes, stepMs, songs, most} → [hum::Hummed]
+        "humFind" => serialize_result::<_, String>(Ok(rt.block_on(hum::find::<Real>(
+            &arg::<Vec<u16>>(args, "notes")?,
+            arg(args, "stepMs")?,
+            arg(args, "songs")?,
+            arg(args, "most")?,
+        )))),
+        // {from: scrobble::past::From, user, key}: everything they ever scrobbled, on a thread of its own
+        "scrobblesBring" => {
+            let begun = crate::scrobble::past::start::<Real>(arg(args, "from")?, arg(args, "user")?, arg(args, "key")?);
+            serialize_result::<_, String>(Ok(json!({ "begun": begun })))
+        }
+        "scrobblesState" => serialize_result::<_, String>(Ok(crate::scrobble::past::progress())),
+        "scrobblesStop" => {
+            crate::scrobble::past::stop();
+            done::<crate::env::EnvError>(Ok(()))
+        }
+        // {text} → [collection::Record] ; {releaseId} → songs on each side ; {artist, key} → collection::Usual
+        "collectionRead" => serialize_result::<_, String>(Ok(collection::records(&arg::<String>(args, "text")?))),
+        "recordSides" => serialize_result(rt.block_on(collection::sides_of::<Real>(arg(args, "releaseId")?))),
+        "usualSetlist" => serialize_result(rt.block_on(collection::usual::<Real>(&arg::<String>(args, "artist")?, &arg::<String>(args, "key")?))),
         // {ask: session::Ask, uri}: goes through a long recording, on a thread of its own; `sessionState` says how it goes
         #[cfg(feature = "engine")]
         "sessionStart" => {
@@ -692,7 +736,7 @@ mod tests {
     fn a_missing_argument_says_which_and_never_panics() {
         for method in METHODS {
             // The ones that would touch the network or the disk need arguments first, or a session.
-            if matches!(*method, "devicesLeave" | "devicesPoll" | "ytmSignOut" | "soundsMap" | "coresToSpare" | "sessionStop") {
+            if matches!(*method, "devicesLeave" | "devicesPoll" | "ytmSignOut" | "soundsMap" | "coresToSpare" | "sessionStop" | "scrobblesState" | "scrobblesStop") {
                 continue;
             }
             let answer: Value = serde_json::from_str(&answer(method, &json!({})).unwrap()).unwrap();

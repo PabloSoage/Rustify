@@ -127,6 +127,10 @@ extern "C" {
  *   voicePart {dir, trackId, part}  mashup {dir, voice, base}
  *   djExport {format, name, songs}   (export/dj.rs)
  *   sessionStart {ask, uri}  sessionState {trackId}  sessionStop {}  chapters {trackId}  chaptersKeep {trackId, chapters}   (session.rs)
+ *   noisePlay {sound, level}  noiseFile {dir, sound}  toneFile {dir, hz, db, ear}   (noise.rs)
+ *   abxMake {dir, uri, atMs, take}   (abx.rs)    humFind {notes, stepMs, songs, most}   (hum.rs)
+ *   scrobblesBring {from, user, key}  scrobblesState {}  scrobblesStop {}   (scrobble/past.rs)
+ *   collectionRead {text}  recordSides {releaseId}  usualSetlist {artist, key}   (collection.rs)
  *   cueRead {text}  cueWrite {file, title, chapters}
  *   lyricsKeep {words: {trackId, title, artist, text}, lyrics}  lyricsKept {trackId}  lyricsFind {query, most}
  *   tasteWrite {name}  tasteBlend {text}   (blend.rs)

@@ -75,6 +75,9 @@ impl EffectsConfig {
         self.stereo.balance = self.stereo.balance.clamp(-100, 100);
         self.stereo.width = finite_or(self.stereo.width, 1.0).clamp(0.0, 2.0);
         self.stereo.reverb = finite_or(self.stereo.reverb, 0.0).clamp(0.0, 1.0);
+        for gain in self.stereo.ears.as_flattened_mut() {
+            *gain = finite_or(*gain, 0.0).clamp(-24.0, 24.0);
+        }
         self.fades.pause_ms = self.fades.pause_ms.min(5_000);
         self.fades.between_songs_ms = self.fades.between_songs_ms.min(12_000);
         self.fades.crossfade_ms = self.fades.crossfade_ms.min(12_000);
@@ -212,7 +215,12 @@ pub struct StereoConfig {
     pub width: f32,
     /// A room around the music: 0 none, 1 a cathedral ([`Reverb`]).
     pub reverb: f32,
+    /// What each ear needs at [`EAR_HZ`], in dB, by the hearing test: left, right.
+    pub ears: [[f32; 6]; 2],
 }
+
+/// Where the hearing test listens, in Hz.
+pub const EAR_HZ: [f64; 6] = [250.0, 500.0, 1_000.0, 2_000.0, 4_000.0, 8_000.0];
 
 impl Default for StereoConfig {
     fn default() -> Self {
@@ -223,6 +231,7 @@ impl Default for StereoConfig {
             voice_reduction: false,
             width: 1.0,
             reverb: 0.0,
+            ears: [[0.0; 6]; 2],
         }
     }
 }

@@ -21,6 +21,7 @@
 // - **Bounded.** At most [MAX_QUEUE] listens wait; past that the oldest go first.
 
 pub mod lastfm;
+pub mod past;
 
 use crate::env::{storage, Env, EnvError, HttpRequest, LogLevel};
 use serde::{Deserialize, Serialize};

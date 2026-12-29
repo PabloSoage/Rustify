@@ -30,6 +30,8 @@ getrandom = "0.2"
 base64 = "0.22"
 # The account's password, hashed (auth.rs).
 argon2 = "0.5"
+# The code the guests of a party read with their phones (party.rs).
+qrcodegen = "1.8"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 

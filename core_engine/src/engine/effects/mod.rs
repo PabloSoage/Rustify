@@ -337,6 +337,16 @@ mod tests {
     }
 
     #[test]
+    fn an_ear_that_needs_more_treble_gets_it_and_the_other_does_not() {
+        let mut stereo = Stereo::new(RATE);
+        stereo.set(&StereoConfig { ears: [[0.0; 6], [0.0, 0.0, 0.0, 0.0, 6.0, 0.0]], ..Default::default() });
+        let mut buf: Vec<f32> = (0..RATE as usize).flat_map(|n| [(n as f32 * 4_000.0 / RATE as f32 * std::f32::consts::TAU).sin() * 0.25; 2]).collect();
+        stereo.process(&mut buf);
+        let peak = |c: usize| buf.iter().skip(RATE as usize + c).step_by(2).fold(0.0f32, |m, x| m.max(x.abs()));
+        assert!((peak(0) - 0.25).abs() < 0.005 && (peak(1) - 0.499).abs() < 0.01, "{} {}", peak(0), peak(1));
+    }
+
+    #[test]
     fn a_stereo_toggle_ramps_in() {
         let mut stereo = Stereo::new(RATE);
         stereo.set(&StereoConfig { balance: -100, ..Default::default() });

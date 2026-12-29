@@ -8,6 +8,7 @@
 // `.await` — is checked on the library, where clippy is clean.
 #![cfg_attr(test, allow(clippy::await_holding_lock))]
 
+pub mod abx;
 pub mod adblock_engine;
 pub mod backup;
 pub mod blend;
@@ -34,6 +35,8 @@ pub mod secrets;
 pub mod feel;
 pub mod insight;
 pub mod nn;
+pub mod noise;
+pub mod hum;
 pub mod lyrics;
 pub mod tempo;
 pub mod tonal;
@@ -49,6 +52,7 @@ pub mod feeds;
 pub mod games;
 pub mod alarm;
 pub mod chromecast;
+pub mod collection;
 pub mod color;
 pub mod lights;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
