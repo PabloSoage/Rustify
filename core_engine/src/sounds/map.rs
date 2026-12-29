@@ -12,6 +12,7 @@ use std::collections::{BTreeMap, HashMap};
 use serde::Serialize;
 
 use super::{Song, Sound};
+use crate::cores;
 use crate::env::{storage, Env};
 use crate::feel::{Feel, SAID, TAGS};
 
@@ -91,18 +92,17 @@ pub async fn draw<E: Env>(songs: &[Sound]) -> Map {
 
 /// Each song's nearest, the nearest first.
 fn neighbours(feels: &[&Feel]) -> Vec<Vec<usize>> {
-    (0..feels.len())
-        .map(|i| {
-            let mut near: Vec<(f32, usize)> = (0..feels.len()).filter(|j| *j != i).map(|j| (feels[i].like(feels[j]), j)).collect();
-            let n = NEAR.min(near.len());
-            if n < near.len() {
-                near.select_nth_unstable_by(n, |a, b| b.0.total_cmp(&a.0));
-                near.truncate(n);
-            }
-            near.sort_by(|a, b| b.0.total_cmp(&a.0));
-            near.into_iter().map(|(_, j)| j).collect()
-        })
-        .collect()
+    let all: Vec<usize> = (0..feels.len()).collect();
+    cores::each(&all, cores::to_spare(), |&i| {
+        let mut near: Vec<(f32, usize)> = (0..feels.len()).filter(|j| *j != i).map(|j| (feels[i].like(feels[j]), j)).collect();
+        let n = NEAR.min(near.len());
+        if n < near.len() {
+            near.select_nth_unstable_by(n, |a, b| b.0.total_cmp(&a.0));
+            near.truncate(n);
+        }
+        near.sort_by(|a, b| b.0.total_cmp(&a.0));
+        near.into_iter().map(|(_, j)| j).collect()
+    })
 }
 
 /// Where each song goes, 0 to 1 each way.
@@ -326,6 +326,21 @@ mod tests {
             let _guard = crate::env::mock::lock_and_reset();
             let map = draw::<MockEnv>(&library()[..n]).await;
             assert_eq!((map.songs.len(), map.regions.len()), (n, usize::from(n > 0)));
+        }
+    }
+
+    #[test]
+    #[ignore = "a measure: cargo test --release … how_long_a -- --ignored --nocapture"]
+    fn how_long_a_large_library_takes() {
+        for n in [1_000usize, 6_000] {
+            let mut dice = Dice(7);
+            let feels: Vec<Feel> = (0..n).map(|_| Feel(std::array::from_fn(|_| dice.next() as i8))).collect();
+            let feels: Vec<&Feel> = feels.iter().collect();
+            let started = std::time::Instant::now();
+            neighbours(&feels);
+            let near = started.elapsed();
+            layout(&feels, &vec![None; n]);
+            println!("{n} songs: neighbours {near:?}, with them the whole {:?}", started.elapsed() - near);
         }
     }
 }
