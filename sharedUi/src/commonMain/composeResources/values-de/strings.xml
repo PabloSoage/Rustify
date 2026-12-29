@@ -1087,4 +1087,19 @@
     <string name="ytm_plays_desc">Nimmt in diese Statistik auf, was du in den eigenen Apps von YouTube Music hörst, auf jedem Gerät. Es nennt nur den Tag von dem, was heute und gestern lief, deshalb wird alle paar Stunden nachgefragt, solange Rustify offen ist, und diese Wiedergaben zählen nicht bei den Tageszeiten. Jeder Song zählt mit voller Länge.</string>
     <string name="ytm_plays_done">%1$d neue Wiedergaben von YouTube Music</string>
     <string name="ytm_plays_failed">Die Wiedergaben von YouTube Music konnten nicht gelesen werden: %1$s</string>
+    <string name="tui_accounts">Konten</string>
+    <string name="tui_add_folder">Ordner hinzufügen</string>
+    <string name="tui_again">Noch einmal hören</string>
+    <string name="tui_cookie_hint">Füge das Cookie %1$s eines Browsers ein, in dem du angemeldet bist</string>
+    <string name="tui_local_hint">Wähle deinen Musikordner in den Einstellungen</string>
+    <string name="tui_no_folder">Diesen Ordner gibt es nicht: %1$s</string>
+    <string name="tui_search_hint">schreib, was du suchst</string>
+    <string name="tui_sound">Klang</string>
+    <string name="tui_stats">Statistik</string>
+    <string name="tui_stop_casting">Wieder hier abspielen</string>
+    <string name="tui_checking">Wird geprüft…</string>
+    <string name="tui_refused">Das Konto hat es nicht angenommen</string>
+    <string name="tui_lyrics">Songtext</string>
+    <string name="tui_hint">Leertaste Wiedergabe · n weiter · / suchen · Enter öffnen · Esc zurück · ? Tasten · q beenden</string>
+    <string name="tui_help">Leertaste|Wiedergabe oder Pause\nn  p|weiter, zurück\n← →|5 Sekunden zurück, vor (mit Umschalt 30)\n+ -|Lautstärke\ns|Zufall, Wiederholen\nEnter|öffnen oder abspielen\nS|zufällig abspielen\nEsc|zurück\n1–8  Tab|zu einem Bereich\nf|überall suchen\n/|diese Liste filtern\na|in die Warteschlange\nl|gefällt mir\nd|herunterladen\nr|Radio zum Song\nx  u|aus der Warteschlange nehmen, rückgängig\nR|neu laden\nq|beenden</string>
 </resources>

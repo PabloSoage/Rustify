@@ -1083,4 +1083,19 @@
     <string name="ytm_plays_desc">どの端末でも、YouTube Music のアプリで聴いた曲をこの統計に加えます。わかるのは今日と昨日に再生した日だけなので、Rustify を開いている間に数時間ごとに問い合わせ、時間帯別の集計には含めません。1 回ごとに曲の全長で数えます。</string>
     <string name="ytm_plays_done">YouTube Music から新しい再生 %1$d 件</string>
     <string name="ytm_plays_failed">YouTube Music の再生履歴を読み込めませんでした: %1$s</string>
+    <string name="tui_accounts">アカウント</string>
+    <string name="tui_add_folder">フォルダーを追加</string>
+    <string name="tui_again">もう一度聴く</string>
+    <string name="tui_cookie_hint">ログイン済みのブラウザーの Cookie %1$s を貼り付けてください</string>
+    <string name="tui_local_hint">設定で音楽フォルダーを選んでください</string>
+    <string name="tui_no_folder">このフォルダーはありません: %1$s</string>
+    <string name="tui_search_hint">探したいものを入力</string>
+    <string name="tui_sound">サウンド</string>
+    <string name="tui_stats">統計</string>
+    <string name="tui_stop_casting">ここで再生に戻す</string>
+    <string name="tui_checking">確認中…</string>
+    <string name="tui_refused">アカウントに受け付けられませんでした</string>
+    <string name="tui_lyrics">歌詞</string>
+    <string name="tui_hint">space 再生 · n 次へ · / 検索 · Enter 開く · Esc 戻る · ? キー · q 終了</string>
+    <string name="tui_help">space|再生・一時停止\nn  p|次へ、前へ\n← →|5秒戻る、進む（Shift で30秒）\n+ -|音量\ns|シャッフル、リピート\nEnter|開く・再生\nS|シャッフル再生\nEsc|戻る\n1–8  Tab|セクションへ移動\nf|すべてを検索\n/|このリストを絞り込む\na|キューに追加\nl|お気に入り\nd|ダウンロード\nr|この曲のラジオ\nx  u|キューから外す、元に戻す\nR|再読み込み\nq|終了</string>
 </resources>

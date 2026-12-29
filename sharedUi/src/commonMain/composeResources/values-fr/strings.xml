@@ -1090,4 +1090,19 @@
     <string name="ytm_plays_desc">Ajoute à ces statistiques ce que vous écoutez dans les applications de YouTube Music, sur n'importe quel appareil. Il n'indique que le jour de ce qui a été joué aujourd'hui et hier : il est donc interrogé toutes les quelques heures tant que Rustify est ouvert, et ces écoutes ne comptent pas dans les heures de la journée. Chacune compte pour sa durée entière.</string>
     <string name="ytm_plays_done">%1$d nouvelles écoutes de YouTube Music</string>
     <string name="ytm_plays_failed">Impossible de lire les écoutes de YouTube Music : %1$s</string>
+    <string name="tui_accounts">Comptes</string>
+    <string name="tui_add_folder">Ajouter un dossier</string>
+    <string name="tui_again">À réécouter</string>
+    <string name="tui_cookie_hint">Collez le cookie %1$s d'un navigateur où vous êtes connecté</string>
+    <string name="tui_local_hint">Choisissez le dossier de votre musique dans les Paramètres</string>
+    <string name="tui_no_folder">Ce dossier n'existe pas : %1$s</string>
+    <string name="tui_search_hint">écrivez ce que vous cherchez</string>
+    <string name="tui_sound">Son</string>
+    <string name="tui_stats">Statistiques</string>
+    <string name="tui_stop_casting">Écouter de nouveau ici</string>
+    <string name="tui_checking">Vérification…</string>
+    <string name="tui_refused">Le compte ne l'a pas accepté</string>
+    <string name="tui_lyrics">Paroles</string>
+    <string name="tui_hint">espace lecture · n suivant · / chercher · Entrée ouvrir · Échap retour · ? touches · q quitter</string>
+    <string name="tui_help">espace|lecture ou pause\nn  p|suivant, précédent\n← →|5 secondes en arrière, en avant (avec Maj, 30)\n+ -|volume\ns|aléatoire, répéter\nEntrée|ouvrir ou lire\nS|lire en aléatoire\nÉchap|retour\n1–8  Tab|aller à une section\nf|chercher partout\n/|filtrer cette liste\na|ajouter à la file\nl|j'aime\nd|télécharger\nr|radio du titre\nx  u|retirer de la file, annuler\nR|recharger\nq|quitter</string>
 </resources>

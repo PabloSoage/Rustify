@@ -120,6 +120,30 @@ class QueuePlayerTest {
     }
 
     @Test
+    fun `a pause while the song is on its way is kept`() {
+        val backend = FakeBackend()
+        // Nothing launched runs until it is let to, as while the song's address is asked for.
+        val waiting = mutableListOf<kotlinx.coroutines.Runnable>()
+        val later = object : kotlinx.coroutines.CoroutineDispatcher() {
+            override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: kotlinx.coroutines.Runnable) { waiting += block }
+        }
+        fun letRun() { while (waiting.isNotEmpty()) waiting.removeAt(0).run() }
+        val player = QueuePlayer(CoroutineScope(later), backend)
+        letRun()
+        val song = listOf(FullTrack(id = "local:file:///a.flac", name = "A"))
+
+        player.playAll(song, start = 0)
+        player.pause()
+        letRun()
+        assertEquals(false, backend.sent.filterIsInstance<EngineCommand.Load>().single().play)
+
+        // The next one asked for sounds, as ever.
+        player.playAll(song, start = 0)
+        letRun()
+        assertEquals(true, backend.sent.filterIsInstance<EngineCommand.Load>().last().play)
+    }
+
+    @Test
     fun `a local file plays from its own path`() {
         val backend = FakeBackend()
         val player = QueuePlayer(CoroutineScope(Dispatchers.Unconfined), backend)

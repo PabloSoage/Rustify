@@ -1,4 +1,4 @@
-// desktopApp/src/jvmMain/kotlin/com/varuna/rustify/desktop/MediaKeys.kt
+// sharedUi/src/desktopMain/kotlin/com/varuna/rustify/desktop/MediaKeys.kt
 package com.varuna.rustify.desktop
 
 import com.varuna.rustify.bridge.effectiveCoverUrl

@@ -1084,4 +1084,19 @@
     <string name="ytm_plays_desc">Suma a estas estadísticas lo que escuchas en las propias aplicaciones de YouTube Music, en cualquier dispositivo. Solo dice el día de lo que sonó hoy y ayer, así que se le pregunta cada pocas horas mientras Rustify está abierto, y estas reproducciones no cuentan en las horas del día. Cada una cuenta con su duración completa.</string>
     <string name="ytm_plays_done">%1$d reproducciones nuevas de YouTube Music</string>
     <string name="ytm_plays_failed">No se pudieron leer las reproducciones de YouTube Music: %1$s</string>
+    <string name="tui_accounts">Cuentas</string>
+    <string name="tui_add_folder">Añadir una carpeta</string>
+    <string name="tui_again">Vuelve a escuchar</string>
+    <string name="tui_cookie_hint">Pega la cookie %1$s de un navegador donde tengas la sesión iniciada</string>
+    <string name="tui_local_hint">Elige la carpeta de tu música en Ajustes</string>
+    <string name="tui_no_folder">No existe esa carpeta: %1$s</string>
+    <string name="tui_search_hint">escribe lo que buscas</string>
+    <string name="tui_sound">Sonido</string>
+    <string name="tui_stats">Estadísticas</string>
+    <string name="tui_stop_casting">Volver a sonar aquí</string>
+    <string name="tui_checking">Comprobando…</string>
+    <string name="tui_refused">La cuenta no la ha aceptado</string>
+    <string name="tui_lyrics">Letra</string>
+    <string name="tui_hint">espacio reproducir · n siguiente · / buscar · Intro abrir · Esc atrás · ? teclas · q salir</string>
+    <string name="tui_help">espacio|reproducir o pausar\nn  p|siguiente, anterior\n← →|5 segundos atrás, adelante (con Mayús, 30)\n+ -|volumen\ns|aleatorio, repetir\nIntro|abrir o reproducir\nS|reproducir en aleatorio\nEsc|atrás\n1–8  Tab|ir a una sección\nf|buscar en todo\n/|filtrar esta lista\na|añadir a la cola\nl|me gusta\nd|descargar\nr|radio de la canción\nx  u|quitar de la cola, deshacer\nR|volver a cargar\nq|salir</string>
 </resources>

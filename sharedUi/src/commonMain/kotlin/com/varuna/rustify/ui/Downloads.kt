@@ -22,6 +22,13 @@ fun AppServices.download(track: FullTrack, folder: String) {
     lyricsScope.launch { oneByOne.withLock { lyrics.bring(track) } }
 }
 
+/** [tracks] to the folder picked in Settings; false when none is. */
+fun AppServices.downloadToFolder(tracks: List<FullTrack>, platform: AppPlatform): Boolean {
+    val folder = platform.prefs().getString("download_directory")?.takeIf { it.isNotBlank() } ?: return false
+    tracks.forEach { download(it, folder) }
+    return true
+}
+
 /** Has the lyrics of [track] on this device, asking for them if they never were. */
 suspend fun LyricsChain.bring(track: FullTrack) {
     val id = track.id?.takeUnless { TrackRef.isStream(it) } ?: return

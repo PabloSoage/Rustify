@@ -1087,4 +1087,19 @@
     <string name="ytm_plays_desc">Adds what you listen to in YouTube Music's own apps, on any device, to these statistics. It only tells the day of what you played today and yesterday, so it is asked every few hours while Rustify is open, and these plays do not count in the hours of the day. Each one counts at its full length.</string>
     <string name="ytm_plays_done">%1$d new plays from YouTube Music</string>
     <string name="ytm_plays_failed">YouTube Music's plays could not be read: %1$s</string>
+    <string name="tui_accounts">Accounts</string>
+    <string name="tui_add_folder">Add a folder</string>
+    <string name="tui_again">Listen again</string>
+    <string name="tui_cookie_hint">Paste the %1$s cookie of a browser where you are signed in</string>
+    <string name="tui_local_hint">Choose your music's folder in Settings</string>
+    <string name="tui_no_folder">There is no such folder: %1$s</string>
+    <string name="tui_search_hint">write what to look for</string>
+    <string name="tui_sound">Sound</string>
+    <string name="tui_stats">Statistics</string>
+    <string name="tui_stop_casting">Play here again</string>
+    <string name="tui_checking">Checking…</string>
+    <string name="tui_refused">The account did not accept it</string>
+    <string name="tui_lyrics">Lyrics</string>
+    <string name="tui_hint">space play · n next · / search · Enter open · Esc back · ? keys · q quit</string>
+    <string name="tui_help">space|play or pause\nn  p|next, previous\n← →|5 seconds back, forward (with Shift, 30)\n+ -|volume\ns|shuffle, repeat\nEnter|open or play\nS|play shuffled\nEsc|back\n1–8  Tab|go to a section\nf|search everywhere\n/|filter this list\na|add to the queue\nl|like\nd|download\nr|radio of the song\nx  u|take from the queue, undo\nR|load again\nq|quit</string>
 </resources>

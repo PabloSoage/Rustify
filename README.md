@@ -42,6 +42,8 @@ For a NAS or a home server, in a browser on port 8484:
 docker run -d --name rustify -p 8484:8484 -v rustify:/data ghcr.io/pablosoage/rustify-server
 ```
 
+On a machine with no screen at all, over ssh: [Rustify in the terminal](#in-the-terminal-rustify-tui).
+
 Rustify is a personal project, released as betas, and is not affiliated with any of the services it can
 play from.
 
@@ -107,8 +109,28 @@ desktop and iOS builds are **not signed** with a paid certificate, so the system
 | **Windows** 10/11 x64 | `-windows-x86_64.msi` or `-setup.exe`, or `-portable.zip` | SmartScreen: *More info → Run anyway*. The portable build keeps its data next to itself. |
 | **Linux** x64 / arm64 | `.deb`, `.rpm`, `.AppImage` or `-portable.tar.gz` | The Spotify sign-in window uses WebKitGTK 4.1 (`libwebkit2gtk-4.1-0` on Debian/Ubuntu); without it, paste the cookie instead. Ubuntu 22.04, Debian 12 or newer (glibc 2.35). |
 | **macOS** Apple Silicon / Intel | `-macos-arm64.dmg` / `-macos-x86_64.dmg` | Gatekeeper: right-click the app → *Open* the first time (or `xattr -dr com.apple.quarantine /Applications/Rustify.app`). |
+| **Terminal**, on Windows, Linux and macOS | `rustify-tui-<version>-<system>.zip` or `.tar.gz` | Unpack it and run `rustify-tui`. See below. |
 | **iOS** 16+ | `-ios-unsigned.ipa` | Install with [AltStore](https://altstore.io) or [SideStore](https://sidestore.io), which sign it with your own Apple ID. |
 | **Web** | `rustify-server-<version>-linux-<arch>.tar.gz` (x86_64, aarch64, armv7) | See below. |
+
+### In the terminal (`rustify-tui`)
+
+The desktop's player drawn on a terminal, for a server, a Raspberry Pi with speakers or whoever lives in tmux: home,
+search, library, queue, words in time, downloads, statistics, settings, the cover and a spectrum. It brings its own Java
+and needs no graphical system; on Linux, `libasound2` and `libdbus-1-3`.
+
+```bash
+rustify-tui                       # the player; ? shows the keys, and the mouse works too
+rustify-tui --background          # nothing drawn: a service that waits for orders
+rustify-tui play bohemian rhapsody
+rustify-tui status --json         # also pause, next, seek, volume, queue, add, search, download, like, lyrics, sleep
+```
+
+- **Covers** are drawn whole where the terminal can (kitty, Ghostty, WezTerm, Konsole) and as coloured half blocks
+  in the rest. With `NO_COLOR` there are none.
+- **The same orders work on the desktop app** that is open: they go to the Rustify running on that computer.
+- **Signing in** is pasting a cookie in Settings (`8`), as there is no window to sign in with. Without an account it
+  searches and plays all the same.
 
 ### On a Wear OS watch
 
@@ -166,6 +188,8 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
   sign-in in the system's own webview, local music, downloads, a tray icon, `rustify://` links, the
   DJ with voice, and a **local model** for the DJ, chat and translation (Ollama, LM Studio,
   llama-server, or its own with CUDA, Vulkan or Metal).
+- **Terminal** — `rustify-tui` draws the player on a terminal, covers and all, and takes orders from a script, with a third
+  of the window's memory.
 - **Android TV** — The same APK, in the television's launcher with its own banner, in the wide
   layout with the side rail, driven with the remote (what the phone does with a swipe has a button
   there).
@@ -501,6 +525,7 @@ the same app to Windows, Linux, macOS, iOS and the web:
 | `app/` | Android: Media3, Android Auto, widgets, the DSP offload, Gemini Nano. |
 | `wear/` | The watch: Compose for Wear OS over `:shared`, joined to the phone by Google's Data Layer. No core of its own. |
 | `desktopApp/` | Windows, Linux and macOS: a JVM app with jpackage installers, and `login/`, the Spotify sign-in window over the system webview (wry + tao). |
+| `terminalApp/` | `rustify-tui`: the desktop's player and services drawn on a terminal (Mosaic, Compose's runtime over text cells), packaged with its own Java. |
 | `iosApp/` | The iOS host (XcodeGen), embedding the shared interface as a framework. |
 | `server/` | `rustify-server`: the core behind an HTTP API (axum), the web build of `sharedUi` (Kotlin/Wasm) as static files, and the sessions in front of both. |
 
@@ -663,6 +688,9 @@ ABI).
 
 The build compiles the core (`desktop-audio`) and the sign-in window for the host it runs on;
 jpackage cannot cross-build, so each format is made on its own system.
+
+The terminal one: `./gradlew -Prustify.desktop=true :terminalApp:terminalPackage` leaves it in
+`terminalApp/build/terminal/rustify-tui`, and `tools/terminal/try-package.sh` opens it and gives it orders.
 
 ### iOS
 

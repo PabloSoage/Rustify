@@ -41,7 +41,8 @@ import kotlin.concurrent.thread
  * cannot know the token, and a page in a browser cannot speak this protocol at all.
  *
  * The protocol, one connection per launch: a line [HELLO], a line with the token, one line per
- * argument, then the sender closes its half; the answer is `ok` or nothing.
+ * argument, then the sender closes its half; the answer is `ok` or nothing. When the first argument is [COMMAND] the
+ * rest are an order (`pause`, `search …`) and what it says follows the `ok`.
  */
 class SingleInstance private constructor(
     private val dir: File,
@@ -52,9 +53,10 @@ class SingleInstance private constructor(
 
     /**
      * Listens for later launches; [onMessage] gets each one's arguments (none for a plain second
-     * launch, which only wants the window), on a background thread.
+     * launch, which only wants the window), on a background thread. [onCommand] answers an order in words, on a
+     * thread of its own: a search takes seconds, and the next launch should not wait for it.
      */
-    fun listen(onMessage: (List<String>) -> Unit) {
+    fun listen(onCommand: ((List<String>) -> String)? = null, onMessage: (List<String>) -> Unit) {
         val socket = ServerSocket(0, BACKLOG, LOOPBACK)
         server = socket
         val token = newToken()
@@ -66,11 +68,20 @@ class SingleInstance private constructor(
                 } catch (_: IOException) {
                     break
                 }
-                client.use { connection ->
-                    val args = runCatching { receive(connection, token) }
-                        .onFailure { Log.w(TAG, "a second launch's message could not be read: ${it.message}") }
-                        .getOrNull() ?: return@use
-                    runCatching { onMessage(args) }.onFailure { Log.w(TAG, "a second launch's message failed", it) }
+                val args = runCatching { receive(client, token) }
+                    .onFailure { Log.w(TAG, "a second launch's message could not be read: ${it.message}") }
+                    .getOrNull()
+                if (args?.firstOrNull() == COMMAND && onCommand != null) {
+                    thread(name = "rustify-order", isDaemon = true) {
+                        client.use { connection ->
+                            runCatching { connection.getOutputStream().write(onCommand(args.drop(1)).toByteArray(Charsets.UTF_8)) }
+                                .onFailure { Log.w(TAG, "an order failed", it) }
+                        }
+                    }
+                    continue
+                }
+                client.use {
+                    if (args != null) runCatching { onMessage(args) }.onFailure { Log.w(TAG, "a second launch's message failed", it) }
                 }
             }
         }
@@ -90,6 +101,8 @@ class SingleInstance private constructor(
         const val LOCK_FILE = "instance.lock"
         const val PORT_FILE = "instance.port"
         const val HELLO = "rustify-instance 1"
+        const val COMMAND = "--do"
+        private const val ANSWER_TIMEOUT_MS = 90_000
         private const val BACKLOG = 8
         const val MAX_ARGS = 16
         const val MAX_ARG_CHARS = 4096
@@ -166,14 +179,21 @@ class SingleInstance private constructor(
             return runCatching { Socket().use { it.connect(InetSocketAddress(LOOPBACK, port), 500) }; true }.getOrDefault(false)
         }
 
-        private fun send(dir: File, args: List<String>): Boolean {
+        /** Gives the instance running over [dir] an order and answers what it says; null when there is none. */
+        fun ask(dir: File, order: List<String>): String? {
+            var said: String? = null
+            send(dir, listOf(COMMAND) + order) { said = it }
+            return said
+        }
+
+        private fun send(dir: File, args: List<String>, answer: ((String) -> Unit)? = null): Boolean {
             val lines = runCatching { File(dir, PORT_FILE).takeIf { it.isFile }?.readLines() }.getOrNull() ?: return false
             val port = lines.getOrNull(0)?.trim()?.toIntOrNull()?.takeIf { it in 1..65535 } ?: return false
             val token = lines.getOrNull(1)?.trim()?.takeIf { it.isNotEmpty() } ?: return false
-            return runCatching { exchange(port, token, args) }.getOrDefault(false)
+            return runCatching { exchange(port, token, args, answer) }.getOrDefault(false)
         }
 
-        private fun exchange(port: Int, token: String, args: List<String>): Boolean =
+        private fun exchange(port: Int, token: String, args: List<String>, answer: ((String) -> Unit)?): Boolean =
             Socket().use { socket ->
                 socket.connect(InetSocketAddress(LOOPBACK, port), 1_000)
                 socket.soTimeout = READ_TIMEOUT_MS
@@ -187,7 +207,12 @@ class SingleInstance private constructor(
                     flush()
                 }
                 socket.shutdownOutput()
-                socket.getInputStream().bufferedReader(Charsets.UTF_8).readLine() == "ok"
+                val said = socket.getInputStream().bufferedReader(Charsets.UTF_8)
+                (said.readLine() == "ok").also { taken ->
+                    if (!taken || answer == null) return@also
+                    socket.soTimeout = ANSWER_TIMEOUT_MS
+                    answer(said.readText())
+                }
             }
 
         /** A link has no line break; an argument with one is not a link, but must not split in two. */

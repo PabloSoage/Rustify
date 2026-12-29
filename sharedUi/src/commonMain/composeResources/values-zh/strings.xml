@@ -1082,4 +1082,19 @@
     <string name="ytm_plays_desc">把你在任何设备上通过 YouTube Music 官方应用听的内容加入这些统计。它只提供今天和昨天播放的日期，因此在 Rustify 打开时每隔几小时查询一次，且这些播放不计入一天中的时段。每次均按歌曲全长计算。</string>
     <string name="ytm_plays_done">来自 YouTube Music 的 %1$d 次新播放</string>
     <string name="ytm_plays_failed">无法读取 YouTube Music 的播放记录：%1$s</string>
+    <string name="tui_accounts">账号</string>
+    <string name="tui_add_folder">添加文件夹</string>
+    <string name="tui_again">再听一次</string>
+    <string name="tui_cookie_hint">粘贴已登录浏览器中的 %1$s Cookie</string>
+    <string name="tui_local_hint">请在设置中选择音乐文件夹</string>
+    <string name="tui_no_folder">没有这个文件夹：%1$s</string>
+    <string name="tui_search_hint">输入要找的内容</string>
+    <string name="tui_sound">声音</string>
+    <string name="tui_stats">统计</string>
+    <string name="tui_stop_casting">回到这里播放</string>
+    <string name="tui_checking">正在检查…</string>
+    <string name="tui_refused">账号未接受</string>
+    <string name="tui_lyrics">歌词</string>
+    <string name="tui_hint">space 播放 · n 下一首 · / 搜索 · Enter 打开 · Esc 返回 · ? 按键 · q 退出</string>
+    <string name="tui_help">space|播放或暂停\nn  p|下一首、上一首\n← →|后退、前进 5 秒（按住 Shift 为 30 秒）\n+ -|音量\ns|随机、循环\nEnter|打开或播放\nS|随机播放\nEsc|返回\n1–8  Tab|前往某个部分\nf|全局搜索\n/|筛选此列表\na|加入队列\nl|喜欢\nd|下载\nr|歌曲电台\nx  u|移出队列、撤销\nR|重新加载\nq|退出</string>
 </resources>

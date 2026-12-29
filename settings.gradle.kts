@@ -39,4 +39,6 @@ include(":wear")
 // and configured by every build that includes it, and building the APK must not depend on that.
 if (providers.gradleProperty("rustify.desktop").orNull.toBoolean()) {
     include(":desktopApp")
+    // The same app drawn on a terminal, for a computer without a screen of its own.
+    include(":terminalApp")
 }

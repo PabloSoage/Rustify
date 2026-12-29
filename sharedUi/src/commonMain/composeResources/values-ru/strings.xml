@@ -1094,4 +1094,19 @@
     <string name="ytm_plays_desc">Добавляет в эту статистику то, что вы слушаете в приложениях YouTube Music на любом устройстве. Сервис сообщает только день, и только за сегодня и вчера, поэтому запрос идёт каждые несколько часов, пока Rustify открыт, а в распределении по часам эти прослушивания не учитываются. Каждое засчитывается целиком.</string>
     <string name="ytm_plays_done">Новых прослушиваний из YouTube Music: %1$d</string>
     <string name="ytm_plays_failed">Не удалось прочитать прослушивания YouTube Music: %1$s</string>
+    <string name="tui_accounts">Аккаунты</string>
+    <string name="tui_add_folder">Добавить папку</string>
+    <string name="tui_again">Послушать снова</string>
+    <string name="tui_cookie_hint">Вставьте cookie %1$s из браузера, где вы вошли в аккаунт</string>
+    <string name="tui_local_hint">Выберите папку с музыкой в настройках</string>
+    <string name="tui_no_folder">Такой папки нет: %1$s</string>
+    <string name="tui_search_hint">напишите, что искать</string>
+    <string name="tui_sound">Звук</string>
+    <string name="tui_stats">Статистика</string>
+    <string name="tui_stop_casting">Снова играть здесь</string>
+    <string name="tui_checking">Проверка…</string>
+    <string name="tui_refused">Аккаунт не принял его</string>
+    <string name="tui_lyrics">Текст</string>
+    <string name="tui_hint">пробел играть · n дальше · / поиск · Enter открыть · Esc назад · ? клавиши · q выход</string>
+    <string name="tui_help">пробел|играть или пауза\nn  p|следующая, предыдущая\n← →|5 секунд назад, вперёд (с Shift 30)\n+ -|громкость\ns|случайно, повтор\nEnter|открыть или играть\nS|играть вперемешку\nEsc|назад\n1–8  Tab|перейти в раздел\nf|искать везде\n/|фильтр списка\na|добавить в очередь\nl|нравится\nd|скачать\nr|радио по песне\nx  u|убрать из очереди, вернуть\nR|загрузить снова\nq|выход</string>
 </resources>

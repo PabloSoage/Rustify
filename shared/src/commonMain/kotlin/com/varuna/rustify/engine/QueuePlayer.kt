@@ -741,12 +741,21 @@ class QueuePlayer(
         }
     }
 
+    /** Paused before it could sound: it loads all the same, and waits. */
+    private var held = false
+
     fun play() {
+        held = false
         if (!_ui.value.playing) togglePause()
     }
 
     fun pause() {
-        if (_ui.value.playing) togglePause()
+        if (_ui.value.playing) return togglePause()
+        if (_ui.value.loading && currentToken != 0L) {
+            held = true
+            // In case it is the engine that is loading it by now.
+            backend.send(EngineCommand.Pause)
+        }
     }
 
     fun togglePause() {
@@ -867,6 +876,7 @@ class QueuePlayer(
         auditionToken = 0
         dropPreload()
         _sounding.value = null
+        held = false
         _ui.update { it.copy(loading = true, positionMs = startMs, durationMs = null, error = null) }
         scope.launch {
             // A long track started from the top picks up where it was left.
@@ -887,7 +897,7 @@ class QueuePlayer(
                 return@launch
             }
             currentUrl = audio.url
-            backend.send(EngineCommand.Load(token, audio.url, startAt, gainOf(audio), play = true))
+            backend.send(EngineCommand.Load(token, audio.url, startAt, gainOf(audio), play = !held))
             // From its start: what is only half heard is not known.
             if (startAt == 0L && hint == null) overhear(token, track, audio.url)
         }

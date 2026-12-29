@@ -10,6 +10,12 @@ import com.varuna.rustify.platform.KeyValueStore
 import okio.Path.Companion.toPath
 
 /**
+ * The covers kept decoded: some three screens of them. Never a share of the memory: on the desktop Coil counts what
+ * Java might take, a quarter of the PC's, and a quarter of that was up to 4 GB of covers on one of 64 GB.
+ */
+private const val COVERS_IN_MEMORY = 48L * 1024 * 1024
+
+/**
  * Shared Coil 3 [ImageLoader] configuration for Android, Desktop, and iOS.
  *
  * Configures an explicit persistent disk cache at [cacheDir]/image_cache with maximum size
@@ -26,7 +32,7 @@ fun newRustifyImageLoader(
     return ImageLoader.Builder(context)
         .memoryCache {
             MemoryCache.Builder()
-                .maxSizePercent(context, 0.25)
+                .maxSizeBytes(COVERS_IN_MEMORY)
                 .build()
         }
         .diskCache {

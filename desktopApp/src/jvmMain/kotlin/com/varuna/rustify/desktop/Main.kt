@@ -31,6 +31,7 @@ import com.varuna.rustify.ui.DesktopLinks
 import com.varuna.rustify.ui.DesktopSettings
 import com.varuna.rustify.ui.DesktopTray
 import com.varuna.rustify.ui.SingleInstance
+import com.varuna.rustify.ui.downloadToFolder
 import com.varuna.rustify.ui.UrlScheme
 import java.io.File
 import kotlin.concurrent.thread
@@ -72,6 +73,10 @@ private class DesktopMcpHost(
         queuePlayer.setVolume(level)
         return true
     }
+
+    /** Once the window has its services. */
+    @Volatile var downloads: ((List<com.varuna.rustify.bridge.FullTrack>) -> Boolean)? = null
+    override fun download(tracks: List<com.varuna.rustify.bridge.FullTrack>) = downloads?.invoke(tracks) == true
 }
 
 fun main(args: Array<String>) {
@@ -82,6 +87,9 @@ fun main(args: Array<String>) {
             .run(System.`in`.bufferedReader(Charsets.UTF_8), java.io.PrintStream(java.io.FileOutputStream(java.io.FileDescriptor.out), true, Charsets.UTF_8))
         exitProcess(0)
     }
+
+    // `rustify pause`, `rustify search …`: an order to the one that is open, answered here.
+    com.varuna.rustify.mcp.Commands.fromCommandLine(args.toList())?.let { exitProcess(it) }
 
     // One Rustify per data folder. A second launch (the browser opening a rustify:// link, a link on
     // the command line) hands its arguments to the first and leaves, before loading anything.
@@ -133,7 +141,7 @@ fun main(args: Array<String>) {
     args.forEach { DesktopLinks.offer(it) }
     instance?.let {
         runCatching {
-            it.listen { forwarded ->
+            it.listen(onCommand = com.varuna.rustify.mcp.Commands::answer) { forwarded ->
                 forwarded.forEach { link -> DesktopLinks.offer(link) }
                 DesktopLinks.raise()
             }
@@ -158,6 +166,7 @@ fun main(args: Array<String>) {
         // AI agents' tools over the same player (off until Settings turns the endpoint on).
         val mcpHost = remember {
             DesktopMcpHost(controller, player).also { host ->
+                com.varuna.rustify.mcp.Commands.host = host
                 com.varuna.rustify.mcp.DesktopMcp.install(AppDirs.data) {
                     com.varuna.rustify.mcp.rustifyMcpServer(host, appPlatform.appVersion)
                 }
@@ -207,7 +216,7 @@ fun main(args: Array<String>) {
                         }
                     }
                 }
-            })
+            }).also { services -> mcpHost.downloads = { services.downloadToFolder(it, appPlatform) } }
         }
 
         // Size, place and maximised as the last run left them (WindowMemory).
