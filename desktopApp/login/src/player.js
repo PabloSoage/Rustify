@@ -72,6 +72,17 @@
     tell(true);
   };
 
+  // What is neither a song nor an episode is silenced while it lasts.
+  var hushed = false;
+  function hush(e) {
+    var now = one('[data-testid="now-playing-widget"]');
+    if (!e || !now) return;
+    var ad = !!one('[data-testid="context-item-info-ad-subtitle"],[data-testid="ad-companion-card"]') ||
+      (e.duration > 0 && e.duration <= 65 && !now.querySelector('a[href*="/track/"],a[href*="/episode/"],a[href*="uri=spotify"]'));
+    if (ad && !e.muted) { e.muted = true; hushed = true; }
+    else if (!ad && hushed) { e.muted = false; hushed = false; }
+  }
+
   var last = '';
   function tell(always) {
     var e = sounding(), meta = navigator.mediaSession && navigator.mediaSession.metadata;
@@ -91,5 +102,5 @@
     var text = JSON.stringify(state);
     if (always || text !== last) { last = text; window.ipc.postMessage(text); }
   }
-  setInterval(function () { dress(); start(); tell(false); }, 500);
+  setInterval(function () { dress(); start(); hush(sounding()); tell(false); }, 500);
 })();
