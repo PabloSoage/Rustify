@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -48,6 +49,7 @@ import com.varuna.rustify.ui.toast
  * The sleep timer (4.4): a moon in the track screen's header, a menu of durations, and the minutes
  * left beside it while one runs. The fading and pausing live in [PlayerController.setSleepTimer].
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 internal fun SleepTimerButton(audioPlayerService: PlayerController) {
     val endsAt by audioPlayerService.sleepTimer.collectAsState()
@@ -60,6 +62,25 @@ internal fun SleepTimerButton(audioPlayerService: PlayerController) {
             now = currentTimeMillis()
             kotlinx.coroutines.delay(15_000)
         }
+    }
+    var picking by remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    if (picking) {
+        val picker = androidx.compose.material3.rememberTimePickerState(0, 0, is24Hour = true)
+        AlertDialog(
+            onDismissRequest = { picking = false }, containerColor = Color(0xFF1E1E1E),
+            text = { androidx.compose.material3.TimeInput(picker) },
+            confirmButton = {
+                TextButton(onClick = {
+                    picking = false
+                    scope.launch {
+                        val at = com.varuna.rustify.bridge.CoreRequests.alarmNext(com.varuna.rustify.util.deviceZoneOffsetsJson(), picker.hour * 60 + picker.minute, 0)
+                        audioPlayerService.setSleepTimer(((at - currentTimeMillis() + 30_000) / 60_000).toInt().coerceAtLeast(1))
+                    }
+                }) { Text(stringResource(Res.string.ok), color = AccentColor) }
+            },
+            dismissButton = { TextButton(onClick = { picking = false }) { Text(stringResource(Res.string.cancel), color = Color.Gray) } },
+        )
     }
     Box {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -95,6 +116,10 @@ internal fun SleepTimerButton(audioPlayerService: PlayerController) {
                     onClick = { audioPlayerService.setSleepAfterTracks(songs); open = false }
                 )
             }
+            androidx.compose.material3.DropdownMenuItem(
+                text = { Text(stringResource(Res.string.sleep_timer_at), color = Color.White) },
+                onClick = { open = false; picking = true }
+            )
             if (endsAt != null) {
                 androidx.compose.material3.DropdownMenuItem(
                     text = { Text(stringResource(Res.string.sleep_timer_off), color = Color(0xFFE57373)) },

@@ -20,6 +20,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.material3.Icon
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material.icons.filled.Construction
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Edit
@@ -85,6 +86,8 @@ import com.varuna.rustify.ui.resources.Res
 import com.varuna.rustify.ui.resources.audio_lab_title
 import com.varuna.rustify.ui.resources.home_metrics
 import com.varuna.rustify.ui.resources.minigames
+import com.varuna.rustify.ui.resources.tools
+import com.varuna.rustify.ui.resources.tools_what
 import com.varuna.rustify.ui.resources.settings_edit_matches
 import org.jetbrains.compose.resources.stringResource
 
@@ -412,10 +415,12 @@ fun AdvancedLinks(
     onMatchEditor: () -> Unit,
     onNanoChat: () -> Unit = {},
     onAudioLab: () -> Unit = {},
+    onTools: () -> Unit = {},
 ) {
     val services = com.varuna.rustify.ui.LocalAppServices.current
     SettingLinks {
         SettingLink(stringResource(Res.string.home_metrics), Icons.Default.BarChart, onClick = onMetrics)
+        SettingLink(stringResource(Res.string.tools), Icons.Default.Construction, stringResource(Res.string.tools_what), onClick = onTools)
         SettingLink(stringResource(Res.string.minigames), Icons.Default.SportsEsports, onClick = onMinigames)
         SettingLink(stringResource(Res.string.settings_edit_matches), Icons.Default.Edit, onClick = onMatchEditor)
         if (services.audioLab != null && services.can(com.varuna.rustify.ui.AppServices.Feature.AUDIO_LAB)) {

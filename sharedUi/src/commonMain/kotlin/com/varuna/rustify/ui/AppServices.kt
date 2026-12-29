@@ -29,6 +29,9 @@ interface AppServices {
     /** [sound] under the music, or alone, at [level] (0 to 1); null stops it. Where the core plays, it plays it. */
     suspend fun noise(sound: com.varuna.rustify.studio.NoiseSound?, level: Float) = com.varuna.rustify.bridge.CoreRequests.noisePlay(sound, level)
 
+    /** Opens or ends a party on the server and says what plays; null where there is no server to hold it. */
+    suspend fun party(open: Boolean?, took: List<String>, now: String?): PartyState? = null
+
     /** The motor of the device, once, harder when it is [strong]; null where there is none. */
     val pulse: ((strong: Boolean) -> Unit)? get() = null
 

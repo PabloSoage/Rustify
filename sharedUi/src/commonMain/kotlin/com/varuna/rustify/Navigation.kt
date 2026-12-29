@@ -56,6 +56,8 @@ sealed class Screen {
     data class PodcastDetail(val item: com.varuna.rustify.bridge.FeedItem) : Screen()
     object Guess : Screen()
     object Minigames : Screen()
+    /** What not everybody looks for: all of it, or one of its pages. */
+    data class Tools(val tool: com.varuna.rustify.ui.screens.Tool? = null) : Screen()
     object Tundle : Screen()
     // YouTube match editor (list with names; edit/preview/delete, add manually).
     object MatchEditor : Screen()

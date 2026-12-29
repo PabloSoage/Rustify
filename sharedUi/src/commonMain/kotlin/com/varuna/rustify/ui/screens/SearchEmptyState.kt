@@ -1,6 +1,7 @@
 package com.varuna.rustify.ui.screens
 
 import com.varuna.rustify.ui.theme.AccentColor
+import androidx.compose.material.icons.filled.Construction
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Podcasts
 import androidx.compose.material.icons.filled.Radio
@@ -90,6 +91,7 @@ fun SearchEmptyState(
     onStations: () -> Unit,
     onPodcasts: () -> Unit,
     onMinigames: () -> Unit,
+    onTools: () -> Unit,
     bottomPadding: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier
 ) {
@@ -129,6 +131,7 @@ fun SearchEmptyState(
                 Place(stringResource(Res.string.radio_stations), Icons.Default.Radio, onStations)
                 Place(stringResource(Res.string.podcasts), Icons.Default.Podcasts, onPodcasts)
                 Place(stringResource(Res.string.minigames), Icons.Default.SportsEsports, onMinigames)
+                Place(stringResource(Res.string.tools), Icons.Default.Construction, onTools)
             }
         }
         // Rows of tiles, as many as fit at ~180 dp (two on a phone, five or six on a tablet in

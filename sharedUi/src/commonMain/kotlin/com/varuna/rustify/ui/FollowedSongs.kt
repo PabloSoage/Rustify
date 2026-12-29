@@ -4,10 +4,13 @@ package com.varuna.rustify.ui
 import com.varuna.rustify.player.GivenMixes
 import com.varuna.rustify.player.PlayerController
 import com.varuna.rustify.player.SongWays
+import com.varuna.rustify.ui.screens.KidsMode
 import com.varuna.rustify.ui.screens.MySongNotes
+import com.varuna.rustify.ui.screens.RecordSides
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /** What is done with each song that plays for as long as the app lives, its window shown or not. */
 internal object FollowedSongs {
@@ -16,7 +19,10 @@ internal object FollowedSongs {
     suspend fun start(player: PlayerController, platform: AppPlatform, services: AppServices) {
         if (started) return
         started = true
-        SongWays(player, MySongNotes.of(platform), services.audioSettings, platform.prefs()).follow(CoroutineScope(SupervisorJob() + Dispatchers.Main))
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+        SongWays(player, MySongNotes.of(platform), services.audioSettings, platform.prefs()).follow(scope)
+        scope.launch { RecordSides.follow(player) }
         GivenMixes.load(platform.filesDir)
+        KidsMode.load(platform)
     }
 }

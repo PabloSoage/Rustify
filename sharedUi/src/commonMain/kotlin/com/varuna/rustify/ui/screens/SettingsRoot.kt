@@ -112,6 +112,9 @@ import com.varuna.rustify.ui.resources.lights
 import com.varuna.rustify.ui.resources.alarm
 import com.varuna.rustify.ui.resources.discord_status
 import com.varuna.rustify.ui.resources.discord_status_desc
+import com.varuna.rustify.ui.resources.obs_files
+import com.varuna.rustify.ui.resources.obs_files_desc
+import com.varuna.rustify.ui.fullPath
 import com.varuna.rustify.ui.resources.egg_found_msg
 import com.varuna.rustify.ui.resources.egg_found_title
 import com.varuna.rustify.ui.resources.egg_jojo_msg
@@ -316,6 +319,19 @@ private fun CategorySections(slot: SettingsSlot, shell: AppShell, host: ShellHos
                     }
                 }
             }
+            if (com.varuna.rustify.ui.NowPlayingFiles.offered(platform)) {
+                val written by com.varuna.rustify.ui.NowPlayingFiles.on.collectAsState()
+                SettingsTitle("OBS")
+                SettingsCard {
+                    SettingSwitchRow(stringResource(Res.string.obs_files), stringResource(Res.string.obs_files_desc), written) {
+                        com.varuna.rustify.ui.NowPlayingFiles.choose(platform.prefs(), it)
+                    }
+                    if (written) {
+                        val folder = com.varuna.rustify.ui.NowPlayingFiles.folder(platform).fullPath
+                        TextButton({ platform.copyToClipboard("Rustify", folder) }) { Text(folder, color = AccentColor, fontSize = 12.sp) }
+                    }
+                }
+            }
         }
         SettingsSlot.DEVICES -> {
             MyDevicesSection()
@@ -336,6 +352,7 @@ private fun CategorySections(slot: SettingsSlot, shell: AppShell, host: ShellHos
                 onMatchEditor = { host.navigate(Screen.MatchEditor) },
                 onNanoChat = { host.navigate(Screen.NanoChat) },
                 onAudioLab = { host.navigate(Screen.AudioLab) },
+                onTools = { host.navigate(Screen.Tools()) },
             )
             shell.SettingsSections(slot, host)
             RustifyLinkSection()

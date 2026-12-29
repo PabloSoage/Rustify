@@ -605,6 +605,7 @@ fun RustifyApp(
             is Screen.PodcastDetail -> "Podcast_${currentScreen.item.id}"
             is Screen.Guess -> "Guess"
             is Screen.Minigames -> "Minigames"
+            is Screen.Tools -> "Tools"
             is Screen.Tundle -> "Tundle"
             is Screen.NewReleases -> "NewReleases"
             is Screen.Dj -> "Dj"
@@ -816,6 +817,7 @@ fun RustifyApp(
                             onStations = { navigationStack.add(Screen.Stations) },
                             onPodcasts = { navigationStack.add(Screen.Podcasts) },
                             onMinigames = { navigationStack.add(Screen.Minigames) },
+                            onTools = { navigationStack.add(Screen.Tools()) },
                             onAddToQueue = { track -> audioPlayerService.enqueue(track) },
                             onGoToQueue = {
                                 currentTrack?.id?.let { id ->
@@ -1166,6 +1168,7 @@ fun RustifyApp(
                         onSmartPlaylists = { navigationStack.add(Screen.SmartPlaylists) },
                     )
                 }
+                is Screen.Tools -> com.varuna.rustify.ui.screens.ToolsScreen(currentScreen.tool, host, 0.dp)
                 is Screen.Minigames -> com.varuna.rustify.ui.screens.MinigamesScreen(
                     onTundle = { navigationStack.add(Screen.Tundle) },
                     onGuess = { navigationStack.add(Screen.Guess) },

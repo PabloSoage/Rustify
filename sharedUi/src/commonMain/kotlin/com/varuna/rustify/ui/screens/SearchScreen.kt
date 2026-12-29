@@ -101,6 +101,7 @@ fun SearchScreen(
     onStations: () -> Unit = {},
     onPodcasts: () -> Unit = {},
     onMinigames: () -> Unit = {},
+    onTools: () -> Unit = {},
     currentTrackId: String?
 ) {
     val darkBackground = AppBackground
@@ -328,6 +329,7 @@ fun SearchScreen(
                     onStations = onStations,
                     onPodcasts = onPodcasts,
                     onMinigames = onMinigames,
+                    onTools = onTools,
                     onCategoryClick = { cat ->
                         // A category is a way in, not something the user typed: not kept as recent.
                         searchQuery = cat.query

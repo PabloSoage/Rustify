@@ -291,6 +291,15 @@ fun ShuffleSection() {
         byAlbum = on
         AlbumShuffle.setEnabled(prefs, on)
     }
+    var fair by remember { mutableStateOf(com.varuna.rustify.player.FairShuffle.enabled(prefs)) }
+    if (!byAlbum) AudioSwitchCard(Res.string.shuffle_fair, Res.string.shuffle_fair_desc, fair) { on ->
+        fair = on
+        com.varuna.rustify.player.FairShuffle.setEnabled(prefs, on)
+    }
+    if (LocalAppServices.current.pulse != null) {
+        val pulse by com.varuna.rustify.player.BeatPulse.on.collectAsState()
+        AudioSwitchCard(Res.string.beat_pulse, Res.string.beat_pulse_desc, pulse) { com.varuna.rustify.player.BeatPulse.choose(prefs, it) }
+    }
 }
 
 /**

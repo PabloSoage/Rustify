@@ -74,6 +74,16 @@ class WebAppServices(
 ) : AppServices {
     override fun canEditTags(trackId: String) = false
 
+    override suspend fun party(open: Boolean?, took: List<String>, now: String?): PartyState {
+        val (status, body) = askServer("POST", "api/party", kotlinx.serialization.json.buildJsonObject {
+            open?.let { put("open", kotlinx.serialization.json.JsonPrimitive(it)) }
+            put("took", kotlinx.serialization.json.JsonArray(took.map { kotlinx.serialization.json.JsonPrimitive(it) }))
+            now?.let { put("now", kotlinx.serialization.json.JsonPrimitive(it)) }
+        }.toString())
+        check(status == 200) { "the server answered $status" }
+        return com.varuna.rustify.bridge.RustifyJson.decodeFromString(PartyState.serializer(), body)
+    }
+
     /** The page plays it itself, round and round with no gap. */
     override suspend fun noise(sound: com.varuna.rustify.studio.NoiseSound?, level: Float) {
         if (sound == null || sound.isSilent) return stopNoise()

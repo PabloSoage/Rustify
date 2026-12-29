@@ -95,6 +95,10 @@ object Overlays {
     /** The song to put over another. */
     var mashup by mutableStateOf<FullTrack?>(null)
 
+    /** The song to say how it is to be heard, and the one to find other versions of. */
+    var way by mutableStateOf<FullTrack?>(null)
+    var versions by mutableStateOf<FullTrack?>(null)
+
     /** The song to tell the story of. */
     var story by mutableStateOf<FullTrack?>(null)
 
@@ -114,10 +118,13 @@ private fun WholeScreen(onDismiss: () -> Unit, content: @Composable () -> Unit) 
 
 @Composable
 fun AppOverlays(shell: AppShell, host: ShellHost) {
+    if (KidsMode.on) return WholeScreen({}) { KidsScreen(host.player) }
     if (Overlays.palette) CommandPalette(shell, host) { Overlays.palette = false }
     Overlays.goesWith?.let { GoesWithSheet(it, host.player) { Overlays.goesWith = null } }
     Overlays.session?.let { SessionSheet(it, host.player) { Overlays.session = null } }
     Overlays.mashup?.let { MashupSheet(it, host.player) { Overlays.mashup = null } }
+    Overlays.way?.let { SongWaySheet(it, host.player) { Overlays.way = null } }
+    Overlays.versions?.let { VersionsSheet(it, host.spotifyRepo, host.player) { Overlays.versions = null } }
     Overlays.story?.let { SongStorySheet(it) { Overlays.story = null } }
     Overlays.day?.let { ListeningDaySheet(it, host.player) { Overlays.day = null } }
     if (Overlays.visualizer) Visualizer(host.player) { Overlays.visualizer = false }
@@ -226,6 +233,7 @@ private fun commandsOf(shell: AppShell, host: ShellHost): List<Command> {
         Command(stringResource(Res.string.practise), stringResource(Res.string.practise_what), Icons.Default.MusicNote) { Overlays.practise = true },
         host.player.state.value.currentTrack?.let { song -> Command(stringResource(Res.string.mashup), song.name, Icons.Default.JoinInner) { Overlays.mashup = song } },
         host.player.state.value.currentTrack?.takeIf(::isLongRecording)?.let { song -> Command(stringResource(Res.string.session_title), song.name, Icons.Default.Album) { Overlays.session = song } },
+        host.player.state.value.currentTrack?.let { song -> Command(stringResource(Res.string.way), song.name, Icons.Default.Tune) { Overlays.way = song } },
         Command(stringResource(Res.string.tuner), "", Icons.Default.Tune) { Overlays.tuner = true },
         Command(stringResource(Res.string.queue_flow), stringResource(Res.string.queue_title), Icons.AutoMirrored.Filled.QueueMusic) { scope.launch { flow() } }.takeIf { listens },
     )
@@ -235,9 +243,10 @@ private fun commandsOf(shell: AppShell, host: ShellHost): List<Command> {
         Res.string.new_releases_title to Screen.NewReleases, Res.string.smart_playlists to Screen.SmartPlaylists, Res.string.blend to Screen.Blend,
         Res.string.sounds_home to Screen.Sounds(), Res.string.sounds_session to Screen.Sounds(SoundsTab.SESSION), Res.string.sounds_map to Screen.Sounds(SoundsTab.MAP),
         Res.string.radio_stations to Screen.Stations, Res.string.podcasts to Screen.Podcasts, Res.string.what_song to Screen.WhatSong(),
-        Res.string.import_playlist to Screen.ImportPlaylist, Res.string.minigames to Screen.Minigames,
+        Res.string.import_playlist to Screen.ImportPlaylist, Res.string.minigames to Screen.Minigames, Res.string.tools to Screen.Tools(),
         Res.string.travel_title to Screen.Travel, Res.string.log_viewer_title to Screen.LogViewer, Res.string.settings_title to Screen.Settings,
-    ).map { (name, screen) -> Command(stringResource(name), "", Icons.Default.Home) { host.navigate(screen) } }
+    ).map { (name, screen) -> Command(stringResource(name), "", Icons.Default.Home) { host.navigate(screen) } } +
+        Tool.entries.map { Command(stringResource(it.title), stringResource(it.what), it.icon) { host.navigate(Screen.Tools(it)) } }
     val repo = host.spotifyRepo
     val playlists = stringResource(Res.string.library_tab_playlists)
     val albums = stringResource(Res.string.library_tab_albums)
