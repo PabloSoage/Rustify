@@ -229,6 +229,80 @@ pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_voiceEndNative<'lo
         .into_outcome();
 }
 
+/// The long recording Android is decoding (`session`): one at a time.
+static SESSION: std::sync::Mutex<Option<crate::session::Work>> = std::sync::Mutex::new(None);
+
+/// JNI Bridge: starts going through a recording, `ask` being a `session::Ask`; false while another goes through.
+#[no_mangle]
+pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_sessionStartNative<'local>(
+    mut env_unowned: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    ask: JString<'local>,
+    sample_rate: jint,
+    channels: jint,
+) -> jboolean {
+    let mut started = false;
+    let _ = env_unowned
+        .with_env(|env| -> jni::errors::Result<()> {
+            let Ok(ask) = serde_json::from_str(&ask.mutf8_chars(env)?.to_string()) else { return Ok(()) };
+            let work = crate::session::Work::start::<env::android::AndroidEnv>(ask, sample_rate.max(1) as u32, channels.clamp(1, 16) as usize);
+            started = work.is_some();
+            if started {
+                *crate::locked(&SESSION) = work;
+            }
+            Ok(())
+        })
+        .into_outcome();
+    if started { JNI_TRUE } else { JNI_FALSE }
+}
+
+/// JNI Bridge: the next `n` samples of the recording, interleaved PCM (-1..1); false when there is no use in going on.
+/// Writes files when it is being cut.
+#[no_mangle]
+pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_sessionPushNative<'local>(
+    mut env_unowned: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    samples: jni::objects::JFloatArray<'local>,
+    n: jint,
+) -> jboolean {
+    let mut goes_on = false;
+    let _ = env_unowned
+        .with_env(|env| -> jni::errors::Result<()> {
+            let mut buf = vec![0f32; (n.max(0) as usize).min(samples.len(env)?)];
+            samples.get_region(env, 0, &mut buf)?;
+            let mut session = crate::locked(&SESSION);
+            match session.as_mut().map(|w| w.push(&buf)) {
+                Some(Ok(more)) => goes_on = more,
+                Some(Err(why)) => if let Some(work) = session.take() { work.give_up(&why) },
+                None => {}
+            }
+            Ok(())
+        })
+        .into_outcome();
+    if goes_on { JNI_TRUE } else { JNI_FALSE }
+}
+
+/// JNI Bridge: the end of the recording. `why` as in `voiceEndNative`.
+#[no_mangle]
+pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_sessionEndNative<'local>(
+    mut env_unowned: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    why: JString<'local>,
+) {
+    let _ = env_unowned
+        .with_env(|env| -> jni::errors::Result<()> {
+            let why = if why.is_null() { None } else { Some(why.mutf8_chars(env)?.to_string()) };
+            let work = crate::locked(&SESSION).take();
+            match (work, why) {
+                (Some(work), Some(why)) if why.is_empty() => drop(work.finish::<env::android::AndroidEnv>()),
+                (Some(work), Some(why)) => work.give_up(&why),
+                _ => {}
+            }
+            Ok(())
+        })
+        .into_outcome();
+}
+
 /// JNI Bridge: compile filter lists (uBO/EasyList syntax) into the blocking engine.
 #[no_mangle]
 pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_adblockLoadRulesNative<'local>(

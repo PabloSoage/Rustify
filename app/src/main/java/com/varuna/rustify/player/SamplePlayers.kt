@@ -89,6 +89,8 @@ internal class SamplePlayers(
         }
     }
 
+    suspend fun urlOf(track: FullTrack): String? = hereNow(track) ?: foundElsewhere(track)
+
     private suspend fun hereNow(track: FullTrack): String? = withContext(Dispatchers.IO) {
         val trackId = track.id ?: return@withContext null
         (TrackRef.parse(trackId) as? TrackRef.Local)?.let { return@withContext it.uri }

@@ -18,7 +18,8 @@ grep -q 'rustify-tui [0-9]' "$log" || fail "no version"
 code=0; tui status > "$log" 2>&1 || code=$?
 [ "$code" = 2 ] || fail "an order with nobody there should end in 2, and ended in $code"
 
-tui --background > "$log" 2>&1 &
+# With exec, or it is a shell that is told to end below and not the program.
+if [ -n "$windows" ]; then tui --background > "$log" 2>&1 & else (exec "$home/rustify-tui" --background) > "$log" 2>&1 & fi
 service=$!
 said=
 for _ in $(seq 40); do
@@ -39,13 +40,15 @@ wait $service 2>/dev/null || true
 
 if command -v script > /dev/null; then
   screen="$(mktemp)"
+  drawn=0
   export TERM=xterm-256color COLORTERM=truecolor; unset NO_COLOR
   if [ "$(uname -s)" = Darwin ]; then
-    (sleep 15; printf 5; sleep 1; printf q; sleep 5) | script -q "$screen" "$home/rustify-tui" > /dev/null
+    (sleep 15; printf 5; sleep 1; printf q; sleep 5) | script -q "$screen" "$home/rustify-tui" > /dev/null || drawn=$?
   else
-    (sleep 15; printf 5; sleep 1; printf q; sleep 5) | script -qec "$home/rustify-tui" "$screen" > /dev/null
+    (sleep 15; printf 5; sleep 1; printf q; sleep 5) | script -qec "$home/rustify-tui" "$screen" > /dev/null || drawn=$?
   fi
   cp "$screen" "$log"
+  [ "$drawn" = 0 ] || fail "drawn, it ended in $drawn"
   grep -q $'\033\[?1049h' "$screen" || fail "it drew nothing"
   grep -q 'Rustify' "$screen" || fail "there is no player on the screen"
   # The last it does is to give the terminal back.

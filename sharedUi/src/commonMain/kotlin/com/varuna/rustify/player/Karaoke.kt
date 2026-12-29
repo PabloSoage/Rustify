@@ -152,7 +152,9 @@ object Karaoke {
     }
 
     /** Another recording is played as [trackId] now: the copy of the last one goes. */
-    private var folder: String? = null
+    /** Where the songs taken apart are, once a player is there. */
+    var folder: String? = null
+        private set
 
     /** [part] of the song apart now (in the order of [Mix]) as a stereo FLAC, for whoever asks to copy and delete. */
     suspend fun alone(trackId: String, part: Int): AppFile = appFileAt(CoreRequests.voicePart(checkNotNull(folder), trackId, part))
@@ -198,6 +200,10 @@ object Karaoke {
             }
         }
     }
+
+    /** Takes [track], at [url], apart whether it plays or not; true when it is done. One at a time, as everything here. */
+    suspend fun prepare(track: FullTrack, url: String, prefs: KeyValueStore, tell: (State) -> Unit): Boolean =
+        folder?.let { take(SongSource(track, url), parts = false, it, prefs, tell) } == true
 
     /** The song being worked on. */
     private var working: String? = null

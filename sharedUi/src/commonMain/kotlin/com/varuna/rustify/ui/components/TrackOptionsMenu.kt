@@ -323,6 +323,12 @@ fun TrackOptionsMenuBottomSheet(
                     onClick = { showPlaylistSelector = true }
                 )
 
+                if (com.varuna.rustify.ui.screens.isLongRecording(track)) MenuOptionItem(
+                    icon = Icons.Default.Album,
+                    label = stringResource(Res.string.session_title),
+                    onClick = { com.varuna.rustify.ui.screens.Overlays.session = track; onDismiss() }
+                )
+
                 if (com.varuna.rustify.player.rememberSongInsight(track.id) != null) MenuOptionItem(
                     icon = Icons.Default.JoinInner,
                     label = stringResource(Res.string.goes_with_title),

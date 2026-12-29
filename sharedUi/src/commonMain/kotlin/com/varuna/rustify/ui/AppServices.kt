@@ -20,6 +20,12 @@ interface AppServices {
     fun can(feature: Feature): Boolean
 
     // Tempo, measured from the audio (Android decodes a window of the track with MediaCodec).
+    /** Where the core can write a folder called [name] for whoever uses this; null while there is nowhere (the web, or no folder chosen). */
+    fun writeFolder(name: String): String? = null
+
+    /** What was written in [writeFolder] goes where they will find it. */
+    suspend fun moveIn(files: List<String>): Boolean = true
+
     /** Audio tap for the audio lab screen (live PCM samples and rate); null where unavailable. */
     val audioLab: AudioLabTap? get() = null
 

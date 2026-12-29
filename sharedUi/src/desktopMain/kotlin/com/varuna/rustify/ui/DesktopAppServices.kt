@@ -55,6 +55,9 @@ class DesktopAppServices(
     /** The downloads, into the folder Settings names, for the shared Downloads screen. */
     private val downloader = DesktopDownloads(platform)
 
+    override fun writeFolder(name: String): String? =
+        platform.prefs().getString("download_directory")?.let(::File)?.takeIf { it.isAbsolute }?.let { File(it, name).path }
+
     @Composable
     override fun JamDialog(onDismiss: () -> Unit) = jamDialog(onDismiss)
 

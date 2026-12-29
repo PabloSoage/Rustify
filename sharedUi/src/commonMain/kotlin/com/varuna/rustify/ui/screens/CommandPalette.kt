@@ -23,6 +23,7 @@ import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.JoinInner
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Person
@@ -88,6 +89,12 @@ object Overlays {
     /** The song to show what goes well with. */
     var goesWith by mutableStateOf<FullTrack?>(null)
 
+    /** The long recording to see the songs of. */
+    var session by mutableStateOf<FullTrack?>(null)
+
+    /** The song to put over another. */
+    var mashup by mutableStateOf<FullTrack?>(null)
+
     /** The song to tell the story of. */
     var story by mutableStateOf<FullTrack?>(null)
 
@@ -109,6 +116,8 @@ private fun WholeScreen(onDismiss: () -> Unit, content: @Composable () -> Unit) 
 fun AppOverlays(shell: AppShell, host: ShellHost) {
     if (Overlays.palette) CommandPalette(shell, host) { Overlays.palette = false }
     Overlays.goesWith?.let { GoesWithSheet(it, host.player) { Overlays.goesWith = null } }
+    Overlays.session?.let { SessionSheet(it, host.player) { Overlays.session = null } }
+    Overlays.mashup?.let { MashupSheet(it, host.player) { Overlays.mashup = null } }
     Overlays.story?.let { SongStorySheet(it) { Overlays.story = null } }
     Overlays.day?.let { ListeningDaySheet(it, host.player) { Overlays.day = null } }
     if (Overlays.visualizer) Visualizer(host.player) { Overlays.visualizer = false }
@@ -215,6 +224,8 @@ private fun commandsOf(shell: AppShell, host: ShellHost): List<Command> {
         Command(stringResource(Res.string.settings_headset_previous), "", Icons.Default.PlayArrow) { player.skipToPrevious() },
         Command(stringResource(Res.string.visualizer), "", Icons.Default.GraphicEq) { Overlays.visualizer = true }.takeIf { listens },
         Command(stringResource(Res.string.practise), stringResource(Res.string.practise_what), Icons.Default.MusicNote) { Overlays.practise = true },
+        host.player.state.value.currentTrack?.let { song -> Command(stringResource(Res.string.mashup), song.name, Icons.Default.JoinInner) { Overlays.mashup = song } },
+        host.player.state.value.currentTrack?.takeIf(::isLongRecording)?.let { song -> Command(stringResource(Res.string.session_title), song.name, Icons.Default.Album) { Overlays.session = song } },
         Command(stringResource(Res.string.tuner), "", Icons.Default.Tune) { Overlays.tuner = true },
         Command(stringResource(Res.string.queue_flow), stringResource(Res.string.queue_title), Icons.AutoMirrored.Filled.QueueMusic) { scope.launch { flow() } }.takeIf { listens },
     )

@@ -224,6 +224,13 @@ pub async fn recognize<E: Env>(samples: &[i16], keep: bool) -> Result<Answer, En
     }
 }
 
+/// The song in `samples`, for whoever keeps it elsewhere: nothing is noted and nothing waits.
+pub async fn who<E: Env>(samples: &[i16]) -> Result<Option<Found>, EnvError> {
+    let Some(signature) = signature(samples) else { return Ok(None) };
+    let signature = base64::engine::general_purpose::STANDARD.encode(signature);
+    ask::<E>(&Waiting { at: E::now_ms(), ms: samples.len() as u64 * 1_000 / RATE as u64, signature }).await
+}
+
 async fn waiting<E: Env>() -> Result<Vec<Waiting>, EnvError> {
     Ok(E::get_storage(WAITING).await?.and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default())
 }

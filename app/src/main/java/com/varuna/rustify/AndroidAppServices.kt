@@ -18,6 +18,10 @@ import com.varuna.rustify.ui.AppServices
 import com.varuna.rustify.ui.LyricsTranslation
 import com.varuna.rustify.ui.screens.CanvasVideoPlayer
 import com.varuna.rustify.ui.screens.YouTubeVideoPlayer
+import androidx.core.net.toUri
+import androidx.documentfile.provider.DocumentFile
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.StateFlow
 
 /** [AppServices] over the objects the phone always had; everything is available here. */
@@ -34,6 +38,29 @@ class AndroidAppServices(context: Context) : AppServices {
 
     override suspend fun withLocalFile(trackId: String, writes: Boolean, block: suspend (path: String) -> Unit) =
         com.varuna.rustify.bridge.LocalFiles.with(app, trackId, writes, block)
+
+    private val downloadFolder: String?
+        get() = app.getSharedPreferences("rustify_settings", Context.MODE_PRIVATE).getString("download_directory", null)?.takeIf { it.isNotBlank() }
+
+    // The core writes files, and the user's folder is not one: they are made here first.
+    override fun writeFolder(name: String): String? =
+        downloadFolder?.let { java.io.File(app.cacheDir, "cut/$name").also { dir -> dir.deleteRecursively() }.path }
+
+    override suspend fun moveIn(files: List<String>): Boolean = withContext(Dispatchers.IO) {
+        val from = files.map { java.io.File(it) }
+        val moved = runCatching {
+            val tree = checkNotNull(DocumentFile.fromTreeUri(app, checkNotNull(downloadFolder).toUri()))
+            val name = checkNotNull(from.first().parentFile).name
+            val into = checkNotNull(tree.findFile(name)?.takeIf { it.isDirectory } ?: tree.createDirectory(name))
+            for (file in from) {
+                val out = checkNotNull(into.createFile("audio/flac", file.name))
+                checkNotNull(app.contentResolver.openOutputStream(out.uri)).use { to -> file.inputStream().use { it.copyTo(to) } }
+                file.delete()
+            }
+        }.onFailure { android.util.Log.w("AndroidAppServices", "the songs could not be put in the folder", it) }
+        from.firstOrNull()?.parentFile?.deleteRecursively()
+        moved.isSuccess
+    }
 
     override fun hasAlarm() = true
     override fun alarmSetsVolume() = true

@@ -28,6 +28,7 @@ import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.GoesWell
 import com.varuna.rustify.bridge.SongInsight
 import com.varuna.rustify.bridge.toFullTrack
+import com.varuna.rustify.player.Karaoke
 import com.varuna.rustify.player.PlayerController
 import com.varuna.rustify.player.SongInsights
 import com.varuna.rustify.ui.LocalAppPlatform
@@ -58,6 +59,9 @@ internal fun GoesWithSheet(track: FullTrack, player: PlayerController, onDismiss
         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
             Text(stringResource(Res.string.goes_with, track.name), Modifier.padding(horizontal = 16.dp), fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 2)
             known?.let { Text(factsOf(it), Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = Color.Gray, fontSize = 13.sp) }
+            if (Karaoke.worthIt(track)) TextButton(onClick = { onDismiss(); Overlays.mashup = track }, Modifier.padding(horizontal = 4.dp)) {
+                Text(stringResource(Res.string.mashup), color = AccentColor)
+            }
             val songs = found
             when {
                 songs == null -> CircularProgressIndicator(Modifier.padding(32.dp).align(Alignment.CenterHorizontally), color = AccentColor)

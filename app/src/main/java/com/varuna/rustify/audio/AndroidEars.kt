@@ -4,6 +4,8 @@ import android.app.ActivityManager
 import android.content.Context
 import android.net.Uri
 import com.varuna.rustify.bridge.JniCore
+import com.varuna.rustify.bridge.RustifyJson
+import com.varuna.rustify.bridge.SessionAsk
 import com.varuna.rustify.bridge.SongInsight
 import com.varuna.rustify.player.Ears
 import com.varuna.rustify.player.SongInsights
@@ -59,6 +61,32 @@ class AndroidEars(context: Context) : Ears {
             if (whole) work?.end()
             // Nothing was opened: started and given up, so that there is somebody to say why.
             else (work ?: why?.let { JniCore.Separating(dir, trackId, 44_100, 2, parts).takeIf { w -> w.started } })?.giveUp(why)
+        }
+    }
+
+    override suspend fun session(ask: SessionAsk, url: String) {
+        val kept = StreamRouting.keptFile(app, ask.trackId, if (url.startsWith("http")) KEPT_SOON_MS else 0)
+        scope.launch(Dispatchers.IO) { goThrough(RustifyJson.encodeToString(ask), kept ?: Uri.parse(url)) }
+    }
+
+    private suspend fun goThrough(ask: String, uri: Uri) {
+        var started = false
+        var why: String? = null
+        var whole = false
+        try {
+            whole = AudioDecode.decode(app, uri) { rate, channels ->
+                started = JniCore.sessionStartNative(ask, rate, channels)
+                if (started) JniCore::sessionPushNative else null
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            android.util.Log.w("AndroidEars", "could not go through the recording", e)
+            why = e.message?.ifEmpty { null } ?: e.javaClass.simpleName
+            // Nothing was opened: started and given up, so that there is somebody to say why.
+            if (!started) started = JniCore.sessionStartNative(ask, 44_100, 2)
+        } finally {
+            if (started) JniCore.sessionEndNative(if (whole) "" else why)
         }
     }
 

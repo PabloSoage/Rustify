@@ -127,6 +127,27 @@ enum class SongPartKind {
 @Serializable
 data class SongSound(val energy: Float = 0f, val valence: Float = 0f, val words: List<String> = emptyList())
 
+/** One song of a long recording. */
+@Serializable
+data class Chapter(val startMs: Long = 0, val title: String = "", val artist: String = "", val isrc: String = "", val image: String = "")
+
+/** With [cuts], the recording is cut there into [dir]; without, its songs are recognised. */
+@Serializable
+data class SessionAsk(val trackId: String, val album: String = "", val dir: String = "", val cuts: List<Chapter> = emptyList())
+
+@Serializable
+data class SessionProgress(
+    val running: Boolean = false,
+    val doneMs: Long = 0,
+    val chapters: List<Chapter> = emptyList(),
+    val files: List<String> = emptyList(),
+    val error: String? = null,
+)
+
+/** [path] once it is made; until then, how much of it is. */
+@Serializable
+data class Mashup(val path: String? = null, val part: Float = 0f)
+
 /** How to go from one song to the next (`insight::Mix`). */
 @Serializable
 data class SongMix(val outMs: Long, val inMs: Long, val lengthMs: Long, val rate: Float)

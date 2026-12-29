@@ -58,12 +58,35 @@ pub struct Writer<W: Write + Seek> {
     waiting: Vec<Vec<i32>>,
     frames: u64,
     samples: u64,
+    tagged: bool,
 }
 
 impl<W: Write + Seek> Writer<W> {
     pub fn new(mut out: W, rate: u32, channels: usize) -> io::Result<Self> {
         out.write_all(&header(rate, channels, 0))?;
-        Ok(Writer { out, rate, channels, waiting: vec![Vec::new(); channels], frames: 0, samples: 0 })
+        Ok(Writer { out, rate, channels, waiting: vec![Vec::new(); channels], frames: 0, samples: 0, tagged: false })
+    }
+
+    /// With what it is written after the first block: `TITLE`, `ARTIST` and so on.
+    pub fn with_tags(mut out: W, rate: u32, channels: usize, tags: &[(&str, &str)]) -> io::Result<Self> {
+        if tags.is_empty() {
+            return Self::new(out, rate, channels);
+        }
+        let mut said = Vec::new();
+        let text = |said: &mut Vec<u8>, s: &str| {
+            said.extend((s.len() as u32).to_le_bytes());
+            said.extend(s.as_bytes());
+        };
+        text(&mut said, "Rustify");
+        said.extend((tags.len() as u32).to_le_bytes());
+        tags.iter().for_each(|(k, v)| text(&mut said, &format!("{k}={v}")));
+        let mut start = header(rate, channels, 0);
+        start[4] = 0;
+        out.write_all(&start)?;
+        // The last block of metadata, and a comment.
+        out.write_all(&(0x8400_0000 | said.len() as u32).to_be_bytes())?;
+        out.write_all(&said)?;
+        Ok(Writer { out, rate, channels, waiting: vec![Vec::new(); channels], frames: 0, samples: 0, tagged: true })
     }
 
     /// Interleaved samples, -1..1; what is louder is clipped.
@@ -86,7 +109,11 @@ impl<W: Write + Seek> Writer<W> {
         }
         // How long it is, now that it is known: without it nobody can seek in it.
         self.out.seek(SeekFrom::Start(0))?;
-        self.out.write_all(&header(self.rate, self.channels, self.samples))?;
+        let mut start = header(self.rate, self.channels, self.samples);
+        if self.tagged {
+            start[4] = 0;
+        }
+        self.out.write_all(&start)?;
         self.out.flush()
     }
 
@@ -284,26 +311,47 @@ fn not_ours() -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, "not a file written here")
 }
 
-/// Copies two channels of a file written by [`Writer`], those from `first`, to a file of their own. The phone's core has
-/// no decoder, and this is the only thing it would want one for.
-pub fn pair_of<W: Write + Seek>(file: impl Read, first: usize, out: W) -> io::Result<()> {
-    let mut bits = BitsIn { from: file, held: 0, n: 0 };
-    let mut start = [0; 42];
-    bits.from.read_exact(&mut start)?;
-    // STREAMINFO is all the metadata there is.
-    if &start[..5] != b"fLaC\x80" {
-        return Err(not_ours());
+/// Reads what [`Writer`] writes, and nothing else: the phone's core has no decoder.
+pub struct Reader<R: Read> {
+    bits: BitsIn<R>,
+    channels: usize,
+    rate: u32,
+    left: u64,
+    one: Vec<i64>,
+}
+
+impl<R: Read> Reader<R> {
+    pub fn new(from: R) -> io::Result<Self> {
+        let mut bits = BitsIn { from, held: 0, n: 0 };
+        let mut start = [0; 42];
+        bits.from.read_exact(&mut start)?;
+        // STREAMINFO is all the metadata there is.
+        if &start[..5] != b"fLaC\x80" {
+            return Err(not_ours());
+        }
+        Ok(Reader {
+            bits,
+            channels: usize::from(start[20] >> 1 & 7) + 1,
+            rate: u32::from_be_bytes([0, start[18], start[19], start[20]]) >> 4,
+            left: u64::from(start[21] & 15) << 32 | u64::from(u32::from_be_bytes([start[22], start[23], start[24], start[25]])),
+            one: Vec::with_capacity(BLOCK),
+        })
     }
-    let rate = u32::from_be_bytes([0, start[18], start[19], start[20]]) >> 4;
-    let channels = usize::from(start[20] >> 1 & 7) + 1;
-    let mut left = u64::from(start[21] & 15) << 32 | u64::from(u32::from_be_bytes([start[22], start[23], start[24], start[25]]));
-    if first + 2 > channels || left == 0 {
-        return Err(not_ours());
+
+    pub fn channels(&self) -> usize {
+        self.channels
     }
-    let mut writer = Writer::new(out, rate, 2)?;
-    let mut one = Vec::with_capacity(BLOCK);
-    let mut pair = Vec::with_capacity(BLOCK * 2);
-    while left > 0 {
+
+    pub fn rate(&self) -> u32 {
+        self.rate
+    }
+
+    /// The next block, interleaved, in place of what `out` had; false at the end.
+    pub fn next(&mut self, out: &mut Vec<f32>) -> io::Result<bool> {
+        if self.left == 0 {
+            return Ok(false);
+        }
+        let bits = &mut self.bits;
         if bits.get(16)? != 0xFFF8 {
             return Err(not_ours());
         }
@@ -315,21 +363,35 @@ pub fn pair_of<W: Write + Seek>(file: impl Read, first: usize, out: W) -> io::Re
         }
         let n = bits.get(16)? as usize + 1;
         bits.get(if rate_code >= 0b1100 { 24 } else { 8 })?;
-        pair.clear();
-        pair.resize(n * 2, 0.0);
-        for channel in 0..channels {
-            bits.subframe(n, &mut one)?;
-            if channel >= first && channel < first + 2 {
-                for (i, x) in one.iter().enumerate() {
-                    pair[i * 2 + channel - first] = *x as f32 / 32_767.0;
-                }
+        out.clear();
+        out.resize(n * self.channels, 0.0);
+        for channel in 0..self.channels {
+            bits.subframe(n, &mut self.one)?;
+            for (frame, x) in out.chunks_exact_mut(self.channels).zip(&self.one) {
+                frame[channel] = *x as f32 / 32_767.0;
             }
         }
         // The bits up to a whole byte, and the frame's sum.
         bits.n -= bits.n % 8;
         bits.get(16)?;
+        self.left = self.left.saturating_sub(n as u64);
+        Ok(true)
+    }
+}
+
+/// Copies two channels of a file written by [`Writer`], those from `first`, to a file of their own.
+pub fn pair_of<W: Write + Seek>(file: impl Read, first: usize, out: W) -> io::Result<()> {
+    let mut reader = Reader::new(file)?;
+    let channels = reader.channels();
+    if first + 2 > channels {
+        return Err(not_ours());
+    }
+    let mut writer = Writer::new(out, reader.rate(), 2)?;
+    let (mut block, mut pair) = (Vec::new(), Vec::new());
+    while reader.next(&mut block)? {
+        pair.clear();
+        pair.extend(block.chunks_exact(channels).flat_map(|f| [f[first], f[first + 1]]));
         writer.write(&pair)?;
-        left = left.saturating_sub(n as u64);
     }
     writer.finish()
 }
@@ -388,6 +450,21 @@ mod tests {
         }
         assert!(pair_of(&whole[..], 7, io::Cursor::new(Vec::new())).is_err());
         assert!(pair_of(&whole[..5_000], 0, io::Cursor::new(Vec::new())).is_err());
+    }
+
+    #[cfg(feature = "engine")]
+    #[test]
+    fn what_it_is_called_is_written_too() {
+        let mut out = io::Cursor::new(Vec::new());
+        let mut w = Writer::with_tags(&mut out, 44_100, 2, &[("TITLE", "J\u{f3}ga"), ("ARTIST", "Bj\u{f6}rk")]).unwrap();
+        w.write(&[0.25; 20_000]).unwrap();
+        w.finish().unwrap();
+        let bytes = out.into_inner();
+        let has = |s: &str| bytes.windows(s.len()).any(|w| w == s.as_bytes());
+        assert!(has("TITLE=J\u{f3}ga") && has("ARTIST=Bj\u{f6}rk"));
+        let mut decoder = crate::engine::decode::Decoder::open(Box::new(io::Cursor::new(bytes)), Some("flac")).unwrap();
+        assert_eq!((decoder.channels(), decoder.duration_ms()), (2, Some(226)));
+        assert_eq!(decoder.next_block().unwrap().unwrap().samples[0], 0.25);
     }
 
     #[cfg(feature = "engine")]

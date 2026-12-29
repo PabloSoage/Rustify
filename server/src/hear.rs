@@ -87,7 +87,7 @@ pub async fn hear(State(app): State<App>, body: Bytes) -> Response {
     let said = |name: &str| asked[name].as_str().unwrap_or_default().to_string();
     let parts = asked["parts"] == true;
     let (what, track_id, uri) = (said("what"), said("trackId"), said("uri"));
-    if !matches!(what.as_str(), "insight" | "voice") || track_id.is_empty() {
+    if !matches!(what.as_str(), "insight" | "voice" | "session") || track_id.is_empty() {
         return StatusCode::BAD_REQUEST.into_response();
     }
     // A song at a time: a playlist opened in three pages is not three processors.
@@ -101,6 +101,17 @@ pub async fn hear(State(app): State<App>, body: Bytes) -> Response {
         let args = serde_json::json!({ "trackId": track_id, "path": source.uri }).to_string();
         let answer = app.core.call("songListen", args).await;
         return ([(header::CONTENT_TYPE, "application/json")], answer).into_response();
+    }
+    if what == "session" {
+        // Only listened to: a browser does not say where to write.
+        let ask = core_engine::session::Ask { track_id, ..Default::default() };
+        let started = std::thread::Builder::new().name("session".into()).spawn(move || {
+            let _turn = turn;
+            if let Err(e) = core_engine::session::go_through::<core_engine::env::android::AndroidEnv>(ask, &source.uri) {
+                tracing::warn!("a long recording: {e}");
+            }
+        });
+        return if started.is_ok() { ([(header::CONTENT_TYPE, "application/json")], r#"{"success":true}"#).into_response() } else { StatusCode::INTERNAL_SERVER_ERROR.into_response() };
     }
     // Longer than a request should last: `voiceState` says how it goes.
     let dir = app.singing_dir();
@@ -119,8 +130,12 @@ pub async fn hear(State(app): State<App>, body: Bytes) -> Response {
 /// The core says where a song is on this machine; the page is told where it is for it.
 pub fn seen_by_the_page(answer: String) -> String {
     let Ok(mut value) = serde_json::from_str::<serde_json::Value>(&answer) else { return answer };
-    // `voiceState` says it with the rest, and `voicePart` alone.
-    let path = if value.is_string() { &mut value } else { &mut value["song"]["path"] };
+    // `voicePart` says it alone, `mashup` beside how it goes, and `voiceState` with the rest of the song.
+    let path = match &value {
+        serde_json::Value::String(_) => &mut value,
+        v if v.get("path").is_some() => &mut value["path"],
+        _ => &mut value["song"]["path"],
+    };
     let Some(real) = path.as_str() else { return answer };
     let name = Path::new(real).file_name().unwrap_or_default().to_string_lossy().into_owned();
     *path = format!("{SINGING}/{name}").into();

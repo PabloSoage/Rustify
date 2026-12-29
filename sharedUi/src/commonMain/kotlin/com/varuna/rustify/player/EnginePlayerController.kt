@@ -144,6 +144,7 @@ class EnginePlayerController(
     override fun playSample(track: FullTrack, startMs: Long) = player.sample(track, startMs)
     override suspend fun sampleSounds(): Boolean = player.sampleSounds()
 
+    override suspend fun urlOf(track: FullTrack): String? = player.urlOf(track)
     override suspend fun prepareSamples(samples: List<Pair<FullTrack, Long>>) = player.prepareSamples(samples.map { it.first })
 
     override fun endSample() = player.endSample()

@@ -19,6 +19,8 @@
 // someone for help; the one thing it must never be is a way to hand over an account. That is a
 // decision, not an oversight, so [`redacted`] lists what is skipped and a test checks the list.
 
+pub mod dj;
+
 use crate::env::{Env, EnvError};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;

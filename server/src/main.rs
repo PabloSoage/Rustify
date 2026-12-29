@@ -291,7 +291,7 @@ async fn call(State(app): State<App>, Path(method): Path<String>, body: Bytes) -
         Err(why) => return (StatusCode::FORBIDDEN, why).into_response(),
     };
     let mut answer = app.core.call(&method, args).await;
-    if matches!(method.as_str(), "voiceState" | "voicePart") {
+    if matches!(method.as_str(), "voiceState" | "voicePart" | "mashup") {
         answer = hear::seen_by_the_page(answer);
     }
     ([(header::CONTENT_TYPE, "application/json")], answer).into_response()

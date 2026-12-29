@@ -12,7 +12,7 @@
 // `RESERVED` — none of these does.
 
 use crate::env::android::AndroidEnv as Real;
-use crate::{alarm, backup, blend, lyrics, color, lights, devices, feeds, games, get_runtime, insight, matcher, metrics, open_sources, playlists, chromecast, recognize, romanize, serialize_result, sounds, voice, youtube};
+use crate::{alarm, backup, blend, lyrics, color, lights, devices, feeds, games, get_runtime, insight, matcher, metrics, open_sources, playlists, chromecast, recognize, romanize, serialize_result, session, sounds, voice, youtube};
 use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 
@@ -108,6 +108,15 @@ pub const METHODS: &[&str] = &[
     "voiceTrim",
     "voiceLevels",
     "voicePart",
+    "mashup",
+    "sessionStart",
+    "sessionState",
+    "sessionStop",
+    "chapters",
+    "chaptersKeep",
+    "cueRead",
+    "cueWrite",
+    "djExport",
     "lyricsKeep",
     "lyricsKept",
     "lyricsFind",
@@ -202,6 +211,66 @@ fn listen(track_id: &str, path: &str) -> Result<Option<insight::Insight>, crate:
     Ok(heard)
 }
 
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Mashup {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    path: Option<String>,
+    part: f32,
+}
+
+/// Starts it the first time it is asked for, and from then on says how it goes. One at a time: a new one stops the other.
+fn mashup(dir: &str, voice: &str, base: &str) -> Result<Mashup, String> {
+    struct Going {
+        what: String,
+        part: f32,
+        failed: Option<String>,
+    }
+    static NOW: std::sync::Mutex<Option<Going>> = std::sync::Mutex::new(None);
+    let folder = std::path::Path::new(dir);
+    let path = crate::voice::mashup::path_of(folder, voice, base);
+    if path.is_file() {
+        voice::touch(&path);
+        return Ok(Mashup { path: Some(path.to_string_lossy().into_owned()), part: 1.0 });
+    }
+    let what = path.to_string_lossy().into_owned();
+    let mut now = crate::locked(&NOW);
+    if let Some(going) = now.as_ref().filter(|g| g.what == what) {
+        if let Some(why) = going.failed.clone() {
+            // Said once; asked again, it is tried again.
+            *now = None;
+            return Err(why);
+        }
+        return Ok(Mashup { path: None, part: going.part });
+    }
+    *now = Some(Going { what: what.clone(), part: 0.0, failed: None });
+    drop(now);
+    let (folder, voice, base) = (folder.to_path_buf(), voice.to_string(), base.to_string());
+    std::thread::Builder::new().name("mashup".into()).spawn(move || {
+        let rt = get_runtime();
+        let of = |id: &str| rt.block_on(async { insight::known::<Real>(id).await.zip(voice::singing::<Real>(id).await) });
+        let made = of(&voice).zip(of(&base)).ok_or_else(|| "not taken apart yet".to_string()).and_then(|(v, b)| {
+            let song = |id, s| {
+                let (heard, sung): &(insight::Insight, voice::Singing) = s;
+                crate::voice::mashup::Song { id, heard, sung }
+            };
+            crate::voice::mashup::make(&folder, &song(&voice, &v), &song(&base, &b), |part| {
+                match crate::locked(&NOW).as_mut().filter(|g| g.what == what) {
+                    Some(going) => {
+                        going.part = part.min(0.99);
+                        true
+                    }
+                    None => false,
+                }
+            })
+        });
+        if let Some(going) = crate::locked(&NOW).as_mut().filter(|g| g.what == what) {
+            going.failed = made.err();
+        }
+    }).map_err(|e| e.to_string())?;
+    Ok(Mashup { path: None, part: 0.0 })
+}
+
 fn run(method: &str, args: &Value) -> Result<String, String> {
     let rt = get_runtime();
     Ok(match method {
@@ -216,7 +285,10 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
         "songMix" => {
             let from = rt.block_on(insight::known::<Real>(&arg::<String>(args, "from")?));
             let to = rt.block_on(insight::known::<Real>(&arg::<String>(args, "to")?));
-            serialize_result::<_, String>(Ok(from.zip(to).and_then(|(from, to)| insight::mix(&from, &to))))
+            let sung = ["from", "to"].map(|which| args[which].as_str().and_then(|id| rt.block_on(voice::singing::<Real>(id))));
+            let [first, second] = &sung;
+            let sings: [insight::Sings; 2] = [&|a, b| first.as_ref()?.sings(a, b), &|a, b| second.as_ref()?.sings(a, b)];
+            serialize_result::<_, String>(Ok(from.zip(to).and_then(|(from, to)| insight::mix(&from, &to, sings))))
         }
         // {trackIds} → {order: [index], heard: how many could be placed}
         "songsFlow" => {
@@ -315,6 +387,45 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
             &arg::<String>(args, "trackId")?,
             arg::<usize>(args, "part")?.min(3),
         )),
+        // {dir, voice, base: track ids, both taken apart} → its path when it is made, or how much of it is, 0 to 1; asked again until then
+        "mashup" => serialize_result(mashup(&arg::<String>(args, "dir")?, &arg::<String>(args, "voice")?, &arg::<String>(args, "base")?)),
+        // {ask: session::Ask, uri}: goes through a long recording, on a thread of its own; `sessionState` says how it goes
+        #[cfg(feature = "engine")]
+        "sessionStart" => {
+            let (ask, uri): (session::Ask, String) = (arg(args, "ask")?, arg(args, "uri")?);
+            let started = std::thread::Builder::new().name("session".into()).spawn(move || drop(session::go_through::<Real>(ask, &uri)));
+            done(started.map(|_| ()).map_err(|e| crate::env::EnvError::Other(e.to_string())))
+        }
+        #[cfg(not(feature = "engine"))]
+        "sessionStart" => serialize_result::<(), _>(Err("this build has no audio engine (feature engine)")),
+        "sessionState" => serialize_result::<_, String>(Ok(session::progress(&arg::<String>(args, "trackId")?))),
+        "sessionStop" => {
+            session::stop();
+            done::<crate::env::EnvError>(Ok(()))
+        }
+        // {trackId} → [session::Chapter] ; {trackId, chapters}
+        "chapters" => serialize_result::<_, String>(Ok(rt.block_on(session::chapters::<Real>(&arg::<String>(args, "trackId")?)))),
+        "chaptersKeep" => done(rt.block_on(session::keep::<Real>(&arg::<String>(args, "trackId")?, &arg::<Vec<session::Chapter>>(args, "chapters")?))),
+        // {text} → [session::Chapter] ; {file, title, chapters} → text
+        "cueRead" => serialize_result::<_, String>(Ok(session::read_cue(&arg::<String>(args, "text")?))),
+        "cueWrite" => serialize_result::<_, String>(Ok(session::write_cue(
+            &arg::<String>(args, "file")?,
+            &arg::<String>(args, "title")?,
+            &arg::<Vec<session::Chapter>>(args, "chapters")?,
+        ))),
+        // {format, name, songs: [export::dj::Song]} → the file's text
+        "djExport" => {
+            let songs: Vec<crate::export::dj::Song> = arg(args, "songs")?;
+            let songs = rt.block_on(async {
+                let mut with = Vec::with_capacity(songs.len());
+                for song in songs {
+                    let heard = insight::known::<Real>(&song.track_id).await;
+                    with.push((song, heard));
+                }
+                with
+            });
+            serialize_result::<_, String>(Ok(crate::export::dj::write(arg(args, "format")?, &arg::<String>(args, "name")?, &songs)))
+        }
         // {trackId} → voice::Singing, or null
         "voiceLevels" => serialize_result::<_, String>(Ok(rt.block_on(voice::singing::<Real>(&arg::<String>(args, "trackId")?)))),
         // {words: {trackId, title, artist, text}, lyrics: any} ; {trackId} → what was kept, or null ; {query, most} → [lyrics::Line]
@@ -581,7 +692,7 @@ mod tests {
     fn a_missing_argument_says_which_and_never_panics() {
         for method in METHODS {
             // The ones that would touch the network or the disk need arguments first, or a session.
-            if matches!(*method, "devicesLeave" | "devicesPoll" | "ytmSignOut" | "soundsMap" | "coresToSpare") {
+            if matches!(*method, "devicesLeave" | "devicesPoll" | "ytmSignOut" | "soundsMap" | "coresToSpare" | "sessionStop") {
                 continue;
             }
             let answer: Value = serde_json::from_str(&answer(method, &json!({})).unwrap()).unwrap();

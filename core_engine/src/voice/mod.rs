@@ -15,6 +15,7 @@
 //! the same sum ([`fold`]).
 
 pub mod flac;
+pub mod mashup;
 
 use std::collections::BTreeMap;
 use std::fs::File;
@@ -163,6 +164,17 @@ pub struct Singing {
     /// The file it came from, when it was one: how loud to play it is written there.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub came_from: Option<String>,
+}
+
+impl Singing {
+    /// Whether somebody sings in most of a stretch; none where the voice was never told apart.
+    pub fn sings(&self, from_ms: u32, to_ms: u32) -> Option<bool> {
+        let step = if self.step_ms == 0 { LEVEL_MS as u32 } else { self.step_ms };
+        let from = (from_ms / step) as usize;
+        let to = (to_ms / step) as usize;
+        let stretch = self.levels.get(from..to.min(self.levels.len()))?;
+        (!stretch.is_empty()).then(|| stretch.iter().filter(|l| **l >= mashup::LOUD).count() * 3 > stretch.len())
+    }
 }
 
 fn levels_key(track_id: &str) -> String {

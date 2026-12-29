@@ -707,18 +707,24 @@ const MAX_STRETCH: f32 = 0.08;
 /// A mix without a common beat is short: two rhythms at once.
 const PLAIN_MIX_MS: u32 = 4_000;
 
-/// `None` when either is too short to give up any of itself.
-pub fn mix(out: &Insight, into: &Insight) -> Option<Mix> {
+/// How much of a song may go unheard for a better place to leave it, or to come into the next one.
+const GIVE_UP_MS: u32 = 40_000;
+
+/// Whether somebody sings in most of a stretch, where that is known.
+pub type Sings<'a> = &'a dyn Fn(u32, u32) -> Option<bool>;
+
+/// `None` when either is too short to give up any of itself. [`Sings`] of each keep two voices from sounding at once.
+pub fn mix(out: &Insight, into: &Insight, sings: [Sings; 2]) -> Option<Mix> {
     if out.duration_ms < 40_000 || into.duration_ms < 40_000 {
         return None;
     }
-    matched(out, into).or_else(|| {
+    matched(out, into, sings).or_else(|| {
         let length_ms = PLAIN_MIX_MS;
         Some(Mix { out_ms: out.ends_ms.checked_sub(length_ms)?, in_ms: into.starts_ms, length_ms, rate: 1.0 })
     })
 }
 
-fn matched(out: &Insight, into: &Insight) -> Option<Mix> {
+fn matched(out: &Insight, into: &Insight, sings: [Sings; 2]) -> Option<Mix> {
     // A song at 70 and one at 140 share a beat.
     let ratio = into.bpm? / out.bpm?;
     let (fold, rate) = [1.0f32, 2.0, 0.5].into_iter().map(|f| (f, ratio * f)).find(|(_, r)| (r - 1.0).abs() <= MAX_STRETCH)?;
@@ -739,15 +745,41 @@ fn matched(out: &Insight, into: &Insight) -> Option<Mix> {
     let beats = beats / 4 * counted(out);
     let firsts = bars(out);
     let last = out.beats.partition_point(|b| *b <= out.ends_ms).checked_sub(1)?;
-    let start = (0..=last.checked_sub(beats)?).rev().find(|i| firsts.binary_search(&out.beats[*i]).is_ok())?;
-    let out_ms = out.beats[start];
-    let in_ms = bars(into).into_iter().find(|b| *b >= into.starts_ms)?;
+    let latest = (0..=last.checked_sub(beats)?).rev().find(|i| firsts.binary_search(&out.beats[*i]).is_ok())?;
+    let first = bars(into).into_iter().find(|b| *b >= into.starts_ms)?;
     // A song that takes its time to have a beat is let in from its start instead.
-    if in_ms > into.starts_ms + 15_000 {
+    if first > into.starts_ms + 15_000 {
         return None;
     }
-    let length_ms = ((out.beats[start + beats] - out_ms) as f32 / rate) as u32;
-    (2_000..=16_000).contains(&length_ms).then_some(Mix { out_ms, in_ms, length_ms, rate })
+    // Never more than an eighth of a song is given up.
+    let give_up = |s: &Insight| GIVE_UP_MS.min(s.duration_ms / 8);
+    let starts_a_part = |s: &Insight, at: u32| s.parts.iter().skip(1).any(|p| p.start_ms.abs_diff(at) < 400);
+    let outs = (0..=latest).rev().filter(|i| firsts.binary_search(&out.beats[*i]).is_ok()).map(|i| (out.beats[i], ((out.beats[i + beats] - out.beats[i]) as f32 / rate) as u32));
+    let outs = outs.take_while(|(at, _)| *at + give_up(out) >= out.beats[latest]);
+    let ins: Vec<u32> = bars(into).into_iter().filter(|b| (first..=first + give_up(into)).contains(b)).collect();
+    // As late as it can be and from the start, unless leaving at a part's end, letting the next one's enter as the mix
+    // ends, or not having two people sing at once is worth what is lost.
+    let mut best: Option<(f32, Mix)> = None;
+    for (out_ms, length_ms) in outs {
+        for &in_ms in &ins {
+            let lost = (out.beats[latest] - out_ms) + (in_ms - first);
+            let mut worth = -(lost as f32) / 20_000.0;
+            if starts_a_part(out, out_ms) {
+                worth += 1.0;
+            }
+            if starts_a_part(into, in_ms + length_ms) {
+                worth += 1.0;
+            }
+            let both = (sings[0])(out_ms, out_ms + (length_ms as f32 * rate) as u32).zip((sings[1])(in_ms, in_ms + length_ms));
+            if both == Some((true, true)) {
+                worth -= 2.5;
+            }
+            if best.as_ref().is_none_or(|b| worth > b.0) {
+                best = Some((worth, Mix { out_ms, in_ms, length_ms, rate }));
+            }
+        }
+    }
+    best.map(|b| b.1).filter(|m| (2_000..=16_000).contains(&m.length_ms))
 }
 
 /// How well one key follows another, 0–1: the same, its relative and its neighbours on the circle of fifths
@@ -930,6 +962,33 @@ mod tests {
         let mut short = Listener::new(RATE, 1);
         short.push(&noise[..RATE as usize * 3]);
         assert_eq!(short.finish(None), None);
+    }
+
+    fn mix(out: &Insight, into: &Insight) -> Option<Mix> {
+        super::mix(out, into, [&|_, _| None, &|_, _| None])
+    }
+
+    #[test]
+    fn a_mix_leaves_where_a_part_ends_and_never_has_two_voices() {
+        use crate::structure::{Kind, Part};
+        let part = |start_ms, kind| Part { start_ms, kind, group: 0 };
+        let mut a = made(Some(120.0), 0, 0);
+        let b = made(Some(120.0), 0, 0);
+        let plain = mix(&a, &b).unwrap();
+        // The outro starts four bars before where it would have left.
+        a.parts = vec![part(0, Kind::Intro), part(plain.out_ms - 8_000, Kind::Outro)];
+        assert_eq!(mix(&a, &b).unwrap().out_ms, plain.out_ms - 8_000);
+        // The next song's verse comes in just as the mix ends.
+        let mut c = made(Some(120.0), 0, 0);
+        c.parts = vec![part(0, Kind::Intro), part(16_000, Kind::Verse)];
+        let m = mix(&a, &c).unwrap();
+        assert_eq!(m.in_ms + m.length_ms, 16_000);
+        // Somebody sings to the end of one and from the start of the other: one of the two waits.
+        a.parts.clear();
+        let ends = |from: u32, to: u32| Some(from.max(plain.out_ms - 12_000) < to.min(200_000));
+        let begins = |from: u32, _: u32| Some(from < 60_000);
+        let m = super::mix(&a, &b, [&ends, &begins]).unwrap();
+        assert!(m.out_ms + m.length_ms <= plain.out_ms - 12_000, "{m:?}");
     }
 
     fn made(bpm: Option<f32>, bar: u8, key: u8) -> Insight {

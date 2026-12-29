@@ -686,6 +686,9 @@ class QueuePlayer(
         return sampleStreams.getOrPut(id) { scope.async { resolver.resolve(track, localCopy, hint = null) } }.await()
     }
 
+    /** Where [track]'s sound is, whether it plays or not. */
+    suspend fun urlOf(track: FullTrack): String? = resolver.resolve(track, localCopy, hint = null)?.url?.takeIf { it.isNotEmpty() }
+
     /** Returns when the first of [tracks] can be opened; the others follow, one at a time. */
     suspend fun prepareSamples(tracks: List<FullTrack>) {
         val first = tracks.firstOrNull() ?: return

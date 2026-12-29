@@ -80,6 +80,9 @@ class IosAppServices(
     override suspend fun bpmAnalyze(trackId: String, durationMs: Long): Float? = bpm.analyze(trackId)
 
     // The player's sources, so the file is the recording that plays. Made here, on the main queue.
+    override fun writeFolder(name: String): String? =
+        platform.prefs().getString("download_directory")?.let(IosFolders::folderOf)?.child(name)?.fullPath
+
     private val downloader = EngineDownloads(
         platform,
         StreamResolver(CorePlayerBackend, IosAudioSources.install(platform.prefs())),

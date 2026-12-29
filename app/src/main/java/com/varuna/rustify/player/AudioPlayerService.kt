@@ -1859,6 +1859,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         override fun addressFor(trackId: String) = streamUrls[trackId]
     })
 
+    override suspend fun urlOf(track: FullTrack): String? = samples.urlOf(track)
     override suspend fun prepareSamples(samples: List<Pair<FullTrack, Long>>) = this.samples.prepare(samples)
     override fun playSample(track: FullTrack, startMs: Long) = samples.play(track, startMs)
     override suspend fun sampleSounds(): Boolean = samples.sounds()

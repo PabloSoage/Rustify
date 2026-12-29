@@ -124,7 +124,10 @@ extern "C" {
  *   soundsWish {text, others, most, seed}  soundsSession {minutes, shape, first, others, seed}
  *   voiceState {dir, trackId}  voiceModel {dir}  voiceStart {dir, trackId, uri}  voiceStop {trackId}   (voice/)
  *   voiceForget {dir, trackId}  voiceTrim {dir, most}  voiceLevels {trackId}
- *   voicePart {dir, trackId, part}
+ *   voicePart {dir, trackId, part}  mashup {dir, voice, base}
+ *   djExport {format, name, songs}   (export/dj.rs)
+ *   sessionStart {ask, uri}  sessionState {trackId}  sessionStop {}  chapters {trackId}  chaptersKeep {trackId, chapters}   (session.rs)
+ *   cueRead {text}  cueWrite {file, title, chapters}
  *   lyricsKeep {words: {trackId, title, artist, text}, lyrics}  lyricsKept {trackId}  lyricsFind {query, most}
  *   tasteWrite {name}  tasteBlend {text}   (blend.rs)
  *   tundleExport {}  tundleApply {games}  tundleMerge {a, b}

@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.varuna.rustify.bridge.CoreRequests
 import com.varuna.rustify.bridge.FullTrack
+import com.varuna.rustify.bridge.SessionAsk
 import com.varuna.rustify.bridge.SongInsight
 import com.varuna.rustify.bridge.SongMix
 import com.varuna.rustify.bridge.TrackRef
@@ -58,6 +59,7 @@ object SongInsights {
 
     /** How to mix [from] into [to]; null while either has not been listened to, and inside an album, which is already joined. */
     suspend fun mix(from: FullTrack, to: FullTrack): SongMix? {
+        GivenMixes.of(from, to)?.let { return it }
         val album = from.album?.id
         if (album != null && album == to.album?.id) return null
         return asked("songMix") { CoreRequests.songMix(from.id ?: return null, to.id ?: return null) }
@@ -96,6 +98,9 @@ interface Ears {
     /** Starts taking the voice out of it, or all its [parts] apart, into [dir]; `voiceState` says how it goes. */
     suspend fun takeVoice(dir: String, trackId: String, url: String, parts: Boolean)
 
+    /** Starts going through a long recording (`session` in the core); `sessionState` says how it goes. */
+    suspend fun session(ask: SessionAsk, url: String)
+
     /** Whether this device can take a voice out without running out of memory. */
     val strongEnough: Boolean get() = true
 
@@ -107,6 +112,7 @@ interface Ears {
 object CoreEars : Ears {
     override suspend fun listen(trackId: String, url: String) = CoreRequests.songListen(trackId, url)
     override suspend fun takeVoice(dir: String, trackId: String, url: String, parts: Boolean) = CoreRequests.voiceStart(dir, trackId, url, parts)
+    override suspend fun session(ask: SessionAsk, url: String) = CoreRequests.sessionStart(ask, url)
     // Fetched once more it is known in seconds; heard as it plays, only at its end, and only if one did not move about in it.
     override val whilePlaying get() = SongInsights.metered()
 }

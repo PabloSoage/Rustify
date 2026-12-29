@@ -64,6 +64,9 @@ interface PlayerController {
      */
     suspend fun prepareSamples(samples: List<Pair<FullTrack, Long>>) {}
 
+    /** Where [track]'s sound is, whether it plays or not; null when nobody has it. */
+    suspend fun urlOf(track: FullTrack): String? = null
+
     /** The [lengthMs] of [track] from [startMs], as a sample; returns when they have sounded, false if they could not. */
     suspend fun playClip(track: FullTrack, startMs: Long, lengthMs: Long): Boolean = false
     fun endSample()

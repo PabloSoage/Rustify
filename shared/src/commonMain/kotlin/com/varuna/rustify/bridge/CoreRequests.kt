@@ -12,6 +12,9 @@ import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.put
 
 /** What Home offers again (`core_engine/src/metrics/again.rs`). */
@@ -527,6 +530,47 @@ object CoreRequests {
     /** One of the four parts of a song already apart, as a file of its own: whoever asks deletes it once kept. */
     suspend fun voicePart(dir: String, trackId: String, part: Int): String =
         decodeCheckedWire(ask("voicePart") { put("dir", dir); put("trackId", trackId); put("part", part) })
+
+    /** The voice of one song over the music of another, both apart already: asked again until it has a path. */
+    suspend fun mashup(dir: String, voice: String, base: String): Mashup =
+        decodeCheckedWire(ask("mashup") { put("dir", dir); put("voice", voice); put("base", base) })
+
+    // --- The songs of a long recording (`session` in the core). ---
+
+    /** Goes through the recording at [uri], where the core has its engine: [sessionState] says how it goes. */
+    suspend fun sessionStart(ask: SessionAsk, uri: String) =
+        done("sessionStart") { put("ask", RustifyJson.encodeToJsonElement(SessionAsk.serializer(), ask)); put("uri", uri) }
+
+    suspend fun sessionState(trackId: String): SessionProgress = decodeCheckedWire(ask("sessionState") { put("trackId", trackId) })
+    suspend fun sessionStop() = done("sessionStop") {}
+    suspend fun chapters(trackId: String): List<Chapter> = decodeCheckedWire(ask("chapters") { put("trackId", trackId) })
+    suspend fun chaptersKeep(trackId: String, chapters: List<Chapter>) =
+        done("chaptersKeep") { put("trackId", trackId); put("chapters", RustifyJson.encodeToJsonElement(ListSerializer(Chapter.serializer()), chapters)) }
+
+    suspend fun cueRead(text: String): List<Chapter> = decodeCheckedWire(ask("cueRead") { put("text", text) })
+    suspend fun cueWrite(file: String, title: String, chapters: List<Chapter>): String = decodeCheckedWire(
+        ask("cueWrite") { put("file", file); put("title", title); put("chapters", RustifyJson.encodeToJsonElement(ListSerializer(Chapter.serializer()), chapters)) },
+    )
+
+    /** Those songs, each with where its file is, as [format] is written. */
+    suspend fun djExport(format: String, name: String, songs: List<Pair<FullTrack, String>>): String = decodeCheckedWire(
+        ask("djExport") {
+            put("format", format)
+            put("name", name)
+            put("songs", buildJsonArray {
+                songs.forEach { (track, path) ->
+                    addJsonObject {
+                        put("trackId", track.id.orEmpty())
+                        put("title", track.name)
+                        put("artist", track.artists.joinToString(", ") { it.name })
+                        put("album", track.album?.name.orEmpty())
+                        put("durationMs", track.durationMs)
+                        put("path", path)
+                    }
+                }
+            })
+        },
+    )
 
     /** How loud the voice is all through the song; null until it has been taken out once. */
     suspend fun voiceLevels(trackId: String): Singing? = decodeCheckedWire(ask("voiceLevels") { put("trackId", trackId) })

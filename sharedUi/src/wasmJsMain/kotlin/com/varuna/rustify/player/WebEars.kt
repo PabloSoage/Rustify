@@ -1,6 +1,7 @@
 package com.varuna.rustify.player
 
 import com.varuna.rustify.bridge.RustifyJson
+import com.varuna.rustify.bridge.SessionAsk
 import com.varuna.rustify.bridge.SongInsight
 import com.varuna.rustify.platform.pageOrigin
 import io.ktor.client.HttpClient
@@ -29,5 +30,10 @@ object WebEars : Ears {
 
     override suspend fun takeVoice(dir: String, trackId: String, url: String, parts: Boolean) {
         ask("voice", trackId, url, parts)
+    }
+
+    // Only to recognise it: the page has no folder to cut it into (`AppServices.writeFolder`).
+    override suspend fun session(ask: SessionAsk, url: String) {
+        ask("session", ask.trackId, url)
     }
 }

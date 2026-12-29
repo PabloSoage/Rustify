@@ -115,6 +115,7 @@ fun QueueBottomSheet(
                 IconButton(onClick = { showSavedQueues = true }) {
                     Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = stringResource(Res.string.queue_saved), tint = Color.White)
                 }
+                QueueShare(audioPlayerService)
                 val devices by com.varuna.rustify.devices.MyDevices.ui.collectAsState()
                 if (devices.on) {
                     var showDevices by remember { mutableStateOf(false) }

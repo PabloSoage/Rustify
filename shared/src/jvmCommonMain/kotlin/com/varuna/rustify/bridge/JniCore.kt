@@ -63,6 +63,13 @@ object JniCore {
     private external fun voicePushNative(id: Int, samples: FloatArray, n: Int): Boolean
     private external fun voiceEndNative(id: Int, why: String?)
 
+    /** A long recording going through (`session`), one at a time: [ask] is a [SessionAsk]. False while another does. */
+    external fun sessionStartNative(ask: String, sampleRate: Int, channels: Int): Boolean
+    external fun sessionPushNative(samples: FloatArray, n: Int): Boolean
+
+    /** [why] is empty at its end, what went wrong otherwise, or null when it was given up on. Always called. */
+    external fun sessionEndNative(why: String?)
+
     /** One song whose voice is being taken out into [dir]: seconds of CPU for every ten of it. [end] or [giveUp] always. */
     class Separating(dir: String, trackId: String, sampleRate: Int, channels: Int, parts: Boolean) {
         private val id = voiceStartNative(dir, trackId, sampleRate, channels, parts)
