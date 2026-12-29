@@ -357,6 +357,7 @@ private fun CategorySections(slot: SettingsSlot, shell: AppShell, host: ShellHos
                 onAudioLab = { host.navigate(Screen.AudioLab) },
                 onTools = { host.navigate(Screen.Tools()) },
             )
+            NetworkProxySection()
             shell.SettingsSections(slot, host)
             RustifyLinkSection()
         }

@@ -391,6 +391,11 @@ impl From<TlsConnector> for TlsConfiguration {
     }
 }
 
+pub use framed::AsyncReadWrite;
+
+/// Opens the connection to a host and a port.
+pub type Dialer = fn(String, u16) -> std::pin::Pin<Box<dyn std::future::Future<Output = std::io::Result<Box<dyn AsyncReadWrite>>> + Send>>;
+
 /// Provides a way to configure low level network connection configurations
 #[derive(Clone, Default)]
 pub struct NetworkOptions {
@@ -398,6 +403,8 @@ pub struct NetworkOptions {
     tcp_recv_buffer_size: Option<u32>,
     tcp_nodelay: bool,
     conn_timeout: u64,
+    // Rustify: whoever makes the connection, in place of `socket_connect` (RUSTIFY.md).
+    dialer: Option<Dialer>,
     #[cfg(any(target_os = "android", target_os = "fuchsia", target_os = "linux"))]
     bind_device: Option<String>,
 }
@@ -409,9 +416,14 @@ impl NetworkOptions {
             tcp_recv_buffer_size: None,
             tcp_nodelay: false,
             conn_timeout: 5,
+            dialer: None,
             #[cfg(any(target_os = "android", target_os = "fuchsia", target_os = "linux"))]
             bind_device: None,
         }
+    }
+
+    pub fn set_dialer(&mut self, dialer: Dialer) {
+        self.dialer = Some(dialer);
     }
 
     pub fn set_tcp_nodelay(&mut self, nodelay: bool) {

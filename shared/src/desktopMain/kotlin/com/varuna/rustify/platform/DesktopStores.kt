@@ -13,9 +13,11 @@ object DesktopStores {
     /** The store called [name] (`rustify_settings`, …), or the root node when `null`. */
     fun named(name: String?): KeyValueStore =
         if (AppDirs.portable) {
-            FileStore(File(AppDirs.data, "settings/${name ?: "root"}"))
+            files(name)
         } else {
             val path = if (name == null) "com/varuna/rustify" else "com/varuna/rustify/$name"
-            PreferencesStore(Preferences.userRoot().node(path))
+            PreferencesStore(Preferences.userRoot().node(path), files(name))
         }
+
+    private fun files(name: String?) = FileStore(File(AppDirs.data, "settings/${name ?: "root"}"))
 }

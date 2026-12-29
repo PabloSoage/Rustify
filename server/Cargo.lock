@@ -634,6 +634,7 @@ dependencies = [
  "lofty",
  "md-5",
  "opuscule",
+ "percent-encoding",
  "pinyin",
  "qrcodegen",
  "quick-xml",

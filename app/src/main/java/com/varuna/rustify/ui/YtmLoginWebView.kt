@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.AndroidProxy
+import com.varuna.rustify.NO_PROXY_HERE
 import android.annotation.SuppressLint
 import android.view.ViewGroup
 import android.webkit.CookieManager
@@ -86,6 +88,10 @@ fun YtmLoginWebView(onCookie: (String) -> Unit, onCancel: () -> Unit) {
                     webViewClient = object : WebViewClient() {
                         private var done = false
 
+                        override fun onReceivedHttpAuthRequest(view: WebView?, handler: android.webkit.HttpAuthHandler?, host: String?, realm: String?) {
+                            if (!AndroidProxy.answer(handler, host)) super.onReceivedHttpAuthRequest(view, handler, host, realm)
+                        }
+
                         private fun look(url: String?) {
                             // Only once back on the site: Google sets part of them before the sign-in ends.
                             if (done || url?.startsWith(MUSIC) != true) return
@@ -112,7 +118,7 @@ fun YtmLoginWebView(onCookie: (String) -> Unit, onCancel: () -> Unit) {
                             return true
                         }
                     }
-                    loadUrl(SIGN_IN)
+                    AndroidProxy.forPages({ failure = NO_PROXY_HERE }) { loadUrl(SIGN_IN) }
                     webView = this
                 }
             },

@@ -317,7 +317,8 @@ Ctrl + ↑ ↓：音量</string>
     <string name="discord_status">在个人资料中显示正在播放的歌曲</string>
     <string name="discord_status_desc">需要在这台电脑上打开 Discord。能看到你个人资料的人都会看到歌曲。</string>
     <string name="floating_player">悬浮播放器</string>
-    <string name="floating_player_desc">位于所有窗口之上的小播放器，同步显示歌词。</string>
+    <string name="floating_player_desc">悬浮在所有窗口之上的小播放器，随歌声显示歌词，有三种大小。此时 Rustify 在托盘中等待。</string>
+    <string name="floating_size">大小</string>
     <string name="floating_close">关闭</string>
     <string name="alarm">闹钟</string>
     <string name="alarm_time">更改时间</string>

@@ -305,7 +305,8 @@ Ctrl + ↑ ↓: ses düzeyi</string>
     <string name="discord_status">Çaldığımı profilimde göster</string>
     <string name="discord_status_desc">Discord bu bilgisayarda açık olmalı. Profilini gören şarkıyı görür.</string>
     <string name="floating_player">Yüzen oynatıcı</string>
-    <string name="floating_player_desc">Her pencerenin üstünde küçük bir oynatıcı, söylenen sözlerle.</string>
+    <string name="floating_player_desc">Tüm pencerelerin üstünde, söylendikçe sözleri gösteren küçük bir oynatıcı, üç boyutta. Rustify bu sırada tepside bekler.</string>
+    <string name="floating_size">Boyut</string>
     <string name="floating_close">Kapat</string>
     <string name="alarm">Alarm</string>
     <string name="alarm_time">Saati değiştir</string>

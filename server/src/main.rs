@@ -70,6 +70,9 @@ struct Args {
     /// one, the web offers no downloads.
     #[arg(long = "download-dir", env = "RUSTIFY_DOWNLOAD_DIR")]
     download_dir: Option<PathBuf>,
+    /// A proxy for everything the server asks outside the home network: socks5://user:password@host:port or http://…
+    #[arg(long, env = "RUSTIFY_PROXY", hide_env_values = true)]
+    proxy: Option<String>,
     /// How many core calls may run at once.
     #[arg(long, env = "RUSTIFY_PARALLEL_CALLS", default_value_t = 16)]
     parallel_calls: usize,
@@ -179,6 +182,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let core = core::Core::new(args.parallel_calls);
     let dir_args = |dir: &std::path::Path| serde_json::json!({ "dir": dir.to_string_lossy() }).to_string();
     for (method, call_args) in [
+        // First: the others may ask something.
+        ("setProxy", serde_json::json!({ "address": args.proxy.as_deref().unwrap_or("") }).to_string()),
         ("initCacheDir", dir_args(&core_dir)),
         ("initSpotifyCacheDir", dir_args(&cache_dir)),
         ("setLanguage", serde_json::json!({ "lang": args.lang }).to_string()),

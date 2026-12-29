@@ -2,6 +2,7 @@
 package com.varuna.rustify.audio
 
 import com.varuna.rustify.platform.Executables
+import com.varuna.rustify.platform.throughProxy
 import com.varuna.rustify.platform.KeyValueStore
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
@@ -54,7 +55,7 @@ class DesktopCustomDownloads(private val prefs: KeyValueStore) : CustomDownloads
                 program(), "-f", selector, "-o", File(dir, "$safe.%(ext)s").absolutePath,
                 // --progress because --print quiets everything else.
                 "--no-warnings", "--no-playlist", "--newline", "--progress", "--print", "after_move:filepath", url.trim(),
-            ).redirectErrorStream(true).start()
+            ).redirectErrorStream(true).throughProxy().start()
             process.outputStream.close()
             var saved: String? = null
             var last = ""

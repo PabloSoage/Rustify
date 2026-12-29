@@ -475,7 +475,11 @@ fun RustifyApp(
                             currentTrack!!.id?.let { id ->
                                 navigationStack.add(Screen.TrackDetail(id))
                             }
-                        }
+                        },
+                        onTitle = currentTrack!!.takeIf { windowWidthDp() >= 600 }?.let(::albumOf)?.let { page -> { navigationStack.add(page) } },
+                        onArtist = currentTrack!!.takeIf { windowWidthDp() >= 600 && !com.varuna.rustify.bridge.TrackRef.isStream(it.id) }
+                            ?.let { track -> { artist -> navigationStack.add(artistOf(track, artist)) } },
+                        more = { if (windowWidthDp() >= 720) com.varuna.rustify.ui.components.VolumeControl(audioPlayerService) },
                     )
                 }
                 if (tabs) {
@@ -1371,3 +1375,11 @@ private fun formatPlace(ms: Long): String {
     val sec = s % 60
     return if (h > 0) formatHourMinSec(h, m, sec) else formatMinSec(m, sec)
 }
+
+/** The page of the album [track] is on; null for what has none, as a song of YouTube Music, which does not say. */
+private fun albumOf(track: com.varuna.rustify.bridge.FullTrack): Screen? = track.album
+    ?.takeIf { it.id.isNotBlank() && !com.varuna.rustify.bridge.TrackRef.isYtm(track.id) && !com.varuna.rustify.bridge.TrackRef.isStream(track.id) }
+    ?.let { Screen.AlbumDetail(it.id, it.name, it.images) }
+
+private fun artistOf(track: com.varuna.rustify.bridge.FullTrack, artist: com.varuna.rustify.bridge.SimpleArtist): Screen =
+    if (com.varuna.rustify.bridge.TrackRef.isYtm(track.id)) Screen.YtmArtistDetail(artist.id, artist.name) else Screen.ArtistDetail(artist.id)

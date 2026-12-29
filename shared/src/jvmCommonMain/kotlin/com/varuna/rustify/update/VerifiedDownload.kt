@@ -1,6 +1,7 @@
 // shared/src/jvmCommonMain/kotlin/com/varuna/rustify/update/VerifiedDownload.kt
 package com.varuna.rustify.update
 
+import com.varuna.rustify.platform.proxied
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
@@ -70,6 +71,7 @@ object VerifiedDownload {
 
     private val client by lazy {
         OkHttpClient.Builder()
+            .proxied()
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .followSslRedirects(false)

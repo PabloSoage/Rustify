@@ -344,6 +344,10 @@ object WebPlayerController {
             }
 
             webViewClient = object : WebViewClient() {
+                override fun onReceivedHttpAuthRequest(view: WebView?, handler: android.webkit.HttpAuthHandler?, host: String?, realm: String?) {
+                    if (!com.varuna.rustify.AndroidProxy.answer(handler, host)) super.onReceivedHttpAuthRequest(view, handler, host, realm)
+                }
+
                 // The media hook has to be in place before the page's own code calls play(), so it
                 // goes in as early as the WebView will let us rather than waiting for the load to
                 // finish. Idempotent, so re-running it later costs nothing.
@@ -460,7 +464,7 @@ object WebPlayerController {
         val wv = webView ?: return
         val url = wv.url
         if (url.isNullOrBlank() || url == "about:blank") {
-            mainHandler.post { runCatching { wv.loadUrl(SPOTIFY_WEB) } }
+            mainHandler.post { com.varuna.rustify.AndroidProxy.forPages { runCatching { wv.loadUrl(SPOTIFY_WEB) } } }
         }
     }
 
@@ -600,7 +604,7 @@ object WebPlayerController {
                 val ua = userAgentFor(false, systemUserAgent ?: wv.settings.userAgentString)
                 if (wv.settings.userAgentString != ua) wv.settings.userAgentString = ua
             }
-            runCatching { wv.loadUrl(url) }
+            com.varuna.rustify.AndroidProxy.forPages { runCatching { wv.loadUrl(url) } }
             // The SPA needs a moment to render its transport before the click lands.
             mainHandler.postDelayed(
                 { runCatching { wv.evaluateJavascript(JS_AUTOPLAY, null) } }, 2500

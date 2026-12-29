@@ -433,6 +433,7 @@ fun TrackScreenControls(
             }
             } // End Right Group
         }
+        com.varuna.rustify.ui.components.VolumeControl(audioPlayerService, Modifier.align(Alignment.CenterHorizontally))
         
         // Error banner: shown directly below playback controls so it never covers the slider, times, or buttons.
         if (isError) {

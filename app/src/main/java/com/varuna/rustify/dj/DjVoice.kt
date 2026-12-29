@@ -1,5 +1,6 @@
 package com.varuna.rustify.dj
 
+import com.varuna.rustify.platform.proxied
 import android.content.Context
 import android.media.MediaPlayer
 import android.os.Handler
@@ -354,6 +355,7 @@ object DjVoice {
 
     private val edgeWsClient by lazy {
         okhttp3.OkHttpClient.Builder()
+            .proxied()
             .connectTimeout(8, java.util.concurrent.TimeUnit.SECONDS)
             .pingInterval(0, java.util.concurrent.TimeUnit.SECONDS)
             .build()

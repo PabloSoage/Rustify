@@ -79,6 +79,23 @@ struct Args {
     hidden: bool,
     profile_dir: Option<PathBuf>,
     refresh: bool,
+    /// The app's proxy: `socks5://host:port` or `http://host:port`.
+    proxy: Option<wry::ProxyConfig>,
+}
+
+fn proxy_of(url: &str) -> Result<wry::ProxyConfig, String> {
+    // wry has it for macOS 14 only, behind a feature that would not start on an older one.
+    if cfg!(target_os = "macos") {
+        return Err("on macOS this window cannot go through a proxy: paste the cookie instead".into());
+    }
+    let (scheme, address) = url.split_once("://").ok_or("--proxy needs an address")?;
+    let (host, port) = address.rsplit_once(':').ok_or("--proxy needs a host and a port")?;
+    let at = wry::ProxyEndpoint { host: host.to_string(), port: port.to_string() };
+    match scheme {
+        "socks5" => Ok(wry::ProxyConfig::Socks5(at)),
+        "http" => Ok(wry::ProxyConfig::Http(at)),
+        _ => Err(format!("not a kind of proxy: {scheme}")),
+    }
 }
 
 fn main() {
@@ -86,7 +103,7 @@ fn main() {
 
     let args = parse_args().unwrap_or_else(|e| fail(&e));
     if let Some(data) = args.player {
-        player::run(player::Args { data, title: args.title, hidden: args.hidden });
+        player::run(player::Args { data, title: args.title, hidden: args.hidden, proxy: args.proxy });
     }
     let data_dir = match &args.profile_dir {
         Some(dir) => {
@@ -143,6 +160,11 @@ fn main() {
                 let _ = on_load.send_event(UserEvent::Check);
             }
         });
+
+    let builder = match args.proxy {
+        Some(way) => builder.with_proxy_config(way),
+        None => builder,
+    };
 
     // Google refuses a browser whose name is not what the rest of it says; the webview's own is.
     let builder = if args.youtube_music { builder } else { builder.with_user_agent(USER_AGENT) };
@@ -267,6 +289,7 @@ fn parse_args() -> Result<Args, String> {
         hidden: false,
         profile_dir: None,
         refresh: false,
+        proxy: None,
     };
     let mut data = None;
     let mut plays = false;
@@ -277,6 +300,7 @@ fn parse_args() -> Result<Args, String> {
             "--title" => args.title = it.next().ok_or("--title needs a title")?,
             "--player" => plays = true,
             "--data" => data = Some(PathBuf::from(it.next().ok_or("--data needs a folder")?)),
+            "--proxy" => args.proxy = Some(proxy_of(&it.next().ok_or("--proxy needs an address")?)?),
             "--hidden" => args.hidden = true,
             "--watch-stdin" => args.watch_stdin = true,
             "--youtube-music" => {

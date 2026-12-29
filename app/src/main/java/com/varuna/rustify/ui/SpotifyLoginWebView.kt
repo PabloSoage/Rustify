@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.AndroidProxy
+import com.varuna.rustify.NO_PROXY_HERE
 import com.varuna.rustify.ui.theme.AccentColor
 import android.annotation.SuppressLint
 import android.os.Build
@@ -141,6 +143,10 @@ fun SpotifyLoginWebView(onLoginSuccess: (String) -> Unit, onCancel: () -> Unit) 
                     webViewClient = object : WebViewClient() {
                         private var loginAlreadyDone = false
 
+                        override fun onReceivedHttpAuthRequest(view: WebView?, handler: android.webkit.HttpAuthHandler?, host: String?, realm: String?) {
+                            if (!AndroidProxy.answer(handler, host)) super.onReceivedHttpAuthRequest(view, handler, host, realm)
+                        }
+
                         private fun report(reason: String) {
                             android.util.Log.w("SpotifyLogin", reason)
                             failure = reason
@@ -219,7 +225,7 @@ fun SpotifyLoginWebView(onLoginSuccess: (String) -> Unit, onCancel: () -> Unit) 
                         }
                     }
 
-                    loadUrl(SPOTIFY_LOGIN_URL)
+                    AndroidProxy.forPages({ failure = NO_PROXY_HERE }) { loadUrl(SPOTIFY_LOGIN_URL) }
                     webView = this
                 }
             },

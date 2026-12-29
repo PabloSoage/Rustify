@@ -16,8 +16,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
@@ -38,6 +40,8 @@ import com.varuna.rustify.ui.fileExists
 import com.varuna.rustify.ui.fullPath
 import com.varuna.rustify.ui.resources.Res
 import com.varuna.rustify.ui.resources.cast_track_not_on_device
+
+private const val VOLUME = "player_volume"
 
 /**
  * [PlayerController] where the core's engine plays (the desktop and iOS), over [QueuePlayer] (the core's engine; the queue is still
@@ -100,6 +104,23 @@ class EnginePlayerController(
     override val preloadedLyricsTrackId: String? = null
     override val resumedAt: StateFlow<Pair<String, Long>?> = player.resumedAt
     override val isWebPlayerMode: Boolean = false
+
+    override val volume: StateFlow<Float>? =
+        if (platform.kind != com.varuna.rustify.ui.AppPlatform.Kind.DESKTOP && platform.kind != com.varuna.rustify.ui.AppPlatform.Kind.WEB) null
+        else {
+            platform.prefs().getString(VOLUME)?.toFloatOrNull()?.let { player.setVolume(it.coerceIn(0f, 1f)) }
+            player.ui.map { it.volume }.stateIn(scope, SharingStarted.Eagerly, player.ui.value.volume).also { level ->
+                // By whichever way it is moved: the slider, the keys, an order. Not silence, which would be a surprise next time.
+                scope.launch {
+                    level.drop(1).collectLatest {
+                        delay(500)
+                        if (it > 0f) platform.prefs().putString(VOLUME, it.toString())
+                    }
+                }
+            }
+        }
+
+    override fun setVolume(level: Float) = player.setVolume(level.coerceIn(0f, 1f))
 
     override fun can(feature: PlayerFeature): Boolean = when (feature) {
         PlayerFeature.SPEED, PlayerFeature.CAST -> true

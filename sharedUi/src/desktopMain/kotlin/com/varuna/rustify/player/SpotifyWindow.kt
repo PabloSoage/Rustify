@@ -288,8 +288,10 @@ class SpotifyWindow(
         val helper = LoginHelper.locate() ?: return false
         return try {
             val p = ProcessBuilder(
-                LoginHelper.runnable(helper).absolutePath, "--player", "--hidden",
-                "--title", "Rustify — Spotify", "--data", File(AppDirs.data, "web-player").absolutePath,
+                listOf(
+                    LoginHelper.runnable(helper).absolutePath, "--player", "--hidden",
+                    "--title", "Rustify — Spotify", "--data", File(AppDirs.data, "web-player").absolutePath,
+                ) + LoginHelper.proxy(),
             ).redirectError(ProcessBuilder.Redirect.DISCARD).start()
             process = p
             input = p.outputStream.bufferedWriter(Charsets.UTF_8)

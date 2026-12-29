@@ -336,4 +336,14 @@
     <string name="server_only_here">このサーバーは自身のマシンにしか応答しません。他の機器から接続するには --bind 0.0.0.0:8484 を付けて起動してください。</string>
     <string name="without_card">グラフィックカードを使わずに描画</string>
     <string name="without_card_desc">メモリの使用量が減り、CPU の負荷が増えます。古い、または共有のパソコン向け。次回の起動から有効です。</string>
+    <string name="volume">音量</string>
+    <string name="volume_mute">ミュート</string>
+    <string name="volume_unmute">ミュート解除</string>
+    <string name="proxy_title">プロキシ</string>
+    <string name="proxy_desc">Rustify の通信はすべてここを通ります：Spotify、検索、曲、歌詞、カバー、ダウンロード、更新。応答がないときも、別の経路では送りません。</string>
+    <string name="proxy_none">プロキシなし</string>
+    <string name="proxy_address">アドレスとポート</string>
+    <string name="proxy_works">接続できました。Rustify はプロキシを通っています。</string>
+    <string name="proxy_limits">この端末や家庭内ネットワークには直接つなぎます。ログインページでは、パスワードが必要な SOCKS5 プロキシは使えません。</string>
+    <string name="proxy_web">通信するのはサーバーです。--proxy socks5://ホスト:ポート または http://ホスト:ポート を付けて起動してください。</string>
 </resources>

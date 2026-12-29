@@ -3,6 +3,7 @@
 
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.platform.IosProxy
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
@@ -61,7 +62,8 @@ private val Accent get() = AccentColor
 class IosAppShell(private val onLanguage: (String) -> Unit) : AppShell {
     @Composable
     override fun SignIn(onLogin: (String) -> Unit, onCancel: () -> Unit) {
-        var pasting by remember { mutableStateOf(false) }
+        // Before iOS 17 a page cannot be sent through the proxy, and would go straight out.
+        var pasting by remember { mutableStateOf(IosProxy.forPages() == null) }
         if (pasting) {
             PasteSignIn(onLogin, onCancel)
         } else {
@@ -75,7 +77,7 @@ class IosAppShell(private val onLanguage: (String) -> Unit) : AppShell {
         // A jar of its own that dies with the view: every sign-in starts clean, and the cookie goes
         // nowhere but the Keychain.
         val web = remember {
-            val config = WKWebViewConfiguration().apply { websiteDataStore = WKWebsiteDataStore.nonPersistentDataStore() }
+            val config = WKWebViewConfiguration().apply { websiteDataStore = throughProxy(WKWebsiteDataStore.nonPersistentDataStore()) }
             WKWebView(frame = cValue { CGRectZero }, configuration = config).apply {
                 val url = "https://accounts.spotify.com/${IosLocale.languageCode}/login?continue=https%3A%2F%2Fopen.spotify.com%2F"
                 loadRequest(NSURLRequest(uRL = NSURL(string = url)))
@@ -107,10 +109,14 @@ class IosAppShell(private val onLanguage: (String) -> Unit) : AppShell {
     }
 
     /** Google's page for the YouTube Music account, over a jar that dies with it. */
-    override val ytmSignIn: @Composable (onCookie: (String) -> Unit, onCancel: () -> Unit) -> Unit = { onCookie, onCancel ->
+    override val ytmSignIn: @Composable (onCookie: (String) -> Unit, onCancel: () -> Unit) -> Unit = page@{ onCookie, onCancel ->
+        if (IosProxy.forPages() == null) {
+            LaunchedEffect(Unit) { onCancel() }
+            return@page
+        }
         val signedIn by rememberUpdatedState(onCookie)
         val web = remember {
-            val config = WKWebViewConfiguration().apply { websiteDataStore = WKWebsiteDataStore.nonPersistentDataStore() }
+            val config = WKWebViewConfiguration().apply { websiteDataStore = throughProxy(WKWebsiteDataStore.nonPersistentDataStore()) }
             WKWebView(frame = cValue { CGRectZero }, configuration = config).apply {
                 val url = "https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fmusic.youtube.com%2F"
                 loadRequest(NSURLRequest(uRL = NSURL(string = url)))
@@ -220,4 +226,8 @@ class IosAppShell(private val onLanguage: (String) -> Unit) : AppShell {
     override fun SettingsActions(host: ShellHost) = Unit
 
     override fun applyLanguage(code: String) = onLanguage(code)
+}
+
+private fun throughProxy(jar: WKWebsiteDataStore): WKWebsiteDataStore = jar.apply {
+    IosProxy.forPages()?.takeIf { it.isNotEmpty() }?.let { setProxyConfigurations(it) }
 }

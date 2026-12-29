@@ -107,7 +107,7 @@ real hardware.
 
 |   |   |   |   |
 |---|---|---|---|
-| <img src="assets/screenshots/nano-chat.webp" width="180" alt="Chat about your music"> | <img src="assets/screenshots/nano-chat-actions.webp" width="180" alt="It plays, queues and skips"> | <img src="assets/screenshots/nano-chat-search.webp" width="180" alt="It finds songs"> | <img src="assets/screenshots/nano-chat-photo.webp" width="180" alt="A photo of a cover → the album → "play it""> |
+| <img src="assets/screenshots/nano-chat.webp" width="180" alt="Chat about your music"> | <img src="assets/screenshots/nano-chat-actions.webp" width="180" alt="It plays, queues and skips"> | <img src="assets/screenshots/nano-chat-search.webp" width="180" alt="It finds songs"> | <img src="assets/screenshots/nano-chat-photo.webp" width="180" alt="A photo of a cover → the album → play it"> |
 | Chat about your music | It plays, queues and skips | It finds songs | A photo of a cover → the album → "play it" |
 
 ### Other platforms
@@ -575,7 +575,7 @@ In the menu of Home, on every platform. What one cannot do says so.
 - **AI agents (MCP, desktop)** — Turn it on in Settings and Claude, Cursor or any MCP client on the
   same computer can see what plays, search, queue, find music by how it sounds, seek, set the volume, read the lyrics and open links in
   the running Rustify (`Rustify --mcp` for stdio, or the loopback HTTP endpoint).
-- **Floating player (desktop)** — A small one over every window, with the lyrics as they are sung.
+- **Floating player (desktop)** — A small one over every window, with the lyrics as they are sung, in three sizes. The big window waits in the tray meanwhile.
 - **Keyboard shortcuts (desktop)** — Space to play or pause, the arrows for five seconds, and with Ctrl or ⌘
   the previous and next song and the volume.
 - **Home Assistant** — Rustify as a device over your own MQTT broker: what plays, its cover, and the controls.

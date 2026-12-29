@@ -157,7 +157,7 @@ class AndroidAppShell(context: Context) : AppShell {
                                     return true
                                 }
                             }
-                            loadUrl(url)
+                            AndroidProxy.forPages { loadUrl(url) }
                         }
                     },
                     modifier = Modifier.fillMaxSize()

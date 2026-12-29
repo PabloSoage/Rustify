@@ -106,6 +106,7 @@ private suspend fun run(instance: SingleInstance?, background: Boolean, version:
     }
     language(platform.prefs().getString("app_language") ?: "system")
     Look.load(platform.prefs(), null)
+    com.varuna.rustify.platform.NetworkProxy.load(platform.prefs(), System.getenv("RUSTIFY_PROXY"))
     val queue = QueuePlayer(scope, CorePlayerBackend, FileStore(File(AppDirs.data, "player"))).also { it.restore() }
     val player = DesktopPlayerController(queue, scope, platform)
     val services = DesktopAppServices(platform = platform)

@@ -39,6 +39,7 @@ import kotlin.concurrent.thread
 import kotlin.system.exitProcess
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -128,6 +129,8 @@ fun main(args: Array<String>) {
     // The macOS title bar in dark, as Windows' (WindowStyle): AWT reads it before the first window.
     System.setProperty("apple.awt.application.appearance", "NSAppearanceNameDarkAqua")
     com.varuna.rustify.ui.DesktopSettings.chooseCard(DesktopStores.named(com.varuna.rustify.ui.AppPlatform.SETTINGS))
+    // Before anything is asked of the network.
+    com.varuna.rustify.platform.NetworkProxy.load(com.varuna.rustify.ui.DesktopAppPlatform(systemCountry = "").prefs(), System.getenv("RUSTIFY_PROXY"))
 
     coil3.SingletonImageLoader.setSafe {
         com.varuna.rustify.ui.newRustifyImageLoader(
@@ -202,14 +205,8 @@ fun main(args: Array<String>) {
         }
         val appServices = remember {
             // While the DJ speaks the music goes down to about a fifth, as on the phone, and back.
-            var volumeBeforeVoice = 1f
             com.varuna.rustify.ui.DesktopAppServices(platform = appPlatform, onVoice = { speaking ->
-                if (speaking) {
-                    volumeBeforeVoice = player.ui.value.volume
-                    player.setVolume(volumeBeforeVoice * 0.22f)
-                } else {
-                    player.setVolume(volumeBeforeVoice)
-                }
+                player.setFade(if (speaking) 0.22f else 1f)
             }, jam = jam).also { services -> mcpHost.downloads = { services.downloadToFolder(it, appPlatform) } }
         }
 
@@ -295,11 +292,27 @@ fun main(args: Array<String>) {
         }
 
         remember { com.varuna.rustify.ui.FloatingPlayer.load(appPlatform.prefs()) }
+        val floatingIcon = remember { runCatching { javax.imageio.ImageIO.read(object {}.javaClass.classLoader.getResource("rustify.png")) }.getOrNull() }
+        // The small player takes the big one's place, which waits in the tray and comes back when the small one is closed,
+        // unless it was not there before. Without a tray both stay. At start both are shown, as they were left.
+        LaunchedEffect(Unit) {
+            var hidden = false
+            snapshotFlow { com.varuna.rustify.ui.FloatingPlayer.open }.drop(1).collect { small ->
+                if (small && traySupported && windowVisible) {
+                    runCatching { WindowMemory.save(windowState) }
+                    hidden = true
+                    windowVisible = false
+                } else if (!small && hidden) {
+                    hidden = false
+                    if (!windowVisible) DesktopLinks.raise()
+                }
+            }
+        }
         androidx.compose.runtime.CompositionLocalProvider(
             com.varuna.rustify.ui.LocalAppPlatform provides appPlatform,
             com.varuna.rustify.ui.LocalAppServices provides appServices,
         ) {
-            key(language) { RustifyTheme { com.varuna.rustify.ui.FloatingPlayer.Show(controller, icon, DesktopLinks::raise) } }
+            key(language) { RustifyTheme { com.varuna.rustify.ui.FloatingPlayer.Show(controller, floatingIcon, DesktopLinks::raise) } }
         }
 
         // In the tray, or minimised, the music goes on and nobody sees the covers.

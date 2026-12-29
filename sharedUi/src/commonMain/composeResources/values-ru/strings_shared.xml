@@ -317,7 +317,8 @@ Ctrl + ↑ ↓: громкость</string>
     <string name="discord_status">Показывать в профиле, что играет</string>
     <string name="discord_status_desc">Discord должен быть открыт на этом компьютере. Песню увидит каждый, кто видит ваш профиль.</string>
     <string name="floating_player">Плавающий плеер</string>
-    <string name="floating_player_desc">Маленький, поверх всех окон, со строкой текста песни.</string>
+    <string name="floating_player_desc">Маленький плеер поверх всех окон, с текстом по ходу песни, трёх размеров. Rustify тем временем ждёт в трее.</string>
+    <string name="floating_size">Размер</string>
     <string name="floating_close">Закрыть</string>
     <string name="alarm">Будильник</string>
     <string name="alarm_time">Изменить время</string>

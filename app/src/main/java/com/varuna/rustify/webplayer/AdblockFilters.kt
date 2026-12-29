@@ -1,5 +1,6 @@
 package com.varuna.rustify.webplayer
 
+import com.varuna.rustify.platform.proxied
 import android.content.Context
 import androidx.core.content.edit
 import com.varuna.rustify.bridge.JniCore
@@ -52,6 +53,7 @@ object AdblockFilters {
 
     private val http by lazy {
         OkHttpClient.Builder()
+            .proxied()
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .build()

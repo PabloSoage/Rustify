@@ -141,14 +141,8 @@ fun MainViewController(controller: IosController): UIViewController = ComposeUIV
     }
     val services = remember {
         // While the DJ speaks the music goes down to about a fifth, as on the phone, and back.
-        var volumeBeforeVoice = 1f
         IosAppServices(platform, jam, onVoice = { speaking ->
-            if (speaking) {
-                volumeBeforeVoice = controller.player.ui.value.volume
-                controller.setVolume(volumeBeforeVoice * 0.22f)
-            } else {
-                controller.setVolume(volumeBeforeVoice)
-            }
+            controller.player.setFade(if (speaking) 0.22f else 1f)
         })
     }
     // The language picked in Settings ("system" = the phone's), the phone's `app_language`.

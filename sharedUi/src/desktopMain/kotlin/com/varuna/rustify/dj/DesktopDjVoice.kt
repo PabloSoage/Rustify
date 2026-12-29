@@ -1,6 +1,7 @@
 // sharedUi/src/desktopMain/kotlin/com/varuna/rustify/dj/DesktopDjVoice.kt
 package com.varuna.rustify.dj
 
+import com.varuna.rustify.platform.proxied
 import com.varuna.rustify.bridge.NativeEngine
 import com.varuna.rustify.platform.IO
 import com.varuna.rustify.platform.Log
@@ -239,6 +240,7 @@ class DesktopDjVoice(
     // ── Edge TTS implementation ─────────────────────────────────────────────
     private val edgeWsClient by lazy {
         OkHttpClient.Builder()
+            .proxied()
             .connectTimeout(8, TimeUnit.SECONDS)
             .pingInterval(0, TimeUnit.SECONDS)
             .build()
