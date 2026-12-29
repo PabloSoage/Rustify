@@ -213,6 +213,10 @@ compose.desktop {
             "-XX:+UseSerialGC", "-Xms48m", "-Xmx1g", "-XX:TieredStopAtLevel=1", "-XX:MinHeapFreeRatio=15", "-XX:MaxHeapFreeRatio=30",
             "-Dsun.java2d.d3d=false", "-Dskiko.gpu.resourceCacheLimit=${96 * 1024 * 1024}",
         )
+        // The app's own classes, read once: written by Java when Rustify is first closed, and again after an update.
+        // 22 MB less and a second of processor less at every start. Only where the app's folder is the user's to
+        // write, which an installed one on Linux is not, and a Mac's is signed.
+        if (hostOs == "windows") jvmArgs("-XX:+AutoCreateSharedArchive", "-XX:SharedArchiveFile=\$APPDIR/rustify.jsa")
 
         nativeDistributions {
             // Per host, because jpackage only builds for the system it runs on, and because asking a
