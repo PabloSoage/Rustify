@@ -131,7 +131,8 @@ internal fun SessionSheet(track: FullTrack, player: PlayerController, onDismiss:
                 LinearProgressIndicator({ part }, Modifier.fillMaxWidth().padding(16.dp), color = AccentColor)
                 TextButton({ scope.launch { SongInsights.asked("sessionStop") { CoreRequests.sessionStop() } } }, Modifier.padding(horizontal = 4.dp)) { Text(stringResource(Res.string.session_stop), color = AccentColor) }
             } else {
-                TextButton({ start(emptyList(), "") }, Modifier.padding(horizontal = 4.dp)) { Text(stringResource(Res.string.session_recognise), color = AccentColor) }
+                // It would put them over the ones the episode came with.
+                if (!episode || chapters.isEmpty()) TextButton({ start(emptyList(), "") }, Modifier.padding(horizontal = 4.dp)) { Text(stringResource(Res.string.session_recognise), color = AccentColor) }
                 Row(Modifier.padding(horizontal = 4.dp)) {
                     TextButton(open) { Text(stringResource(Res.string.session_cue_open), color = AccentColor) }
                     if (chapters.isNotEmpty()) TextButton({

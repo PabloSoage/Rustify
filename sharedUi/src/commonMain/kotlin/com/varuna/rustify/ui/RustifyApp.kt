@@ -177,6 +177,7 @@ fun RustifyApp(
     LaunchedEffect(Unit) { com.varuna.rustify.bridge.SmartDownloads.start(platform, ytmRepo, services.lyrics) }
     LaunchedEffect(Unit) { com.varuna.rustify.bridge.YtmAccountSession.start(platform) }
     com.varuna.rustify.ui.screens.MyDevicesPresence(spotifyRepo, ytmRepo)
+    com.varuna.rustify.ui.screens.FriendsPresence()
     /** The row being resumed, if any — it refetches the context, which is not instant. */
     var resumingSessionId by remember { mutableStateOf<String?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -700,6 +701,7 @@ fun RustifyApp(
                             onDjClick = {
                                 navigationStack.add(Screen.Dj)
                             },
+                            onFriendsClick = { navigationStack.add(Screen.Friends()) },
                             onTravelClick = {
                                 navigationStack.add(Screen.Travel)
                             },
@@ -829,6 +831,7 @@ fun RustifyApp(
                             onArtistClick = { id -> navigationStack.add(Screen.ArtistDetail(id)) },
                             onSmartPlaylists = { navigationStack.add(Screen.SmartPlaylists) },
                             onBlend = { navigationStack.add(Screen.Blend) },
+                            onFriends = { navigationStack.add(Screen.Friends()) },
                             onSounds = { navigationStack.add(Screen.Sounds()) },
                             onStations = { navigationStack.add(Screen.Stations) },
                             onPodcasts = { navigationStack.add(Screen.Podcasts) },
@@ -1175,6 +1178,14 @@ fun RustifyApp(
                 is Screen.Blend -> com.varuna.rustify.ui.screens.BlendScreen(
                     spotifyRepo = spotifyRepo,
                     onPlay = { tracks, index -> audioPlayerService.loadPlaylist(tracks, index) },
+                    onBack = { host.back() },
+                )
+                is Screen.Friends -> com.varuna.rustify.ui.screens.FriendsScreen(
+                    chat = currentScreen.chat,
+                    player = audioPlayerService,
+                    onChat = { navigationStack.add(Screen.Friends(it)) },
+                    onSearch = { com.varuna.rustify.bridge.SearchFor.text = it; navigationStack.add(Screen.Search) },
+                    onLink = { navigateDeepLink(it, navigationStack, audioPlayerService, shell::resolveMapsLink) },
                     onBack = { host.back() },
                 )
                 is Screen.SmartPlaylists -> com.varuna.rustify.ui.screens.SmartPlaylistsScreen(

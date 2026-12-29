@@ -46,6 +46,8 @@ sealed class Screen {
     object Metrics : Screen()
     object SmartPlaylists : Screen()
     object Blend : Screen()
+    /** The friends, or what is said with the one of [chat]. */
+    data class Friends(val chat: String? = null) : Screen()
     /** One's own music by how it sounds: asked for, as a session or on a map. */
     data class Sounds(val tab: com.varuna.rustify.ui.screens.SoundsTab = com.varuna.rustify.ui.screens.SoundsTab.ASK) : Screen()
     object Stations : Screen()
@@ -125,6 +127,7 @@ fun navigateDeepLink(
             ShortcutTarget.DJ -> if (navigationStack.lastOrNull() != Screen.Dj) navigationStack.add(Screen.Dj)
         }
         "server" -> com.varuna.rustify.sync.MyServer.invite(parts[1])
+        "friend" -> com.varuna.rustify.friends.Friends.invite(parts[1])
         // What was asked of the assistant.
         "say" -> com.varuna.rustify.mcp.Orders.said(parts[1])
         "travel" -> {
@@ -296,6 +299,7 @@ internal fun Screen.key(): String = when (this) {
     is Screen.Metrics -> "Metrics"
     is Screen.SmartPlaylists -> "SmartPlaylists"
     is Screen.Blend -> "Blend"
+    is Screen.Friends -> "Friends_${chat.orEmpty()}"
     is Screen.Sounds -> "Sounds_$tab"
     is Screen.Stations -> "Stations"
     is Screen.Podcasts -> "Podcasts"

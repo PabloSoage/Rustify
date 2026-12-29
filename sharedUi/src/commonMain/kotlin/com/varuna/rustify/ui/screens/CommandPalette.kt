@@ -106,6 +106,9 @@ object Overlays {
     /** The song to tell the story of. */
     var story by mutableStateOf<FullTrack?>(null)
 
+    /** What to choose a friend for. */
+    var sendTo by mutableStateOf<com.varuna.rustify.friends.Friends.ToSend?>(null)
+
     /** The day of the calendar to show, in days since 1970. */
     var day by mutableStateOf<Long?>(null)
 
@@ -124,6 +127,7 @@ private fun WholeScreen(onDismiss: () -> Unit, content: @Composable () -> Unit) 
 fun AppOverlays(shell: AppShell, host: ShellHost) {
     if (KidsMode.on) return WholeScreen({}) { KidsScreen(host.player) }
     ServerInvitation()
+    FriendInvitation(host)
     if (Overlays.palette) CommandPalette(shell, host) { Overlays.palette = false }
     Overlays.goesWith?.let { GoesWithSheet(it, host.player) { Overlays.goesWith = null } }
     Overlays.session?.let { SessionSheet(it, host.player) { Overlays.session = null } }
@@ -131,6 +135,7 @@ fun AppOverlays(shell: AppShell, host: ShellHost) {
     Overlays.way?.let { SongWaySheet(it, host.player) { Overlays.way = null } }
     Overlays.versions?.let { VersionsSheet(it, host.spotifyRepo, host.player) { Overlays.versions = null } }
     Overlays.story?.let { SongStorySheet(it) { Overlays.story = null } }
+    Overlays.sendTo?.let { SendToFriend(it) { Overlays.sendTo = null } }
     Overlays.day?.let { ListeningDaySheet(it, host.player) { Overlays.day = null } }
     if (Overlays.visualizer) Visualizer(host.player) { Overlays.visualizer = false }
     if (Overlays.practise) WholeScreen({ Overlays.practise = false }) { PractiseScreen(host.player, { Overlays.tuner = true }) { Overlays.practise = false } }
@@ -247,7 +252,7 @@ private fun commandsOf(shell: AppShell, host: ShellHost): List<Command> {
     val screens = listOf(
         Res.string.nav_home to Screen.Home, Res.string.nav_library to Screen.Library, Res.string.nav_search to Screen.Search,
         Res.string.dj_title to Screen.Dj, Res.string.metrics_title to Screen.Metrics, Res.string.home_downloads to Screen.Downloads,
-        Res.string.new_releases_title to Screen.NewReleases, Res.string.smart_playlists to Screen.SmartPlaylists, Res.string.blend to Screen.Blend,
+        Res.string.new_releases_title to Screen.NewReleases, Res.string.smart_playlists to Screen.SmartPlaylists, Res.string.blend to Screen.Blend, Res.string.friends to Screen.Friends(),
         Res.string.sounds_home to Screen.Sounds(), Res.string.sounds_session to Screen.Sounds(SoundsTab.SESSION), Res.string.sounds_map to Screen.Sounds(SoundsTab.MAP),
         Res.string.radio_stations to Screen.Stations, Res.string.podcasts to Screen.Podcasts, Res.string.what_song to Screen.WhatSong(),
         Res.string.import_playlist to Screen.ImportPlaylist, Res.string.minigames to Screen.Minigames, Res.string.tools to Screen.Tools(),

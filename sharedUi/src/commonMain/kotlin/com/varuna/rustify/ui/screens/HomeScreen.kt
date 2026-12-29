@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Construction
 import androidx.compose.material.icons.filled.Devices
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Menu
@@ -98,6 +99,7 @@ fun HomeScreen(
     onDjClick: () -> Unit = {},
     onSoundsClick: () -> Unit = {},
     onTravelClick: () -> Unit = {},
+    onFriendsClick: () -> Unit = {},
     onWebPlayerClick: () -> Unit = {},
     /** What you were in the middle of, newest first. Empty is the normal state on a fresh install. */
     continueListening: List<com.varuna.rustify.bridge.ListeningSession> = emptyList(),
@@ -206,16 +208,18 @@ fun HomeScreen(
                         val settingsLabel = stringResource(Res.string.home_settings)
                         val jamLabel = stringResource(Res.string.jam_title)
                         val devicesLabel = stringResource(Res.string.my_devices)
+                        val friendsLabel = stringResource(Res.string.friends)
+                        val friends by com.varuna.rustify.friends.Friends.ui.collectAsState()
 
                         // Hamburger icon opens a small context menu, with icons and labels
                         // aligned via DropdownMenuItem's leadingIcon slot.
                         Box {
                             IconButton(onClick = { menuOpen = true }) {
-                                if (activeDownloads > 0) {
+                                if (activeDownloads + friends.unread > 0) {
                                     androidx.compose.material3.BadgedBox(
                                         badge = {
                                             androidx.compose.material3.Badge(containerColor = Color.Red) {
-                                                Text(activeDownloads.toString(), color = Color.White)
+                                                Text((activeDownloads + friends.unread).toString(), color = Color.White)
                                             }
                                         }
                                     ) {
@@ -229,6 +233,7 @@ fun HomeScreen(
                             AppMenu(menuOpen, { menuOpen = false }) {
                                 AppMenuItem(djLabel, Icons.Default.Radio) { menuOpen = false; onDjClick() }
                                 AppMenuItem(jamLabel, Icons.Default.Groups) { menuOpen = false; showJam = true }
+                                AppMenuItem(friendsLabel, Icons.Default.Forum, badge = friends.unread) { menuOpen = false; onFriendsClick() }
                                 AppMenuItem(travelLabel, Icons.Default.Map) { menuOpen = false; onTravelClick() }
                                 AppMenuItem(newReleasesLabel, Icons.Default.NewReleases) { menuOpen = false; onNewReleasesClick() }
                                 AppMenuDivider()

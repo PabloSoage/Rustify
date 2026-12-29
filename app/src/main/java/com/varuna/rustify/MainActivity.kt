@@ -227,6 +227,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             if (uri?.scheme == "rustify" && uri.host == "server") return "server:" + uri.encodedQuery.orEmpty()
+            if (uri?.scheme == "rustify" && uri.host == "friend") return "friend:" + uri.encodedQuery.orEmpty()
             if (uri?.host == "open.spotify.com") {
                 // pathSegments ignores the intl-xx prefix automatically: look for the entity type.
                 val segs = uri.pathSegments

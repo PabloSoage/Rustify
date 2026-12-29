@@ -28,6 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Block
@@ -353,6 +354,13 @@ fun TrackOptionsMenuBottomSheet(
                     icon = Icons.Default.History,
                     label = stringResource(Res.string.story_title),
                     onClick = { com.varuna.rustify.ui.screens.Overlays.story = track; onDismiss() }
+                )
+
+                val friends by com.varuna.rustify.friends.Friends.ui.collectAsState()
+                if (!isStream && friends.on) MenuOptionItem(
+                    icon = Icons.AutoMirrored.Filled.Send,
+                    label = stringResource(Res.string.friends_send),
+                    onClick = { com.varuna.rustify.ui.screens.Overlays.sendTo = com.varuna.rustify.friends.Friends.toSend(track); onDismiss() }
                 )
 
                 if (TrackSelection.canHold(track)) MenuOptionItem(

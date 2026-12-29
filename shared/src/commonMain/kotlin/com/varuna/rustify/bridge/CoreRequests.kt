@@ -447,6 +447,30 @@ object CoreRequests {
     suspend fun devicesSend(to: String, body: JsonElement) = done("devicesSend") { put("to", to); put("body", body) }
     suspend fun devicesLeave() = done("devicesLeave")
 
+    suspend fun friendsNewKey(): String =
+        (decodeCheckedWire<JsonObject>(ask("friendsNewKey"))["key"] as? JsonPrimitive)?.contentOrNull
+            ?: throw IllegalStateException("no key")
+
+    suspend fun friendsLink(config: FriendsConfig): FriendsLink =
+        decodeCheckedWire(ask("friendsLink") { put("config", RustifyJson.encodeToJsonElement(FriendsConfig.serializer(), config)) })
+
+    /** Whose link there is in [text]; null when there is none. */
+    suspend fun friendsReadLink(text: String): Contact? = decodeCheckedWire(ask("friendsReadLink") { put("text", text) })
+
+    suspend fun friendsJoin(config: FriendsConfig) =
+        done("friendsJoin") { put("config", RustifyJson.encodeToJsonElement(FriendsConfig.serializer(), config)) }
+
+    /** What happened within [timeoutMs]. */
+    suspend fun friendsPoll(timeoutMs: Int): List<FriendsNews> = decodeCheckedWire(ask("friendsPoll") { put("timeoutMs", timeoutMs) })
+    suspend fun friendsState(): FriendsState = decodeCheckedWire(ask("friendsState"))
+    suspend fun friendsChat(id: String): List<ChatMessage> = decodeCheckedWire(ask("friendsChat") { put("id", id) })
+
+    /** [what] is one of `friends::Order`. */
+    suspend fun friendsDo(what: String, body: JsonObjectBuilder.() -> Unit) =
+        done("friendsDo") { put("order", buildJsonObject { put("what", what); body() }) }
+
+    suspend fun friendsLeave(forget: Boolean = false) = done("friendsLeave") { put("forget", forget) }
+
     /** Home Assistant, over the house's broker (`core_engine/src/home.rs`): [config] is a `home::Config`. */
     suspend fun homeJoin(config: JsonObject) = done("homeJoin") { put("config", config) }
     suspend fun homeState(state: JsonObject) = done("homeState") { put("state", state) }

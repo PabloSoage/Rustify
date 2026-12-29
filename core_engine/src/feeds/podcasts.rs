@@ -283,9 +283,36 @@ pub(crate) fn plain(html: &str) -> String {
             _ => {}
         }
     }
-    let out = out.replace("&nbsp;", " ").replace("&quot;", "\"").replace("&#39;", "'").replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&");
-    out.split_whitespace().collect::<Vec<_>>().join(" ")
+    entities(&out).split_whitespace().collect::<Vec<_>>().join(" ")
 }
+
+/// `&#8217;`, `&rsquo;` and their like as what they stand for; what is not one stays as it is.
+fn entities(text: &str) -> String {
+    let (mut out, mut rest) = (String::with_capacity(text.len()), text);
+    while let Some(at) = rest.find('&') {
+        out += &rest[..at];
+        rest = &rest[at..];
+        let known = rest.bytes().take(12).position(|b| b == b';').and_then(|end| {
+            let name = &rest[1..end];
+            let c = match name.strip_prefix('#') {
+                Some(n) => char::from_u32(n.strip_prefix(['x', 'X']).map_or_else(|| n.parse(), |hex| u32::from_str_radix(hex, 16)).ok()?)?,
+                None => NAMED.iter().find(|(n, _)| *n == name)?.1,
+            };
+            Some((c, end + 1))
+        });
+        let (c, long) = known.unwrap_or(('&', 1));
+        out.push(c);
+        rest = &rest[long..];
+    }
+    out + rest
+}
+
+/// The ones feeds use: letters come as themselves.
+#[rustfmt::skip]
+const NAMED: [(&str, char); 19] = [
+    ("amp", '&'), ("lt", '<'), ("gt", '>'), ("quot", '"'), ("apos", '\''), ("nbsp", ' '), ("rsquo", '’'), ("lsquo", '‘'), ("rdquo", '”'),
+    ("ldquo", '“'), ("ndash", '–'), ("mdash", '—'), ("hellip", '…'), ("bull", '•'), ("middot", '·'), ("laquo", '«'), ("raquo", '»'), ("iexcl", '¡'), ("iquest", '¿'),
+];
 
 fn short(text: String) -> String {
     if text.chars().count() <= 500 { text } else { text.chars().take(499).chain(['…']).collect() }
@@ -406,6 +433,11 @@ mod tests {
             let found = chapters::of::<MockEnv>(&format!("episode:https://ch.test/{n}.mp3"), "nowhere").await;
             assert_eq!(found.iter().map(|c| c.title.as_str()).collect::<Vec<_>>(), expected);
         }
+    }
+
+    #[test]
+    fn notes_are_read_without_their_html() {
+        assert_eq!(plain("<p>It&#8217;s&nbsp;&#x201C;here&rdquo;</p>&hellip; A&B; &unknown; &#0; R&amp;amp;B &"), "It’s “here” … A&B; &unknown; \0 R&amp;B &");
     }
 
     #[test]

@@ -335,6 +335,7 @@ private fun CategorySections(slot: SettingsSlot, shell: AppShell, host: ShellHos
         }
         SettingsSlot.DEVICES -> {
             MyDevicesSection()
+            FriendsSection()
             JamSettings()
             shell.SettingsSections(slot, host)
             MyServerSection(host.spotifyRepo, host.ytmRepo)

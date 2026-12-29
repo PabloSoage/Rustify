@@ -91,6 +91,11 @@ internal fun JamDialog(onDismiss: () -> Unit) {
                         TextButton(onClick = { if (!platform.share(invite)) platform.copyToClipboard("Jam", ui.code) }) {
                             Text(stringResource(Res.string.jam_share), color = AccentColor)
                         }
+                        val friends by com.varuna.rustify.friends.Friends.ui.collectAsState()
+                        if (friends.on) TextButton(onClick = {
+                            Overlays.sendTo = com.varuna.rustify.friends.Friends.ToSend("Jam", com.varuna.rustify.friends.SentThings.jam(ui.code))
+                            onDismiss()
+                        }) { Text(stringResource(Res.string.friends_send), color = AccentColor) }
                     }
                     Spacer(Modifier.height(8.dp))
                     Text(stringResource(Res.string.jam_people, ui.participants.size), color = Color.White, fontSize = 14.sp)

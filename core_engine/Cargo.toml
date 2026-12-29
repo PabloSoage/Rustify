@@ -133,6 +133,15 @@ hkdf = "0.12"
 # Already in the tree through reqwest; Jam deflates its payloads with it.
 flate2 = "1.1"
 sha2 = "0.10"
+# Friends (friends/): the keys, signatures and encryption of Nostr, and the sockets its relays speak through.
+k256 = { version = "0.14", default-features = false, features = ["schnorr", "std"] }
+chacha20 = "0.9"
+# A friend's link, for a camera to read.
+qrcodegen = "1.8"
+hmac = "0.12"
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 rumqttc = { version = "0.25.1", default-features = false, features = ["use-rustls-no-provider"] }
 

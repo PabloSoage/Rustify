@@ -4,6 +4,7 @@ package com.varuna.rustify.ui.screens
 
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Podcasts
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -105,6 +106,7 @@ fun LibraryScreen(
     modifier: Modifier = Modifier,
     onSmartPlaylists: () -> Unit = {},
     onBlend: () -> Unit = {},
+    onFriends: () -> Unit = {},
     onSounds: () -> Unit = {},
     onStations: () -> Unit = {},
     onPodcasts: () -> Unit = {},
@@ -367,6 +369,7 @@ fun LibraryScreen(
                                 Res.string.sounds to onSounds,
                                 Res.string.smart_playlists to onSmartPlaylists,
                                 Res.string.blend to onBlend,
+                                Res.string.friends to onFriends,
                                 Res.string.radio_stations to onStations,
                                 Res.string.podcasts to onPodcasts,
                                 Res.string.what_song to onWhatSong,
@@ -466,6 +469,7 @@ private fun LibraryMenu(
                 val icon = when (label) {
                     Res.string.smart_playlists -> Icons.Default.AutoAwesome
                     Res.string.blend -> Icons.Default.Group
+                    Res.string.friends -> Icons.Default.Forum
                     Res.string.radio_stations -> Icons.Default.Radio
                     Res.string.podcasts -> Icons.Default.Podcasts
                     Res.string.what_song -> Icons.Default.Mic

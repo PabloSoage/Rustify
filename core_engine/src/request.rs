@@ -12,7 +12,7 @@
 // `RESERVED` — none of these does.
 
 use crate::env::android::AndroidEnv as Real;
-use crate::{abx, plugin, alarm, autoeq, backup, blend, collection, convolve, dav, far, hum, noise, lyrics, color, lights, devices, feeds, games, get_runtime, insight, matcher, metrics, open_sources, playlists, chromecast, recognize, romanize, serialize_result, session, sounds, voice, youtube};
+use crate::{abx, plugin, alarm, autoeq, backup, blend, collection, convolve, dav, far, hum, noise, lyrics, color, lights, devices, feeds, friends, games, get_runtime, insight, matcher, metrics, open_sources, playlists, chromecast, recognize, romanize, serialize_result, session, sounds, voice, youtube};
 use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 
@@ -32,6 +32,15 @@ pub const METHODS: &[&str] = &[
     "devicesPublish",
     "devicesSend",
     "devicesLeave",
+    "friendsNewKey",
+    "friendsLink",
+    "friendsReadLink",
+    "friendsJoin",
+    "friendsPoll",
+    "friendsState",
+    "friendsChat",
+    "friendsDo",
+    "friendsLeave",
     "homeJoin",
     "homeState",
     "homePoll",
@@ -780,6 +789,44 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
         }
         "devicesPublish" => done(rt.block_on(devices::publish(&args["status"]))),
         "devicesSend" => done(rt.block_on(devices::send(&arg::<String>(args, "to")?, args["body"].clone()))),
+        // Friends (friends/mod.rs), over Nostr. The key is the person: whoever has it is them
+        "friendsNewKey" => json!({ "key": friends::new_key() }).to_string(),
+        // {config: {key, name, relays}} → {link, drawn}, connected or not
+        "friendsLink" => serialize_result(friends::link(&arg(args, "config")?).map(|link| json!({ "drawn": friends::drawn(&link), "link": link })).ok_or("not a key")),
+        // {text} → {id, name, …} of whose link it is, or null
+        "friendsReadLink" => serialize_result::<_, String>(Ok(friends::read_link(&arg::<String>(args, "text")?))),
+        "friendsJoin" => done(rt.block_on(friends::join(arg(args, "config")?))),
+        // {timeoutMs} → [{type: relays | friends | chat | message | request, …}]
+        "friendsPoll" => {
+            let wait = arg(args, "timeoutMs")?;
+            serialize_result::<_, String>(Ok(match friends::current() {
+                Some(f) => rt.block_on(f.poll(wait)),
+                None => Vec::new(),
+            }))
+        }
+        // {} → {open, friends: [contact + {unread, last, now}]}
+        "friendsState" => serialize_result(match friends::current() {
+            Some(f) => Ok(json!({ "open": f.open_relays(), "friends": rt.block_on(f.rows()) })),
+            None => Err("not connected"),
+        }),
+        // {id} → what was said with them, the oldest first
+        "friendsChat" => {
+            let id: String = arg(args, "id")?;
+            serialize_result(match friends::current() {
+                Some(f) => Ok(rt.block_on(f.chat(&id))),
+                None => Err("not connected"),
+            })
+        }
+        // {order: {what, …}} (friends::Order)
+        "friendsDo" => {
+            let order = arg(args, "order")?;
+            done(match friends::current() {
+                Some(f) => rt.block_on(f.obey(order)),
+                None => Err("not connected".into()),
+            })
+        }
+        // {forget}: with it, the friends and what was said go too
+        "friendsLeave" => done(rt.block_on(friends::leave(arg(args, "forget")?))),
         "devicesLeave" => {
             rt.block_on(devices::leave());
             json!({ "success": true }).to_string()
@@ -837,7 +884,7 @@ mod tests {
                 continue;
             }
             let answer: Value = serde_json::from_str(&answer(method, &json!({})).unwrap()).unwrap();
-            if *method == "devicesNewKey" {
+            if matches!(*method, "devicesNewKey" | "friendsNewKey") {
                 assert!(answer["key"].is_string());
                 continue;
             }

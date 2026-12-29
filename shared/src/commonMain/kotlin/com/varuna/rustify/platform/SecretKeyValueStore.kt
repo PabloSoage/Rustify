@@ -88,7 +88,7 @@ class SecretKeyValueStore(
          */
         val SETTINGS_SECRETS: Set<String> = setOf(
             "drive_oauth_refresh", "drive_oauth_access", "drive_appauth_state",
-            "drive_backup_key", "devices_key", "ytm_account_cookie",
+            "drive_backup_key", "devices_key", "friends_key", "ytm_account_cookie",
             "dz_arl", "dz_arl_working", "subsonic_password",
             "lastfm_api_key", "lastfm_secret", "lastfm_session", "listenbrainz_token",
             "dj_api_key", "dj_custom_providers", "dj_voice_cloud_key",

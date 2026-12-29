@@ -346,6 +346,10 @@ In the menu of Home, on every platform. What one cannot do says so.
   are: phone, computer, browser or iPhone. Guests can skip, pick and suggest songs; pausing stays on your own device. It goes through a public MQTT
   broker (or your own), **end-to-end encrypted**: the broker sees a hash and ciphertext, never the
   code or the queue.
+- **Friends** — Add someone by link or QR code, and both accept. Talk one to one, send songs that play on whatever they use, react,
+  invite to a Jam, and let each friend see what you are playing or what you play most (both off until you turn them on, friend by
+  friend). No account and no server of ours: messages are **end-to-end encrypted** and wait in public Nostr relays, or your own.
+  Nothing arrives while the app is closed; it does when you open it.
 - **Two rooms as one** — Your devices on the same song, brought together to hundredths of a second, with a control for what
   each speaker adds of its own.
 

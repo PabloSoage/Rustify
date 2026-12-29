@@ -36,6 +36,7 @@ pub mod window_style;
 #[cfg(feature = "secure-store")]
 pub mod secrets;
 pub mod far;
+pub mod friends;
 pub mod feel;
 pub mod insight;
 pub mod nn;
