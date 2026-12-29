@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.varuna.rustify.bridge.Chapter
 import com.varuna.rustify.bridge.CoreRequests
+import com.varuna.rustify.bridge.LocalAlbums
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.SessionAsk
 import com.varuna.rustify.bridge.SessionProgress
@@ -97,7 +98,7 @@ internal fun SessionSheet(track: FullTrack, player: PlayerController, onDismiss:
         scope.launch {
             val url = player.urlOf(track)
             if (url == null) { now = SessionProgress(error = "?"); return@launch }
-            val begun = SongInsights.asked("sessionStart") { SongInsights.ears.session(SessionAsk(id, track.album?.name ?: track.name, dir, cuts), url); true }
+            val begun = SongInsights.asked("sessionStart") { SongInsights.ears.session(SessionAsk(id, track.album?.name?.takeUnless { it == LocalAlbums.UNKNOWN } ?: track.name, dir, cuts), url); true }
             if (begun == true) asked++ else now = SessionProgress(error = "?")
         }
     }
