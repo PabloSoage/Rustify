@@ -87,6 +87,10 @@ impl Account {
         self.kept.lock().map(|k| k.is_some()).unwrap_or(false)
     }
 
+    pub fn user(&self) -> Option<String> {
+        self.kept.lock().ok()?.as_ref().map(|(user, _)| user.clone())
+    }
+
     /// Makes it, unless there is one already: the first to come may, the second may not.
     fn make(&self, user: &str, password: &str) -> std::io::Result<bool> {
         let mut salt = [0u8; 16];
@@ -335,7 +339,7 @@ fn may_make_account(extensions: &axum::http::Extensions, headers: &HeaderMap) ->
     !proxied(headers) && peer_of(extensions).is_some_and(home_network)
 }
 
-/// Lets through what needs no session (`/healthz`, `/login`, `/drive-callback.html`, `/mcp`, `/party`) and what has one, and gives one to a
+/// Lets through what needs no session (`/healthz`, `/login`, `/drive-callback.html`, `/mcp`, `/party`, `/pair`, `/rest`) and what has one, and gives one to a
 /// page opened at this machine (unless `--password-on-this-machine`); the API answers 401 to
 /// anything else and a page is sent to the login.
 pub async fn require(State(app): State<App>, request: Request, next: Next) -> Response {
@@ -345,7 +349,8 @@ pub async fn require(State(app): State<App>, request: Request, next: Next) -> Re
     // site, which carries no SameSite=Strict cookie.
     // `/mcp` has its own token (mcp.rs): an agent has no session.
     // A party's guests have its key (party.rs), and no session.
-    if path == "/healthz" || path == "/party" || path.starts_with("/party/") || path == "/mcp" || path == "/login" || path == "/drive-callback.html" {
+    // `/pair` wants a code made by a page with a session, and `/rest` its own password (subsonic.rs).
+    if path == "/pair" || path.starts_with("/rest/") || path == "/healthz" || path == "/party" || path.starts_with("/party/") || path == "/mcp" || path == "/login" || path == "/drive-callback.html" {
         return next.run(request).await;
     }
     if session_of(request.headers()).is_some_and(|id| app.sessions.contains(&id)) {
@@ -456,6 +461,69 @@ pub async fn login(
     };
     let cookie = session_cookie(&app, &id);
     (StatusCode::SEE_OTHER, [(header::LOCATION, "/".to_string()), (header::SET_COOKIE, cookie)]).into_response()
+}
+
+/// How long the code that brings an app in is good for, and how many wrong ones end it.
+const PAIR_FOR: Duration = Duration::from_secs(300);
+const PAIR_TRIES: u32 = 5;
+/// Nothing that is read as something else, since it may be typed.
+const PAIR_LETTERS: &[u8; 32] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+/// The code an app is let in with once, instead of the password.
+#[derive(Default)]
+pub struct Pairing(Mutex<Option<(String, Instant, u32)>>);
+
+impl Pairing {
+    fn make(&self) -> std::io::Result<String> {
+        let mut bytes = [0u8; 8];
+        getrandom::getrandom(&mut bytes).map_err(|e| std::io::Error::other(e.to_string()))?;
+        let code: String = bytes.iter().map(|b| char::from(PAIR_LETTERS[usize::from(b % 32)])).collect();
+        *self.0.lock().unwrap_or_else(|e| e.into_inner()) = Some((code.clone(), Instant::now(), 0));
+        Ok(code)
+    }
+
+    /// Good once.
+    fn take(&self, said: &str, now: Instant) -> bool {
+        let mut kept = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        let Some((code, made, wrong)) = kept.as_mut() else { return false };
+        let right = same(said.trim().to_ascii_uppercase().as_bytes(), code.as_bytes());
+        *wrong += 1;
+        let good = right && now.duration_since(*made) < PAIR_FOR;
+        if right || *wrong >= PAIR_TRIES || now.duration_since(*made) >= PAIR_FOR {
+            *kept = None;
+        }
+        good
+    }
+}
+
+/// `POST /api/pair`, with a session: a code for an app, and what its camera reads.
+pub async fn pair_code(State(app): State<App>, headers: HeaderMap) -> Response {
+    let Ok(code) = app.pairing.make() else { return StatusCode::INTERNAL_SERVER_ERROR.into_response() };
+    let address = crate::party::reached_at(&headers);
+    let link = address.as_deref().map(|at| url::form_urlencoded::Serializer::new("rustify://server?".to_string()).append_pair("at", at).append_pair("code", &code).finish());
+    axum::Json(serde_json::json!({
+        "code": code, "address": address, "link": link, "drawn": link.as_deref().map(crate::party::code), "seconds": PAIR_FOR.as_secs(),
+    }))
+    .into_response()
+}
+
+/// `POST /pair {code}`: the session of the app that says it.
+pub async fn pair(State(app): State<App>, ConnectInfo(peer): ConnectInfo<SocketAddr>, headers: HeaderMap, body: axum::body::Bytes) -> Response {
+    let who = visitor(peer.ip(), &headers);
+    if app.guard.must_wait(who, Instant::now()) {
+        return StatusCode::TOO_MANY_REQUESTS.into_response();
+    }
+    let said: serde_json::Value = serde_json::from_slice(&body).unwrap_or_default();
+    if !app.pairing.take(said["code"].as_str().unwrap_or_default(), Instant::now()) {
+        app.guard.got_wrong(who, Instant::now());
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        return StatusCode::UNAUTHORIZED.into_response();
+    }
+    app.guard.got_right(who);
+    match app.sessions.open() {
+        Ok(session) => axum::Json(serde_json::json!({ "session": session })).into_response(),
+        Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+    }
 }
 
 pub async fn logout(State(app): State<App>, headers: HeaderMap) -> Response {
@@ -702,6 +770,23 @@ small {{ color: #9a9a9a; }}
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_pairing_code_is_good_once_for_a_while_and_not_guessed() {
+        let (pairing, now) = (Pairing::default(), Instant::now());
+        assert!(!pairing.take("", now), "none was made");
+        let code = pairing.make().unwrap();
+        assert!(!pairing.take("AAAA", now));
+        assert!(pairing.take(&format!(" {} ", code.to_lowercase()), now));
+        assert!(!pairing.take(&code, now));
+        let code = pairing.make().unwrap();
+        assert!(!pairing.take(&code, now + PAIR_FOR + Duration::from_secs(1)));
+        let code = pairing.make().unwrap();
+        for _ in 0..PAIR_TRIES {
+            assert!(!pairing.take("nope", now));
+        }
+        assert!(!pairing.take(&code, now));
+    }
 
     #[test]
     fn comparison_needs_every_byte() {

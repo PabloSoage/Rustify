@@ -184,14 +184,18 @@ pub async fn vote(State(app): State<App>, Query(q): Query<HashMap<String, String
     }
 }
 
-/// Where the guests reach this server: as the page that opens the party did, unless that was by a name only this machine knows.
 fn address(headers: &HeaderMap, key: &str) -> Option<String> {
+    Some(format!("{}/party?k={key}", reached_at(headers)?))
+}
+
+/// Where others reach this server: as the page that asks did, unless that was by a name only this machine knows.
+pub fn reached_at(headers: &HeaderMap) -> Option<String> {
     let host = headers.get(header::HOST)?.to_str().ok()?;
     let (name, port) = host.rsplit_once(':').filter(|(_, p)| p.chars().all(|c| c.is_ascii_digit())).map_or((host, ""), |(n, p)| (n, p));
     let secure = headers.get("x-forwarded-proto").is_some_and(|p| p == "https");
     let name = if matches!(name, "localhost" | "127.0.0.1" | "[::1]") { own_address()?.to_string() } else { name.to_string() };
     let port = if port.is_empty() { String::new() } else { format!(":{port}") };
-    Some(format!("{}://{name}{port}/party?k={key}", if secure { "https" } else { "http" }))
+    Some(format!("{}://{name}{port}", if secure { "https" } else { "http" }))
 }
 
 /// This machine's address at home: the one it would go out by. Nothing is sent.
@@ -202,7 +206,7 @@ fn own_address() -> Option<std::net::IpAddr> {
 }
 
 /// The code to read with a phone, a row of ones and zeros a line.
-fn code(text: &str) -> Vec<String> {
+pub fn code(text: &str) -> Vec<String> {
     let Ok(qr) = qrcodegen::QrCode::encode_text(text, qrcodegen::QrCodeEcc::Medium) else { return Vec::new() };
     (0..qr.size()).map(|y| (0..qr.size()).map(|x| if qr.get_module(x, y) { '1' } else { '0' }).collect()).collect()
 }

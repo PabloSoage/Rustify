@@ -32,6 +32,11 @@ base64 = "0.22"
 argon2 = "0.5"
 # The code the guests of a party read with their phones (party.rs).
 qrcodegen = "1.8"
+# What a Subsonic player proves its password with (subsonic.rs).
+md-5 = "0.10"
+# A song's bytes as they arrive (hear.rs).
+http-body-util = "0.1"
+serde = { version = "1.0", features = ["derive"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 

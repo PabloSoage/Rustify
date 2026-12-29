@@ -11,7 +11,7 @@
 use std::path::{Path, PathBuf};
 
 use axum::body::Bytes;
-use axum::extract::State;
+use axum::extract::{Query, State};
 use axum::http::{header, StatusCode};
 use axum::response::{IntoResponse, Response};
 
@@ -45,7 +45,69 @@ fn own_stream(uri: &str, port: Option<u16>) -> Option<String> {
     (stream::plain(handle) && stream::plain(token)).then(|| format!("http://127.0.0.1:{port}/stream/{handle}?t={token}"))
 }
 
+/// An app's song, sent here to be heard: how long it waits for that.
+const WAITS: std::time::Duration = std::time::Duration::from_secs(3_600);
+const ENDINGS: [&str; 9] = ["m4a", "mp3", "flac", "webm", "ogg", "opus", "wav", "aac", "bin"];
+
+/// `<random>.<ending>` of [`upload`], put together again.
+fn uploaded(cache: &str, name: &str) -> Option<PathBuf> {
+    let (random, ending) = name.split_once('.')?;
+    let fine = random.len() == 24 && random.bytes().all(|b| b.is_ascii_hexdigit()) && ENDINGS.contains(&ending);
+    fine.then(|| Path::new(cache).join(format!("sent-{random}.{ending}")))
+}
+
+/// `POST /api/hear/upload?ending=m4a`: a song's bytes, from an app that lets this machine do its hearing. Answers the `uri`
+/// that `/api/hear` takes, once.
+pub async fn upload(State(app): State<App>, Query(q): Query<std::collections::HashMap<String, String>>, body: axum::body::Body) -> Response {
+    forget_sent(&app.stream_cache, WAITS);
+    let ending = q.get("ending").map(String::as_str).filter(|e| ENDINGS.contains(e)).unwrap_or("bin");
+    let Some(random) = random_name() else { return StatusCode::INTERNAL_SERVER_ERROR.into_response() };
+    let name = format!("{random}.{ending}");
+    let Some(path) = uploaded(&app.stream_cache, &name) else { return StatusCode::INTERNAL_SERVER_ERROR.into_response() };
+    // Deleted unless it gets here whole.
+    let mut kept = Source { uri: String::new(), fetched: Some(path.clone()) };
+    let Ok(mut file) = tokio::fs::File::create(&path).await else { return StatusCode::INSUFFICIENT_STORAGE.into_response() };
+    let mut body = body;
+    let mut size = 0;
+    while let Some(piece) = http_body_util::BodyExt::frame(&mut body).await {
+        let Ok(piece) = piece else { return StatusCode::BAD_REQUEST.into_response() };
+        let Ok(piece) = piece.into_data() else { continue };
+        size += piece.len();
+        if size > MOST_BYTES {
+            return StatusCode::PAYLOAD_TOO_LARGE.into_response();
+        }
+        if tokio::io::AsyncWriteExt::write_all(&mut file, &piece).await.is_err() {
+            return StatusCode::INSUFFICIENT_STORAGE.into_response();
+        }
+    }
+    if size == 0 || tokio::io::AsyncWriteExt::flush(&mut file).await.is_err() {
+        return StatusCode::BAD_REQUEST.into_response();
+    }
+    kept.fetched = None;
+    axum::Json(serde_json::json!({ "uri": format!("upload:{name}") })).into_response()
+}
+
+/// Deletes the songs sent longer than [than] ago that nobody asked to hear.
+pub fn forget_sent(cache: &str, than: std::time::Duration) {
+    for entry in std::fs::read_dir(cache).into_iter().flatten().flatten() {
+        let old = entry.metadata().and_then(|m| m.modified()).is_ok_and(|t| t.elapsed().is_ok_and(|e| e >= than));
+        if old && entry.file_name().to_string_lossy().starts_with("sent-") {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
+
+fn random_name() -> Option<String> {
+    let mut name = [0u8; 12];
+    getrandom::getrandom(&mut name).ok()?;
+    Some(name.iter().map(|b| format!("{b:02x}")).collect())
+}
+
 async fn source(app: &App, uri: &str) -> Option<Source> {
+    if let Some(name) = uri.strip_prefix("upload:") {
+        let path = uploaded(&app.stream_cache, name).filter(|p| p.is_file())?;
+        return Some(Source { uri: path.to_string_lossy().into_owned(), fetched: Some(path) });
+    }
     if let Some(uri) = own_stream(uri, app.stream_port) {
         return Some(Source { uri, fetched: None });
     }
@@ -63,9 +125,7 @@ async fn source(app: &App, uri: &str) -> Option<Source> {
         "audio/webm" | "video/webm" => "webm",
         _ => "bin",
     };
-    let mut name = [0u8; 12];
-    getrandom::getrandom(&mut name).ok()?;
-    let name: String = name.iter().map(|b| format!("{b:02x}")).collect();
+    let name = random_name()?;
     let path = Path::new(&app.stream_cache).join(format!("hearing-{name}.{ending}"));
     // From here on it is deleted whatever happens.
     let source = Source { uri: path.to_string_lossy().into_owned(), fetched: Some(path.clone()) };
@@ -165,6 +225,14 @@ mod tests {
         }
         assert_eq!(own_stream("http://127.0.0.1:4123/stream/ab?t=cd", None), None);
         assert!(!fetch::allowed(&reqwest::Url::parse("http://127.0.0.1:4123/stream/ab?t=cd").unwrap()));
+    }
+
+    #[test]
+    fn a_song_sent_is_named_by_nothing_but_its_own_name() {
+        assert!(uploaded("/c", "0123456789abcdef01234567.m4a").unwrap().ends_with("sent-0123456789abcdef01234567.m4a"));
+        for bad in ["../x.m4a", "0123456789abcdef01234567.exe", "0123456789abcdef01234567", "0123456789abcdef0123456/.m4a", ""] {
+            assert_eq!(uploaded("/c", bad), None, "{bad}");
+        }
     }
 
     #[test]

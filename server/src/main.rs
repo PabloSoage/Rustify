@@ -17,6 +17,8 @@ mod mcp;
 mod party;
 mod spotify_window;
 mod stream;
+mod subsonic;
+mod vault;
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
@@ -91,6 +93,12 @@ pub struct Inner {
     pub mcp: mcp::Mcp,
     /// What the guests of a party ask for.
     pub party: party::Party,
+    /// The code an app is let in with.
+    pub pairing: auth::Pairing,
+    /// The music, for the players that speak Subsonic.
+    pub subsonic: subsonic::Subsonic,
+    /// The copy the devices keep in step through.
+    pub vault: vault::Vault,
     pub secure_cookies: bool,
     /// A page opened at this machine needs no password (`--password-on-this-machine` turns it off).
     pub trust_this_machine: bool,
@@ -195,6 +203,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         None => None,
     };
 
+    hear::forget_sent(&stream_cache.to_string_lossy(), std::time::Duration::ZERO);
     let app = App(Arc::new(Inner {
         core,
         token: args.token.clone().map(|t| t.trim().to_string()).filter(|t| !t.is_empty()),
@@ -203,6 +212,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         guard: auth::Guard::default(),
         mcp: mcp::Mcp::load(&data),
         party: party::Party::default(),
+        pairing: auth::Pairing::default(),
+        subsonic: subsonic::Subsonic::load(&data, args.music_dirs.iter().chain(&download_dir).cloned().collect()),
+        vault: vault::Vault::load(data.join("vault"))?,
         secure_cookies: args.secure_cookies,
         trust_this_machine: !args.password_on_this_machine,
         stream_port,
@@ -231,6 +243,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/mcp/next", get(mcp::next))
         .route("/api/mcp/answer/{id}", post(mcp::answer))
         .route("/api/party", post(party::host))
+        .route("/api/pair", post(auth::pair_code))
+        .route("/pair", post(auth::pair).layer(DefaultBodyLimit::max(1024)))
+        .route("/api/subsonic", post(subsonic::set))
+        .route("/rest/{method}", get(subsonic::rest).post(subsonic::rest))
+        .route("/api/vault/{name}", get(vault::get).put(vault::put).layer(DefaultBodyLimit::max(MAX_CALL_BYTES)))
         .route("/party", get(party::page))
         .route("/party/state", get(party::state))
         .route("/party/search", get(party::search))
@@ -239,6 +256,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/stream/{handle}", get(stream::forward))
         .route("/api/file", post(files::handle).layer(DefaultBodyLimit::max(MAX_CALL_BYTES)))
         .route("/api/hear", post(hear::hear).layer(DefaultBodyLimit::max(64 * 1024)))
+        .route("/api/hear/upload", post(hear::upload).layer(DefaultBodyLimit::disable()))
         .route("/api/raw/{*path}", get(files::raw))
         .route("/api/fetch", any(fetch::forward).layer(DefaultBodyLimit::max(MAX_CALL_BYTES)));
     let router = match args.web_root.as_ref().filter(|root| root.join("index.html").is_file()) {
