@@ -1,5 +1,6 @@
 package com.varuna.rustify.update
 
+import com.varuna.rustify.platform.proxied
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInfo
@@ -53,6 +54,7 @@ object AppUpdate {
 
     private val client by lazy {
         OkHttpClient.Builder()
+            .proxied()
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .build()

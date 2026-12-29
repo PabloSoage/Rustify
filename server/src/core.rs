@@ -18,6 +18,8 @@ use tokio::sync::{oneshot, Semaphore};
 #[cfg(test)]
 pub const RESERVED: &[&str] = &[
     "giveMemoryBack",
+    // The way out of everybody's requests is the server's to choose (`--proxy`).
+    "setProxy",
     "davScan",
     "davLook",
     "davCover",

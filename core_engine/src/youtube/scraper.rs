@@ -12,11 +12,12 @@
 use crate::youtube::models::YouTubeTrack;
 use rustypipe::client::RustyPipeBuilder;
 
-use std::sync::OnceLock;
+use std::sync::RwLock;
 
 /// Global singleton RustyPipe client. Built once on first use and cached.
 /// This eliminates repeated disk cache reads, version fetches, and TLS setup overhead on every track resolution.
-static RUSTYPIPE_CLIENT: OnceLock<rustypipe::client::RustyPipe> = OnceLock::new();
+/// With the way out it was made for (`proxy::turn`).
+static RUSTYPIPE_CLIENT: RwLock<Option<(u64, rustypipe::client::RustyPipe)>> = RwLock::new(None);
 
 /// Public no-arg getter for YTM modules. Returns a `Result` (never panics) so that
 /// callers can serialize a graceful `null`/`[]` instead of crashing the whole app.
@@ -33,14 +34,16 @@ pub fn get_client() -> Result<rustypipe::client::RustyPipe, Box<dyn std::error::
 /// Get or initialise the global RustyPipe client.
 /// On Android the cache directory is set by the JNI layer via `init_cache_dir`.
 fn get_client_internal(cache_dir: &str) -> Result<rustypipe::client::RustyPipe, Box<dyn std::error::Error>> {
-    if let Some(rp) = RUSTYPIPE_CLIENT.get() {
-        return Ok(rp.clone());
+    let turn = crate::proxy::turn();
+    if let Some((at, rp)) = &*RUSTYPIPE_CLIENT.read().unwrap_or_else(|e| e.into_inner()) {
+        if *at == turn {
+            return Ok(rp.clone());
+        }
     }
     let rp = RustyPipeBuilder::new()
         .storage_dir(cache_dir)
-        .build()?;
-    // Ignore error if another thread won the race.
-    let _ = RUSTYPIPE_CLIENT.set(rp.clone());
+        .build_with_client(crate::proxy::through(reqwest::Client::builder()))?;
+    *RUSTYPIPE_CLIENT.write().unwrap_or_else(|e| e.into_inner()) = Some((turn, rp.clone()));
     Ok(rp)
 }
 

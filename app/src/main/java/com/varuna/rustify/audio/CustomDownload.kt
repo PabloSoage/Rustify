@@ -22,7 +22,7 @@ object CustomDownload {
     suspend fun probe(url: String): Result<CustomProbe> = withContext(Dispatchers.IO) {
         runCatching {
             try { DownloadManager.initDeferred.await() } catch (_: Exception) {}
-            val info = YoutubeDL.getInstance().getInfo(url.trim())
+            val info = YoutubeDL.getInstance().getInfo(YoutubeDLRequest(url.trim()).proxied())
             val formats = info.formats ?: emptyList()
             val video = ArrayList<CustomFormat>()
             val audio = ArrayList<CustomFormat>()
@@ -80,7 +80,7 @@ object CustomDownload {
             // Video may be video-only -> merge with bestaudio; if the format already has audio, the
             // "/formatId" fallback covers it. Audio -> download the format as-is (original container).
             val selector = if (isAudio) formatId else "$formatId+bestaudio/$formatId"
-            val req = YoutubeDLRequest(url.trim()).apply {
+            val req = YoutubeDLRequest(url.trim()).proxied().apply {
                 addOption("-f", selector)
                 addOption("-o", outTemplate)
                 addOption("--no-check-certificate")

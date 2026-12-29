@@ -336,4 +336,14 @@
     <string name="server_only_here">This server only answers to its own machine. Start it with --bind 0.0.0.0:8484 for others to reach it.</string>
     <string name="without_card">Draw without the graphics card</string>
     <string name="without_card_desc">Uses less memory and more processor, for old or shared computers. From the next start.</string>
+    <string name="volume">Volume</string>
+    <string name="volume_mute">Mute</string>
+    <string name="volume_unmute">Unmute</string>
+    <string name="proxy_title">Proxy</string>
+    <string name="proxy_desc">Everything Rustify asks goes through it: Spotify, search, songs, lyrics, covers, downloads and updates. If it does not answer, nothing goes out by another way.</string>
+    <string name="proxy_none">No proxy</string>
+    <string name="proxy_address">Address and port</string>
+    <string name="proxy_works">It works: Rustify goes out through the proxy.</string>
+    <string name="proxy_limits">What is on this device or in your home network goes straight. The sign-in pages cannot use a SOCKS5 proxy that asks for a password.</string>
+    <string name="proxy_web">The server is the one that goes out: start it with --proxy socks5://host:port or http://host:port.</string>
 </resources>

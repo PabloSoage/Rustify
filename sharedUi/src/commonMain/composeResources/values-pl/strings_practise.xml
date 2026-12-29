@@ -336,4 +336,14 @@
     <string name="server_only_here">Ten serwer odpowiada tylko własnemu komputerowi. Uruchom go z --bind 0.0.0.0:8484, aby inne mogły się z nim połączyć.</string>
     <string name="without_card">Rysuj bez karty graficznej</string>
     <string name="without_card_desc">Mniej pamięci, więcej procesora, dla starych lub współdzielonych komputerów. Od następnego uruchomienia.</string>
+    <string name="volume">Głośność</string>
+    <string name="volume_mute">Wycisz</string>
+    <string name="volume_unmute">Wyłącz wyciszenie</string>
+    <string name="proxy_title">Proxy</string>
+    <string name="proxy_desc">Wszystko, o co pyta Rustify, idzie przez nie: Spotify, wyszukiwanie, utwory, teksty, okładki, pobieranie i aktualizacje. Jeśli nie odpowiada, nic nie wychodzi inną drogą.</string>
+    <string name="proxy_none">Bez proxy</string>
+    <string name="proxy_address">Adres i port</string>
+    <string name="proxy_works">Działa: Rustify łączy się przez proxy.</string>
+    <string name="proxy_limits">To, co jest na tym urządzeniu lub w sieci domowej, jest osiągane bezpośrednio. Strony logowania nie mogą używać proxy SOCKS5 z hasłem.</string>
+    <string name="proxy_web">Z siecią łączy się serwer: uruchom go z --proxy socks5://host:port lub http://host:port.</string>
 </resources>

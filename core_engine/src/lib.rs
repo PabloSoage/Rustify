@@ -71,6 +71,7 @@ pub mod resample;
 pub mod memory;
 pub mod metrics;
 pub mod player;
+pub mod proxy;
 pub mod plugin;
 pub mod scrobble;
 pub mod jam;

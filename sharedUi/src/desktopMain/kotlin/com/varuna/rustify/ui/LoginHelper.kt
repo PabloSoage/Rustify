@@ -36,6 +36,9 @@ internal sealed interface LoginOutcome {
  * Google's page, and the answer `{"cookie":"…"}`: every cookie music.youtube.com is sent.
  */
 internal object LoginHelper {
+    /** The way out for its pages. Without the password, which its window asks for where the system's browser can. */
+    fun proxy(): List<String> = com.varuna.rustify.platform.NetworkProxy.now.value.let { if (it.on) listOf("--proxy", it.url(secrets = false)) else emptyList() }
+
     private val windows = System.getProperty("os.name").orEmpty().lowercase().contains("win")
     private val fileName = if (windows) "rustify-login.exe" else "rustify-login"
 
@@ -115,6 +118,7 @@ internal class LoginSession(
                     add("--watch-stdin")
                     if (youtubeMusic) add("--youtube-music")
                     if (silentRefresh) add("--refresh")
+                    addAll(LoginHelper.proxy())
                     profileDir?.let {
                         add("--profile-dir")
                         add(it.absolutePath)

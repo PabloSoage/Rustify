@@ -1,6 +1,7 @@
 // sharedUi/src/desktopMain/kotlin/com/varuna/rustify/ui/DesktopUpdate.kt
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.platform.proxied
 import com.varuna.rustify.platform.AppDirs
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -61,6 +62,7 @@ object DesktopUpdate {
 
     private val client by lazy {
         OkHttpClient.Builder()
+            .proxied()
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .build()

@@ -28,6 +28,10 @@ interface PlayerController {
     val savedQueues: StateFlow<List<SavedQueues.SavedQueue>>
     val activeSavedQueue: StateFlow<String?>
     val sleepTracks: StateFlow<Int>
+
+    /** Rustify's own volume, from 0 to 1; null on phones, whose buttons are the volume. */
+    val volume: StateFlow<Float>? get() = null
+    fun setVolume(level: Float) {}
     val sleepTimer: StateFlow<Long?>
     val isWebPlayerMode: Boolean
 

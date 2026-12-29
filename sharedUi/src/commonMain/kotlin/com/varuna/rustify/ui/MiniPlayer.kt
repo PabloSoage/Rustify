@@ -13,6 +13,9 @@ import androidx.compose.animation.core.Animatable
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -43,6 +46,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -50,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.varuna.rustify.bridge.FullTrack
+import com.varuna.rustify.bridge.SimpleArtist
 import com.varuna.rustify.bridge.TrackFavorites
 import com.varuna.rustify.bridge.effectiveCoverUrl
 import com.varuna.rustify.ui.components.SpotifyLikeButton
@@ -72,7 +80,12 @@ fun MiniPlayer(
     onSkipNext: () -> Unit,
     onSeek: (Long) -> Unit,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** The song's album and artists, where there is room to aim at them; elsewhere the whole bar opens the player. */
+    onTitle: (() -> Unit)? = null,
+    onArtist: ((SimpleArtist) -> Unit)? = null,
+    /** After the buttons, where there is room. */
+    more: @Composable () -> Unit = {},
 ) {
     val spotifyGreen = AccentColor
     val imgUrl = track.effectiveCoverUrl()
@@ -130,11 +143,20 @@ fun MiniPlayer(
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
-                    modifier = Modifier.bouncingMarquee()
+                    modifier = Modifier.bouncingMarquee().link(stringResource(Res.string.track_menu_go_album), onTitle)
                 )
                 // While dragging, where it would land: here, since a finger covers the bar itself.
                 val dragMs = seek.dragMs
-                Text(
+                val openable = if (dragMs == null && onArtist != null) track.artists.filter { it.id.isNotBlank() } else emptyList()
+                if (openable.isNotEmpty() && onArtist != null) Row(Modifier.bouncingMarquee()) {
+                    track.artists.forEachIndexed { i, artist ->
+                        if (i > 0) Text(", ", color = Color.LightGray, fontSize = 12.sp, maxLines = 1)
+                        Text(
+                            artist.name, color = Color.LightGray, fontSize = 12.sp, maxLines = 1,
+                            modifier = Modifier.link(stringResource(Res.string.track_options_view_artist), if (artist in openable) ({ onArtist(artist) }) else null),
+                        )
+                    }
+                } else Text(
                     text = if (dragMs != null) "${clock(dragMs)} / ${clock(durationMs)}"
                     else if (com.varuna.rustify.bridge.TrackRef.isRadio(track.id) && com.varuna.rustify.bridge.Feeds.onAir.isNotEmpty()) com.varuna.rustify.bridge.Feeds.onAir
                     else track.artists.joinToString(", ") { it.name },
@@ -202,7 +224,20 @@ fun MiniPlayer(
                     modifier = Modifier.size(24.dp)
                 )
             }
+            more()
         }
+    }
+}
+
+/** Underlined under the pointer, as a link; the text as it was with nothing to open. */
+@Composable
+private fun Modifier.link(label: String, open: (() -> Unit)?): Modifier {
+    if (open == null) return this
+    val pointer = remember { MutableInteractionSource() }
+    val over by pointer.collectIsHoveredAsState()
+    return hoverable(pointer).pointerHoverIcon(PointerIcon.Hand).clickable(pointer, null, onClickLabel = label) { open() }.drawWithContent {
+        drawContent()
+        if (over) drawLine(Color.White, Offset(0f, size.height - 1f), Offset(size.width, size.height - 1f), 1.dp.toPx())
     }
 }
 

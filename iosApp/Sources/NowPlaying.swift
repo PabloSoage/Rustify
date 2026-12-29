@@ -116,7 +116,7 @@ final class NowPlaying {
     private func loadArtwork(_ track: FullTrack, key: String) {
         // Spotify lists the largest first; a YouTube Music track has the one.
         guard let address = track.album?.images.first?.url, let url = URL(string: address) else { return }
-        URLSession.shared.dataTask(with: url) { [weak self] data, _, _ in
+        IosProxy.shared.session().dataTask(with: url) { [weak self] data, _, _ in
             guard let data, let image = UIImage(data: data) else { return }
             DispatchQueue.main.async {
                 guard let self, self.artworkKey == key else { return }

@@ -5,7 +5,9 @@ import com.varuna.rustify.bridge.NativeEngine
 import com.varuna.rustify.engine.CorePlayerBackend
 import com.varuna.rustify.engine.PlayerUi
 import com.varuna.rustify.engine.QueuePlayer
+import com.varuna.rustify.platform.NetworkProxy
 import com.varuna.rustify.platform.RememberedSecrets
+import com.varuna.rustify.platform.SecretKeyValueStore
 import com.varuna.rustify.platform.SecretStorage
 import com.varuna.rustify.platform.UserDefaultsStore
 import com.varuna.rustify.platform.defaultLanguage
@@ -18,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import platform.Foundation.NSUserDefaults
 
 /**
  * What the Swift app talks to: one object, callbacks instead of coroutines, plain types.
@@ -46,6 +49,8 @@ class IosController(keychain: SecretStorage, everySecret: () -> Map<String, Stri
 
     /** Call once at launch with the app's Application Support and Caches folders. */
     fun start(dataDir: String, cacheDir: String) {
+        // Before anything is asked of the network. The store of the app's settings, as `IosAppPlatform` opens it.
+        NetworkProxy.load(SecretKeyValueStore(SecretKeyValueStore.SETTINGS_SECRETS, secrets, UserDefaultsStore(NSUserDefaults(suiteName = "com.varuna.rustify.rustify_settings"))))
         // Read while the core starts: the first screen asks for them on the main queue.
         scope.launch(Dispatchers.IO) { secrets.secretFor("") }
         scope.launch {

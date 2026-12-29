@@ -336,4 +336,14 @@
     <string name="server_only_here">Bu sunucu yalnızca kendi makinesine yanıt verir. Başkaları ulaşsın diye --bind 0.0.0.0:8484 ile başlat.</string>
     <string name="without_card">Ekran kartı olmadan çiz</string>
     <string name="without_card_desc">Eski veya paylaşılan bilgisayarlar için daha az bellek, daha çok işlemci kullanır. Sonraki açılıştan itibaren.</string>
+    <string name="volume">Ses düzeyi</string>
+    <string name="volume_mute">Sesi kapat</string>
+    <string name="volume_unmute">Sesi aç</string>
+    <string name="proxy_title">Proxy</string>
+    <string name="proxy_desc">Rustify’ın istediği her şey onun üzerinden gider: Spotify, arama, şarkılar, sözler, kapaklar, indirmeler ve güncellemeler. Yanıt vermezse hiçbir şey başka yoldan çıkmaz.</string>
+    <string name="proxy_none">Proxy yok</string>
+    <string name="proxy_address">Adres ve bağlantı noktası</string>
+    <string name="proxy_works">Çalışıyor: Rustify proxy üzerinden çıkıyor.</string>
+    <string name="proxy_limits">Bu cihazda veya ev ağında olanlara doğrudan ulaşılır. Oturum açma sayfaları parola isteyen bir SOCKS5 proxy’sini kullanamaz.</string>
+    <string name="proxy_web">Ağa çıkan sunucudur: --proxy socks5://sunucu:port veya http://sunucu:port ile başlatın.</string>
 </resources>

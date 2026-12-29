@@ -17,6 +17,7 @@ private val DISK = setOf(Kind.ANDROID, Kind.DESKTOP)
 internal val SETTINGS_INDEX = listOf(
     Indexed(Res.string.settings_language, SettingsSlot.LOOK, ALL),
     Indexed(Res.string.appearance, SettingsSlot.LOOK, ALL),
+    Indexed(Res.string.floating_player, SettingsSlot.LOOK, setOf(Kind.DESKTOP)),
     Indexed(Res.string.without_card, SettingsSlot.LOOK, setOf(Kind.DESKTOP)),
     Indexed(Res.string.lights, SettingsSlot.LOOK, HERE),
     Indexed(Res.string.settings_autoplay_radio, SettingsSlot.PLAYBACK, ALL),
@@ -67,6 +68,7 @@ internal val SETTINGS_INDEX = listOf(
     Indexed(Res.string.settings_data_export, SettingsSlot.BACKUP, ALL),
     Indexed(Res.string.settings_local_data, SettingsSlot.BACKUP, ALL),
     Indexed(Res.string.settings_advanced_data, SettingsSlot.BACKUP, ALL),
+    Indexed(Res.string.proxy_title, SettingsSlot.ADVANCED, ALL),
     Indexed(Res.string.settings_diagnostics, SettingsSlot.ADVANCED, ALL),
     Indexed(Res.string.settings_rustify_link, SettingsSlot.ADVANCED, ALL),
     Indexed(Res.string.settings_share_as_rustify, SettingsSlot.ADVANCED, ALL),

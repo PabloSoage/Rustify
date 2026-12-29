@@ -8,6 +8,8 @@ use super::{
     TryEnvFuture,
 };
 
+use crate::proxy::Kept;
+
 use std::path::PathBuf;
 use std::sync::OnceLock;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -19,7 +21,7 @@ static STORAGE_DIR: OnceLock<PathBuf> = OnceLock::new();
 
 /// One client for the whole process: connection pooling and TLS session reuse are most of the
 /// latency budget on mobile.
-static HTTP: OnceLock<reqwest::Client> = OnceLock::new();
+static HTTP: Kept = Kept::new();
 
 /// Sets the directory persisted keys are written to. Idempotent; the first call wins.
 pub fn init_storage_dir(dir: &str) {
@@ -49,26 +51,22 @@ const DOWNLOAD_TIMEOUT_MS: u64 = 10 * 60 * 1000;
 /// middle of the third minute — and it would look like a network problem rather than like ours.
 ///
 /// The connect timeout stays: failing to reach the CDN at all still has to give up.
-static STREAMING_HTTP: OnceLock<reqwest::Client> = OnceLock::new();
+static STREAMING_HTTP: Kept = Kept::new();
 
-fn streaming_client() -> &'static reqwest::Client {
-    STREAMING_HTTP.get_or_init(|| {
+fn streaming_client() -> reqwest::Client {
+    STREAMING_HTTP.get(|| {
         reqwest::Client::builder()
             .connect_timeout(Duration::from_secs(10))
             .pool_idle_timeout(Duration::from_secs(30))
-            .build()
-            .unwrap_or_else(|_| reqwest::Client::new())
     })
 }
 
-fn http_client() -> &'static reqwest::Client {
-    HTTP.get_or_init(|| {
+fn http_client() -> reqwest::Client {
+    HTTP.get(|| {
         reqwest::Client::builder()
             .connect_timeout(Duration::from_secs(10))
             .timeout(DEFAULT_REQUEST_TIMEOUT)
             .pool_idle_timeout(Duration::from_secs(30))
-            .build()
-            .unwrap_or_else(|_| reqwest::Client::new())
     })
 }
 
@@ -83,7 +81,7 @@ static PINNED_HTTP: OnceLock<std::sync::Mutex<std::collections::HashMap<String, 
 
 fn pinned_client(host: &str, addrs: &[std::net::SocketAddr]) -> reqwest::Client {
     let key = {
-        let mut key = String::from(host);
+        let mut key = format!("{}|{host}", crate::proxy::turn());
         for addr in addrs {
             key.push('|');
             key.push_str(&addr.to_string());
@@ -97,7 +95,7 @@ fn pinned_client(host: &str, addrs: &[std::net::SocketAddr]) -> reqwest::Client 
         }
     }
 
-    let client = reqwest::Client::builder()
+    let client = crate::proxy::through(reqwest::Client::builder())
         .connect_timeout(Duration::from_secs(10))
         .timeout(DEFAULT_REQUEST_TIMEOUT)
         .pool_idle_timeout(Duration::from_secs(30))
@@ -106,7 +104,7 @@ fn pinned_client(host: &str, addrs: &[std::net::SocketAddr]) -> reqwest::Client 
         // device's own, for one. `addon::transport::careful` follows, judging each.
         .redirect(reqwest::redirect::Policy::none())
         .build()
-        .unwrap_or_else(|_| reqwest::Client::new());
+        .expect("the TLS roots are built in");
 
     if let Ok(mut map) = map.lock() {
         // Bounded: an add-on list is short, and this is not a general-purpose cache. Clearing
@@ -122,7 +120,7 @@ fn pinned_client(host: &str, addrs: &[std::net::SocketAddr]) -> reqwest::Client 
 /// The client for a request: the shared one, or a pinned one when the caller approved addresses.
 fn client_for(req: &HttpRequest) -> reqwest::Client {
     if req.pin_to.is_empty() {
-        return http_client().clone();
+        return http_client();
     }
     match reqwest::Url::parse(&req.url)
         .ok()
@@ -131,7 +129,7 @@ fn client_for(req: &HttpRequest) -> reqwest::Client {
         Some(host) => pinned_client(&host, &req.pin_to),
         // A URL with no host cannot be pinned and cannot be fetched either; let the normal client
         // produce the normal error rather than inventing one here.
-        None => http_client().clone(),
+        None => http_client(),
     }
 }
 

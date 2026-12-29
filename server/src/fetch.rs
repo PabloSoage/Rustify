@@ -54,7 +54,9 @@ impl reqwest::dns::Resolve for Judged {
 /// The client behind `/api/fetch`: it follows redirects, as the platforms' clients do, each one judged as
 /// the first URL was.
 pub fn client() -> reqwest::Result<reqwest::Client> {
-    builder().build()
+    // Through a proxy the names are its to look up, so there only the addresses written as such are judged here, and the names
+    // of this machine; and what that proxy reaches at home is the proxy's.
+    core_engine::proxy::through(builder()).build()
 }
 
 fn builder() -> reqwest::ClientBuilder {

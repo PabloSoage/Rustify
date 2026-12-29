@@ -336,4 +336,14 @@
     <string name="server_only_here">Server ini hanya menjawab mesinnya sendiri. Jalankan dengan --bind 0.0.0.0:8484 agar yang lain bisa menjangkaunya.</string>
     <string name="without_card">Gambar tanpa kartu grafis</string>
     <string name="without_card_desc">Memakai lebih sedikit memori dan lebih banyak prosesor, untuk komputer lama atau bersama. Mulai pembukaan berikutnya.</string>
+    <string name="volume">Volume</string>
+    <string name="volume_mute">Bisukan</string>
+    <string name="volume_unmute">Bunyikan</string>
+    <string name="proxy_title">Proxy</string>
+    <string name="proxy_desc">Semua yang diminta Rustify melewatinya: Spotify, pencarian, lagu, lirik, sampul, unduhan, dan pembaruan. Jika tidak menjawab, tidak ada yang keluar lewat jalan lain.</string>
+    <string name="proxy_none">Tanpa proxy</string>
+    <string name="proxy_address">Alamat dan port</string>
+    <string name="proxy_works">Berhasil: Rustify keluar lewat proxy.</string>
+    <string name="proxy_limits">Yang ada di perangkat ini atau di jaringan rumah diakses langsung. Halaman masuk tidak dapat memakai proxy SOCKS5 yang meminta kata sandi.</string>
+    <string name="proxy_web">Yang keluar ke jaringan adalah server: jalankan dengan --proxy socks5://host:port atau http://host:port.</string>
 </resources>

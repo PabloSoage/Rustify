@@ -465,6 +465,11 @@ object NativeEngine {
         now("setLanguage") { put("lang", langCode) }
     }
 
+    /** Memory only: which way everything the core asks goes out; empty for straight (`NetworkProxy`). */
+    fun setProxyNative(address: String) {
+        now("setProxy") { put("address", address) }
+    }
+
     // ── Spotify: authentication. ────────────────────────────────────────────────────────────────
 
     /** Authenticates with the session cookie: `{"success":true,"user":{…}}` or a failure. */

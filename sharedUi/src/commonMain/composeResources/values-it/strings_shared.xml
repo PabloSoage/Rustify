@@ -317,7 +317,8 @@ Ctrl + ↑ ↓: volume</string>
     <string name="discord_status">Mostra sul profilo cosa ascolto</string>
     <string name="discord_status_desc">Discord deve essere aperto su questo computer. Chi vede il tuo profilo vede il brano.</string>
     <string name="floating_player">Player mobile</string>
-    <string name="floating_player_desc">Uno piccolo sopra tutte le finestre, con il testo in tempo reale.</string>
+    <string name="floating_player_desc">Uno piccolo sopra tutte le finestre, con il testo mentre viene cantato, in tre dimensioni. Intanto Rustify aspetta nell’area di notifica.</string>
+    <string name="floating_size">Dimensione</string>
     <string name="floating_close">Chiudi</string>
     <string name="alarm">Sveglia</string>
     <string name="alarm_time">Cambia l’ora</string>

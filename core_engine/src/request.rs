@@ -19,6 +19,7 @@ use serde_json::{json, Value};
 /// Every method answered here, for `ffi::METHODS`'s test and the header.
 pub const METHODS: &[&str] = &[
     "giveMemoryBack",
+    "setProxy",
     "romanize",
     "listenAgain",
     "spotifyRecentPlays",
@@ -323,6 +324,7 @@ fn mashup(dir: &str, voice: &str, base: &str) -> Result<Mashup, String> {
 fn run(method: &str, args: &Value) -> Result<String, String> {
     let rt = get_runtime();
     Ok(match method {
+        "setProxy" => done(crate::proxy::choose(&arg::<String>(args, "address")?)),
         "giveMemoryBack" => {
             crate::memory::give_back();
             done(Ok::<_, String>(()))

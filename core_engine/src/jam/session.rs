@@ -176,6 +176,7 @@ pub(crate) fn connection(opts: MqttOptions) -> (AsyncClient, EventLoop) {
     let mut net = rumqttc::NetworkOptions::new();
     net.set_connection_timeout(ATTEMPT_SECS);
     net.set_tcp_nodelay(true);
+    net.set_dialer(|host, port| Box::pin(async move { Ok(Box::new(crate::proxy::dial(&host, port).await?) as Box<dyn rumqttc::AsyncReadWrite>) }));
     eventloop.set_network_options(net);
     (client, eventloop)
 }

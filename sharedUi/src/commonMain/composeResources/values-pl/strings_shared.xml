@@ -305,7 +305,8 @@ Ctrl + ↑ ↓: głośność</string>
     <string name="discord_status">Pokazuj na moim profilu, czego słucham</string>
     <string name="discord_status_desc">Discord musi być otwarty na tym komputerze. Kto widzi twój profil, widzi utwór.</string>
     <string name="floating_player">Pływający odtwarzacz</string>
-    <string name="floating_player_desc">Mały, nad każdym oknem, z tekstem śpiewanym na bieżąco.</string>
+    <string name="floating_player_desc">Mały odtwarzacz nad wszystkimi oknami, z tekstem w rytm śpiewu, w trzech rozmiarach. Rustify czeka w tym czasie w zasobniku.</string>
+    <string name="floating_size">Rozmiar</string>
     <string name="floating_close">Zamknij</string>
     <string name="alarm">Budzik</string>
     <string name="alarm_time">Zmień godzinę</string>

@@ -48,7 +48,7 @@ On a machine with no screen at all, over ssh: [Rustify in the terminal](#in-the-
 Rustify is a personal project, released as betas, and is not affiliated with any of the services it can
 play from.
 
-> **Current:** app `6.2.0b` · core `6.2.0` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV · Wear OS 3+
+> **Current:** app `6.2.1b` · core `6.2.1` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV · Wear OS 3+
 >
 > The Rust core is built from the same commit as every app and carries the same version number.
 
@@ -575,7 +575,12 @@ In the menu of Home, on every platform. What one cannot do says so.
 - **AI agents (MCP, desktop)** — Turn it on in Settings and Claude, Cursor or any MCP client on the
   same computer can see what plays, search, queue, find music by how it sounds, seek, set the volume, read the lyrics and open links in
   the running Rustify (`Rustify --mcp` for stdio, or the loopback HTTP endpoint).
-- **Floating player (desktop)** — A small one over every window, with the lyrics as they are sung.
+- **Floating player (desktop)** — A small one over every window, with the lyrics as they are sung, in three sizes. The big window waits in the tray meanwhile.
+- **Volume (desktop and web)** — In the bar at the bottom and in the player, kept for the next time. In that bar the song's name
+  opens its album and the artist's name their page.
+- **Proxy** — SOCKS5 or HTTP, with a user and a password, for everything Rustify asks for: Spotify, search, songs, covers, lyrics,
+  downloads and updates. If it does not answer, nothing goes out another way. Settings → Advanced; `--proxy` in `rustify-server`,
+  `RUSTIFY_PROXY` in the terminal.
 - **Keyboard shortcuts (desktop)** — Space to play or pause, the arrows for five seconds, and with Ctrl or ⌘
   the previous and next song and the volume.
 - **Home Assistant** — Rustify as a device over your own MQTT broker: what plays, its cover, and the controls.

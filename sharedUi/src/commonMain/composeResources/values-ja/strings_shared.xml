@@ -315,7 +315,8 @@ Ctrl + ↑ ↓：音量</string>
     <string name="discord_status">再生中の曲をプロフィールに表示</string>
     <string name="discord_status_desc">このパソコンでDiscordを開いておく必要があります。プロフィールを見た人に曲が表示されます。</string>
     <string name="floating_player">フローティングプレーヤー</string>
-    <string name="floating_player_desc">すべてのウィンドウの上に小さく表示し、歌詞も流れます。</string>
+    <string name="floating_player_desc">すべてのウィンドウの上に表示される小さなプレーヤー。歌に合わせて歌詞を表示し、サイズは3種類。その間 Rustify はトレイで待機します。</string>
+    <string name="floating_size">サイズ</string>
     <string name="floating_close">閉じる</string>
     <string name="alarm">アラーム</string>
     <string name="alarm_time">時刻を変更</string>

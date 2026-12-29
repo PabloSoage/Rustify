@@ -305,7 +305,8 @@ Ctrl + ↑ ↓: volume</string>
     <string name="discord_status">Tampilkan yang kuputar di profilku</string>
     <string name="discord_status_desc">Discord harus terbuka di komputer ini. Siapa pun yang melihat profilmu melihat lagunya.</string>
     <string name="floating_player">Pemutar mengambang</string>
-    <string name="floating_player_desc">Pemutar kecil di atas tiap jendela, dengan lirik saat dinyanyikan.</string>
+    <string name="floating_player_desc">Pemutar kecil di atas semua jendela, dengan lirik saat dinyanyikan, dalam tiga ukuran. Sementara itu Rustify menunggu di baki sistem.</string>
+    <string name="floating_size">Ukuran</string>
     <string name="floating_close">Tutup</string>
     <string name="alarm">Alarm</string>
     <string name="alarm_time">Ubah waktu</string>

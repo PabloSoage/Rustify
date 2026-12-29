@@ -40,7 +40,7 @@ private fun onPaletteKey(open: () -> Unit): Unit = js(
     }, true)""",
 )
 
-private const val VERSION = "6.2.0"
+private const val VERSION = "6.2.1"
 
 /** The phone's app in a browser, the same [RustifyApp] the phone and the desktop draw (docs serie-4.x/28). */
 @OptIn(ExperimentalComposeUiApi::class)
@@ -91,14 +91,8 @@ fun main() {
     scope.launch {
         WebMcp.serve(WebMcpHost(player, queue, platform.filesDir) { links.trySend(it) }, VERSION)
     }
-    var volumeBeforeVoice = 1f
     val services = WebAppServices(platform, jam, onVoice = { speaking ->
-        if (speaking) {
-            volumeBeforeVoice = queue.ui.value.volume
-            queue.setVolume(volumeBeforeVoice * 0.22f)
-        } else {
-            queue.setVolume(volumeBeforeVoice)
-        }
+        queue.setFade(if (speaking) 0.22f else 1f)
     })
     val agentLinks = links.receiveAsFlow()
     ComposeViewport {

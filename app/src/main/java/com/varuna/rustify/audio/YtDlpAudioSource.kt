@@ -168,7 +168,7 @@ class YtDlpAudioSource(private val appContext: Context) : AudioSourceProvider {
             // cover (embedding one into Ogg needs a module the bundled Python may lack), then the
             // audio as served.
             val attempts = listOf(true, false).map { cover ->
-                YoutubeDLRequest("https://music.youtube.com/watch?v=$ytId").apply {
+                YoutubeDLRequest("https://music.youtube.com/watch?v=$ytId").proxied().apply {
                     addOption("-f", "bestaudio")
                     addOption("-x")
                     if (mp3) {
@@ -181,7 +181,7 @@ class YtDlpAudioSource(private val appContext: Context) : AudioSourceProvider {
                     addOption("--no-check-certificate")
                     addOption("--no-warnings")
                 }
-            } + YoutubeDLRequest("https://music.youtube.com/watch?v=$ytId").apply {
+            } + YoutubeDLRequest("https://music.youtube.com/watch?v=$ytId").proxied().apply {
                 addOption("-f", "bestaudio[ext=m4a]/bestaudio")
                 addOption("-o", "${dir.absolutePath}/$base.%(ext)s")
                 addOption("--no-check-certificate")
@@ -243,7 +243,7 @@ class YtDlpAudioSource(private val appContext: Context) : AudioSourceProvider {
                 break
             }
             try {
-                val request = YoutubeDLRequest("https://music.youtube.com/watch?v=$youtubeId").apply {
+                val request = YoutubeDLRequest("https://music.youtube.com/watch?v=$youtubeId").proxied().apply {
                     addOption("-g")
                     addOption("-f", "bestaudio[ext=webm]/bestaudio[ext=m4a]/bestaudio")
                     addOption("--no-check-certificate")

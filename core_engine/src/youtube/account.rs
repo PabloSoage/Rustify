@@ -491,7 +491,7 @@ async fn reader() -> Result<RustyPipeQuery, AccountError> {
             return Ok(rp.query().authenticated());
         }
     }
-    let rp = RustyPipe::builder().no_storage().no_reporter().build().map_err(read_error)?;
+    let rp = RustyPipe::builder().no_storage().no_reporter().build_with_client(crate::proxy::through(reqwest::Client::builder())).map_err(read_error)?;
     bounded("user_auth_set_cookie", rp.user_auth_set_cookie(account.cookie.clone()))
         .await
         .ok_or_else(|| AccountError::Network("timed out".into()))?

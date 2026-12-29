@@ -23,7 +23,7 @@ object Executables {
      * not start or did not end within [timeoutSeconds] (then it is killed).
      */
     fun run(command: List<String>, timeoutSeconds: Long = 10, directory: File? = null): Pair<Int, String>? = runCatching {
-        val p = ProcessBuilder(command).redirectErrorStream(true).apply { if (directory != null) directory(directory) }.start()
+        val p = ProcessBuilder(command).redirectErrorStream(true).throughProxy().apply { if (directory != null) directory(directory) }.start()
         p.outputStream.close()
         // Read on another thread, so a chatty program cannot fill the pipe and never end.
         val output = StringBuilder()
@@ -38,4 +38,13 @@ object Executables {
         reader.join(2_000)
         p.exitValue() to synchronized(output) { output.toString() }
     }.getOrNull()
+}
+
+/** The proxy for a program that reads it where they all do (yt-dlp, ffmpeg). Not among its arguments, which anybody on the machine can list. */
+fun ProcessBuilder.throughProxy(): ProcessBuilder = apply {
+    val choice = NetworkProxy.now.value
+    if (choice.on) for (name in listOf("http_proxy", "https_proxy", "all_proxy")) {
+        environment()[name] = choice.url(byName = true)
+        environment()[name.uppercase()] = choice.url(byName = true)
+    }
 }

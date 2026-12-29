@@ -14,6 +14,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import com.varuna.rustify.platform.Executables
+import com.varuna.rustify.platform.NetworkProxy
+import com.varuna.rustify.platform.ProxyChoice
+import com.varuna.rustify.platform.throughProxy
 import com.varuna.rustify.platform.Log
 import com.varuna.rustify.platform.httpClient
 import io.ktor.client.request.get
@@ -133,7 +136,10 @@ object DesktopVideo {
      */
     suspend fun decode(source: String, startMs: Long, loop: Boolean, onFrame: suspend (Frame, Long) -> Boolean) = withContext(Dispatchers.IO) {
         val exe = Executables.onPath("ffmpeg") ?: return@withContext
-        val process = ProcessBuilder(command(exe, inputOf(source), startMs, loop)).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+        // ffmpeg knows no SOCKS proxy, and would go straight.
+        val far = runCatching { !NetworkProxy.atHome(Url(source).host) }.getOrDefault(true) && source.startsWith("http")
+        if (far && NetworkProxy.now.value.kind == ProxyChoice.Kind.SOCKS5) return@withContext
+        val process = ProcessBuilder(command(exe, inputOf(source), startMs, loop)).throughProxy().redirectError(ProcessBuilder.Redirect.DISCARD).start()
         process.outputStream.close()
         try {
             var index = 0L

@@ -145,6 +145,7 @@ extern "C" {
  *   tasteWrite {name}  tasteBlend {text}   (blend.rs)
  *   davScan {door: {base, user, password}, excluded, known}  davLook {door}  davCover {door, path}  davOpen {door, path}   (dav.rs)
  *   giveMemoryBack {}   (memory.rs)
+ *   setProxy {"address":"socks5://user:password@host:port"}   (proxy.rs; empty for none)
  *   tundleExport {}  tundleApply {games}  tundleMerge {a, b}
  *   dspInfo {}  dspBench {n, iterations}  dspMatBench {n, iterations}
  *   dspAnalyze {samples, sampleRate, bands, kernel}  dspTonal {samples, sampleRate, reset}

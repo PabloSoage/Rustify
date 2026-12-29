@@ -44,6 +44,7 @@ pub struct Args {
     pub data: PathBuf,
     pub title: String,
     pub hidden: bool,
+    pub proxy: Option<wry::ProxyConfig>,
 }
 
 enum Said {
@@ -94,6 +95,11 @@ pub fn run(args: Args) -> ! {
                 let _ = from_page.send_event(Said::State(state));
             }
         });
+
+    let builder = match args.proxy {
+        Some(way) => builder.with_proxy_config(way),
+        None => builder,
+    };
 
     #[cfg(any(target_os = "windows", target_os = "macos"))]
     let built = builder.build(&window);

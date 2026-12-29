@@ -336,4 +336,14 @@
     <string name="server_only_here">Этот сервер отвечает только своему компьютеру. Запустите его с --bind 0.0.0.0:8484, чтобы к нему подключались другие.</string>
     <string name="without_card">Рисовать без видеокарты</string>
     <string name="without_card_desc">Меньше памяти и больше работы процессору, для старых или общих компьютеров. Со следующего запуска.</string>
+    <string name="volume">Громкость</string>
+    <string name="volume_mute">Выключить звук</string>
+    <string name="volume_unmute">Включить звук</string>
+    <string name="proxy_title">Прокси</string>
+    <string name="proxy_desc">Через него идёт всё, что запрашивает Rustify: Spotify, поиск, песни, тексты, обложки, загрузки и обновления. Если он не отвечает, другим путём ничего не уходит.</string>
+    <string name="proxy_none">Без прокси</string>
+    <string name="proxy_address">Адрес и порт</string>
+    <string name="proxy_works">Работает: Rustify выходит через прокси.</string>
+    <string name="proxy_limits">То, что находится на этом устройстве или в домашней сети, доступно напрямую. Страницы входа не могут использовать прокси SOCKS5 с паролем.</string>
+    <string name="proxy_web">В сеть выходит сервер: запустите его с --proxy socks5://хост:порт или http://хост:порт.</string>
 </resources>

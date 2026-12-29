@@ -9,12 +9,12 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use serde_json::{json, Value};
-use tokio::io::{AsyncRead, AsyncWrite};
-use tokio::net::TcpStream;
 use tokio::sync::{mpsc, oneshot};
 use tokio::task::JoinHandle;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::WebSocketStream;
+
+use crate::proxy::Wire;
 
 use super::nostr::{Event, Me, AUTH, PASSING, WRAP};
 
@@ -102,21 +102,17 @@ async fn run(url: String, me: Arc<Me>, since: Option<Arc<AtomicU64>>, heard: mps
     }
 }
 
-trait Wire: AsyncRead + AsyncWrite + Unpin + Send {}
-impl<T: AsyncRead + AsyncWrite + Unpin + Send> Wire for T {}
-
 async fn connect(url: &str) -> Result<WebSocketStream<Box<dyn Wire>>, String> {
     let parsed = url::Url::parse(url).map_err(|e| e.to_string())?;
     let host = parsed.host_str().ok_or("no host")?.to_string();
     let port = parsed.port_or_known_default().ok_or("no port")?;
-    let tcp = TcpStream::connect((host.trim_matches(['[', ']']), port)).await.map_err(|e| e.to_string())?;
-    let _ = tcp.set_nodelay(true);
+    let tcp = crate::proxy::dial(&host, port).await.map_err(|e| e.to_string())?;
     let wire: Box<dyn Wire> = if parsed.scheme() == "wss" {
         let name = rustls::pki_types::ServerName::try_from(host).map_err(|e| e.to_string())?;
         let tls = tokio_rustls::TlsConnector::from(Arc::new(crate::jam::session::tls_config()));
         Box::new(tls.connect(name, tcp).await.map_err(|e| e.to_string())?)
     } else {
-        Box::new(tcp)
+        tcp
     };
     let config = tokio_tungstenite::tungstenite::protocol::WebSocketConfig::default().max_message_size(Some(MOST_BYTES)).max_frame_size(Some(MOST_BYTES));
     tokio_tungstenite::client_async_with_config(url, wire, Some(config)).await.map(|(socket, _)| socket).map_err(|e| e.to_string())
@@ -242,6 +238,7 @@ async fn talk(mut socket: WebSocketStream<Box<dyn Wire>>, url: &str, me: &Me, si
 #[cfg(test)]
 pub mod fake {
     use super::*;
+    use tokio::net::TcpStream;
     use futures_util::{SinkExt, StreamExt};
     use std::sync::Mutex;
     use tokio::sync::broadcast;

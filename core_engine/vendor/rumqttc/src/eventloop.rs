@@ -403,7 +403,9 @@ async fn network_connect(
             }
         }
         #[cfg(not(feature = "proxy"))]
-        {
+        if let Some(dial) = network_options.dialer {
+            dial(domain, port).await?
+        } else {
             let addr = format!("{domain}:{port}");
             let tcp = socket_connect(addr, network_options).await?;
             Box::new(tcp)

@@ -42,7 +42,7 @@ final class CarPlayScene: UIResponder, CPTemplateApplicationSceneDelegate {
         }
         if let address = node.imageUrl, let url = URL(string: address) {
             Task { @MainActor in
-                if let (data, _) = try? await URLSession.shared.data(from: url), let image = UIImage(data: data) { item.setImage(image) }
+                if let (data, _) = try? await IosProxy.shared.session().data(from: url), let image = UIImage(data: data) { item.setImage(image) }
             }
         }
         return item
