@@ -527,6 +527,15 @@ object CoreRequests {
     /** Drops the copy without its voice: another recording is played under that id now. */
     suspend fun voiceForget(dir: String, trackId: String) = done("voiceForget") { put("dir", dir); put("trackId", trackId) }
 
+    /** What one's own server ([server], with the [session] it gave) hears in the song at [uri], kept here as [songListen] does. */
+    suspend fun farListen(server: String, session: String, trackId: String, uri: String): SongInsight? =
+        decodeCheckedWire(ask("farListen") { put("server", server); put("session", session); put("trackId", trackId); put("uri", uri) })
+
+    /** [voiceStart], done by one's own server; [uri] has been read when this returns. */
+    suspend fun farVoice(server: String, session: String, dir: String, trackId: String, uri: String, parts: Boolean) = done("farVoice") {
+        put("server", server); put("session", session); put("dir", dir); put("trackId", trackId); put("uri", uri); put("parts", parts)
+    }
+
     suspend fun voiceStop(trackId: String) = done("voiceStop") { put("trackId", trackId) }
 
     /** Lets go of the songs sung longest ago until they take [most] bytes; answers what they take. */

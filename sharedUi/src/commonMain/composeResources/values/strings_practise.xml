@@ -250,4 +250,27 @@
     <string name="impulse_remove">Remove</string>
     <string name="impulse_not_one">That file is not an impulse response.</string>
     <string name="impulse_about">%1$s · %2$d ms · channels: %3$d</string>
+    <string name="my_server_desc">Connect this app to your own rustify-server, on a NAS or a computer: it can do the heavy listening, keep your devices in step and serve your music to other players.</string>
+    <string name="my_server_code">Code from the server</string>
+    <string name="my_server_connect">Connect</string>
+    <string name="my_server_with_name">Use its name and password</string>
+    <string name="my_server_with_code">Use a code</string>
+    <string name="my_server_refused">The server did not take that code: each is good once, for five minutes.</string>
+    <string name="my_server_connected">Connected to %1$s</string>
+    <string name="my_server_leave">Disconnect</string>
+    <string name="my_server_hears">Hear songs on the server</string>
+    <string name="my_server_hears_desc">Karaoke and the analysis of songs are done there: faster, and with no battery spent. The song is sent to it, never over mobile data. If it does not answer, this device does it.</string>
+    <string name="my_server_copy">Keep my devices in step through it</string>
+    <string name="my_server_copy_desc">Favourites, playlists, history and My devices, without Google Drive. Turn it on in each device.</string>
+    <string name="my_server_invite">Add a device</string>
+    <string name="my_server_invite_desc">Read it with the other device’s camera, or type the address and the code there, in the same section. It is good once, for five minutes.</string>
+    <string name="my_server_spotify">Give it my Spotify session</string>
+    <string name="my_server_let_in">Connected to your server</string>
+    <string name="my_server_ask">Connect this app to this server?</string>
+    <string name="my_server_ask_desc">Accept it only if you asked for it: the songs to hear and your devices’ copy may go there.</string>
+    <string name="my_server_players">Serve its music to other players</string>
+    <string name="my_server_players_desc">Any player that speaks Subsonic can play the server’s folders with this address, name and password. Tap one to copy it.</string>
+    <string name="my_server_gone">The server did not answer as expected. If it no longer knows this app, disconnect and connect again.</string>
+    <string name="my_server_no_folders">The server was started without music folders (--music-dir).</string>
+    <string name="my_server_renew">Make another password</string>
 </resources>

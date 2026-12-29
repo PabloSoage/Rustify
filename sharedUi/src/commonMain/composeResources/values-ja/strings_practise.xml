@@ -250,4 +250,27 @@
     <string name="impulse_remove">外す</string>
     <string name="impulse_not_one">インパルス応答のファイルではありません。</string>
     <string name="impulse_about">%1$s · %2$d ms · チャンネル: %3$d</string>
+    <string name="my_server_desc">NAS やパソコンにある自分の rustify-server にこのアプリを接続します。重い解析を任せたり、デバイス間を同期したり、ほかのプレーヤーに音楽を配信したりできます。</string>
+    <string name="my_server_code">サーバーのコード</string>
+    <string name="my_server_connect">接続</string>
+    <string name="my_server_with_name">名前とパスワードを使う</string>
+    <string name="my_server_with_code">コードを使う</string>
+    <string name="my_server_refused">サーバーがコードを受け付けませんでした。コードは一度だけ、5 分間有効です。</string>
+    <string name="my_server_connected">%1$s に接続中</string>
+    <string name="my_server_leave">切断</string>
+    <string name="my_server_hears">曲の解析をサーバーで行う</string>
+    <string name="my_server_hears_desc">カラオケと曲の解析をサーバーで行います。速く、電池も使いません。曲はサーバーに送信されますが、モバイルデータ通信では送信しません。応答がなければこのデバイスで行います。</string>
+    <string name="my_server_copy">サーバー経由でデバイスを同期</string>
+    <string name="my_server_copy_desc">お気に入り、プレイリスト、履歴、マイデバイスを Google ドライブなしで同期します。各デバイスでオンにしてください。</string>
+    <string name="my_server_invite">デバイスを追加</string>
+    <string name="my_server_invite_desc">もう一方のデバイスのカメラで読み取るか、同じ画面でアドレスとコードを入力してください。一度だけ、5 分間有効です。</string>
+    <string name="my_server_spotify">Spotify のセッションを渡す</string>
+    <string name="my_server_let_in">サーバーに接続しました</string>
+    <string name="my_server_ask">このアプリをこのサーバーに接続しますか？</string>
+    <string name="my_server_ask_desc">自分で操作した場合だけ許可してください。解析する曲やデバイスのデータがそこへ送られることがあります。</string>
+    <string name="my_server_players">ほかのプレーヤーに音楽を配信</string>
+    <string name="my_server_players_desc">Subsonic 対応のプレーヤーなら、このアドレス、名前、パスワードでサーバーのフォルダーを再生できます。タップするとコピーします。</string>
+    <string name="my_server_gone">サーバーから想定どおりの応答がありません。このアプリが認識されなくなった場合は、切断して接続し直してください。</string>
+    <string name="my_server_no_folders">サーバーは音楽フォルダーなしで起動しています（--music-dir）。</string>
+    <string name="my_server_renew">パスワードを作り直す</string>
 </resources>

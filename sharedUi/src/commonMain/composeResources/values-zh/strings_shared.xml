@@ -88,10 +88,7 @@
     <string name="web_downloads_on_server">下载内容保存在服务器的下载文件夹中，并加入其音乐库，任何打开它的浏览器都能使用。</string>
     <string name="web_downloads_no_folder">服务器没有下载文件夹。请使用 --download-dir 启动，以便从浏览器下载。</string>
     <string name="server_link_title">你的 Rustify 服务器</string>
-    <string name="server_link_desc">将此应用的 Spotify 会话交给你自己的 rustify-server（NAS 或电脑上的网页界面），让它用你的账号打开。账号本身不会有任何改动。</string>
-    <string name="server_link_no_session">请先在此应用中登录 Spotify。</string>
     <string name="server_link_address">服务器地址（https://…，或在你的网络中使用 http://）</string>
-    <string name="server_link_button">关联服务器</string>
     <string name="server_link_ok">已关联：服务器的网页界面现在使用你的 Spotify 账号。</string>
     <string name="server_link_insecure">不能通过普通 http 发送到你网络之外的地址：会话会以明文传输。请使用 https。</string>
     <string name="server_link_bad_address">这不是服务器地址。</string>

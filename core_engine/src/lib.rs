@@ -32,6 +32,7 @@ pub mod media_controls;
 pub mod window_style;
 #[cfg(feature = "secure-store")]
 pub mod secrets;
+pub mod far;
 pub mod feel;
 pub mod insight;
 pub mod nn;

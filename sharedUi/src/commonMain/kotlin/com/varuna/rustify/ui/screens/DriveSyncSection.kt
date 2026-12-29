@@ -49,6 +49,7 @@ import com.varuna.rustify.sync.BackupVault
 import com.varuna.rustify.sync.DriveAuth
 import com.varuna.rustify.sync.DriveSync
 import com.varuna.rustify.sync.DriveSyncPrefs
+import com.varuna.rustify.sync.MyServer
 import com.varuna.rustify.sync.PassphraseNeeded
 import com.varuna.rustify.sync.WrongPassphrase
 import com.varuna.rustify.sync.RustifyBackup
@@ -425,6 +426,13 @@ fun DriveAutoSync(spotifyRepository: SpotifyRepository?, ytmRepository: YtMusicR
     }
 }
 
+/** The same with the copy on one's own server, when it was told to keep one. */
+private suspend fun syncWithServer(platform: AppPlatform, auth: DriveAuth?, spotifyRepository: SpotifyRepository?, ytmRepository: YtMusicRepository?) {
+    if (!DriveSyncPrefs.ofServer(platform.prefs()).isAutoSync) return
+    runCatching { MyServer.sync(platform, MyServer.device(platform, auth?.device), spotifyRepository, ytmRepository) }
+        .onFailure { if (it is CancellationException) throw it else Log.w("DriveAutoSync", "the server's copy", it) }
+}
+
 /** A sync that asks the person nothing: it happens if it can, and otherwise waits for "Sync now". */
 private suspend fun syncQuietly(platform: AppPlatform, auth: DriveAuth, spotifyRepository: SpotifyRepository?, ytmRepository: YtMusicRepository?) {
     val prefs = DriveSyncPrefs.of(platform)
@@ -451,8 +459,12 @@ fun MyDevicesPresence(spotifyRepository: SpotifyRepository?, ytmRepository: YtMu
         MyDevices.start(
             platform, player, services.jamRoom,
             name = auth?.device?.name ?: platform.kind.name.lowercase().replaceFirstChar { it.uppercase() },
-            sync = auth?.let { { syncQuietly(platform, it, spotifyRepository, ytmRepository) } },
+            sync = {
+                auth?.let { syncQuietly(platform, it, spotifyRepository, ytmRepository) }
+                syncWithServer(platform, auth, spotifyRepository, ytmRepository)
+            },
         )
+        syncWithServer(platform, auth, spotifyRepository, ytmRepository)
     }
     if (platform.kind == AppPlatform.Kind.ANDROID || platform.kind == AppPlatform.Kind.IOS) {
         val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current

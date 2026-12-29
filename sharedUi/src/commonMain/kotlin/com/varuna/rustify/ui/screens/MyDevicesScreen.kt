@@ -135,7 +135,7 @@ private fun DevicesSwitch() {
     val scope = rememberCoroutineScope()
     val ui by MyDevices.ui.collectAsState()
     // Without the Drive copy the key has no way to the others; one brought by a backup file will do.
-    val possible = (auth != null && DriveSyncPrefs.of(platform).isLinked) || DevicesKey.key(platform.prefs()) != null
+    val possible = (auth != null && DriveSyncPrefs.of(platform).isLinked) || DriveSyncPrefs.ofServer(platform.prefs()).isAutoSync || DevicesKey.key(platform.prefs()) != null
     if (!possible) {
         Hint(stringResource(Res.string.my_devices_desc))
         Spacer(Modifier.height(8.dp))

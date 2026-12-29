@@ -88,10 +88,7 @@
     <string name="web_downloads_on_server">Downloads werden auf dem Server in seinem Download-Ordner gespeichert und gehören dann in jedem Browser, der ihn öffnet, zu seiner Musik.</string>
     <string name="web_downloads_no_folder">Der Server hat keinen Ordner für Downloads. Starte ihn mit --download-dir, um aus dem Browser herunterzuladen.</string>
     <string name="server_link_title">Dein Rustify-Server</string>
-    <string name="server_link_desc">Gib deinem eigenen rustify-server (die Weboberfläche auf deinem NAS oder Computer) die Spotify-Sitzung dieser App, damit er mit deinem Konto startet. Am Konto ändert sich nichts.</string>
-    <string name="server_link_no_session">Melde dich zuerst in dieser App bei Spotify an.</string>
     <string name="server_link_address">Serveradresse (https://… oder http:// in deinem Netz)</string>
-    <string name="server_link_button">Server verknüpfen</string>
     <string name="server_link_ok">Verknüpft: Die Weboberfläche des Servers hat jetzt dein Spotify-Konto.</string>
     <string name="server_link_insecure">Nicht über einfaches http an eine Adresse außerhalb deines Netzes: Die Sitzung ginge unverschlüsselt hinaus. Nimm https.</string>
     <string name="server_link_bad_address">Das ist keine Serveradresse.</string>

@@ -250,4 +250,27 @@
     <string name="impulse_remove">移除</string>
     <string name="impulse_not_one">该文件不是脉冲响应。</string>
     <string name="impulse_about">%1$s · %2$d 毫秒 · 声道：%3$d</string>
+    <string name="my_server_desc">将此应用连接到你自己的 rustify-server（在 NAS 或电脑上）：它可以承担繁重的分析、让你的设备保持同步，并向其他播放器提供你的音乐。</string>
+    <string name="my_server_code">服务器上的代码</string>
+    <string name="my_server_connect">连接</string>
+    <string name="my_server_with_name">使用名称和密码</string>
+    <string name="my_server_with_code">使用代码</string>
+    <string name="my_server_refused">服务器不接受该代码：每个代码只能用一次，五分钟内有效。</string>
+    <string name="my_server_connected">已连接到 %1$s</string>
+    <string name="my_server_leave">断开连接</string>
+    <string name="my_server_hears">在服务器上分析歌曲</string>
+    <string name="my_server_hears_desc">卡拉 OK 和歌曲分析在那里完成：更快，也不耗电。歌曲会发送给它，但绝不使用移动数据。如果它没有响应，则由此设备完成。</string>
+    <string name="my_server_copy">通过它同步我的设备</string>
+    <string name="my_server_copy_desc">收藏、歌单、历史和“我的设备”，无需 Google 云端硬盘。请在每台设备上开启。</string>
+    <string name="my_server_invite">添加设备</string>
+    <string name="my_server_invite_desc">用另一台设备的相机扫描，或在那台设备的同一位置输入地址和代码。只能用一次，五分钟内有效。</string>
+    <string name="my_server_spotify">把我的 Spotify 会话交给它</string>
+    <string name="my_server_let_in">已连接到你的服务器</string>
+    <string name="my_server_ask">将此应用连接到这台服务器？</string>
+    <string name="my_server_ask_desc">仅在你自己发起时才接受：要分析的歌曲和你设备的副本可能会发送到那里。</string>
+    <string name="my_server_players">向其他播放器提供它的音乐</string>
+    <string name="my_server_players_desc">任何支持 Subsonic 的播放器都可以用此地址、名称和密码播放服务器的文件夹。点按即可复制。</string>
+    <string name="my_server_gone">服务器的响应不符合预期。如果它不再识别此应用，请断开后重新连接。</string>
+    <string name="my_server_no_folders">服务器启动时没有指定音乐文件夹（--music-dir）。</string>
+    <string name="my_server_renew">生成新密码</string>
 </resources>

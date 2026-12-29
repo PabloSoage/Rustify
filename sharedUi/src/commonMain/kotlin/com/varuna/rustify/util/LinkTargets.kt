@@ -96,6 +96,7 @@ sealed interface LinkTarget {
 
         /** Longer than any link Rustify makes or reads; a longer text is not one. */
         private const val MAX_LINK = 2048
+        private const val SERVER = "rustify://server?"
 
         /**
          * The token for a link handed over whole, or `null` when it is not one Rustify opens, where the
@@ -105,6 +106,8 @@ sealed interface LinkTarget {
          */
         fun tokenOf(text: String, knownHosts: List<String>): String? {
             if (text.isBlank() || text.length > MAX_LINK) return null
+            // One's own server, as its code says it (`MyServer.invite`).
+            if (text.startsWith(SERVER, ignoreCase = true)) return "server:" + text.substring(SERVER.length)
             schemeTarget(text)?.let { return it.deepLinkToken }
             if (text.startsWith("https://", ignoreCase = true)) {
                 unwrap(text, knownHosts)?.let { payload -> return parse(payload)?.deepLinkToken }

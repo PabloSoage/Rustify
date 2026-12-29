@@ -34,6 +34,17 @@ class AndroidEars(context: Context) : Ears {
             !system.isLowRamDevice && ActivityManager.MemoryInfo().also(system::getMemoryInfo).totalMem > 2_600_000_000L
         } ?: true
 
+    // The core opens no documents: it is lent the file while it reads it.
+    override suspend fun <T> readable(trackId: String, url: String, block: suspend (String) -> T): T = withContext(Dispatchers.IO) {
+        val uri = StreamRouting.keptFile(app, trackId, if (url.startsWith("http")) KEPT_SOON_MS else 0) ?: Uri.parse(url)
+        when (uri.scheme) {
+            "content" -> (app.contentResolver.openFileDescriptor(uri, "r") ?: throw java.io.IOException("cannot open the song"))
+                .use { block("/proc/self/fd/${it.fd}") }
+            "file" -> block(uri.path.orEmpty())
+            else -> block(uri.toString())
+        }
+    }
+
     override suspend fun listen(trackId: String, url: String): SongInsight? = withContext(Dispatchers.IO) {
         if (LocalLoudness.listen(app, trackId, Uri.parse(url)) == null) null else SongInsights.of(trackId)
     }

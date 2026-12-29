@@ -69,13 +69,7 @@ internal fun ColumnScope.PartyTool() {
         Spacer(Modifier.height(10.dp))
         val code = party.code
         if (party.open && code != null) {
-            val name = stringResource(Res.string.party_code)
-            Canvas(Modifier.size(220.dp).clip(RoundedCornerShape(12.dp)).background(Color.White).padding(14.dp).semantics { contentDescription = name }) {
-                val one = size.width / code.size.coerceAtLeast(1)
-                code.forEachIndexed { y, row ->
-                    row.forEachIndexed { x, c -> if (c == '1') drawRect(Color.Black, Offset(x * one, y * one), Size(one + 0.5f, one + 0.5f)) }
-                }
-            }
+            DrawnCode(code, stringResource(Res.string.party_code))
         }
         if (party.open) {
             party.address?.let { TextButton({ platform.copyToClipboard("Rustify", it); platform.toast(Res.string.party_copied) }) { Text(it, color = AccentColor, fontSize = 12.sp) } }
@@ -99,6 +93,16 @@ internal fun ColumnScope.PartyTool() {
         }
     }
 }
+
+/** A code for a camera, of which each row is ones and zeros. */
+@Composable
+internal fun DrawnCode(code: List<String>, name: String) =
+    Canvas(Modifier.size(220.dp).clip(RoundedCornerShape(12.dp)).background(Color.White).padding(14.dp).semantics { contentDescription = name }) {
+        val one = size.width / code.size.coerceAtLeast(1)
+        code.forEachIndexed { y, row ->
+            row.forEachIndexed { x, c -> if (c == '1') drawRect(Color.Black, Offset(x * one, y * one), Size(one + 0.5f, one + 0.5f)) }
+        }
+    }
 
 // ── Children ────────────────────────────────────────────────────────────────────────────────────
 

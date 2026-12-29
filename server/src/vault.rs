@@ -1,7 +1,7 @@
 // server/src/vault.rs
 //
 // `GET` and `PUT /api/vault/{name}`: the copy Rustify's devices keep in step through, on this server instead of on Google Drive.
-// It is the same file the app would put there, sealed by the app if it was told to: nothing here reads it.
+// It is the same file the app would put there; nothing here reads it.
 //
 // Two devices may write at once, so a `PUT` says in `If-Match` which copy it was made from, and is refused with 412 when that is
 // no longer the one there: the app then takes the new one, puts both together and tries again.
@@ -41,6 +41,12 @@ impl Vault {
         Ok(Vault { dir, writing: Mutex::new(()) })
     }
 
+    /// Among the copies kept, no longer in its place.
+    fn remove(&self, name: &str) {
+        let _one = self.writing.lock().unwrap_or_else(|e| e.into_inner());
+        let _ = std::fs::rename(self.dir.join(name), self.dir.join(format!(".{name}.1")));
+    }
+
     fn read(&self, name: &str) -> Option<Vec<u8>> {
         std::fs::read(self.dir.join(name)).ok()
     }
@@ -68,6 +74,14 @@ pub async fn get(State(app): State<App>, Path(name): Path<String>) -> Response {
         Some(bytes) => ([(header::ETAG, tag(&bytes)), (header::CONTENT_TYPE, "application/octet-stream".into()), (header::CACHE_CONTROL, "no-store".into())], bytes).into_response(),
         None => StatusCode::NOT_FOUND.into_response(),
     }
+}
+
+pub async fn delete(State(app): State<App>, Path(name): Path<String>) -> StatusCode {
+    if !plain(&name) {
+        return StatusCode::BAD_REQUEST;
+    }
+    app.vault.remove(&name);
+    StatusCode::NO_CONTENT
 }
 
 pub async fn put(State(app): State<App>, Path(name): Path<String>, headers: HeaderMap, body: Bytes) -> Response {

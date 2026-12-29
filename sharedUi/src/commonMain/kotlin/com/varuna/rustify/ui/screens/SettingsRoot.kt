@@ -336,8 +336,7 @@ private fun CategorySections(slot: SettingsSlot, shell: AppShell, host: ShellHos
         SettingsSlot.DEVICES -> {
             MyDevicesSection()
             shell.SettingsSections(slot, host)
-            // The web interface is the server; everywhere else can hand it this app's session.
-            if (here) ServerLinkSection(host.spotifyRepo)
+            MyServerSection(host.spotifyRepo, host.ytmRepo)
         }
         SettingsSlot.BACKUP -> {
             DriveSyncSection(host.spotifyRepo, host.ytmRepo)

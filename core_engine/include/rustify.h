@@ -123,6 +123,7 @@ extern "C" {
  *   soundsKeep {songs}  soundsHere {ids}  soundsMissing {ids}  soundsMap {}   (sounds/)
  *   soundsWish {text, others, most, seed}  soundsSession {minutes, shape, first, others, seed}
  *   voiceState {dir, trackId}  voiceModel {dir}  voiceStart {dir, trackId, uri}  voiceStop {trackId}   (voice/)
+ *   farListen {server, session, trackId, uri}  farVoice {server, session, dir, trackId, uri, parts?}   (far.rs)
  *   voiceForget {dir, trackId}  voiceTrim {dir, most}  voiceLevels {trackId}
  *   voicePart {dir, trackId, part}  mashup {dir, voice, base}
  *   djExport {format, name, songs}   (export/dj.rs)

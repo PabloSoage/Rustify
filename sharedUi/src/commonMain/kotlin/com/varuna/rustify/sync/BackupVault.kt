@@ -19,11 +19,11 @@ class WrongPassphrase : Exception("wrong passphrase")
  * The optional encryption of the Drive copy, over the core's (`core_engine/src/backup.rs`). A device
  * keeps the derived key, in the system's secret store, and never the passphrase.
  */
-class BackupVault(private val prefs: KeyValueStore) {
+class BackupVault(private val prefs: KeyValueStore, private val name: String = KEY) {
     var key: BackupKey?
-        get() = prefs.getString(KEY)?.let { runCatching { RustifyJson.decodeFromString(BackupKey.serializer(), it) }.getOrNull() }
-        set(value) = if (value == null) prefs.remove(KEY)
-        else prefs.putString(KEY, RustifyJson.encodeToString(BackupKey.serializer(), value))
+        get() = prefs.getString(name)?.let { runCatching { RustifyJson.decodeFromString(BackupKey.serializer(), it) }.getOrNull() }
+        set(value) = if (value == null) prefs.remove(name)
+        else prefs.putString(name, RustifyJson.encodeToString(BackupKey.serializer(), value))
 
     suspend fun open(copy: String): JsonObject {
         val key = key ?: throw PassphraseNeeded()

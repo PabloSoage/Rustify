@@ -4,14 +4,7 @@ import com.varuna.rustify.platform.httpClient
 import com.varuna.rustify.util.parseObject
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.forms.submitForm
-import io.ktor.client.request.header
-import io.ktor.client.request.post
-import io.ktor.client.request.setBody
-import io.ktor.client.statement.bodyAsText
-import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
-import io.ktor.http.contentType
-import io.ktor.http.isSuccess
 import io.ktor.http.parameters
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -91,21 +84,28 @@ object ServerLink {
         val base = normalise(address) ?: return Outcome.BadAddress
         if (!mayCarryCookie(base)) return Outcome.Insecure
         return try {
-            val login = http.submitForm("$base/login", parameters {
-                append("user", user.trim())
-                append("password", password)
-            })
-            val session = login.headers.getAll(HttpHeaders.SetCookie).orEmpty()
-                .map { it.substringBefore(';') }
-                .firstOrNull { it.startsWith("$SESSION_COOKIE=") && it.length > SESSION_COOKIE.length + 1 }
-                ?: return Outcome.WrongToken
-            val answer = http.post("$base/api/call/loginSpotify") {
-                header(HttpHeaders.Cookie, session)
-                contentType(ContentType.Application.Json)
-                setBody(buildJsonObject { put("spDc", spDc) }.toString())
-            }
-            val text = answer.bodyAsText()
-            if (!answer.status.isSuccess()) return Outcome.Failed("HTTP ${answer.status.value}")
+            val session = signIn(base, user, password) ?: return Outcome.WrongToken
+            give(FarDoor(MyServer.Place(base, session), http), spDc)
+        } catch (e: Exception) {
+            Outcome.Failed(e.message ?: e::class.simpleName ?: "error")
+        }
+    }
+
+    /** The session the account's name and password buy at [base], or null when it does not take them. */
+    suspend fun signIn(base: String, user: String, password: String): String? =
+        http.submitForm("$base/login", parameters {
+            append("user", user.trim())
+            append("password", password)
+        }).headers.getAll(HttpHeaders.SetCookie).orEmpty()
+            .map { it.substringBefore(';') }
+            .firstOrNull { it.startsWith("$SESSION_COOKIE=") }?.substringAfter('=')?.ifEmpty { null }
+
+    /** Hands [spDc] to the server behind [door]. */
+    suspend fun give(door: MyServer.Door, spDc: String): Outcome {
+        return try {
+            val answer = door.post("/api/call/loginSpotify", buildJsonObject { put("spDc", spDc) }.toString())
+            val text = answer.text
+            if (!answer.fine) return Outcome.Failed("HTTP ${answer.status}")
             val json = runCatching { parseObject(text) }.getOrNull() ?: return Outcome.Failed(text.take(200))
             if ((json["success"] as? JsonPrimitive)?.booleanOrNull == true) Outcome.Linked
             else Outcome.Refused((json["error"] as? JsonPrimitive)?.contentOrNull ?: text.take(200))

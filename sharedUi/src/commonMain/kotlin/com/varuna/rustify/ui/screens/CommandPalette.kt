@@ -119,6 +119,7 @@ private fun WholeScreen(onDismiss: () -> Unit, content: @Composable () -> Unit) 
 @Composable
 fun AppOverlays(shell: AppShell, host: ShellHost) {
     if (KidsMode.on) return WholeScreen({}) { KidsScreen(host.player) }
+    ServerInvitation()
     if (Overlays.palette) CommandPalette(shell, host) { Overlays.palette = false }
     Overlays.goesWith?.let { GoesWithSheet(it, host.player) { Overlays.goesWith = null } }
     Overlays.session?.let { SessionSheet(it, host.player) { Overlays.session = null } }

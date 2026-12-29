@@ -250,4 +250,27 @@
     <string name="impulse_remove">Togli</string>
     <string name="impulse_not_one">Quel file non è una risposta all’impulso.</string>
     <string name="impulse_about">%1$s · %2$d ms · canali: %3$d</string>
+    <string name="my_server_desc">Collega questa app al tuo rustify-server, su un NAS o un computer: può occuparsi dell’ascolto pesante, tenere allineati i tuoi dispositivi e servire la tua musica ad altri lettori.</string>
+    <string name="my_server_code">Codice del server</string>
+    <string name="my_server_connect">Collega</string>
+    <string name="my_server_with_name">Usa nome e password</string>
+    <string name="my_server_with_code">Usa un codice</string>
+    <string name="my_server_refused">Il server non ha accettato quel codice: ognuno vale una volta, per cinque minuti.</string>
+    <string name="my_server_connected">Collegata a %1$s</string>
+    <string name="my_server_leave">Scollega</string>
+    <string name="my_server_hears">Ascolta i brani sul server</string>
+    <string name="my_server_hears_desc">Il karaoke e l’analisi dei brani si fanno lì: più in fretta e senza consumare batteria. Il brano gli viene inviato, mai con i dati mobili. Se non risponde, lo fa questo dispositivo.</string>
+    <string name="my_server_copy">Tieni allineati i miei dispositivi tramite lui</string>
+    <string name="my_server_copy_desc">Preferiti, playlist, cronologia e I miei dispositivi, senza Google Drive. Attivalo su ogni dispositivo.</string>
+    <string name="my_server_invite">Aggiungi un dispositivo</string>
+    <string name="my_server_invite_desc">Leggilo con la fotocamera dell’altro dispositivo, oppure scrivi lì l’indirizzo e il codice, nella stessa sezione. Vale una volta, per cinque minuti.</string>
+    <string name="my_server_spotify">Dagli la mia sessione di Spotify</string>
+    <string name="my_server_let_in">Collegata al tuo server</string>
+    <string name="my_server_ask">Collegare questa app a questo server?</string>
+    <string name="my_server_ask_desc">Accetta solo se l’hai chiesto tu: lì possono andare i brani da ascoltare e la copia dei tuoi dispositivi.</string>
+    <string name="my_server_players">Servi la sua musica ad altri lettori</string>
+    <string name="my_server_players_desc">Qualsiasi lettore che parli Subsonic può riprodurre le cartelle del server con questo indirizzo, nome e password. Tocca una voce per copiarla.</string>
+    <string name="my_server_gone">Il server non ha risposto come previsto. Se non riconosce più questa app, scollegala e ricollegala.</string>
+    <string name="my_server_no_folders">Il server è stato avviato senza cartelle di musica (--music-dir).</string>
+    <string name="my_server_renew">Crea un’altra password</string>
 </resources>

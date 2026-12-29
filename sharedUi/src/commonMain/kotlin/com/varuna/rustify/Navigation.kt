@@ -124,6 +124,7 @@ fun navigateDeepLink(
             ShortcutTarget.WHAT_SONG -> if (navigationStack.lastOrNull() !is Screen.WhatSong) navigationStack.add(Screen.WhatSong())
             ShortcutTarget.DJ -> if (navigationStack.lastOrNull() != Screen.Dj) navigationStack.add(Screen.Dj)
         }
+        "server" -> com.varuna.rustify.sync.MyServer.invite(parts[1])
         "travel" -> {
             val inner = parts[1].split(",", limit = 3)
             if (inner.size >= 2) {

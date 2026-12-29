@@ -181,6 +181,10 @@ fn levels_key(track_id: &str) -> String {
     format!("singing.{}", crate::insight::hash_of(track_id))
 }
 
+pub async fn keep_singing<E: Env>(track_id: &str, singing: &Singing) -> Result<(), EnvError> {
+    storage::set_json::<E, _>(&levels_key(track_id), Some(singing)).await
+}
+
 /// `None` for a song not separated yet.
 pub async fn singing<E: Env>(track_id: &str) -> Option<Singing> {
     storage::get_json::<E, Singing>(&levels_key(track_id)).await.ok().flatten()
@@ -551,6 +555,24 @@ impl Work {
             }
             Err(e) => Err(work.failed(e)),
         }
+    }
+
+    /// One done by somebody else (`far`), which only tells how it goes. `None` when the song is being separated already.
+    pub fn elsewhere(track_id: &str) -> Option<Work> {
+        let mut jobs = locked(&JOBS);
+        if jobs.get(track_id).is_some_and(|j| j.error.is_none()) {
+            return None;
+        }
+        jobs.insert(track_id.to_string(), Job::default());
+        Some(Work { track_id: track_id.to_string(), came_from: None, separator: None })
+    }
+
+    /// As much of the song as is done; `false` when it was told to stop.
+    pub fn told(&self, done_ms: u64) -> bool {
+        locked(&JOBS).get_mut(&self.track_id).is_some_and(|job| {
+            job.done_ms = done_ms;
+            !job.stop
+        })
     }
 
     fn failed(&self, error: String) -> String {

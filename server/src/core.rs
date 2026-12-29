@@ -30,6 +30,8 @@ pub const RESERVED: &[&str] = &[
     "bpmAnalyze",
     "songListen",
     "voiceStart",
+    "farListen",
+    "farVoice",
     "sessionStart",
     "noisePlay",
     "abxMake",

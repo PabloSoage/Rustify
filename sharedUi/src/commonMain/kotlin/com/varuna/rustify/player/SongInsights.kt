@@ -106,6 +106,15 @@ interface Ears {
     /** Eight seconds of the song at [url] from [atMs], and the same without [take], in [dir]. */
     suspend fun abx(dir: String, url: String, atMs: Long, take: Taken): AbxPair
 
+    /** Runs [block] with the song at [url] as the core can read it: an address, or a path on this device. */
+    suspend fun <T> readable(trackId: String, url: String, block: suspend (String) -> T): T = block(url)
+
+    /** Whether the voice of [trackId] would be taken out on another machine: this one needs neither the strength nor the network. */
+    fun elsewhere(trackId: String): Boolean = false
+
+    /** Whether, that having failed with [trackId], this device has yet to try. */
+    fun another(trackId: String): Boolean = false
+
     /** Whether this device can take a voice out without running out of memory. */
     val strongEnough: Boolean get() = true
 

@@ -224,13 +224,13 @@ object Karaoke {
             val now = SongInsights.asked("voiceState") { CoreRequests.voiceState(dir, id, parts) }
             when {
                 now == null -> return false.also { tell(State.Failed("")) }
-                !now.possible || !SongInsights.ears.strongEnough -> return false.also { tell(State.Impossible) }
+                (!now.possible || !SongInsights.ears.strongEnough) && !SongInsights.ears.elsewhere(id) && now.song.state != VoiceProgress.READY -> return false.also { tell(State.Impossible) }
                 now.song.state == VoiceProgress.READY -> {
                     working = null
                     SongInsights.asked("voiceTrim") { CoreRequests.voiceTrim(dir, spaceMb(prefs) * 1_000_000L) }
                     return true
                 }
-                !now.model -> {
+                !now.model && !SongInsights.ears.elsewhere(id) && now.song.state != VoiceProgress.WORKING -> {
                     tell(State.FetchingModel)
                     try {
                         CoreRequests.voiceModel(dir)
@@ -248,7 +248,7 @@ object Karaoke {
                 started >= 3 -> return false.also { tell(State.Failed(now.song.error.orEmpty())) }
                 else -> {
                     if (now.song.state == VoiceProgress.FAILED) {
-                        if (started > 0) return false.also { tell(State.Failed(now.song.error.orEmpty())) }
+                        if (started > 0 && !SongInsights.ears.another(id)) return false.also { tell(State.Failed(now.song.error.orEmpty())) }
                         SongInsights.asked("voiceStop") { CoreRequests.voiceStop(id) }
                     }
                     started++

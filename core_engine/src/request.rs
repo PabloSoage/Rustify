@@ -12,7 +12,7 @@
 // `RESERVED` — none of these does.
 
 use crate::env::android::AndroidEnv as Real;
-use crate::{abx, alarm, autoeq, backup, blend, collection, convolve, hum, noise, lyrics, color, lights, devices, feeds, games, get_runtime, insight, matcher, metrics, open_sources, playlists, chromecast, recognize, romanize, serialize_result, session, sounds, voice, youtube};
+use crate::{abx, alarm, autoeq, backup, blend, collection, convolve, far, hum, noise, lyrics, color, lights, devices, feeds, games, get_runtime, insight, matcher, metrics, open_sources, playlists, chromecast, recognize, romanize, serialize_result, session, sounds, voice, youtube};
 use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 
@@ -104,6 +104,8 @@ pub const METHODS: &[&str] = &[
     "voiceModel",
     "voiceStart",
     "voiceStop",
+    "farListen",
+    "farVoice",
     "voiceForget",
     "voiceTrim",
     "voiceLevels",
@@ -136,6 +138,10 @@ pub const METHODS: &[&str] = &[
     "tasteWrite",
     "tasteBlend",
 ];
+
+fn far_server(args: &Value) -> Result<far::Server, String> {
+    Ok(far::Server { base: arg(args, "server")?, session: arg(args, "session")? })
+}
 
 fn arg<T: DeserializeOwned>(args: &Value, key: &str) -> Result<T, String> {
     serde_json::from_value(args[key].clone()).map_err(|e| format!("{key}: {e}"))
@@ -382,6 +388,14 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
         }
         #[cfg(not(feature = "engine"))]
         "voiceStart" => serialize_result::<(), _>(Err("this build has no audio engine (feature engine)")),
+        // {server, session, trackId, uri} → what one's own server hears in the song, kept here too
+        "farListen" => serialize_result(rt.block_on(far::listen::<Real>(&far_server(args)?, &arg::<String>(args, "trackId")?, &arg::<String>(args, "uri")?))),
+        // {server, session, dir, trackId, uri, parts?}: `voiceStart`, done by it; the song has been read when this answers
+        "farVoice" => {
+            let dir: String = arg(args, "dir")?;
+            let begun = far::separate::<Real>(far_server(args)?, std::path::Path::new(&dir), &arg::<String>(args, "trackId")?, &arg::<String>(args, "uri")?, args["parts"] == true);
+            done(begun.map_err(crate::env::EnvError::Other))
+        }
         // {trackId}: gives up on it, or forgets that it failed
         "voiceStop" => {
             voice::stop(&arg::<String>(args, "trackId")?);

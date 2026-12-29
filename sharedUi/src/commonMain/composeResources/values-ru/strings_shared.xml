@@ -88,10 +88,7 @@
     <string name="web_downloads_on_server">Загрузки сохраняются на сервере, в его папке загрузок, и становятся частью его музыки в любом браузере, который его открывает.</string>
     <string name="web_downloads_no_folder">У сервера нет папки для загрузок. Запустите его с --download-dir, чтобы скачивать из браузера.</string>
     <string name="server_link_title">Ваш сервер Rustify</string>
-    <string name="server_link_desc">Передайте своему rustify-server (веб-интерфейс на NAS или компьютере) сессию Spotify этого приложения, чтобы он открывался с вашим аккаунтом. В самом аккаунте ничего не меняется.</string>
-    <string name="server_link_no_session">Сначала войдите в Spotify в этом приложении.</string>
     <string name="server_link_address">Адрес сервера (https://… или http:// в вашей сети)</string>
-    <string name="server_link_button">Привязать сервер</string>
     <string name="server_link_ok">Привязано: у веб-интерфейса сервера теперь ваш аккаунт Spotify.</string>
     <string name="server_link_insecure">По обычному http за пределы вашей сети нельзя: сессия ушла бы в открытом виде. Используйте https.</string>
     <string name="server_link_bad_address">Это не адрес сервера.</string>

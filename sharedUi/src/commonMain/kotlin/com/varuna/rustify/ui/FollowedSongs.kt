@@ -2,7 +2,9 @@
 package com.varuna.rustify.ui
 
 import com.varuna.rustify.player.GivenMixes
+import com.varuna.rustify.player.FarEars
 import com.varuna.rustify.player.PlayerController
+import com.varuna.rustify.player.SongInsights
 import com.varuna.rustify.player.SongWays
 import com.varuna.rustify.ui.screens.KidsMode
 import com.varuna.rustify.ui.screens.MySongNotes
@@ -19,6 +21,7 @@ internal object FollowedSongs {
     suspend fun start(player: PlayerController, platform: AppPlatform, services: AppServices) {
         if (started) return
         started = true
+        if (platform.kind != AppPlatform.Kind.WEB) SongInsights.ears = FarEars(SongInsights.ears, platform.prefs())
         services.audioSettings.findImpulse(platform.filesDir)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         SongWays(player, MySongNotes.of(platform), services.audioSettings, platform.prefs()).follow(scope)

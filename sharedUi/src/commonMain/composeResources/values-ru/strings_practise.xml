@@ -250,4 +250,27 @@
     <string name="impulse_remove">Убрать</string>
     <string name="impulse_not_one">Этот файл не импульсный отклик.</string>
     <string name="impulse_about">%1$s · %2$d мс · каналов: %3$d</string>
+    <string name="my_server_desc">Подключите приложение к своему rustify-server на NAS или компьютере: он может взять на себя тяжёлый анализ, синхронизировать ваши устройства и отдавать вашу музыку другим плеерам.</string>
+    <string name="my_server_code">Код с сервера</string>
+    <string name="my_server_connect">Подключить</string>
+    <string name="my_server_with_name">Войти по имени и паролю</string>
+    <string name="my_server_with_code">Войти по коду</string>
+    <string name="my_server_refused">Сервер не принял этот код: каждый действует один раз, пять минут.</string>
+    <string name="my_server_connected">Подключено к %1$s</string>
+    <string name="my_server_leave">Отключить</string>
+    <string name="my_server_hears">Слушать песни на сервере</string>
+    <string name="my_server_hears_desc">Караоке и анализ песен выполняются там: быстрее и без расхода батареи. Песня отправляется на сервер, но никогда через мобильную сеть. Если он не отвечает, всё делает это устройство.</string>
+    <string name="my_server_copy">Синхронизировать мои устройства через него</string>
+    <string name="my_server_copy_desc">Избранное, плейлисты, история и «Мои устройства» без Google Drive. Включите на каждом устройстве.</string>
+    <string name="my_server_invite">Добавить устройство</string>
+    <string name="my_server_invite_desc">Считайте код камерой другого устройства или введите там адрес и код в этом же разделе. Он действует один раз, пять минут.</string>
+    <string name="my_server_spotify">Передать ему мой сеанс Spotify</string>
+    <string name="my_server_let_in">Подключено к вашему серверу</string>
+    <string name="my_server_ask">Подключить приложение к этому серверу?</string>
+    <string name="my_server_ask_desc">Соглашайтесь, только если сами этого хотели: туда могут отправляться песни для анализа и копия ваших устройств.</string>
+    <string name="my_server_players">Отдавать его музыку другим плеерам</string>
+    <string name="my_server_players_desc">Любой плеер с поддержкой Subsonic может играть папки сервера с этим адресом, именем и паролем. Нажмите, чтобы скопировать.</string>
+    <string name="my_server_gone">Сервер ответил не так, как ожидалось. Если он больше не узнаёт приложение, отключите его и подключите снова.</string>
+    <string name="my_server_no_folders">Сервер запущен без папок с музыкой (--music-dir).</string>
+    <string name="my_server_renew">Создать другой пароль</string>
 </resources>

@@ -247,7 +247,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/pair", post(auth::pair).layer(DefaultBodyLimit::max(1024)))
         .route("/api/subsonic", post(subsonic::set))
         .route("/rest/{method}", get(subsonic::rest).post(subsonic::rest))
-        .route("/api/vault/{name}", get(vault::get).put(vault::put).layer(DefaultBodyLimit::max(MAX_CALL_BYTES)))
+        .route("/api/vault/{name}", get(vault::get).put(vault::put).delete(vault::delete).layer(DefaultBodyLimit::max(MAX_CALL_BYTES)))
         .route("/party", get(party::page))
         .route("/party/state", get(party::state))
         .route("/party/search", get(party::search))
