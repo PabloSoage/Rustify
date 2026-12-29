@@ -23,6 +23,7 @@ import com.varuna.rustify.player.LocalPlayer
 import com.varuna.rustify.player.PlaybackSpeed
 import com.varuna.rustify.player.SongInsights
 import com.varuna.rustify.player.shownState
+import com.varuna.rustify.studio.EarClock
 import com.varuna.rustify.studio.SingingScore
 import com.varuna.rustify.studio.SongNote
 import com.varuna.rustify.studio.singerAt
@@ -63,13 +64,14 @@ internal fun KaraokeScore(trackId: String?, lines: List<LyricLine>) {
         // What one hears is moved by the player's key; the song's own notes are not.
         val key = PlaybackSpeed.pitchFactor(PlaybackSpeed.semitones(platform.prefs()))
         var heard = false
+        val clock = EarClock()
         try {
-            microphone.notes(lowestHz = 75f, highestHz = 1_100f).collect { hz ->
+            microphone.notes(lowestHz = 75f, highestHz = 1_100f).collect { note ->
                 heard = true
-                val at = position.value
                 if (!st.isPlaying) return@collect
+                val at = clock.at(position.value, note.lengthMs)
                 turn = if (two) singerAt(lines, at) else 0
-                singers[turn].sang(at, hz?.div(key))?.let { hit = hit * 0.6f + it * 0.4f }
+                singers[turn].sang(at, note.hz?.div(key), note.lengthMs.toInt())?.let { hit = hit * 0.6f + it * 0.4f }
                 scores = singers.map { it.score }
             }
             if (!heard) refused = true

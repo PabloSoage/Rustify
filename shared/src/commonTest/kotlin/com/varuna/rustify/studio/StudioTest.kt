@@ -3,6 +3,7 @@ package com.varuna.rustify.studio
 import com.varuna.rustify.bridge.LyricLine
 import com.varuna.rustify.bridge.SongInsight
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -122,6 +123,17 @@ class StudioTest {
         for (step in 20..79) wrong.sang(step * 50L, if (step < 50) 330f else null)
         assertEquals(0, wrong.score)
         assertNull(right.sang(0, 220f))
+    }
+
+    @Test
+    fun whatComesInLumpsWasHeardInOrder() {
+        val clock = EarClock()
+        // Pieces of 50 ms handed over eight at a time.
+        val at = (1..80).map { i -> clock.at(10_000L + (i + 7) / 8 * 400L, 50.0) }
+        at.drop(8).forEachIndexed { i, ms -> assertTrue(abs(ms - (10_000 + (i + 9) * 50)) <= 5, "$i: $ms") }
+        // And a jump in the song is one.
+        assertEquals(60_000, clock.at(60_000, 50.0))
+        assertEquals(3_000, clock.at(3_000, 50.0))
     }
 
     @Test

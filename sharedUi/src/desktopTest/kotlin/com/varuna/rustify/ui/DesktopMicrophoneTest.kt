@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.studio.EarClock
 import com.varuna.rustify.studio.SingingScore
 import com.varuna.rustify.ui.screens.notes
 import kotlinx.coroutines.flow.collect
@@ -33,12 +34,13 @@ class DesktopMicrophoneTest {
         val file = sing(sung)
         var player: Process? = null
         var began = 0L
+        val clock = EarClock()
         withTimeoutOrNull(song.size * NOTE_MS + 4_000L) {
-            DesktopMicrophone.notes(lowestHz = 75f, highestHz = 1_100f).collect { hz ->
-                val now = System.nanoTime() / 1_000_000
+            DesktopMicrophone.notes(lowestHz = 75f, highestHz = 1_100f).collect { note ->
+                val now = clock.at(System.nanoTime() / 1_000_000, note.lengthMs)
                 if (player == null) player = ProcessBuilder("paplay", file.path).inheritIO().start()
-                if (began == 0L && hz != null) began = now
-                if (began > 0) score.sang(now - began, hz)
+                if (began == 0L && note.hz != null) began = now
+                if (began > 0) score.sang(now - began, note.hz, note.lengthMs.toInt())
             }
         }
         player?.waitFor()

@@ -390,18 +390,17 @@ internal fun ColumnScope.HumTool(host: ShellHost) {
         if (!listening) return@LaunchedEffect
         host.player.pause()
         found = null
-        var last = 0
         val notes = ArrayList<Int>()
-        // The microphone says a note when it has one; the core wants one every tenth of a second.
-        val hearing = launch {
-            mic.notes(80f, 900f).collect { hz ->
-                val tuned = hz?.let { Tuned.of(it) }
-                last = tuned?.let { it.midi * 100 + it.cents } ?: 0
+        var heardMs = 0.0
+        withTimeoutOrNull(HUM_MOST_MS) {
+            mic.notes(80f, 900f).collect { heard ->
+                val tuned = heard.hz?.let { Tuned.of(it) }
                 note = tuned?.name.orEmpty()
+                heardMs += heard.lengthMs
+                // The microphone's pieces are as long as they are; the core wants a note every tenth of a second.
+                while (notes.size < (heardMs / HUM_STEP_MS).toInt()) notes += tuned?.let { it.midi * 100 + it.cents } ?: 0
             }
         }
-        withTimeoutOrNull(HUM_MOST_MS) { while (true) { delay(HUM_STEP_MS.toLong()); notes += last } }
-        hearing.cancel()
         val songs = (repo.likedTracks + host.player.state.value.queue + repo.localTracks).filter { it.id != null }.associateBy { it.id!! }
         found = SongInsights.asked("humFind") { CoreRequests.humFind(notes, HUM_STEP_MS, songs.keys.toList(), 10) }.orEmpty().mapNotNull { h -> songs[h.trackId]?.let { it to h } }
         note = ""

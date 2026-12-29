@@ -41,8 +41,10 @@ import kotlin.math.abs
 import kotlin.math.log2
 import kotlin.math.roundToInt
 
-/** The note heard at each moment, in hertz; null while there is none. */
-internal fun Microphone.notes(lowestHz: Float = 60f, highestHz: Float = 1_400f): Flow<Float?> = flow {
+/** What was heard for [lengthMs]: a note, or null when it was none. */
+internal class HeardNote(val hz: Float?, val lengthMs: Double)
+
+internal fun Microphone.notes(lowestHz: Float = 60f, highestHz: Float = 1_400f): Flow<HeardNote> = flow {
     var ear: PitchEar? = null
     var last = ShortArray(0)
     hear().collect { piece ->
@@ -54,7 +56,7 @@ internal fun Microphone.notes(lowestHz: Float = 60f, highestHz: Float = 1_400f):
             last.copyInto(last, 0, new.size)
             new.copyInto(last, last.size - new.size)
         }
-        emit(by.hear(last))
+        emit(HeardNote(by.hear(last), new.size * 1_000.0 / piece.rate))
     }
 }.flowOn(Dispatchers.Default)
 
@@ -81,8 +83,9 @@ fun TunerScreen(player: PlayerController, onBack: () -> Unit) {
         var heard = false
         val recent = ArrayDeque<Float>()
         var silent = 0
-        mic.notes(lowestHz = 28f).collect { now ->
+        mic.notes(lowestHz = 28f).collect { note ->
             heard = true
+            val now = note.hz
             if (now == null) {
                 // The last note stays a moment, for whoever looks up from the pegs.
                 if (++silent > 20) { hz = null; recent.clear() }

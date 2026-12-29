@@ -120,6 +120,7 @@ object OneDevice {
             queue.sources = object : StreamResolver.Sources {
                 override suspend fun resolve(track: FullTrack, hint: String?) = StreamResolver.Stream(url = File(song).toURI().toString(), success = true)
             }
+            queue.start()
             val jam = JamSession(scope, NativeJamCore, RoomPlayer { player }, DesktopStores.named(null), name)
             jam.setBroker("127.0.0.1", port.toInt())
             MyDevices.start(platform, player, jam, name, sync = null)

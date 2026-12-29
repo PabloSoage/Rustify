@@ -83,15 +83,43 @@ enum class Tuning(val strings: List<Int>) {
 }
 
 /**
+ * When each piece of what a microphone hears was heard. They come late, and not always as late: some systems hand over
+ * several at once. The one that came soonest says how the pieces go with the clock, and each lasts what it lasts.
+ */
+class EarClock {
+    private var heard = 0.0
+    private var least: Double? = null
+
+    /** When the piece of [lengthMs] that comes at [nowMs] ended, by the same clock as [nowMs]. */
+    fun at(nowMs: Long, lengthMs: Double): Long {
+        heard += lengthMs
+        val late = nowMs - heard
+        val before = least
+        // Two clocks are never quite the same, so it forgets, slowly. A jump of the clock is another song or another place in it.
+        least = if (before == null || late < before || late > before + JUMP) late else before + lengthMs / 1_000
+        return (heard + least!!).toLong()
+    }
+
+    private companion object {
+        const val JUMP = 1_000.0
+    }
+}
+
+/**
  * How well a song is sung: the note one sings against the one the singer does, at the same moment. In any octave, since
  * voices differ, and a little early or late, since microphones do.
  */
 class SingingScore(private val notes: List<Int>, private val stepMs: Int) {
     private val hits = HashMap<Int, Float>()
 
-    /** [hz] was sung at [atMs] of the song. */
-    fun sang(atMs: Long, hz: Float?): Float? {
-        val step = (atMs / stepMs).toInt()
+    /** [hz] was sung for [lengthMs], until [atMs] of the song. */
+    fun sang(atMs: Long, hz: Float?, lengthMs: Int = 0): Float? {
+        val last = (atMs / stepMs).toInt()
+        val first = ((atMs - lengthMs).coerceAtLeast(0) / stepMs).toInt()
+        return (first..last).mapNotNull { sangAt(it, hz) }.lastOrNull()
+    }
+
+    private fun sangAt(step: Int, hz: Float?): Float? {
         val target = notes.getOrNull(step)?.takeIf { it > 0 } ?: return null
         val near = (step - LATE..step + LATE).mapNotNull { notes.getOrNull(it)?.takeIf { n -> n > 0 } }
         val sung = hz?.let { (69 + 12 * log2(it / 440f)) * 100 }

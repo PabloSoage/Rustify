@@ -17,7 +17,9 @@ object DesktopMicrophone : Microphone {
         val line = listOf(16_000f, 44_100f, 48_000f).firstNotNullOfOrNull { rate ->
             val format = AudioFormat(rate, 16, 1, true, false)
             try {
-                AudioSystem.getTargetDataLine(format).also { it.open(format) }
+                // A tenth of a second at most in hand: Java's own half came in lumps on Linux, and what
+                // is sung is scored by when it is heard.
+                AudioSystem.getTargetDataLine(format).also { it.open(format, rate.toInt() / 10 * 2) }
             } catch (_: LineUnavailableException) {
                 null
             } catch (_: IllegalArgumentException) {
