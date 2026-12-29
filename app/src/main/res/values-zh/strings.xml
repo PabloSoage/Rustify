@@ -22,6 +22,12 @@
     <!-- E104 — Settings categories -->
 
     <string name="settings_storage">存储</string>
+    <string name="storage_apart">已分轨的歌曲（卡拉 OK、练习）</string>
+    <string name="storage_streamed">听过的内容</string>
+    <string name="storage_images">封面和图片</string>
+    <string name="storage_languages">用于翻译歌词的语言</string>
+    <string name="storage_lists">你的列表（便于立即打开）</string>
+    <string name="storage_other">其他</string>
     <string name="settings_download_mp3">转换为 MP3</string>
     <string name="settings_download_mp3_desc">关闭：下载保留原始音频（Opus 或 M4A），体积更小且无音质损失。开启：转为 320 kbps MP3，供只支持 MP3 的播放器使用。</string>
     <string name="playback_waiting_network">没有网络，恢复后将从这里继续</string>

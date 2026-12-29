@@ -22,6 +22,12 @@
     <!-- E104 — Settings categories -->
 
     <string name="settings_storage">Speicher</string>
+    <string name="storage_apart">In Spuren zerlegte Songs (Karaoke, Üben)</string>
+    <string name="storage_streamed">Was du gehört hast</string>
+    <string name="storage_images">Cover und Bilder</string>
+    <string name="storage_languages">Sprachen zum Übersetzen von Songtexten</string>
+    <string name="storage_lists">Deine Listen, zum sofortigen Öffnen</string>
+    <string name="storage_other">Alles andere</string>
     <string name="settings_download_mp3">In MP3 umwandeln</string>
     <string name="settings_download_mp3_desc">Aus: Downloads behalten das Audio, wie es geliefert wird (Opus oder M4A), kleiner und ohne Qualitätsverlust. An: MP3 mit 320 kbit/s für Player, die nichts anderes lesen.</string>
     <string name="playback_waiting_network">Keine Verbindung — es geht hier weiter, sobald das Netz zurück ist</string>

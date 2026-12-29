@@ -13,6 +13,9 @@ import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -36,7 +39,7 @@ object Orders {
     @Volatile private var tools: McpTools? = null
 
     val HELP = """
-        play [words or link]   what is named, or what was paused
+        play [words or link]   the song, album or artist named, or what was paused
         playlist <name>        one of yours
         pause, toggle, next, previous, mode
         seek <m:ss | +seconds | -seconds>
@@ -63,7 +66,7 @@ object Orders {
             "play" -> when {
                 rest.isEmpty() -> press("play")
                 "://" in rest -> call("open_link") { put("url", rest) }
-                else -> first(rest, "play_tracks")
+                else -> playNamed(rest)
             }
             "playlist" -> playlist(rest)
             "pause", "toggle", "next" -> press(order.first())
@@ -136,6 +139,33 @@ object Orders {
         return all.firstOrNull { called(it).trim().lowercase() == wanted }
             ?: all.firstOrNull { called(it).trim().lowercase().startsWith(wanted) }
             ?: all.firstOrNull { wanted in called(it).lowercase() }
+    }
+
+    /** [said] is a song, an album or an artist: whichever is called that, and else the first song the service has for it. */
+    private suspend fun playNamed(said: String): JsonElement {
+        suspend fun found(kind: Named.Kind, key: String, limit: Int): List<Named.Found> = try {
+            val all = (call("search") { put("query", said); put("kind", key); put("limit", limit) } as JsonObject)[key] as? JsonArray
+            all.orEmpty().mapNotNull { it as? JsonObject }.map { Named.Found(kind, it.said("id"), it.said("name"), it.said("artists")) }.filter { it.id.isNotEmpty() }
+        } catch (e: McpToolError) {
+            throw e
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (kind == Named.Kind.TRACK) throw e
+            emptyList()
+        }
+        val all = coroutineScope {
+            listOf(Named.Kind.ARTIST to "artists", Named.Kind.TRACK to "tracks", Named.Kind.ALBUM to "albums")
+                .map { (kind, key) -> async { found(kind, key, if (kind == Named.Kind.TRACK) 10 else 5) } }.awaitAll().flatten()
+        }
+        val it = Named.pick(said, all) ?: all.firstOrNull { it.kind == Named.Kind.TRACK } ?: throw McpToolError("Nothing found for “$said”")
+        val ytm = host?.repository()?.hasSavedSession() != true
+        when (it.kind) {
+            Named.Kind.TRACK -> return call("play_tracks") { putJsonArray("track_ids") { add(JsonPrimitive(it.id)) } }
+            Named.Kind.ALBUM -> play(if (ytm) LinkTarget.YtmAlbum(it.id) else LinkTarget.SpotifyAlbum(it.id))
+            Named.Kind.ARTIST -> play(if (ytm) LinkTarget.YtmArtist(it.id) else LinkTarget.SpotifyArtist(it.id))
+        }
+        return call("get_playback")
     }
 
     private suspend fun first(query: String, then: String): JsonElement {

@@ -22,6 +22,12 @@
     <!-- E104 — Settings categories -->
 
     <string name="settings_storage">Storage</string>
+    <string name="storage_apart">Songs taken apart (karaoke, practice)</string>
+    <string name="storage_streamed">What you have listened to</string>
+    <string name="storage_images">Covers and pictures</string>
+    <string name="storage_languages">Languages for translating lyrics</string>
+    <string name="storage_lists">Your lists, to open at once</string>
+    <string name="storage_other">Everything else</string>
     <string name="settings_download_mp3">Convert to MP3</string>
     <string name="settings_download_mp3_desc">Off: downloads keep the audio as served (Opus or M4A), smaller and with no quality lost. On: 320 kbps MP3 for players that read nothing else.</string>
     <string name="playback_waiting_network">No connection — it will continue here when the network is back</string>

@@ -37,4 +37,27 @@ class OrdersTest {
         assertEquals("40", said["volume"]!!.jsonPrimitive.content)
         assertNull(HomeAssistant.state(AudioPlayerState(), null)["volume"])
     }
+
+    @Test
+    fun whatIsNamedIsPlayedAndNotWhatTheServiceGuesses() {
+        val found = listOf(
+            Named.Found(Named.Kind.TRACK, "other", "J'étais pas là", "Bigflo & Oli"),
+            Named.Found(Named.Kind.TRACK, "one", "One More Time", "Daft Punk"),
+            Named.Found(Named.Kind.TRACK, "cover", "Daft Punk", "Pentatonix"),
+            Named.Found(Named.Kind.TRACK, "yellow", "Yellow - Live", "Coldplay"),
+            Named.Found(Named.Kind.ALBUM, "discovery", "Discovery", "Daft Punk"),
+            Named.Found(Named.Kind.ARTIST, "daft", "Daft Punk"),
+            Named.Found(Named.Kind.TRACK, "idol", "アイドル", "YOASOBI"),
+            Named.Found(Named.Kind.ARTIST, "rosalia", "ROSALÍA"),
+        )
+        val said = mapOf(
+            "Discovery de Daft Punk" to "discovery", "daft punk" to "daft", "one more time by daft punk" to "one", "One More Time" to "one",
+            "yellow" to "yellow", "yoasobi アイドル" to "idol", "アイドル" to "idol", "rosalia" to "rosalia", "something else entirely" to null,
+        )
+        for ((words, id) in said) assertEquals(id, Named.pick(words, found)?.id, words)
+        val band = Named.Found(Named.Kind.ARTIST, "band", "One More Time")
+        assertEquals("one", Named.pick("one more time", listOf(band, found[1]))?.id)
+        val own = Named.Found(Named.Kind.TRACK, "own", "Iron Maiden", "Iron Maiden")
+        assertEquals("maiden", Named.pick("iron maiden", listOf(own, Named.Found(Named.Kind.ARTIST, "maiden", "Iron Maiden")))?.id)
+    }
 }

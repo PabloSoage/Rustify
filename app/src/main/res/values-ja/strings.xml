@@ -13,6 +13,12 @@
     <string name="settings_nightly_desc">最新のブロック解除修正を含むデイリービルド。不安定な場合があります。</string>
 
     <string name="settings_storage">ストレージ</string>
+    <string name="storage_apart">パートに分けた曲（カラオケ・練習）</string>
+    <string name="storage_streamed">再生した曲</string>
+    <string name="storage_images">ジャケットと画像</string>
+    <string name="storage_languages">歌詞翻訳用の言語</string>
+    <string name="storage_lists">すぐ開くためのリスト</string>
+    <string name="storage_other">その他</string>
     <string name="settings_download_mp3">MP3に変換</string>
     <string name="settings_download_mp3_desc">オフ: 配信されたままの音声（OpusまたはM4A）で保存。小さく、音質の劣化もありません。オン: 他の形式を読めないプレーヤー向けに320 kbpsのMP3で保存します。</string>
     <string name="playback_waiting_network">接続なし — ネットワークが戻るとここから再開します</string>

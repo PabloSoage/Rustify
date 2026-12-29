@@ -185,6 +185,13 @@ object AppUpdate {
         )
     }
 
+    /** Deletes the APKs older than this install: one of them is what was installed. */
+    fun forgetInstalled(context: Context) {
+        val old = File(context.cacheDir, "updates").listFiles() ?: return
+        val since = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime }.getOrNull() ?: return
+        old.filter { it.lastModified() < since }.forEach { it.delete() }
+    }
+
     /**
      * Download the release APK into `cacheDir/updates/`, reporting progress in [0f, 1f] via
      * [onProgress] (best-effort; unknown length reports -1f). Returns the downloaded file, which is the

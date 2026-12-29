@@ -22,6 +22,12 @@
     <!-- E104 — Settings categories -->
 
     <string name="settings_storage">Хранилище</string>
+    <string name="storage_apart">Песни, разделённые на дорожки (караоке, разучивание)</string>
+    <string name="storage_streamed">Прослушанное</string>
+    <string name="storage_images">Обложки и изображения</string>
+    <string name="storage_languages">Языки для перевода текстов</string>
+    <string name="storage_lists">Ваши списки для мгновенного открытия</string>
+    <string name="storage_other">Всё остальное</string>
     <string name="settings_download_mp3">Конвертировать в MP3</string>
     <string name="settings_download_mp3_desc">Выкл.: загрузки сохраняют звук как есть (Opus или M4A) — меньше места и без потери качества. Вкл.: MP3 320 кбит/с для плееров, которые больше ничего не читают.</string>
     <string name="playback_waiting_network">Нет сети — продолжим отсюда, когда она появится</string>

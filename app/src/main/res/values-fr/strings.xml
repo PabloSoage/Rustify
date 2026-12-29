@@ -22,6 +22,12 @@
     <!-- E104 — Settings categories -->
 
     <string name="settings_storage">Stockage</string>
+    <string name="storage_apart">Titres séparés en pistes (karaoké, pratique)</string>
+    <string name="storage_streamed">Ce que vous avez écouté</string>
+    <string name="storage_images">Pochettes et images</string>
+    <string name="storage_languages">Langues pour traduire les paroles</string>
+    <string name="storage_lists">Vos listes, pour une ouverture immédiate</string>
+    <string name="storage_other">Tout le reste</string>
     <string name="settings_download_mp3">Convertir en MP3</string>
     <string name="settings_download_mp3_desc">Désactivé : les téléchargements gardent l\'audio tel qu\'il est fourni (Opus ou M4A), plus léger et sans perte de qualité. Activé : MP3 à 320 kbit/s pour les lecteurs qui ne lisent rien d\'autre.</string>
     <string name="playback_waiting_network">Pas de connexion — la lecture reprendra ici au retour du réseau</string>
