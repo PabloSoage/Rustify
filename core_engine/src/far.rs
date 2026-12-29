@@ -17,6 +17,8 @@ use crate::voice::{self, Singing, Work};
 
 /// A song this long is not sent: it is a set, or something without compressing.
 const MOST_BYTES: usize = 200 * 1024 * 1024;
+const PIECE: usize = 1024 * 1024;
+const PIECES_AT_ONCE: usize = 4;
 const LOOK_EVERY: Duration = Duration::from_millis(1_500);
 /// Times in a row it may answer that it knows nothing of the song, or nothing at all, before it is given up on.
 const PATIENCE: u32 = 20;
@@ -84,7 +86,7 @@ fn ending_of(song: &[u8]) -> &'static str {
 /// The song at [uri]: an address, or a file of this device.
 async fn bytes_of<E: Env>(uri: &str) -> Result<Vec<u8>, EnvError> {
     let song = if uri.starts_with("http://") || uri.starts_with("https://") {
-        Server::send::<E>(HttpRequest::get(uri).timeout_ms(300_000)).await?.body
+        fetched::<E>(uri).await?
     } else {
         let path = uri.strip_prefix("file://").unwrap_or(uri);
         if std::fs::metadata(path).is_ok_and(|m| m.len() > MOST_BYTES as u64) {
@@ -94,6 +96,38 @@ async fn bytes_of<E: Env>(uri: &str) -> Result<Vec<u8>, EnvError> {
     };
     if song.is_empty() || song.len() > MOST_BYTES {
         return Err(EnvError::Other("not a song to send".into()));
+    }
+    Ok(song)
+}
+
+/// The song at an address, in pieces and several at once: asked for whole, YouTube sends it no faster than it plays.
+async fn fetched<E: Env>(url: &str) -> Result<Vec<u8>, EnvError> {
+    let piece = |from: usize| HttpRequest::get(url).header("Range", format!("bytes={from}-{}", from + PIECE - 1)).timeout_ms(120_000);
+    let first = Server::send::<E>(piece(0)).await?;
+    let all = first.header("Content-Range").and_then(|r| r.rsplit('/').next()?.trim().parse::<usize>().ok());
+    let mut song = first.body;
+    if first.status != 206 || song.len() < PIECE {
+        return Ok(song);
+    }
+    let all = all.filter(|all| *all <= MOST_BYTES).ok_or_else(|| EnvError::Other("not a song to send".into()))?;
+    song.resize(all, 0);
+    let mut left = (PIECE..all).step_by(PIECE);
+    let mut coming = tokio::task::JoinSet::new();
+    let next = |coming: &mut tokio::task::JoinSet<_>, from: usize| {
+        let request = piece(from);
+        coming.spawn(async move { (from, Server::send::<E>(request).await) });
+    };
+    left.by_ref().take(PIECES_AT_ONCE).for_each(|from| next(&mut coming, from));
+    while let Some(come) = coming.join_next().await {
+        let (from, answer) = come.map_err(|e| EnvError::Other(e.to_string()))?;
+        let bytes = answer?.body;
+        if bytes.len() != PIECE.min(all - from) {
+            return Err(EnvError::Fetch("a piece of the song came short".into()));
+        }
+        song[from..from + bytes.len()].copy_from_slice(&bytes);
+        if let Some(from) = left.next() {
+            next(&mut coming, from);
+        }
     }
     Ok(song)
 }
@@ -223,6 +257,20 @@ mod tests {
         assert!(crate::get_runtime().block_on(insight::known::<MockEnv>("t1")).is_some());
         let asked = state().requests.clone();
         assert!(asked.iter().all(|r| r.headers.iter().any(|(k, v)| k == "Cookie" && v == "rustify_session=s3")));
+    }
+
+    #[test]
+    fn a_song_at_an_address_comes_in_pieces() {
+        let _one = lock_and_reset();
+        let whole: Vec<u8> = (0..PIECE * 6 + 123).map(|i| (i / 777) as u8).collect();
+        for (ranges, asked) in [(true, 7), (false, 1)] {
+            state().requests.clear();
+            state().honour_ranges = ranges;
+            on_url("https://cdn/song", HttpResponse { status: 200, headers: Vec::new(), body: whole.clone() });
+            let song = crate::get_runtime().block_on(bytes_of::<MockEnv>("https://cdn/song")).unwrap();
+            assert!(song == whole, "{ranges}");
+            assert_eq!(state().requests.len(), asked);
+        }
     }
 
     #[test]
