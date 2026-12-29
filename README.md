@@ -216,6 +216,9 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
   chain. An add-on is told the title, the artists, the duration and the identifiers of a track and
   nothing else — never your session, never your library, never anything about your device — and there
   is a test that checks that rather than a comment promising it.
+- **Plugins** — Small WebAssembly programs by other people for sources, lyrics, facts about songs and visualisers. They run
+  shut in: no files, no accounts, no history, only the hosts you accept, and with a limit of memory and time. How to write one:
+  [`tools/plugins`](tools/plugins/README.md).
 - **Pluggable backend chain** — Per-source priority, enable/disable switches and per-provider
   timeouts, shared by playback and downloads, each with its own diagnostics and playback test. Sources
   **race**: the next starts if the first has not answered in 4 s, and the first answer plays. The
@@ -254,7 +257,7 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
   albums, artists, playlists and a local YTM library (favourites, saved albums/artists, custom playlists). Switch between the YTM API and the general YouTube scraper for
   covers and unofficial content.
 - **Local music** — Scan your own folders and play local files, optionally preferring a local copy
-  over a streamed one. The match runs in the core, over the same accent folding the library search
+  over a streamed one. A WebDAV folder (Nextcloud, a Synology) counts as one more. The match runs in the core, over the same accent folding the library search
   uses, so a file tagged `Bjork - Joga` still matches *Björk – Jóga*.
 - **Media3 player** — ExoPlayer with a configurable disk cache and a foreground service, auto-retry
   with exponential backoff, and automatic re-resolution when a stream URL expires.
@@ -285,12 +288,64 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 </details>
 
 <details>
+<summary><b>For Musicians, Singers and DJs</b></summary>
+
+- **Practise** — The chords of the song playing, bar by bar as it goes, with how to press them on guitar, ukulele,
+  mandolin, banjo or piano, where to put the capo, and the key moved to suit you. A metronome that follows the real beat
+  with a count-in, loops that snap to the bars, have a name and can go a little faster each time, a repertoire with your
+  notes, and the keys of a page-turner pedal.
+- **The song in four parts** — Drums, bass, voice and the rest, each with its own level, alone or silent. Made on the
+  device, like karaoke.
+- **Take it with you** — The parts as FLAC, the chords as ChordPro, and a MIDI file with chords, bass, the tune
+  that is sung and the tempo.
+- **Tuner** — Through the microphone, for guitar, bass, ukulele, violin and others, or any note.
+- **Karaoke with a score** — How close you sing to the original voice, in any octave, alone or two taking turns, with
+  the best of each song kept. Use headphones.
+- **One song's voice over another's music** — With tempo and key brought together.
+- **Sets** — Save or share a queue with its mixes (the recipe, never the sound), and take it to rekordbox, Traktor or
+  M3U with tempo, key, beat grid and cue points.
+- **Songs in a long recording** — A set, a concert or a whole album in one file: find out what plays and when, read or
+  write a `.cue`, and cut it into songs.
+- **For the audiophile** — Dynamic range (DR), loudness (LUFS) and true peak of each song, and whether a lossless file
+  really has the treble it promises. Impulse responses (WAV or IRS), equalisers from Equalizer APO, Peace, REW and
+  Wavelet, and a blind test to know whether you do hear the difference.
+
+</details>
+
+<details>
+<summary><b>Tools</b></summary>
+
+In the menu of Home, on every platform. What one cannot do says so.
+
+- **At your pace** — Songs whose beat meets your steps, walking or running, each sped up or slowed down a touch.
+- **Background noise** — White, pink, brown, rain and sea, made on the spot, under the music or alone; binaural beats by band
+  (delta, theta, alpha, SMR, beta, gamma); and a work timer that quiets everything in the rests.
+- **Hearing test** — Makes up for what each of your ears hears less of. It is not a medical test.
+- **Feel the beat** — The phone vibrates with it, harder at the start of each bar.
+- **Hum a song** — Finds one of yours by its tune, among those whose voice was taken out once. Experimental.
+- **Learn a language** — With the lyrics playing: repeat a line, fill the gap, look up words and take them to Anki.
+- **Concerts** — Those of the artists you follow, for your calendar, and what they usually play (setlist.fm, with your own key).
+- **My records** — Your Discogs collection, a side at a time, stopping for you to turn it over.
+- **Bring my history** — All of it, from Last.fm or ListenBrainz, without repeating what is there.
+- **The same song twice** — Recordings you have more than once under other names, found by how they sound.
+- **Party** — Guests read a code, ask for songs from their phones and vote. No account. Needs `rustify-server`.
+- **Children** — Only big covers of the lists you choose, nothing explicit, a time limit and a number to leave.
+- **Each song its own way** — Its volume, speed, equaliser, start and end, and notes at a minute of it.
+- **Other versions** — Live, acoustic, remixes and covers of a song.
+- **Fair shuffle** — Keeps an artist's songs apart, leaves what you heard lately for the end, and never parts the
+  movements of a classical work.
+
+</details>
+
+<details>
 <summary><b>Listening Together</b></summary>
 
-- **Jam** — One phone hosts the queue; others join with a code and play it in step, wherever they
-  are. Guests can skip and pick songs; pausing stays on your own phone. It goes through a public MQTT
+- **Jam** — One device hosts the queue; others join with a code and play it in step, wherever they
+  are: phone, computer, browser or iPhone. Guests can skip, pick and suggest songs; pausing stays on your own device. It goes through a public MQTT
   broker (or your own), **end-to-end encrypted**: the broker sees a hash and ciphertext, never the
   code or the queue.
+- **Two rooms as one** — Your devices on the same song, brought together to hundredths of a second, with a control for what
+  each speaker adds of its own.
 
 </details>
 
@@ -300,6 +355,10 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 - **Android Auto** — Browse your library, search (no account needed), recently played, shuffle and
   repeat from the head unit, over a media tree that stays in sync with the app; albums and
   playlists show as a grid of covers.
+- **Car mode** — Big buttons for a phone on the dashboard, and songs asked for aloud. "Play X" works through the car's
+  assistant too.
+- **CarPlay** — The same library is written for it, but Apple has to grant the app a permission that sideloaded copies do
+  not have, so it stays asleep.
 - **Travel Playlist** — Compute a route and fill a playlist to match its estimated duration, on an
   open-source, keyless map stack.
 
@@ -403,6 +462,8 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
   in the middle of, what you have listened to, installed add-ons) as one readable JSON file, and
   restore it here or on another phone. **It never contains a password or a session** — there is a
   list of what is deliberately left out, and a test that checks the file does not carry it.
+- **Your own server instead of Drive** — `rustify-server` keeps the same copy for your devices, let in with a code; hears
+  songs and takes voices out for the phone; and serves its music to any Subsonic player.
 - **Google Drive backup/sync** — Bidirectional sync of matches, local playlists/favourites, the YTM
   library, metrics and *pick up where you left off*, through the private `appDataFolder`, on every
   platform. Merge is set-union + last-write-wins by date + metrics dedupe; removing a place leaves a
@@ -452,6 +513,10 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 - **Floating player (desktop)** — A small one over every window, with the lyrics as they are sung.
 - **Keyboard shortcuts (desktop)** — Space to play or pause, the arrows for five seconds, and with Ctrl or ⌘
   the previous and next song and the volume.
+- **Home Assistant** — Rustify as a device over your own MQTT broker: what plays, its cover, and the controls.
+- **Orders from other apps** — Tasker and MacroDroid on Android, Shortcuts and Siri on iOS, the command line on a computer.
+- **For streamers** — What plays, its cover and a page for OBS, as files in a folder.
+- **Spotify's own web player (Windows)** — In a window of its own, with your account.
 - **Lights** — Your keyboard's and computer's lights follow the beat, the cover's colours, or both: through
   OpenRGB on the desktop, and the lights Android lets an app use.
 
@@ -472,8 +537,8 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 - **Lyrics word by word** — Filled in as they are sung, on the whole screen, with a tap to jump to a line. They stay for
   when there is no connection, a song can be found by a line of it, and you can write and time your own.
 - **Karaoke** — A switch over the lyrics takes the voice out of the song playing, on the device, and leaves you a
-  slider to bring back as much of it as you need. The first time it fetches its model (13 MB). A computer
-  needs about a fifth of the song's length; a phone, longer, and the song goes on playing meanwhile. The copy is kept, so
+  slider to bring back as much of it as you need. The first time it fetches its model (13 MB). A fast computer
+  needs some fifteen seconds for a song; a phone, longer, and the song goes on playing meanwhile. The copy is kept, so
   the second time is at once. It uses some 600 MB of memory while it works, so phones with 2 GB are told that they
   cannot.
 - **Lyrics cards** — Choose some lines and share them as a picture.
@@ -492,7 +557,7 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
   each: on a Snapdragon 8 Elite Gen 5, SME computes the key's matrix product 9× faster than NEON.
 - **In-app log capture** — Real-time `logcat` with colour-coded levels, tag/level filtering,
   autoscroll and export. Persisted to `filesDir`, so it survives a crash.
-- **Tests** — About 490 in the Rust engine (unit and end-to-end; clippy-clean and enforced in CI), 28
+- **Tests** — Over 700 in the Rust engine (unit and end-to-end; clippy-clean and enforced in CI), 43
   in `rustify-server`, and about 600 in Kotlin across the app, the shared code and the shared
   interface — the common ones run on the JVM and on iOS too. `scripts/test.ps1` runs the engine and
   the app; CI runs every platform's.
@@ -540,10 +605,14 @@ the same app to Windows, Linux, macOS, iOS and the web:
 | `youtube/` | RustyPipe 0.11 for YouTube Music, and a general YouTube scraper for the "find alternatives" dialog and the Explore tab. |
 | `audio/` | Deezer's Blowfish/CBC stripe scheme. |
 | `server/` | The local streaming server: disk cache, range requests, handles, the decrypt-in-transit proxy, and `lan.rs` — the single place that binds a real network interface. |
+| `plugin/` | Other people's WebAssembly, run by an interpreter with no way out but what it was given. |
+| `voice/`, `nn.rs`, `feel.rs`, `insight.rs`, `sounds/` | Hearing a song: its parts, beat, chords, mood, and what sounds like it. |
+| `cores.rs` | How many processors to use for what, by how fast each is and the memory left. |
 | `addon/` | The add-on protocol and its host security: resolve the name, judge every address it resolves to, pin the connection to what was approved. |
 | `matcher/` | `algorithm.rs` matches a Spotify track to an audio source; `local.rs` matches it to a file on your phone. |
 | `search/` | Accent-folding index and query, shared by every list in the app. |
 | `player/` | The queue reducer: next, previous, repeat, end of queue. |
+| `home.rs`, `dav.rs`, `far.rs` | Home Assistant by MQTT, music by WebDAV, and what is asked of one's own server. |
 | `links/` | Every link shape Rustify reads or writes. |
 | `listened/` | "Already heard" as a bitfield that survives a playlist being edited. |
 | `calendar/` | Release dates at the three precisions Spotify actually returns. |

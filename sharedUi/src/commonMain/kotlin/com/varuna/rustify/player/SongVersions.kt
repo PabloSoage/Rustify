@@ -2,6 +2,9 @@
 package com.varuna.rustify.player
 
 import com.varuna.rustify.bridge.FullTrack
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 
 /** Other recordings of a song, told apart by what their titles say. */
 object SongVersions {
@@ -38,7 +41,8 @@ object SongVersions {
         val name = plain(track.name)
         val artist = track.artists.firstOrNull()?.name.orEmpty()
         val wanted = letters(name)
-        return (search("$name $artist") + search("track:\"$name\"") + search("$name cover"))
+        val found = coroutineScope { listOf("$name $artist", "track:\"$name\"", "$name cover").map { async { search(it) } }.awaitAll() }
+        return found.flatten()
             .filter { it.id != null && it.id != track.id && (it.isrc.isEmpty() || it.isrc != track.isrc) && letters(plain(it.name)) == wanted }
             .distinctBy { it.isrc.ifEmpty { it.id.orEmpty() } }
             .mapNotNull { other -> kindOf(track, other)?.let { it to other } }
