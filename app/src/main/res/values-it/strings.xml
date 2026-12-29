@@ -32,27 +32,17 @@
     <string name="radio_after_context">Radio di %1$s</string>
 
     <!-- LibraryScreen extras -->
-    <string name="library_tab_liked_tracks">Brani che ti piacciono</string>
 
     <string name="track_menu_url_not_found">Audio non trovato</string>
     <string name="track_menu_download_error">Errore di download</string>
     <string name="track_menu_downloaded_toast">Brano scaricato: %1$s</string>
 
     <!-- Library -->
-    <string name="library_tab_playlists">Playlist</string>
-    <string name="library_tab_albums">Album</string>
-    <string name="library_tab_artists">Artisti</string>
-    <string name="auto_section_queue">In riproduzione</string>
-    <string name="auto_section_local">Locale</string>
-    <string name="auto_local_favorites">Preferiti</string>
-    <string name="auto_local_tracks">Tutti i brani</string>
-    <string name="local_group_playlists">Playlist</string>
 
     <!-- General -->
     <string name="general_retry">Riprova</string>
 
     <!-- E40 — YouTube Music -->
-    <string name="ytm_title">YouTube Music</string>
 
     <!-- E90 — DJ IA -->
     <string name="settings_dj_local_note">Verifica se questo telefono ha l\'IA sul dispositivo…</string>
@@ -219,7 +209,6 @@
     <string name="notif_channel">Riproduzione</string>
     <string name="notif_channel_desc">Controlli di riproduzione di Rustify</string>
     <string name="notif_mode_repeat">Ripeti</string>
-    <string name="auto_section_recent">Ascoltati di recente</string>
     <string name="settings_headphones">Cuffie e auto</string>
     <string name="settings_video">Video</string>
     <string name="downloads_channel">Download</string>

@@ -306,4 +306,7 @@
     <string name="car_say">Скажите, что включить</string>
     <string name="car_leave">Выйти из режима для машины</string>
     <string name="car_not_found">«%1$s»: ничего не найдено</string>
+    <string name="together_apart">%1$d мс от ведущего устройства</string>
+    <string name="together_late">Этот выход звучит с опозданием на %1$d мс</string>
+    <string name="together_late_desc">Если между комнатами слышно эхо, двигайте, пока оно не исчезнет: беспроводные колонки и телевизоры звучат позже. Запоминается для каждого выхода.</string>
 </resources>

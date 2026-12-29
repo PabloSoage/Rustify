@@ -306,4 +306,7 @@
     <string name="car_say">说出想听的歌</string>
     <string name="car_leave">退出车载模式</string>
     <string name="car_not_found">“%1$s”：未找到</string>
+    <string name="together_apart">与主导设备相差 %1$d 毫秒</string>
+    <string name="together_late">此输出延迟 %1$d 毫秒</string>
+    <string name="together_late_desc">如果两个房间之间有回声，请拖动到回声消失：无线音箱和电视会有延迟。每个输出分别保存。</string>
 </resources>

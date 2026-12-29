@@ -306,4 +306,7 @@
     <string name="car_say">Di’ cosa vuoi ascoltare</string>
     <string name="car_leave">Esci dalla modalità auto</string>
     <string name="car_not_found">«%1$s»: nessun risultato</string>
+    <string name="together_apart">A %1$d ms dal dispositivo che guida</string>
+    <string name="together_late">Questa uscita suona con %1$d ms di ritardo</string>
+    <string name="together_late_desc">Se senti un’eco tra due stanze, spostalo finché sparisce: casse senza fili e televisori suonano in ritardo. Resta salvato per ogni uscita.</string>
 </resources>

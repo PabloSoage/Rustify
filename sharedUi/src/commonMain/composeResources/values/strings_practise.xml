@@ -306,4 +306,7 @@
     <string name="car_say">Say what to play</string>
     <string name="car_leave">Leave car mode</string>
     <string name="car_not_found">“%1$s”: nothing found</string>
+    <string name="together_apart">%1$d ms from the device that leads</string>
+    <string name="together_late">This output sounds %1$d ms late</string>
+    <string name="together_late_desc">If you hear an echo between two rooms, move it until it goes: wireless speakers and televisions sound late. It is kept for each output.</string>
 </resources>

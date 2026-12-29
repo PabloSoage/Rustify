@@ -32,27 +32,17 @@
     <string name="radio_after_context">%1$s 电台</string>
 
     <!-- LibraryScreen extras -->
-    <string name="library_tab_liked_tracks">喜欢的歌曲</string>
 
     <string name="track_menu_url_not_found">找不到音频</string>
     <string name="track_menu_download_error">下载出错</string>
     <string name="track_menu_downloaded_toast">歌曲已下载：%1$s</string>
 
     <!-- Library -->
-    <string name="library_tab_playlists">歌单</string>
-    <string name="library_tab_albums">专辑</string>
-    <string name="library_tab_artists">艺人</string>
-    <string name="auto_section_queue">正在播放</string>
-    <string name="auto_section_local">本地</string>
-    <string name="auto_local_favorites">收藏</string>
-    <string name="auto_local_tracks">所有歌曲</string>
-    <string name="local_group_playlists">歌单</string>
 
     <!-- General -->
     <string name="general_retry">重试</string>
 
     <!-- E40 — YouTube Music -->
-    <string name="ytm_title">YouTube Music</string>
 
     <!-- E90 — DJ IA -->
     <string name="settings_dj_local_note">正在检查这部手机是否有设备端 AI……</string>
@@ -219,7 +209,6 @@
     <string name="notif_channel">播放</string>
     <string name="notif_channel_desc">Rustify 的播放控件</string>
     <string name="notif_mode_repeat">循环播放</string>
-    <string name="auto_section_recent">最近播放</string>
     <string name="settings_headphones">耳机和汽车</string>
     <string name="settings_video">视频</string>
     <string name="downloads_channel">下载</string>

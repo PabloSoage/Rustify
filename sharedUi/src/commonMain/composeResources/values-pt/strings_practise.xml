@@ -306,4 +306,7 @@
     <string name="car_say">Diz o que queres ouvir</string>
     <string name="car_leave">Sair do modo carro</string>
     <string name="car_not_found">«%1$s»: nada encontrado</string>
+    <string name="together_apart">A %1$d ms do aparelho que lidera</string>
+    <string name="together_late">Esta saída soa %1$d ms atrasada</string>
+    <string name="together_late_desc">Se ouvires eco entre duas divisões, move-o até desaparecer: colunas sem fios e televisores soam mais tarde. Fica guardado para cada saída.</string>
 </resources>

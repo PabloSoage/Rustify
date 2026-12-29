@@ -463,6 +463,7 @@ fun MyDevicesPresence(spotifyRepository: SpotifyRepository?, ytmRepository: YtMu
                 auth?.let { syncQuietly(platform, it, spotifyRepository, ytmRepository) }
                 syncWithServer(platform, auth, spotifyRepository, ytmRepository)
             },
+            output = { services.audioSettings.currentOutput()?.key },
         )
         syncWithServer(platform, auth, spotifyRepository, ytmRepository)
     }

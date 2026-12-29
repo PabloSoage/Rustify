@@ -209,6 +209,9 @@ class EnginePlayerController(
             player.togglePause()
         }
     }
+    override fun positionNow(): Long =
+        if (isCasting) state.value.positionMs else player.positionNow(PlaybackSpeed.speed(platform.prefs()))
+
     override fun seekTo(positionMs: Long) {
         if (isCasting) {
             scope.launch { com.varuna.rustify.cast.CastSession.seekTo(positionMs) }

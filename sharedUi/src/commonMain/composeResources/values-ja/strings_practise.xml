@@ -306,4 +306,7 @@
     <string name="car_say">聴きたい曲を話す</string>
     <string name="car_leave">車モードを終了</string>
     <string name="car_not_found">「%1$s」は見つかりませんでした</string>
+    <string name="together_apart">先導する端末との差 %1$d ミリ秒</string>
+    <string name="together_late">この出力は %1$d ミリ秒遅れて鳴る</string>
+    <string name="together_late_desc">部屋の間で反響が聞こえたら、消えるまで動かしてください。ワイヤレススピーカーやテレビは遅れて鳴ります。出力ごとに記憶します。</string>
 </resources>

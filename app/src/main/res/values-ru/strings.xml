@@ -32,27 +32,17 @@
     <string name="radio_after_context">Радио: %1$s</string>
 
     <!-- LibraryScreen extras -->
-    <string name="library_tab_liked_tracks">Любимые треки</string>
 
     <string name="track_menu_url_not_found">Не удалось найти аудио</string>
     <string name="track_menu_download_error">Ошибка скачивания</string>
     <string name="track_menu_downloaded_toast">Трек скачан: %1$s</string>
 
     <!-- Library -->
-    <string name="library_tab_playlists">Плейлисты</string>
-    <string name="library_tab_albums">Альбомы</string>
-    <string name="library_tab_artists">Исполнители</string>
-    <string name="auto_section_queue">Сейчас играет</string>
-    <string name="auto_section_local">Локальные</string>
-    <string name="auto_local_favorites">Избранное</string>
-    <string name="auto_local_tracks">Все треки</string>
-    <string name="local_group_playlists">Плейлисты</string>
 
     <!-- General -->
     <string name="general_retry">Повторить</string>
 
     <!-- E40 — YouTube Music -->
-    <string name="ytm_title">YouTube Music</string>
 
     <!-- E90 — DJ IA -->
     <string name="settings_dj_local_note">Проверяем, есть ли на этом телефоне ИИ…</string>
@@ -219,7 +209,6 @@
     <string name="notif_channel">Воспроизведение</string>
     <string name="notif_channel_desc">Управление воспроизведением Rustify</string>
     <string name="notif_mode_repeat">Повтор</string>
-    <string name="auto_section_recent">Недавно прослушанное</string>
     <string name="settings_headphones">Наушники и машина</string>
     <string name="settings_video">Видео</string>
     <string name="downloads_channel">Загрузки</string>

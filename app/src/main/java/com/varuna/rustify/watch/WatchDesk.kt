@@ -15,7 +15,7 @@ import com.varuna.rustify.bridge.TrackRef
 import com.varuna.rustify.bridge.YtMusicRepository
 import com.varuna.rustify.metrics.ListeningTracker
 import com.varuna.rustify.metrics.PlayEvent
-import com.varuna.rustify.player.AndroidAutoBrowse
+import com.varuna.rustify.player.BrowseTree
 import com.varuna.rustify.player.AudioPlayerService
 import com.varuna.rustify.player.AudioPlayerState
 import com.varuna.rustify.player.toSong
@@ -202,13 +202,13 @@ class WatchDesk(private val app: Context) : WatchEars {
                 else -> null
             }
         }.getOrNull()
-        return (all ?: AndroidAutoBrowse.childrenAsync(app, shelf, ytm).mapNotNull { it.track }).filter { it.id != null }
+        return (all ?: BrowseTree.children(AndroidAppPlatform(app), AudioPlayerService.getInstance(app), shelf, ytm).mapNotNull { it.track }).filter { it.id != null }
     }
 
     private suspend fun shelf(ask: WatchAsk): ByteArray {
         player()
         library()
-        val folders = AndroidAutoBrowse.childrenAsync(app, ask.shelf, ytm).filter { it.browsable }.map { WatchFolder(it.id, it.title, it.subtitle) }
+        val folders = BrowseTree.children(AndroidAppPlatform(app), AudioPlayerService.getInstance(app), ask.shelf, ytm).filter { it.browsable }.map { WatchFolder(it.id, it.title, it.subtitle) }
         // Stations are only heard online, from the phone.
         var songs = if (folders.isEmpty()) songsOf(ask.shelf, ask.whole).filterNot { TrackRef.isRadio(it.id) }.mapNotNull { it.toSong() } else emptyList()
         while (true) {

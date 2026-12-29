@@ -87,12 +87,16 @@ import com.varuna.rustify.ui.resources.my_devices_problem_nothing
 import com.varuna.rustify.ui.resources.my_devices_problem_play
 import com.varuna.rustify.ui.resources.my_devices_problem_room
 import com.varuna.rustify.ui.resources.my_devices_send
+import com.varuna.rustify.ui.resources.together_apart
+import com.varuna.rustify.ui.resources.together_late
+import com.varuna.rustify.ui.resources.together_late_desc
 import com.varuna.rustify.ui.resources.my_devices_together
 import com.varuna.rustify.ui.resources.my_devices_together_on
 import com.varuna.rustify.ui.resources.my_devices_together_stop
 import com.varuna.rustify.ui.resources.my_devices_waiting
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 
 private val Green get() = AccentColor
@@ -170,6 +174,13 @@ private fun DeviceList(ui: MyDevices.Ui) {
             color = Color(0xFFFFB74D), fontSize = 13.sp,
             modifier = Modifier.clickable { MyDevices.dismissProblem() }.padding(bottom = 8.dp),
         )
+    }
+    if (ui.together) Column(Modifier.padding(bottom = 8.dp)) {
+        var late by remember { mutableStateOf(MyDevices.late().toFloat()) }
+        ui.apart?.let { Text(stringResource(Res.string.together_apart, it.toInt()), color = Color.LightGray, fontSize = 12.sp) }
+        Text(stringResource(Res.string.together_late, late.roundToInt()), color = Color.White, fontSize = 13.sp)
+        Slider(late, { late = (it / 10).roundToInt() * 10f }, onValueChangeFinished = { MyDevices.setLate(late.roundToInt()) }, valueRange = -100f..600f)
+        Text(stringResource(Res.string.together_late_desc), color = Color.Gray, fontSize = 12.sp)
     }
     if (ui.together) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {

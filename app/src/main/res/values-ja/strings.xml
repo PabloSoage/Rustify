@@ -20,20 +20,12 @@
     <string name="playback_failing_in_a_row">続けて何曲も再生できなかったため、キューを飛ばし続けずにここで停止しました。再生を押すと再試行します。</string>
 
     <!-- LibraryScreen extras -->
-    <string name="library_tab_liked_tracks">お気に入りの曲</string>
 
     <string name="track_menu_url_not_found">オーディオが見つかりませんでした</string>
     <string name="track_menu_download_error">ダウンロード エラー</string>
     <string name="track_menu_downloaded_toast">ダウンロード完了: %1$s</string>
 
     <!-- Library -->
-    <string name="library_tab_playlists">プレイリスト</string>
-    <string name="library_tab_albums">アルバム</string>
-    <string name="library_tab_artists">アーティスト</string>
-    <string name="auto_section_queue">再生中</string>
-    <string name="auto_section_local">ローカル</string>
-    <string name="auto_local_favorites">お気に入り</string>
-    <string name="auto_local_tracks">すべての曲</string>
 
     <!-- General -->
     <string name="general_retry">再試行</string>
@@ -119,9 +111,7 @@
     <string name="settings_stream_cache_clear">消去</string>
     <!-- E104 — 設定カテゴリ -->
     <string name="radio_after_context">%1$s のラジオ</string>
-    <string name="local_group_playlists">プレイリスト</string>
     <!-- E102 — メトリクス刷新 -->
-    <string name="ytm_title">YouTube Music</string>
     <!-- 4.0: Spotify アカウントなしで使える -->
     <string name="lyrics_provider_spotify">Spotify（公式・アカウント必要）</string>
     <string name="tile_play">再生</string>
@@ -216,7 +206,6 @@
     <string name="notif_channel">再生</string>
     <string name="notif_channel_desc">Rustify の再生コントロール</string>
     <string name="notif_mode_repeat">リピート</string>
-    <string name="auto_section_recent">最近再生した曲</string>
     <string name="settings_headphones">ヘッドホンと車</string>
     <string name="settings_video">動画</string>
     <string name="downloads_channel">ダウンロード</string>

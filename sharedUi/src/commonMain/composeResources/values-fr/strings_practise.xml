@@ -306,4 +306,7 @@
     <string name="car_say">Dis ce que tu veux écouter</string>
     <string name="car_leave">Quitter le mode voiture</string>
     <string name="car_not_found">« %1$s » : rien trouvé</string>
+    <string name="together_apart">À %1$d ms de l’appareil qui mène</string>
+    <string name="together_late">Cette sortie sonne %1$d ms en retard</string>
+    <string name="together_late_desc">Si tu entends un écho entre deux pièces, déplace-le jusqu’à ce qu’il disparaisse : les enceintes sans fil et les télés sonnent en retard. C’est gardé pour chaque sortie.</string>
 </resources>

@@ -19,6 +19,8 @@ import com.varuna.rustify.bridge.SpotifyRepository
 import com.varuna.rustify.ios.IosController
 import com.varuna.rustify.jam.NativeJamCore
 import com.varuna.rustify.jam.JamSession
+import com.varuna.rustify.bridge.YtMusicRepository
+import com.varuna.rustify.player.BrowseTree
 import com.varuna.rustify.player.EnginePlayerController
 import com.varuna.rustify.platform.Log
 import com.varuna.rustify.player.LocalPlayer
@@ -28,6 +30,10 @@ import com.varuna.rustify.util.IosLogBook
 import com.varuna.rustify.util.LinkTarget
 import com.varuna.rustify.mcp.Orders
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -79,6 +85,30 @@ object IosOrders {
     fun playing(): String? = Orders.host?.player?.state?.value?.currentTrack?.let { "${it.name} – ${it.artists.joinToString { a -> a.name }}" }
 }
 
+/** The library on a car's screen (CarPlay.swift): the tree Android Auto shows. */
+object IosCar {
+    private val ytm = MutableStateFlow<YtMusicRepository?>(null)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    /** What is under [id], "root" to begin with; null while the app on the phone has not been opened yet. */
+    suspend fun children(id: String): List<BrowseTree.Node>? = withContext(Dispatchers.Main) {
+        withTimeoutOrNull(10_000) { while (Orders.host?.repository() == null) delay(200) }
+        val host = Orders.host?.takeIf { it.repository() != null } ?: return@withContext null
+        val songs = ytm.value ?: YtMusicRepository(host.filesDir).also { ytm.value = it }
+        BrowseTree.children(platform ?: return@withContext null, host.player, id, songs)
+    }
+
+    fun play(id: String) {
+        val player = Orders.host?.player ?: return
+        scope.launch {
+            if (id.startsWith("queue:")) return@launch player.playSpecificTrackInQueue(id.removePrefix("queue:"))
+            BrowseTree.contextOf(id)?.let { (tracks, at) -> player.loadPlaylist(tracks, at) }
+        }
+    }
+
+    internal var platform: AppPlatform? = null
+}
+
 /**
  * The phone's app on iOS, the same [RustifyApp] the phone and the desktop draw. The Swift side makes
  * [controller], and keeps what is plain Swift over it: the audio session and the lock screen.
@@ -88,6 +118,7 @@ fun MainViewController(controller: IosController): UIViewController = ComposeUIV
         IosLogBook.install()
         IosFolders.restore()
         IosAppPlatform(controller.secrets).also { app ->
+            IosCar.platform = app
             IosFolders.seedDefaults(app.prefs())
             IosLinks.ownHost = { app.prefs().getString("rustify_wrapper_host")?.trim()?.takeIf { it.isNotEmpty() } }
             coil3.SingletonImageLoader.setSafe {

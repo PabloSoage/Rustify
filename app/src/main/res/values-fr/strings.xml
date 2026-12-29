@@ -32,27 +32,17 @@
     <string name="radio_after_context">Radio de %1$s</string>
 
     <!-- LibraryScreen extras -->
-    <string name="library_tab_liked_tracks">Titres likés</string>
 
     <string name="track_menu_url_not_found">Audio introuvable</string>
     <string name="track_menu_download_error">Erreur de téléchargement</string>
     <string name="track_menu_downloaded_toast">Titre téléchargé : %1$s</string>
 
     <!-- Library -->
-    <string name="library_tab_playlists">Playlists</string>
-    <string name="library_tab_albums">Albums</string>
-    <string name="library_tab_artists">Artistes</string>
-    <string name="auto_section_queue">En cours de lecture</string>
-    <string name="auto_section_local">Local</string>
-    <string name="auto_local_favorites">Favoris</string>
-    <string name="auto_local_tracks">Tous les titres</string>
-    <string name="local_group_playlists">Playlists</string>
 
     <!-- General -->
     <string name="general_retry">Réessayer</string>
 
     <!-- E40 — YouTube Music -->
-    <string name="ytm_title">YouTube Music</string>
 
     <!-- E90 — DJ IA -->
     <string name="settings_dj_local_note">Vérification de l\'IA sur ce téléphone…</string>
@@ -219,7 +209,6 @@
     <string name="notif_channel">Lecture</string>
     <string name="notif_channel_desc">Commandes de lecture de Rustify</string>
     <string name="notif_mode_repeat">Répéter</string>
-    <string name="auto_section_recent">Écoutés récemment</string>
     <string name="settings_headphones">Casque et voiture</string>
     <string name="settings_video">Vidéo</string>
     <string name="downloads_channel">Téléchargements</string>

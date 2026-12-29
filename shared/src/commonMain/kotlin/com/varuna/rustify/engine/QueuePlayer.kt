@@ -247,6 +247,14 @@ class QueuePlayer(
         listenObserver?.started(track, l.startedAt)
     }
 
+    /** When the last position came: four a second. */
+    private var positionAt = 0L
+
+    /** Where what is heard is at this moment. */
+    fun positionNow(speed: Float): Long = _ui.value.let { ui ->
+        ui.positionMs + if (ui.playing && !ui.loading) ((currentTimeMillis() - positionAt).coerceIn(0, 1_000) * speed).toLong() else 0
+    }
+
     private fun progressListening(positionMs: Long) {
         val l = listening ?: return
         val now = currentTimeMillis()
@@ -968,6 +976,7 @@ class QueuePlayer(
             is EngineEvent.Position -> if (event.token == currentToken) {
                 progressListening(event.positionMs)
                 state = state.copy(positionMs = event.positionMs)
+                positionAt = currentTimeMillis()
                 _ui.update { it.copy(positionMs = event.positionMs) }
                 tracks.getOrNull(state.index)?.let { rememberPlace(it, event.positionMs, force = false) }
             }

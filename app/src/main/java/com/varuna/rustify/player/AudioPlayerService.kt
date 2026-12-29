@@ -2634,6 +2634,9 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         requestSave()
     }
 
+    override fun positionNow(): Long =
+        if (isCasting || isWebServing) _state.value.positionMs else exoPlayer.currentPosition
+
     override fun seekTo(positionMs: Long) {
         if (isCasting) {
             _state.value = _state.value.copy(positionMs = positionMs)

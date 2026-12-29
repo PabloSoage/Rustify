@@ -34,26 +34,16 @@
     <string name="track_menu_downloaded_toast">Canción descargada: %1$s</string>
 
     <!-- Library -->
-    <string name="library_tab_playlists">Playlists</string>
-    <string name="library_tab_albums">Álbumes</string>
-    <string name="library_tab_artists">Artistas</string>
-    <string name="auto_section_queue">Reproduciendo</string>
-    <string name="auto_section_local">Local</string>
-    <string name="auto_local_favorites">Favoritas</string>
-    <string name="auto_local_tracks">Todas las canciones</string>
 
     <!-- General -->
     <string name="general_retry">Reintentar</string>
 
     <!-- LibraryScreen extras -->
-    <string name="library_tab_liked_tracks">Canciones que te gustan</string>
 
     <!-- Queue and Lyrics -->
     <string name="radio_after_context">Radio de %1$s</string>
-<string name="local_group_playlists">Playlists</string>
 
     <!-- E40 — YouTube Music -->
-    <string name="ytm_title">YouTube Music</string>
 
     <!-- E90 — DJ IA -->
     <string name="settings_dj_local_note">Comprobando si este móvil tiene IA en el dispositivo…</string>
@@ -220,7 +210,6 @@
     <string name="notif_channel">Reproducción</string>
     <string name="notif_channel_desc">Controles de reproducción de Rustify</string>
     <string name="notif_mode_repeat">Repetir</string>
-    <string name="auto_section_recent">Escuchado recientemente</string>
     <string name="settings_headphones">Auriculares y coche</string>
     <string name="settings_video">Vídeo</string>
     <string name="downloads_channel">Descargas</string>

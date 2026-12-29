@@ -306,4 +306,7 @@
     <string name="car_say">Sag, was laufen soll</string>
     <string name="car_leave">Automodus verlassen</string>
     <string name="car_not_found">„%1$s“: nichts gefunden</string>
+    <string name="together_apart">%1$d ms vom führenden Gerät entfernt</string>
+    <string name="together_late">Dieser Ausgang klingt %1$d ms zu spät</string>
+    <string name="together_late_desc">Hörst du ein Echo zwischen zwei Räumen, verschiebe es, bis es weg ist: Funklautsprecher und Fernseher klingen später. Es wird für jeden Ausgang gemerkt.</string>
 </resources>

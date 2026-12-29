@@ -64,6 +64,9 @@ interface PlayerController {
      */
     suspend fun prepareSamples(samples: List<Pair<FullTrack, Long>>) {}
 
+    /** Where what is heard is now, closer than [state]'s position, which is some tenths old. */
+    fun positionNow(): Long = state.value.positionMs
+
     /** Where [track]'s sound is, whether it plays or not; null when nobody has it. */
     suspend fun urlOf(track: FullTrack): String? = null
 
