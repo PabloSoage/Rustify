@@ -107,7 +107,7 @@ real hardware.
 
 |   |   |   |   |
 |---|---|---|---|
-| <img src="assets/screenshots/nano-chat.webp" width="180" alt="Chat about your music"> | <img src="assets/screenshots/nano-chat-actions.webp" width="180" alt="It plays, queues and skips"> | <img src="assets/screenshots/nano-chat-search.webp" width="180" alt="It finds songs"> | <img src="assets/screenshots/nano-chat-photo.webp" width="180" alt="A photo of a cover → the album → "play it""> |
+| <img src="assets/screenshots/nano-chat.webp" width="180" alt="Chat about your music"> | <img src="assets/screenshots/nano-chat-actions.webp" width="180" alt="It plays, queues and skips"> | <img src="assets/screenshots/nano-chat-search.webp" width="180" alt="It finds songs"> | <img src="assets/screenshots/nano-chat-photo.webp" width="180" alt="A photo of a cover → the album → play it"> |
 | Chat about your music | It plays, queues and skips | It finds songs | A photo of a cover → the album → "play it" |
 
 ### Other platforms
