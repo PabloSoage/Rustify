@@ -382,6 +382,10 @@ fun RustifyApp(
     val lightsContext = coil3.compose.LocalPlatformContext.current
     LaunchedEffect(Unit) { if (lightsPlatform.kind != AppPlatform.Kind.WEB) Lights.follow(audioPlayerService, lightsPlatform.prefs(), lightsServices, lightsContext) }
     LaunchedEffect(Unit) { DiscordStatus.follow(audioPlayerService, lightsPlatform) }
+    LaunchedEffect(Unit) { NowPlayingFiles.follow(audioPlayerService, lightsPlatform) }
+    LaunchedEffect(Unit) { lightsServices.pulse?.let { com.varuna.rustify.player.BeatPulse.follow(audioPlayerService, lightsPlatform.prefs(), it) } }
+    // Not tied to the screen: a song keeps its way with the app closed.
+    LaunchedEffect(Unit) { FollowedSongs.start(audioPlayerService, lightsPlatform, lightsServices) }
     LaunchedEffect(Unit) { com.varuna.rustify.util.RecentDownloads.follow(lightsServices.downloads, lightsPlatform.prefs()) }
     CoverAccent(currentTrack?.album?.images?.lastOrNull()?.url)
 

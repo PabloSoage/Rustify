@@ -1,0 +1,22 @@
+// sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/FollowedSongs.kt
+package com.varuna.rustify.ui
+
+import com.varuna.rustify.player.GivenMixes
+import com.varuna.rustify.player.PlayerController
+import com.varuna.rustify.player.SongWays
+import com.varuna.rustify.ui.screens.MySongNotes
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+
+/** What is done with each song that plays for as long as the app lives, its window shown or not. */
+internal object FollowedSongs {
+    private var started = false
+
+    suspend fun start(player: PlayerController, platform: AppPlatform, services: AppServices) {
+        if (started) return
+        started = true
+        SongWays(player, MySongNotes.of(platform), services.audioSettings, platform.prefs()).follow(CoroutineScope(SupervisorJob() + Dispatchers.Main))
+        GivenMixes.load(platform.filesDir)
+    }
+}

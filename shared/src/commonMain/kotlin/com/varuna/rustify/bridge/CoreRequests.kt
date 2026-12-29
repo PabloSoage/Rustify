@@ -1,6 +1,10 @@
 // shared/src/commonMain/kotlin/com/varuna/rustify/bridge/CoreRequests.kt
 package com.varuna.rustify.bridge
 
+import com.varuna.rustify.studio.AbxPair
+import com.varuna.rustify.studio.NoiseSound
+import com.varuna.rustify.studio.Taken
+import kotlinx.serialization.json.JsonNull
 import com.varuna.rustify.metrics.PlayEvent
 import com.varuna.rustify.metrics.PlayImportReport
 import kotlinx.serialization.Serializable
@@ -571,6 +575,43 @@ object CoreRequests {
             })
         },
     )
+
+    // --- The tools. ---
+
+    /** [sound] on an output of its own, under the music, where the core has an engine; null stops it. */
+    suspend fun noisePlay(sound: NoiseSound?, level: Float) = done("noisePlay") {
+        put("sound", if (sound == null) JsonNull else RustifyJson.encodeToJsonElement(NoiseSound.serializer(), sound))
+        put("level", level)
+    }
+
+    /** A file of [sound] to go round and round, made the first time. */
+    suspend fun noiseFile(dir: String, sound: NoiseSound): String =
+        decodeCheckedWire(ask("noiseFile") { put("dir", dir); put("sound", RustifyJson.encodeToJsonElement(NoiseSound.serializer(), sound)) })
+
+    /** Three soft pulses of [hz] in one ear, 0 the left, [db] under all there is. */
+    suspend fun toneFile(dir: String, hz: Int, db: Float, ear: Int): String =
+        decodeCheckedWire(ask("toneFile") { put("dir", dir); put("hz", hz); put("db", db); put("ear", ear) })
+
+    suspend fun abxMake(dir: String, uri: String, atMs: Long, take: Taken): AbxPair = decodeCheckedWire(
+        ask("abxMake") { put("dir", dir); put("uri", uri); put("atMs", atMs); put("take", RustifyJson.encodeToJsonElement(Taken.serializer(), take)) },
+    )
+
+    /** [notes] one every [stepMs], in hundredths of a MIDI number, 0 for none: those of [songs] whose melody is most like it. */
+    suspend fun humFind(notes: List<Int>, stepMs: Int, songs: List<String>, most: Int): List<Hummed> = decodeCheckedWire(
+        ask("humFind") { put("notes", buildJsonArray { notes.forEach { add(JsonPrimitive(it)) } }); put("stepMs", stepMs); put("songs", strings(songs)); put("most", most) },
+    )
+
+    suspend fun scrobblesBring(from: PastFrom, user: String, key: String) =
+        done("scrobblesBring") { put("from", RustifyJson.encodeToJsonElement(PastFrom.serializer(), from)); put("user", user); put("key", key) }
+
+    suspend fun scrobblesState(): PastProgress = decodeCheckedWire(ask("scrobblesState"))
+    suspend fun scrobblesStop() = done("scrobblesStop") {}
+
+    suspend fun collectionRead(csv: String): List<ShelfRecord> = decodeCheckedWire(ask("collectionRead") { put("text", csv) })
+
+    /** How many songs each side of a record has; empty for what is not turned over. */
+    suspend fun recordSides(releaseId: Long): List<Int> = decodeCheckedWire(ask("recordSides") { put("releaseId", releaseId) })
+    suspend fun usualSetlist(artist: String, key: String): UsualSetlist = decodeCheckedWire(ask("usualSetlist") { put("artist", artist); put("key", key) })
 
     /** How loud the voice is all through the song; null until it has been taken out once. */
     suspend fun voiceLevels(trackId: String): Singing? = decodeCheckedWire(ask("voiceLevels") { put("trackId", trackId) })

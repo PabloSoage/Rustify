@@ -3,12 +3,15 @@ package com.varuna.rustify.audio
 import android.app.ActivityManager
 import android.content.Context
 import android.net.Uri
+import com.varuna.rustify.bridge.CoreRequests
 import com.varuna.rustify.bridge.JniCore
 import com.varuna.rustify.bridge.RustifyJson
 import com.varuna.rustify.bridge.SessionAsk
 import com.varuna.rustify.bridge.SongInsight
 import com.varuna.rustify.player.Ears
 import com.varuna.rustify.player.SongInsights
+import com.varuna.rustify.studio.AbxPair
+import com.varuna.rustify.studio.Taken
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -87,6 +90,39 @@ class AndroidEars(context: Context) : Ears {
             if (!started) started = JniCore.sessionStartNative(ask, 44_100, 2)
         } finally {
             if (started) JniCore.sessionEndNative(if (whole) "" else why)
+        }
+    }
+
+    // The core has no decoder on a phone: it is left the sound in a file.
+    override suspend fun abx(dir: String, url: String, atMs: Long, take: Taken): AbxPair = withContext(Dispatchers.IO) {
+        val from = java.io.File(app.cacheDir, "abx.wav")
+        var rate = 0
+        var channels = 0
+        val bytes = java.io.ByteArrayOutputStream()
+        AudioDecode.decode(app, Uri.parse(url)) { r, c ->
+            rate = r
+            channels = c
+            var skip = r * c * (atMs / 1_000)
+            val most = r * c * 2 * 8
+            take@{ samples, n ->
+                for (i in 0 until n) {
+                    if (skip > 0) { skip--; continue }
+                    val x = (samples[i] * 32_767f).toInt().coerceIn(-32_768, 32_767)
+                    bytes.write(x)
+                    bytes.write(x shr 8)
+                    if (bytes.size() >= most) return@take false
+                }
+                true
+            }
+        }
+        val head = java.nio.ByteBuffer.allocate(44).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        head.put("RIFF".toByteArray()).putInt(36 + bytes.size()).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(channels.toShort())
+            .putInt(rate).putInt(rate * channels * 2).putShort((channels * 2).toShort()).putShort(16).put("data".toByteArray()).putInt(bytes.size())
+        from.outputStream().use { it.write(head.array()); bytes.writeTo(it) }
+        try {
+            CoreRequests.abxMake(dir, from.path, 0, take)
+        } finally {
+            from.delete()
         }
     }
 

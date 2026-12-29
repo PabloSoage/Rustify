@@ -56,6 +56,16 @@ private fun crossfeed(ctx: JsAny): JsAny = js("""(function(){
     return { input: split, output: merge };
 })()""")
 
+/** Two chains of filters, one an ear, as one stage. */
+private fun apart(ctx: JsAny, left: JsAny?, leftEnd: JsAny?, right: JsAny?, rightEnd: JsAny?): JsAny = js("""(function(){
+    var split = ctx.createChannelSplitter(2), merge = ctx.createChannelMerger(2);
+    // A song in mono sounds in both ears.
+    var both = ctx.createGain(); both.channelCount = 2; both.channelCountMode = 'explicit'; both.connect(split);
+    if (left) { split.connect(left, 0); leftEnd.connect(merge, 0, 0); } else split.connect(merge, 0, 0);
+    if (right) { split.connect(right, 1); rightEnd.connect(merge, 0, 1); } else split.connect(merge, 1, 1);
+    return { input: both, output: merge };
+})()""")
+
 /** A room: the song through two and a half seconds of noise that dies away, softer the higher it is. As the engine's reverb, by ear. */
 private fun room(ctx: JsAny, amount: Double): JsAny = js("""(function(){
     var rate = ctx.sampleRate, n = Math.floor(rate * 2.4), answer = ctx.createBuffer(2, n, rate);
@@ -265,6 +275,13 @@ internal class WebAudioGraph {
         else if (stereo.mono) add(monoNode(c))
         if (stereo.crossfeed && !stereo.mono && !stereo.voiceReduction) addStage(crossfeed(c))
         if (stereo.balance != 0) add(panner(c, stereo.balance / 100.0))
+        if (stereo.ears.any { ear -> ear.any { it != 0f } }) {
+            val (left, right) = stereo.ears.map { ear ->
+                ear.mapIndexedNotNull { i, db -> if (db == 0f) null else biquad(c, "peaking", Hearing.HZ[i].toDouble(), db.toDouble(), 1.1) }
+                    .also { filters -> filters.zipWithNext { a, b -> connect(a, b) } }
+            }
+            addStage(apart(c, left.firstOrNull(), left.lastOrNull(), right.firstOrNull(), right.lastOrNull()))
+        }
         if (stereo.reverb > 0f) addStage(room(c, stereo.reverb.toDouble()))
         val out = gainNode(c, volume)
         add(out)

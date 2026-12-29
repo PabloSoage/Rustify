@@ -66,6 +66,12 @@ class IosAppServices(
     private val jam: JamSession,
     onVoice: (speaking: Boolean) -> Unit,
 ) : AppServices {
+    override val pulse: ((Boolean) -> Unit)? by lazy {
+        val light = platform.UIKit.UIImpactFeedbackGenerator(platform.UIKit.UIImpactFeedbackStyle.UIImpactFeedbackStyleLight)
+        val hard = platform.UIKit.UIImpactFeedbackGenerator(platform.UIKit.UIImpactFeedbackStyle.UIImpactFeedbackStyleHeavy);
+        { strong: Boolean -> platform.darwin.dispatch_async(platform.darwin.dispatch_get_main_queue()) { (if (strong) hard else light).impactOccurred() } }
+    }
+
     override fun can(feature: AppServices.Feature): Boolean = when (feature) {
         AppServices.Feature.DJ, AppServices.Feature.DJ_VOICE, AppServices.Feature.DOWNLOADS, AppServices.Feature.VIDEO, AppServices.Feature.BPM, AppServices.Feature.TRANSLATION, AppServices.Feature.AUDIO_LAB -> true
         else -> false

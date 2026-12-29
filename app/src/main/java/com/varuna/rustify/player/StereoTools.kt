@@ -7,6 +7,8 @@ import android.content.Context
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
+import com.varuna.rustify.engine.EarFilter
+import com.varuna.rustify.engine.Hearing
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.PI
@@ -38,8 +40,10 @@ object StereoTools {
         val voiceReduction: Boolean = false,
         /** 0 to 1, see [Reverb]. */
         val reverb: Float = 0f,
+        /** What each ear needs, by the hearing test ([Hearing]); null for nothing. */
+        val ears: List<List<Float>>? = null,
     ) {
-        val active: Boolean get() = crossfeed || balance != 0 || mono || voiceReduction || reverb > 0f
+        val active: Boolean get() = crossfeed || balance != 0 || mono || voiceReduction || reverb > 0f || ears != null
     }
 
     @Volatile var settings = Settings()
@@ -53,13 +57,14 @@ object StereoTools {
             mono = p.getBoolean("stereo_mono", false),
             voiceReduction = p.getBoolean("stereo_voice_reduction", false),
             reverb = p.getInt(com.varuna.rustify.engine.EffectsConfig.KEY_REVERB, 0).coerceIn(0, 100) / 100f,
+            ears = Hearing.read(p.getString(com.varuna.rustify.engine.EffectsConfig.KEY_EARS, null)),
         )
         return settings
     }
 
     fun save(context: Context, s: Settings) {
-        // The room has its own place (speed and pitch), and is not this screen's to change.
-        settings = s.copy(reverb = settings.reverb)
+        // The room has its own place (speed and pitch), and the ears theirs: they are not this screen's to change.
+        settings = s.copy(reverb = settings.reverb, ears = settings.ears)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putBoolean("stereo_crossfeed", s.crossfeed)
             .putInt("stereo_balance", s.balance.coerceIn(-100, 100))
@@ -129,6 +134,7 @@ object StereoTools {
     class Processor : BaseAudioProcessor() {
         private var state = State()
         private var room: Reverb? = null
+        private var ears: Pair<List<List<Float>>, EarFilter>? = null
         private var applied = Settings()
         private var scratch = FloatArray(0)
 
@@ -154,6 +160,10 @@ object StereoTools {
             if (applied.reverb > 0f || room != null) {
                 (room ?: Reverb(format.sampleRate).also { room = it }).process(scratch, applied.reverb, n)
             }
+            applied.ears?.let { gains ->
+                val filter = ears?.takeIf { it.first == gains }?.second ?: EarFilter(gains, format.sampleRate).also { ears = gains to it }
+                filter.process(scratch, n)
+            }
             val out = replaceOutputBuffer(bytes).order(ByteOrder.nativeOrder())
             if (float) for (k in 0 until n) out.putFloat(scratch[k])
             else for (k in 0 until n) out.putShort((scratch[k] * 32768f).coerceIn(-32768f, 32767f).toInt().toShort())
@@ -163,6 +173,7 @@ object StereoTools {
         override fun onFlush() {
             state = State()
             room = null
+            ears = null
         }
     }
 

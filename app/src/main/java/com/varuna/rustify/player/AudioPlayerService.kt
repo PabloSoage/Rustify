@@ -2043,15 +2043,9 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         requestSave()
     }
 
-    /**
-     * The tracks after [current] in shuffled order: song by song, or album by album when that is
-     * chosen ([AlbumShuffle]) — then what is left of [current]'s album plays on before the rest.
-     */
-    private fun shuffleRest(rest: List<FullTrack>, current: FullTrack?): List<FullTrack> {
-        if (!AlbumShuffle.enabled(com.varuna.rustify.ui.AndroidAppPlatform(context).prefs())) return rest.shuffled()
-        val albumOf: (FullTrack) -> String? = { t -> t.album?.id?.takeIf { it.isNotBlank() } ?: t.album?.name }
-        return AlbumShuffle.arrange(rest, albumOf, firstAlbum = current?.let(albumOf))
-    }
+    /** The tracks after [current] shuffled as it was chosen; what is left of its album or work may go first. */
+    private fun shuffleRest(rest: List<FullTrack>, current: FullTrack?): List<FullTrack> =
+        QueueShuffle.arrange(rest, current, com.varuna.rustify.ui.AndroidAppPlatform(context).prefs())
 
     override fun cyclePlaybackMode() {
         val st = _state.value

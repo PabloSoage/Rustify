@@ -18,6 +18,8 @@ import com.varuna.rustify.engine.QueuePlayer
 import com.varuna.rustify.engine.SongEar
 import com.varuna.rustify.engine.SongJoin
 import com.varuna.rustify.platform.KeyValueStore
+import com.varuna.rustify.studio.AbxPair
+import com.varuna.rustify.studio.Taken
 import com.varuna.rustify.metrics.PlayEvent
 import com.varuna.rustify.metrics.playEventOf
 import com.varuna.rustify.platform.Log
@@ -101,6 +103,9 @@ interface Ears {
     /** Starts going through a long recording (`session` in the core); `sessionState` says how it goes. */
     suspend fun session(ask: SessionAsk, url: String)
 
+    /** Eight seconds of the song at [url] from [atMs], and the same without [take], in [dir]. */
+    suspend fun abx(dir: String, url: String, atMs: Long, take: Taken): AbxPair
+
     /** Whether this device can take a voice out without running out of memory. */
     val strongEnough: Boolean get() = true
 
@@ -113,6 +118,7 @@ object CoreEars : Ears {
     override suspend fun listen(trackId: String, url: String) = CoreRequests.songListen(trackId, url)
     override suspend fun takeVoice(dir: String, trackId: String, url: String, parts: Boolean) = CoreRequests.voiceStart(dir, trackId, url, parts)
     override suspend fun session(ask: SessionAsk, url: String) = CoreRequests.sessionStart(ask, url)
+    override suspend fun abx(dir: String, url: String, atMs: Long, take: Taken) = CoreRequests.abxMake(dir, url, atMs, take)
     // Fetched once more it is known in seconds; heard as it plays, only at its end, and only if one did not move about in it.
     override val whilePlaying get() = SongInsights.metered()
 }

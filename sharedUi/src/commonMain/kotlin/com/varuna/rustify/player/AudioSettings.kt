@@ -4,6 +4,7 @@ package com.varuna.rustify.player
 import com.varuna.rustify.bridge.NativeEngine
 import com.varuna.rustify.bridge.RustifyJson
 import com.varuna.rustify.engine.EffectsConfig
+import com.varuna.rustify.engine.Hearing
 import com.varuna.rustify.engine.SongJoin
 import com.varuna.rustify.engine.StandardEqualizer
 import com.varuna.rustify.engine.StereoConfig
@@ -106,6 +107,14 @@ open class AudioSettings(val prefs: KeyValueStore) {
     open fun setAutoEqProfile(outputKey: String, profile: AutoEqProfile?) = AutoEqProfiles.set(prefs, outputKey, profile)
 
     // ── The rest of the effects ─────────────────────────────────────────────────────────────────
+
+    /** What each ear needs ([Hearing]); null for nothing. */
+    fun ears(): List<List<Float>>? = Hearing.read(prefs.getString(EffectsConfig.KEY_EARS))
+
+    fun setEars(gains: List<List<Float>>?) {
+        prefs.putString(EffectsConfig.KEY_EARS, gains?.let(Hearing::write).orEmpty())
+        effectsChanged()
+    }
 
     open fun stereo(): StereoConfig = StereoConfig(
         balance = prefs.getInt(EffectsConfig.KEY_STEREO_BALANCE, 0),

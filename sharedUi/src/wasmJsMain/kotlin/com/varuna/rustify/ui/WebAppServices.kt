@@ -47,12 +47,39 @@ internal class WebAudioSettings(platform: AppPlatform) : AudioSettings(platform.
 /** The server's folder for downloads, as the interface names it (server/src/files.rs). */
 internal const val DOWNLOADS = "/downloads"
 
+private fun playNoise(url: String, level: Double): Unit = js("""{
+    var n = window.rustifyNoise || (window.rustifyNoise = {});
+    if (n.url === url && n.gain) { n.gain.gain.setTargetAtTime(level, n.ctx.currentTime, 0.1); return; }
+    n.ctx = n.ctx || new (window.AudioContext || window.webkitAudioContext)();
+    n.ctx.resume();
+    if (n.source) { try { n.source.stop(); } catch (e) {} n.source = null; n.gain = null; }
+    n.url = url;
+    fetch(url).then(function (r) { return r.arrayBuffer(); }).then(function (b) { return n.ctx.decodeAudioData(b); }).then(function (sound) {
+        if (n.url !== url) return;
+        n.source = n.ctx.createBufferSource(); n.source.buffer = sound; n.source.loop = true;
+        n.gain = n.ctx.createGain(); n.gain.gain.value = 0; n.gain.gain.setTargetAtTime(level, n.ctx.currentTime, 0.3);
+        n.source.connect(n.gain); n.gain.connect(n.ctx.destination); n.source.start();
+    });
+}""")
+
+private fun stopNoise(): Unit = js("""{
+    var n = window.rustifyNoise; if (!n) return;
+    n.url = null; if (n.source) { try { n.source.stop(); } catch (e) {} } n.source = null; n.gain = null;
+}""")
+
 class WebAppServices(
     private val platform: AppPlatform,
     private val jam: JamSession,
     onVoice: (speaking: Boolean) -> Unit,
 ) : AppServices {
     override fun canEditTags(trackId: String) = false
+
+    /** The page plays it itself, round and round with no gap. */
+    override suspend fun noise(sound: com.varuna.rustify.studio.NoiseSound?, level: Float) {
+        if (sound == null || sound.isSilent) return stopNoise()
+        val file = com.varuna.rustify.bridge.CoreRequests.noiseFile("", sound)
+        playNoise(com.varuna.rustify.platform.rawUrlOf(file), level.toDouble())
+    }
 
     override fun can(feature: AppServices.Feature): Boolean = when (feature) {
         AppServices.Feature.DJ, AppServices.Feature.DJ_VOICE, AppServices.Feature.TRANSLATION, AppServices.Feature.VIDEO -> true

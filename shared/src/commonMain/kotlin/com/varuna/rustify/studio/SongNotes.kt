@@ -14,6 +14,22 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class SavedLoop(val name: String, val a: Long, val b: Long)
 
+/** Something written at a moment of a song. */
+@Serializable
+data class SongMark(val atMs: Long, val text: String)
+
+/** How a song is heard each time it plays ([startMs] to [endMs] of it, 0 for all); null leaves what there is. */
+@Serializable
+data class SongWay(
+    val startMs: Long = 0,
+    val endMs: Long = 0,
+    val speed: Float? = null,
+    val semitones: Int? = null,
+    val eqPreset: Int? = null,
+    /** Whether the equaliser was on, in what is kept to go back to. */
+    val eqWasOn: Boolean? = null,
+)
+
 /** How somebody plays a song: kept with it, and set again when it is practised. */
 @Serializable
 data class SongNote(
@@ -26,6 +42,9 @@ data class SongNote(
     val sung: List<Sung> = emptyList(),
     /** The song itself, while it is one of those that are practised. */
     val track: FullTrack? = null,
+    /** What was written at a minute of it, in order. */
+    val marks: List<SongMark> = emptyList(),
+    val way: SongWay? = null,
 ) {
     val isEmpty: Boolean get() = this == SongNote()
 

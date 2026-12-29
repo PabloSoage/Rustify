@@ -30,6 +30,21 @@ class AndroidAppServices(context: Context) : AppServices {
 
     override fun can(feature: AppServices.Feature): Boolean = true
 
+    private val noise by lazy { com.varuna.rustify.audio.NoiseLoop(app) }
+    override suspend fun noise(sound: com.varuna.rustify.studio.NoiseSound?, level: Float) = noise.play(sound, level)
+
+    override val pulse: ((Boolean) -> Unit)? by lazy {
+        @Suppress("DEPRECATION") // VibratorManager is Android 12's.
+        val motor = app.getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator
+        motor?.takeIf { it.hasVibrator() }?.let { vibrator ->
+            { strong: Boolean ->
+                val effect = if (android.os.Build.VERSION.SDK_INT >= 26) android.os.VibrationEffect.createOneShot(if (strong) 38 else 22, if (vibrator.hasAmplitudeControl()) (if (strong) 230 else 110) else android.os.VibrationEffect.DEFAULT_AMPLITUDE) else null
+                @Suppress("DEPRECATION")
+                if (effect != null) vibrator.vibrate(effect) else vibrator.vibrate(if (strong) 38L else 22L)
+            }
+        }
+    }
+
     override fun systemAccent(): androidx.compose.ui.graphics.Color? =
         if (android.os.Build.VERSION.SDK_INT >= 31) androidx.compose.ui.graphics.Color(app.getColor(android.R.color.system_accent1_200)) else null
 

@@ -274,15 +274,8 @@ class EnginePlayerController(
         beforeShuffle = null
     }
 
-    /**
-     * [tracks] shuffled song by song, or album by album when that is chosen ([AlbumShuffle]): then
-     * what is left of [current]'s album plays on before the rest.
-     */
-    private fun inShuffledOrder(tracks: List<FullTrack>, current: FullTrack?): List<FullTrack> {
-        if (!AlbumShuffle.enabled(settings)) return tracks.shuffled()
-        val albumOf: (FullTrack) -> String? = { t -> t.album?.id?.takeIf { it.isNotBlank() } ?: t.album?.name }
-        return AlbumShuffle.arrange(tracks, albumOf, firstAlbum = current?.let(albumOf))
-    }
+    /** [tracks] shuffled as it was chosen; what is left of [current]'s album or work may go first. */
+    private fun inShuffledOrder(tracks: List<FullTrack>, current: FullTrack?): List<FullTrack> = QueueShuffle.arrange(tracks, current, settings)
 
     /** The song playing stays where it is, first; the rest come after it in a random order. */
     private fun shuffleRest() {

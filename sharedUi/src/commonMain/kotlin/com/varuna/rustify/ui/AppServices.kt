@@ -26,6 +26,12 @@ interface AppServices {
     /** What was written in [writeFolder] goes where they will find it. */
     suspend fun moveIn(files: List<String>): Boolean = true
 
+    /** [sound] under the music, or alone, at [level] (0 to 1); null stops it. Where the core plays, it plays it. */
+    suspend fun noise(sound: com.varuna.rustify.studio.NoiseSound?, level: Float) = com.varuna.rustify.bridge.CoreRequests.noisePlay(sound, level)
+
+    /** The motor of the device, once, harder when it is [strong]; null where there is none. */
+    val pulse: ((strong: Boolean) -> Unit)? get() = null
+
     /** Audio tap for the audio lab screen (live PCM samples and rate); null where unavailable. */
     val audioLab: AudioLabTap? get() = null
 
