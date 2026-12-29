@@ -430,8 +430,9 @@ In the menu of Home, on every platform. What one cannot do says so.
   the device and with no connection; nothing is sent anywhere.
 - **Sessions** — How many minutes, and from soft to loud, the other way round, or up and down again: your songs in
   order of energy, each going into the next on the beat and in key.
-- **Map of your music** — Every song a point, the ones that sound alike side by side. Tap a place and it plays from
-  there, or draw a path through it.
+- **Map of your music** — Every song a point, the ones that sound alike side by side, from above or in 3D. Touch an area to go
+  in among its covers, and a song to gather the ones that go with it, with those that mix well in green. Or draw a path and
+  listen to it.
 - **Goes well with** — For any song, the ones of yours that follow it best by key, tempo and what you play
   side by side; and *order so it flows* does it for the whole queue.
 - **Blend** — Two people's tastes as one playlist: each shares a line of text, with no server in between.
@@ -568,8 +569,8 @@ In the menu of Home, on every platform. What one cannot do says so.
   interface — the common ones run on the JVM and on iOS too. `scripts/test.ps1` runs the engine and
   the app; CI runs every platform's.
 - **Baseline profiles** — Faster startup via Jetpack ProfileInstaller.
-- **Nine languages** — English, Spanish, Brazilian Portuguese, French, German, Italian, Russian, Japanese
-  and Simplified Chinese, for the interface and the DJ's voice. Corrections from native speakers are
+- **Twelve languages** — English, Spanish, Brazilian Portuguese, French, German, Italian, Polish, Turkish,
+  Indonesian, Russian, Japanese and Simplified Chinese, for the interface and the DJ's voice. Corrections from native speakers are
   welcome.
 - **Report a problem** — From the app, after a crash or whenever you like. You see everything before it is
   sent; passwords and keys are taken out.
@@ -836,7 +837,7 @@ start:
 - Several contracts are deliberately stated in two languages — track ids, error kinds, the wire
   models, the Deezer stripe scheme — and each is pinned by tests covering the same cases on both
   sides. If you change one half, change the test on the other.
-- Strings live in `composeResources`, in nine languages; placeholders are positional (`%1$s`).
+- Strings live in `composeResources`, in twelve languages; placeholders are positional (`%1$s`).
 - The website is `site/`, plain files with no build step: `node tools/site/build.mjs build/site` puts it together.
 
 ---

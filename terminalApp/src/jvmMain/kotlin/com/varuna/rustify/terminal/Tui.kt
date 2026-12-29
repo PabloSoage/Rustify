@@ -554,7 +554,7 @@ class Tui(
         const val LOCAL_FOLDERS = "local_music_directories"
         val LANGUAGES = listOf(
             "system" to "System", "en" to "English", "es" to "Español", "de" to "Deutsch", "fr" to "Français",
-            "it" to "Italiano", "pt" to "Português", "ru" to "Русский", "ja" to "日本語", "zh" to "中文",
+            "it" to "Italiano", "pt" to "Português", "pl" to "Polski", "tr" to "Türkçe", "id" to "Bahasa Indonesia", "ru" to "Русский", "ja" to "日本語", "zh" to "中文",
         )
     }
 }

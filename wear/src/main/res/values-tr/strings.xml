@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Rustify</string>
+    <string name="looking">Telefonun aranıyor…</string>
+    <string name="nothing_plays">Telefonda bir şey çalmıyor</string>
+    <string name="phone_far">Telefon erişimde değil</string>
+    <string name="phone_far_more">Saatteki şarkıların yine çalar: sola kaydır.</string>
+    <string name="play">Çal</string>
+    <string name="pause">Duraklat</string>
+    <string name="next">Sonraki</string>
+    <string name="previous">Önceki</string>
+    <string name="like">Beğen</string>
+    <string name="unlike">Beğeniyi kaldır</string>
+    <string name="mode">Karıştır ve tekrarla</string>
+    <string name="see_phone">Telefonun çaldığını gör</string>
+    <string name="see_watch">Saatin çaldığını gör</string>
+    <string name="volume">Ses düzeyi</string>
+    <string name="loading">Yükleniyor…</string>
+    <string name="no_lyrics">Bu şarkının sözleri yok</string>
+    <string name="on_watch">Saatte</string>
+    <string name="on_phone">Telefonda</string>
+    <string name="nothing_kept">Buraya bir liste kaydet ve telefonsuz çık.</string>
+    <string name="kept_of">%1$d / %2$d</string>
+    <string name="keep">Saatte sakla</string>
+    <string name="keep_new">Yenileri getir</string>
+    <string name="play_on_phone">Telefonda çal</string>
+    <string name="shuffle">Karıştır</string>
+    <string name="bringing">Şarkılar getiriliyor</string>
+    <string name="go_on">Getirmeye devam et</string>
+    <string name="left">%1$d kaldı</string>
+    <string name="full">Saatte yer kalmadı</string>
+    <string name="refused">Telefon bunların %1$d tanesini bulamadı</string>
+    <string name="empty">Burada bir şey yok</string>
+    <string name="remove">Saatten kaldır</string>
+    <string name="remove_sure">“%1$s” saatten kaldırılsın mı?</string>
+</resources>

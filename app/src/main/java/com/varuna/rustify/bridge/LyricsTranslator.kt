@@ -67,7 +67,7 @@ object LyricsTranslator {
 
     /** The app's language as an ML Kit code, English when it is not one ML Kit knows. */
     fun targetLanguage(): String =
-        TranslateLanguage.fromLanguageTag(Locale.getDefault().language) ?: TranslateLanguage.ENGLISH
+        TranslateLanguage.fromLanguageTag(com.varuna.rustify.platform.defaultLanguage()) ?: TranslateLanguage.ENGLISH
 
     /**
      * What to translate, decided line by line (4.7.1): [source] is the language the translated lines

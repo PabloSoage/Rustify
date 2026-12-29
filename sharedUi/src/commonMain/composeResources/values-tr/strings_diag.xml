@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_diagnostics">Tanılama / Günlükler</string>
+    <string name="settings_capture_logs">Günlük tut</string>
+    <string name="settings_capture_logs_desc">Sorunları ADB olmadan bulmak için bu uygulamanın logcat’ini kaydeder.</string>
+    <string name="settings_view_logs">Günlükleri gör</string>
+
+    <string name="settings_rustify_link">Rustify bağlantısı</string>
+    <string name="settings_wrapper_host">Kendi sunucun (ör. user.github.io)</string>
+    <string name="settings_wrapper_host_desc">assetlinks.json barındıran, senin yönettiğin bir alan adı. rustify:// kullanılsın istersen boş bırak (güçlü doğrulama olmaz). Doğrulanan sunucu derleme sırasında sabitlenir.</string>
+    <string name="settings_share_as_rustify">Rustify bağlantısı olarak paylaş</string>
+    <string name="settings_share_as_rustify_desc">Paylaşılan Spotify bağlantılarını Rustify’da açılacak şekilde sarar.</string>
+
+    <string name="log_viewer_title">Günlükler</string>
+    <string name="log_filter_tag">Etikete göre süz</string>
+    <string name="log_level_all">Tümü</string>
+    <string name="log_level_help">Günlük düzeyi bilgisi</string>
+    <string name="log_autoscroll">Otomatik kaydır</string>
+    <string name="log_dump_now">Şimdi dök</string>
+    <string name="log_share">Paylaş</string>
+    <string name="log_export">Dışa aktar</string>
+    <string name="log_clear">Temizle</string>
+    <string name="log_exported">Günlükler dışa aktarıldı</string>
+    <string name="log_capture_error">Günlük tutulamıyor: %1$s</string>
+</resources>

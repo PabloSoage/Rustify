@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Rustify</string>
+    <string name="looking">Mencari ponselmu…</string>
+    <string name="nothing_plays">Tidak ada yang diputar di ponsel</string>
+    <string name="phone_far">Ponsel di luar jangkauan</string>
+    <string name="phone_far_more">Lagumu di jam tetap bisa diputar: geser ke kiri.</string>
+    <string name="play">Putar</string>
+    <string name="pause">Jeda</string>
+    <string name="next">Berikutnya</string>
+    <string name="previous">Sebelumnya</string>
+    <string name="like">Suka</string>
+    <string name="unlike">Batal suka</string>
+    <string name="mode">Acak dan ulangi</string>
+    <string name="see_phone">Lihat yang diputar ponsel</string>
+    <string name="see_watch">Lihat yang diputar jam</string>
+    <string name="volume">Volume</string>
+    <string name="loading">Memuat…</string>
+    <string name="no_lyrics">Tidak ada lirik untuk lagu ini</string>
+    <string name="on_watch">Di jam</string>
+    <string name="on_phone">Di ponsel</string>
+    <string name="nothing_kept">Simpan daftar di sini dan pergi tanpa ponsel.</string>
+    <string name="kept_of">%1$d dari %2$d</string>
+    <string name="keep">Simpan di jam</string>
+    <string name="keep_new">Ambil yang baru</string>
+    <string name="play_on_phone">Putar di ponsel</string>
+    <string name="shuffle">Acak</string>
+    <string name="bringing">Mengambil lagu</string>
+    <string name="go_on">Lanjut mengambil</string>
+    <string name="left">%1$d lagi</string>
+    <string name="full">Tidak ada ruang di jam</string>
+    <string name="refused">Ponsel tidak menemukan %1$d di antaranya</string>
+    <string name="empty">Tidak ada apa-apa di sini</string>
+    <string name="remove">Hapus dari jam</string>
+    <string name="remove_sure">Hapus “%1$s” dari jam?</string>
+</resources>

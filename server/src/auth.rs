@@ -373,7 +373,7 @@ pub async fn require(State(app): State<App>, request: Request, next: Next) -> Re
     }
 }
 
-/// The page's language, from what the browser asks for: the interface's nine.
+/// The page's language, from what the browser asks for: one of the interface's.
 fn language(headers: &HeaderMap) -> Lang {
     let wanted = headers.get(header::ACCEPT_LANGUAGE).and_then(|v| v.to_str().ok()).unwrap_or("");
     for tag in wanted.split(',') {
@@ -387,6 +387,9 @@ fn language(headers: &HeaderMap) -> Lang {
             Some("it") => return Lang::It,
             Some("ru") => return Lang::Ru,
             Some("zh") => return Lang::Zh,
+            Some("pl") => return Lang::Pl,
+            Some("tr") => return Lang::Tr,
+            Some("id" | "in") => return Lang::Id,
             _ => {}
         }
     }
@@ -545,6 +548,9 @@ enum Lang {
     It,
     Ru,
     Zh,
+    Pl,
+    Tr,
+    Id,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -707,6 +713,48 @@ fn words(lang: Lang) -> Words {
             wait: "错误次数过多。请稍候再试。",
             too_short: "请设置名称，以及至少 8 个字符的密码。",
             not_repeated: "两次输入的密码不一致。",
+        },
+        Lang::Pl => Words {
+            html_lang: "pl",
+            user: "Nazwa",
+            password: "Hasło",
+            repeat: "Powtórz hasło",
+            enter: "Zaloguj się",
+            make: "Utwórz konto",
+            make_intro: "Pierwszy raz tutaj: wybierz nazwę i hasło. Na każdym innym telefonie lub komputerze trzeba będzie je podać raz, na tym nigdy.",
+            only_at_home: "Ten serwer nie ma jeszcze konta. Utwórz je z urządzenia w tej samej sieci co serwer.",
+            wrong: "Ta nazwa i hasło do siebie nie pasują.",
+            wait: "Za dużo błędnych prób z tego miejsca. Poczekaj chwilę i spróbuj ponownie.",
+            too_short: "Wybierz nazwę i hasło o długości co najmniej 8 znaków.",
+            not_repeated: "Hasła nie są takie same.",
+        },
+        Lang::Tr => Words {
+            html_lang: "tr",
+            user: "Ad",
+            password: "Parola",
+            repeat: "Parolayı yinele",
+            enter: "Giriş yap",
+            make: "Hesabı oluştur",
+            make_intro: "İlk kez buradasın: bir ad ve parola seç. Diğer her telefon veya bilgisayarda bir kez sorulur; bunda asla.",
+            only_at_home: "Bu sunucunun henüz hesabı yok. Sunucuyla aynı ağdaki bir cihazdan oluştur.",
+            wrong: "Bu ad ve parola eşleşmiyor.",
+            wait: "Buradan çok fazla yanlış deneme yapıldı. Biraz bekleyip yeniden dene.",
+            too_short: "Bir ad ve en az 8 karakterlik bir parola seç.",
+            not_repeated: "İki parola aynı değil.",
+        },
+        Lang::Id => Words {
+            html_lang: "id",
+            user: "Nama",
+            password: "Kata sandi",
+            repeat: "Ulangi kata sandi",
+            enter: "Masuk",
+            make: "Buat akun",
+            make_intro: "Pertama kali di sini: pilih nama dan kata sandi. Keduanya ditanyakan sekali di tiap ponsel atau komputer lain; di sini, tidak pernah.",
+            only_at_home: "Server ini belum punya akun. Buat dari perangkat di jaringan yang sama dengan server.",
+            wrong: "Nama dan kata sandi itu tidak cocok.",
+            wait: "Terlalu banyak percobaan salah dari sini. Tunggu sebentar lalu coba lagi.",
+            too_short: "Pilih nama, dan kata sandi minimal 8 karakter.",
+            not_repeated: "Kedua kata sandi tidak sama.",
         },
     }
 }
@@ -896,7 +944,7 @@ mod tests {
         assert!(page(language(&headers), Screen::SignIn, None).contains("Contraseña"));
         headers.insert(header::ACCEPT_LANGUAGE, HeaderValue::from_static("ko-KR,ja;q=0.8"));
         assert!(page(language(&headers), Screen::SignIn, None).contains("パスワード"));
-        for (tag, word) in [("pt-BR", "Senha"), ("fr-CA", "Mot de passe"), ("de", "Passwort"), ("it-IT", "Ripeti"), ("ru-RU", "Пароль"), ("zh-CN", "密码")] {
+        for (tag, word) in [("pt-BR", "Senha"), ("fr-CA", "Mot de passe"), ("de", "Passwort"), ("it-IT", "Ripeti"), ("ru-RU", "Пароль"), ("zh-CN", "密码"), ("pl-PL", "Hasło"), ("tr", "Parola"), ("id-ID", "Kata sandi")] {
             headers.insert(header::ACCEPT_LANGUAGE, HeaderValue::from_static(tag));
             assert!(page(language(&headers), Screen::Make, None).contains(word), "{tag}");
         }

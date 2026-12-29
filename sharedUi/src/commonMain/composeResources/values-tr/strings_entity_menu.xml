@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="entity_menu_share_album">Albümü paylaş</string>
+    <string name="entity_menu_share_playlist">Çalma listesini paylaş</string>
+    <string name="entity_menu_share_artist">Sanatçıyı paylaş</string>
+    <string name="entity_menu_share_rustify">Rustify bağlantısı olarak paylaş</string>
+
+    <string name="entity_menu_go_artist">Sanatçıya git</string>
+
+    <string name="entity_menu_add_all_playlist">Bir çalma listesine ekle</string>
+    <string name="entity_menu_new_playlist">Yeni çalma listesi</string>
+    <string name="entity_menu_new_playlist_hint">Çalma listesinin adı</string>
+    <string name="entity_menu_create">Oluştur</string>
+    <string name="entity_menu_cancel">İptal</string>
+
+    <string name="entity_menu_added_n_to_playlist">%1$d şarkı %2$s listesine eklendi</string>
+    <string name="entity_menu_no_tracks">Eklenecek şarkı yok</string>
+    <string name="entity_menu_add_error">Şarkılar eklenemedi: %1$s</string>
+    <string name="entity_menu_load_playlists_error">Çalma listeleri yüklenemedi</string>
+</resources>

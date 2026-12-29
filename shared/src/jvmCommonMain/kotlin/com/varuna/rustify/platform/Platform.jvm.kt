@@ -3,7 +3,8 @@ package com.varuna.rustify.platform
 
 actual fun currentTimeMillis(): Long = System.currentTimeMillis()
 
-actual fun defaultLanguage(): String = java.util.Locale.getDefault().language
+/** Android up to 14 still calls Indonesian "in". */
+actual fun defaultLanguage(): String = java.util.Locale.getDefault().language.let { if (it == "in") "id" else it }
 
 actual fun normalizeNfc(s: String): String = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFC)
 

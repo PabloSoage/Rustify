@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_diagnostics">Tanılama / Günlükler</string>
+    <string name="settings_capture_logs">Günlük tut</string>
+    <string name="settings_capture_logs_desc">Sorunları ADB olmadan bulmak için bu uygulamanın logcat’ini kaydeder.</string>
+    <string name="settings_view_logs">Günlükleri gör</string>
+
+</resources>

@@ -335,7 +335,7 @@ class MainActivity : ComponentActivity() {
         
         val prefs = getSharedPreferences("rustify_settings", MODE_PRIVATE)
         val appLang = prefs.getString("app_language", "system") ?: "system"
-        val langCode = if (appLang == "system") java.util.Locale.getDefault().language else appLang
+        val langCode = if (appLang == "system") com.varuna.rustify.platform.defaultLanguage() else appLang
         com.varuna.rustify.bridge.NativeEngine.setLanguageNative(langCode)
 
         com.varuna.rustify.platform.CrashNote.install(filesDir)

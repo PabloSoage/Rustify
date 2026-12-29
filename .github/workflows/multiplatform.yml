@@ -87,6 +87,10 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y libasound2-dev libdbus-1-dev pkg-config
       # :sharedUi too: its desktop tests pin how the shared strings read (StringsTest).
       - run: ./gradlew -Prustify.desktop=true :shared:desktopTest :sharedUi:desktopTest :terminalApp:jvmTest --no-daemon
+      # In a room with a speaker nobody hears and a microphone: somebody sings and the karaoke scores it, and
+      # two Rustifys play the same song together.
+      - run: sudo apt-get install -y pulseaudio pulseaudio-utils libasound2-plugins mosquitto
+      - run: bash tools/ci/virtual-microphone.sh ./gradlew -Prustify.desktop=true :sharedUi:desktopTest --tests "*DesktopMicrophoneTest" --tests "*TwoDevicesTest" --info --no-daemon
 
   # The interface in a browser (docs 28): what rustify-server serves as its web root.
   web:

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_diagnostics">Diagnostyka / Dzienniki</string>
+    <string name="settings_capture_logs">Zapisuj dzienniki</string>
+    <string name="settings_capture_logs_desc">Zapisuje logcat tej aplikacji, by diagnozować problemy bez ADB.</string>
+    <string name="settings_view_logs">Pokaż dzienniki</string>
+
+    <string name="settings_rustify_link">Link Rustify</string>
+    <string name="settings_wrapper_host">Własny host (np. user.github.io)</string>
+    <string name="settings_wrapper_host_desc">Domena pod twoją kontrolą z plikiem assetlinks.json. Zostaw puste, aby używać rustify:// (bez silnej weryfikacji). Zweryfikowany host jest ustalany przy kompilacji.</string>
+    <string name="settings_share_as_rustify">Udostępnij jako link Rustify</string>
+    <string name="settings_share_as_rustify_desc">Opakowuje udostępniane linki Spotify, by otwierały się w Rustify.</string>
+
+    <string name="log_viewer_title">Dzienniki</string>
+    <string name="log_filter_tag">Filtruj po tagu</string>
+    <string name="log_level_all">Wszystko</string>
+    <string name="log_level_help">Informacje o poziomach</string>
+    <string name="log_autoscroll">Autoprzewijanie</string>
+    <string name="log_dump_now">Zrzuć teraz</string>
+    <string name="log_share">Udostępnij</string>
+    <string name="log_export">Eksportuj</string>
+    <string name="log_clear">Wyczyść</string>
+    <string name="log_exported">Wyeksportowano dzienniki</string>
+    <string name="log_capture_error">Zapis dziennika niedostępny: %1$s</string>
+</resources>

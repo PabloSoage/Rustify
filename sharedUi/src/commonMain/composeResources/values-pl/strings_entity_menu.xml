@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="entity_menu_share_album">Udostępnij album</string>
+    <string name="entity_menu_share_playlist">Udostępnij playlistę</string>
+    <string name="entity_menu_share_artist">Udostępnij wykonawcę</string>
+    <string name="entity_menu_share_rustify">Udostępnij jako link Rustify</string>
+
+    <string name="entity_menu_go_artist">Przejdź do wykonawcy</string>
+
+    <string name="entity_menu_add_all_playlist">Dodaj do playlisty</string>
+    <string name="entity_menu_new_playlist">Nowa playlista</string>
+    <string name="entity_menu_new_playlist_hint">Nazwa playlisty</string>
+    <string name="entity_menu_create">Utwórz</string>
+    <string name="entity_menu_cancel">Anuluj</string>
+
+    <string name="entity_menu_added_n_to_playlist">Dodane utwory: %1$d, do: %2$s</string>
+    <string name="entity_menu_no_tracks">Brak utworów do dodania</string>
+    <string name="entity_menu_add_error">Nie udało się dodać utworów: %1$s</string>
+    <string name="entity_menu_load_playlists_error">Nie udało się wczytać playlist</string>
+</resources>
