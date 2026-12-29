@@ -230,6 +230,11 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 
 ## Everything it does
 
+**Tried only on simulators so far**, for want of the hardware: pairing with a watch, the singing score and humming (with
+a recorded singer), two devices playing as one in different rooms, vibration, and CarPlay, which waits for Apple's
+permission. Friends have only talked through relays of our own. If one of these fails on yours,
+[tell us](https://github.com/PabloSoage/Rustify/issues).
+
 <details>
 <summary><b>One App, Six Platforms</b></summary>
 
@@ -308,7 +313,7 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 - **YouTube Music** — A home built from YouTube Music's own shelves (mood and genre chips, quick
   picks from what you play, charts, new albums, artists and videos, each with its own layout), search,
   albums, artists, playlists and a local YTM library (favourites, saved albums/artists, custom playlists). Switch between the YTM API and the general YouTube scraper for
-  covers and unofficial content.
+  covers and unofficial content. On Windows the account's session is renewed by itself, so it outlives a restart.
 - **Local music** — Scan your own folders and play local files, optionally preferring a local copy
   over a streamed one. A WebDAV folder (Nextcloud, a Synology) counts as one more. The match runs in the core, over the same accent folding the library search
   uses, so a file tagged `Bjork - Joga` still matches *Björk – Jóga*.

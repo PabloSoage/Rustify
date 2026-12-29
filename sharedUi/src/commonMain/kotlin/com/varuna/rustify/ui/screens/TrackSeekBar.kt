@@ -27,7 +27,6 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,7 +67,8 @@ internal fun TrackSeekBar(positionMs: Long, durationMs: Long, insight: SongInsig
     )
 
     val state = remember { SliderState(shown / end) }
-    LaunchedEffect(shown, end) { state.value = shown / end }
+    // Here and not in an effect, which would draw two frames more each time the song moves on.
+    state.value = shown / end
     Slider(
         state = state,
         onValueChange = { dragged = it * end },

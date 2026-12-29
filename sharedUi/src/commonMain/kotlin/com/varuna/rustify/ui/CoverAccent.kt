@@ -64,12 +64,13 @@ internal fun half(pixels: List<Int>, under: Color): Color {
 internal suspend fun colourOf(cover: String, context: PlatformContext): Int? =
     pixelsOf(cover, context)?.let { CoreRequests.accentOf(it)?.and(0xFFFFFF) }
 
-private suspend fun pixelsOf(cover: String, context: PlatformContext): IntArray? {
-    val request = ImageRequest.Builder(context).data(cover).size(SIDE * 2).readable().build()
+/** [side] by [side] pixels of [cover], 0xAARRGGBB. */
+internal suspend fun pixelsOf(cover: String, context: PlatformContext, side: Int = SIDE): IntArray? {
+    val request = ImageRequest.Builder(context).data(cover).size(side * 2).readable().build()
     val painter = (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.asPainter(context) ?: return null
-    val small = ImageBitmap(SIDE, SIDE)
-    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(small), Size(SIDE.toFloat(), SIDE.toFloat())) { with(painter) { draw(size) } }
-    val pixels = IntArray(SIDE * SIDE)
+    val small = ImageBitmap(side, side)
+    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(small), Size(side.toFloat(), side.toFloat())) { with(painter) { draw(size) } }
+    val pixels = IntArray(side * side)
     small.readPixels(pixels)
     return pixels
 }

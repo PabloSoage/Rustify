@@ -51,17 +51,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.varuna.rustify.player.shownState
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.LyricsResult
@@ -364,15 +361,7 @@ fun TrackScreen(
                             }
                             services.CanvasVideo(url = canvasUrl!!, fitWidth = canvasFitWidth)
                         } else if (!imgUrl.isNullOrEmpty()) {
-                            AsyncImage(
-                                model = imgUrl,
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .blur(80.dp),
-                                contentScale = ContentScale.Crop,
-                                alpha = 0.5f
-                            )
+                            com.varuna.rustify.ui.SoftCover(imgUrl, alpha = 0.5f, Modifier.fillMaxSize())
                         }
 
                         // Say what happened on the Video tab instead of quietly showing the cover.
