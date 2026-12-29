@@ -254,7 +254,7 @@ fun HomeScreen(
                 val year = com.varuna.rustify.ui.currentYear()
                 val december = com.varuna.rustify.platform.currentTimeMillis() >=
                     com.varuna.rustify.ui.startOfYearMillis(year + 1) - 31L * 24 * 3_600_000
-                if (december) {
+                if (december && (again.songs.isNotEmpty() || again.shortcuts.isNotEmpty())) {
                     item {
                         var showRecap by remember { mutableStateOf(false) }
                         if (showRecap) RecapDialog(year = year, spotifyRepo = spotifyRepo, onDismiss = { showRecap = false })

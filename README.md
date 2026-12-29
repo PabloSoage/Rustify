@@ -7,10 +7,11 @@ browser.
 [Website and demo](https://pablosoage.github.io/Rustify/) · [Download](https://github.com/PabloSoage/Rustify/releases/latest) · [Screenshots](#screenshots) · [Everything it does](#everything-it-does) · [Build it](#building)
 
 <p>
-  <img src="assets/screenshots/now-playing.webp" width="170" alt="Now playing">
-  <img src="assets/screenshots/lyrics-translate.webp" width="170" alt="Lyrics, translated on the phone">
-  <img src="assets/screenshots/audio-lab.webp" width="170" alt="The audio lab: spectrum, spectrogram and key">
-  <img src="assets/screenshots/recap.webp" width="170" alt="Your year in music">
+  <img src="assets/screenshots/now-playing.webp" width="150" alt="Now playing">
+  <img src="assets/screenshots/sound-map-area.webp" width="150" alt="A map of your own songs, by how they sound">
+  <img src="assets/screenshots/karaoke.webp" width="150" alt="Karaoke: the voice taken out on the device">
+  <img src="assets/screenshots/practice.webp" width="150" alt="The chords of the song, as it plays">
+  <img src="assets/screenshots/recap.webp" width="150" alt="Your year in music">
 </p>
 
 - **One queue for everything:** your Spotify library, YouTube Music, local files, your own Subsonic or
@@ -55,45 +56,96 @@ play from.
 
 ## Screenshots
 
-Taken signed out — everything shown works without a Spotify account. The first fourteen are from the
-Android emulator; the rest from a POCO F8 Ultra (Snapdragon 8 Elite Gen 5), since the audio
-lab's SME kernels and Gemini Nano need the real hardware.
+Taken signed out: everything shown works without an account. Most are of a library invented for them, songs, covers and
+listening included, on the Android emulator. The audio lab and Gemini Nano are on a POCO F8 Ultra, since they need the
+real hardware.
+
+**Every day**
 
 |   |   |   |   |
 |---|---|---|---|
-| <img src="assets/screenshots/home.webp" width="180" alt="Home without an account"> | <img src="assets/screenshots/playlist.webp" width="180" alt="Playlist"> | <img src="assets/screenshots/album.webp" width="180" alt="Album"> | <img src="assets/screenshots/now-playing.webp" width="180" alt="Now playing"> |
-| Home without an account | Playlist | Album | Now playing |
-| <img src="assets/screenshots/queue.webp" width="180" alt="Queue — drag to reorder"> | <img src="assets/screenshots/lyrics-translate.webp" width="180" alt="Lyrics, translated on the phone"> | <img src="assets/screenshots/artist.webp" width="180" alt="Artist"> | <img src="assets/screenshots/artist-about.webp" width="180" alt="Artist · About"> |
-| Queue — drag to reorder | Lyrics, translated on the phone | Artist | Artist · About |
-| <img src="assets/screenshots/dj.webp" width="180" alt="DJ — moods in one tap"> | <img src="assets/screenshots/recap.webp" width="180" alt="Your year in music"> | <img src="assets/screenshots/travel-map.webp" width="180" alt="Travel playlist"> | <img src="assets/screenshots/travel-route.webp" width="180" alt="Route → playlist length"> |
-| DJ — moods in one tap | Your year in music | Travel playlist | Route → playlist length |
-| <img src="assets/screenshots/backends.webp" width="180" alt="Audio sources, fastest first"> | <img src="assets/screenshots/search.webp" width="180" alt="Search — recent and browse"> | <img src="assets/screenshots/find-in-playlist.webp" width="180" alt="Find in a playlist"> | <img src="assets/screenshots/audio-lab.webp" width="180" alt="Audio lab — spectrum, mel and key"> |
-| Audio sources, fastest first | Search — recent and browse | Find in a playlist | Audio lab — spectrum, mel and key |
-| <img src="assets/screenshots/audio-lab-bench.webp" width="180" alt="Audio lab — every ARM path, measured"> | <img src="assets/screenshots/nano-chat.webp" width="180" alt="Chat with Gemini Nano, on the phone"> | <img src="assets/screenshots/nano-chat-actions.webp" width="180" alt="The chat plays, queues and skips"> | <img src="assets/screenshots/nano-chat-search.webp" width="180" alt="The chat finds songs"> |
-| Every ARM path, measured (SME 9× NEON) | Chat with Gemini Nano, on the phone | The chat plays, queues and skips | The chat finds songs |
-| <img src="assets/screenshots/nano-chat-photo.webp" width="180" alt="A photo of a cover → the album, then play it"> | <img src="assets/screenshots/nano-panel.webp" width="180" alt="Gemini Nano for the DJ"> |
-| A cover photo → the album → "play it" | Gemini Nano for the DJ |
+| <img src="assets/screenshots/home.webp" width="180" alt="Home, made of what you play"> | <img src="assets/screenshots/search.webp" width="180" alt="Search and browse"> | <img src="assets/screenshots/album.webp" width="180" alt="An album"> | <img src="assets/screenshots/queue.webp" width="180" alt="The queue: drag to reorder"> |
+| Home, made of what you play | Search and browse | An album | The queue: drag to reorder |
+| <img src="assets/screenshots/playlist.webp" width="180" alt="A playlist"> | <img src="assets/screenshots/artist.webp" width="180" alt="An artist"> | <img src="assets/screenshots/find-in-playlist.webp" width="180" alt="Find in a playlist"> | <img src="assets/screenshots/lyrics-translate.webp" width="180" alt="Lyrics, translated on the phone"> |
+| A playlist | An artist | Find in a playlist | Lyrics, translated on the phone |
+| <img src="assets/screenshots/dj.webp" width="180" alt="The DJ: moods in one tap"> | <img src="assets/screenshots/travel-route.webp" width="180" alt="A trip, and the playlist that lasts it"> | <img src="assets/screenshots/car-mode.webp" width="180" alt="Car mode"> | <img src="assets/screenshots/backends.webp" width="180" alt="Audio sources, fastest first"> |
+| The DJ: moods in one tap | A trip, and the playlist that lasts it | Car mode | Audio sources, fastest first |
+
+**Your music by its sound**
+
+|   |   |   |   |
+|---|---|---|---|
+| <img src="assets/screenshots/sound-map.webp" width="180" alt="A map of your songs, the alike together"> | <img src="assets/screenshots/sound-map-area.webp" width="180" alt="Into an area"> | <img src="assets/screenshots/sound-map-song.webp" width="180" alt="What goes with one song"> | <img src="assets/screenshots/sound-map-3d.webp" width="180" alt="The same in 3D"> |
+| A map of your songs, the alike together | Into an area | What goes with one song | The same in 3D |
+| <img src="assets/screenshots/sound-ask.webp" width="180" alt="Ask for what you feel like"> | <img src="assets/screenshots/sound-session.webp" width="180" alt="A session as long as you say"> | | |
+| Ask for what you feel like | A session as long as you say | | |
+
+**Sing, play and learn**
+
+|   |   |   |   |
+|---|---|---|---|
+| <img src="assets/screenshots/karaoke.webp" width="180" alt="Karaoke"> | <img src="assets/screenshots/parts.webp" width="180" alt="The song in four parts"> | <img src="assets/screenshots/practice.webp" width="180" alt="Its chords, to play along"> | <img src="assets/screenshots/learn-a-language.webp" width="180" alt="Learn a language with the lyrics"> |
+| Karaoke | The song in four parts | Its chords, to play along | Learn a language with the lyrics |
+
+**What you have listened to**
+
+|   |   |   |   |
+|---|---|---|---|
+| <img src="assets/screenshots/metrics.webp" width="180" alt="Statistics"> | <img src="assets/screenshots/diary.webp" width="180" alt="A diary"> | <img src="assets/screenshots/recap.webp" width="180" alt="Your year in music"> | <img src="assets/screenshots/guess-the-song.webp" width="180" alt="Guess the song"> |
+| Statistics | A diary | Your year in music | Guess the song |
+
+**Tools**
+
+|   |   |   |   |
+|---|---|---|---|
+| <img src="assets/screenshots/tools.webp" width="180" alt="All of them"> | <img src="assets/screenshots/pace.webp" width="180" alt="At your pace"> | <img src="assets/screenshots/noise.webp" width="180" alt="Background noise and binaural beats"> | <img src="assets/screenshots/blind-listening.webp" width="180" alt="Blind listening"> |
+| All of them | At your pace | Background noise and binaural beats | Blind listening |
+| <img src="assets/screenshots/audio-lab.webp" width="180" alt="Audio lab: spectrum, mel and key"> | <img src="assets/screenshots/audio-lab-bench.webp" width="180" alt="Every ARM path, measured (SME 9× NEON)"> | <img src="assets/screenshots/storage.webp" width="180" alt="What takes the space, each part with its limit"> | |
+| Audio lab: spectrum, mel and key | Every ARM path, measured (SME 9× NEON) | What takes the space, each part with its limit | |
+
+**Gemini Nano, on the phone**
+
+|   |   |   |   |
+|---|---|---|---|
+| <img src="assets/screenshots/nano-chat.webp" width="180" alt="Chat about your music"> | <img src="assets/screenshots/nano-chat-actions.webp" width="180" alt="It plays, queues and skips"> | <img src="assets/screenshots/nano-chat-search.webp" width="180" alt="It finds songs"> | <img src="assets/screenshots/nano-chat-photo.webp" width="180" alt="A photo of a cover → the album → "play it""> |
+| Chat about your music | It plays, queues and skips | It finds songs | A photo of a cover → the album → "play it" |
 
 ### Other platforms
 
 The same app, from the same shared interface (Compose Multiplatform), on iOS, macOS, Windows and
 Linux, and in a browser through `rustify-server`.
 
-| iOS | | |
-|:---:|:---:|:---:|
-| <img src="assets/screenshots/platforms/ios-search.webp" width="200" alt="iOS: search, playing"> | <img src="assets/screenshots/platforms/ios-dj.webp" width="200" alt="iOS: the DJ"> | <img src="assets/screenshots/platforms/ios-settings.webp" width="200" alt="iOS: settings"> |
+**iPhone and watch**
 
-| macOS | |
-|:---:|:---:|
-| <img src="assets/screenshots/platforms/macos-home.webp" width="380" alt="macOS: Home, in Spanish"> | <img src="assets/screenshots/platforms/macos-local-music.webp" width="380" alt="macOS: local music"> |
+|   |   |   |   |
+|---|---|---|---|
+| <img src="assets/screenshots/platforms/ios-player.webp" width="180" alt="iPhone: the player, with the voice out"> | <img src="assets/screenshots/platforms/ios-sound-ask.webp" width="180" alt="iPhone: ask for what you feel like"> | <img src="assets/screenshots/platforms/ios-sound-map.webp" width="180" alt="iPhone: the map"> | <img src="assets/screenshots/platforms/ios-local-music.webp" width="180" alt="iPhone: a folder of yours"> |
+| iPhone: the player, with the voice out | iPhone: ask for what you feel like | iPhone: the map | iPhone: a folder of yours |
+| <img src="assets/screenshots/platforms/watch-player.webp" width="180" alt="Watch: what the phone plays, or its own"> | <img src="assets/screenshots/platforms/watch-lyrics.webp" width="180" alt="Watch: the words, in time"> | | |
+| Watch: what the phone plays, or its own | Watch: the words, in time | | |
 
-| Windows | Linux |
-|:---:|:---:|
-| <img src="assets/screenshots/platforms/windows-artist.webp" width="380" alt="Windows: an artist"> | <img src="assets/screenshots/platforms/linux-library.webp" width="380" alt="Linux: the library, playing"> |
+**Desktop (here Linux; Windows and macOS draw the same)**
 
-| Web (`rustify-server`) |
-|:---:|
-| <img src="assets/screenshots/platforms/web-search.webp" width="560" alt="Web: search"> |
+|   |   |
+|---|---|
+| <img src="assets/screenshots/platforms/desktop-home.webp" width="380" alt="Home"> | <img src="assets/screenshots/platforms/desktop-lyrics.webp" width="380" alt="The player, with the words in time"> |
+| Home | The player, with the words in time |
+| <img src="assets/screenshots/platforms/desktop-sound-map.webp" width="380" alt="The map of your songs"> | <img src="assets/screenshots/platforms/desktop-recap.webp" width="380" alt="Your year in music"> |
+| The map of your songs | Your year in music |
+
+**Browser, from `rustify-server`**
+
+|   |   |
+|---|---|
+| <img src="assets/screenshots/platforms/web-local-music.webp" width="380" alt="The server's own music folder"> | <img src="assets/screenshots/platforms/web-sound-map.webp" width="380" alt="The map, worked out by the server"> |
+| The server's own music folder | The map, worked out by the server |
+
+**Terminal, `rustify-tui`**
+
+|   |   |
+|---|---|
+| <img src="assets/screenshots/platforms/terminal-lyrics.webp" width="380" alt="Lyrics, cover and spectrum"> | <img src="assets/screenshots/platforms/terminal-statistics.webp" width="380" alt="Statistics"> |
+| Lyrics, cover and spectrum | Statistics |
 
 ---
 
@@ -245,10 +297,11 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 - **Battery** — On phones that support it, the audio chip (DSP) decodes the song and the processor
   sleeps between buffers of several minutes, instead of waking every few milliseconds. It steps aside
   by itself while the equaliser, the fade, the video or the audio lab need the processor.
-- **Stored songs** — A song you have played once is kept on the device (512 MB, oldest evicted first)
-  and served to the player as an ordinary address on `127.0.0.1`, so it starts instantly and seeks
-  properly. The first play is unchanged: nothing waits for a download. Local files are never copied.
-  One switch in Settings → Audio turns the whole mechanism off.
+- **Stored songs** — A song you have played once is kept on the device and served to the player as an ordinary address on
+  `127.0.0.1`, so it starts instantly and seeks properly. The first play is unchanged: nothing waits for a download, and
+  nothing is downloaded twice. They live apart from the cache, so clearing it, or the phone doing it by itself, does not
+  take them; they have their own limit (512 MB, the ones not played for longest go first) and their own button to clear
+  them. Local files are never copied. One switch in Settings → Audio turns the whole mechanism off.
 - **Deezer without a special case** — Deezer tracks arrive Blowfish-encrypted in 2048-byte stripes
   and are decrypted **as they arrive**, by the same local server, so what reaches the player is a
   plain URL with working range requests. Nothing is downloaded before the music starts.

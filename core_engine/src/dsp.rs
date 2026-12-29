@@ -184,7 +184,46 @@ fn run_fft(kernel: Kernel, re: &mut [f32], im: &mut [f32], t: &Tables) {
         #[cfg(rustify_arm_kernels)]
         // SAFETY: as above, and the CPU has SME.
         Kernel::Ssve => unsafe { rf_fft_ssve(re.as_mut_ptr(), im.as_mut_ptr(), re.len(), t.twr.as_ptr(), t.twi.as_ptr()) },
+        #[cfg(target_arch = "x86_64")]
+        // SAFETY: the CPU has just said it has both.
+        _ if std::arch::is_x86_feature_detected!("avx2") && std::arch::is_x86_feature_detected!("fma") => unsafe {
+            fft_avx2(re, im, &t.twr, &t.twi)
+        },
         _ => fft_in_place(re, im, &t.twr, &t.twi),
+    }
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,fma")]
+fn fft_avx2(re: &mut [f32], im: &mut [f32], twr: &[f32], twi: &[f32]) {
+    use std::arch::x86_64::*;
+    let n = re.len();
+    assert!(im.len() == n && twr.len() >= n - 1 && twi.len() >= n - 1);
+    first_two_stages(re, im);
+    if n >= 8 {
+        stage(re, im, twr, twi, 4);
+    }
+    let mut half = 8;
+    while half < n {
+        for start in (0..n).step_by(half * 2) {
+            for j in (0..half).step_by(8) {
+                // SAFETY: `half` is a multiple of 8 and `n` of `2 * half`: the last of the eight is at most
+                // `start + 2 * half - 1 < n`, and at `2 * half - 2 < n - 1` in the twiddles.
+                unsafe {
+                    let (r, i) = (re.as_mut_ptr().add(start + j), im.as_mut_ptr().add(start + j));
+                    let (w_r, w_i) = (_mm256_loadu_ps(twr.as_ptr().add(half - 1 + j)), _mm256_loadu_ps(twi.as_ptr().add(half - 1 + j)));
+                    let (h_r, h_i) = (_mm256_loadu_ps(r.add(half)), _mm256_loadu_ps(i.add(half)));
+                    let t_r = _mm256_fmsub_ps(h_r, w_r, _mm256_mul_ps(h_i, w_i));
+                    let t_i = _mm256_fmadd_ps(h_r, w_i, _mm256_mul_ps(h_i, w_r));
+                    let (l_r, l_i) = (_mm256_loadu_ps(r), _mm256_loadu_ps(i));
+                    _mm256_storeu_ps(r, _mm256_add_ps(l_r, t_r));
+                    _mm256_storeu_ps(i, _mm256_add_ps(l_i, t_i));
+                    _mm256_storeu_ps(r.add(half), _mm256_sub_ps(l_r, t_r));
+                    _mm256_storeu_ps(i.add(half), _mm256_sub_ps(l_i, t_i));
+                }
+            }
+        }
+        half *= 2;
     }
 }
 
@@ -304,14 +343,30 @@ fn with_tables<R>(n: usize, run: impl FnOnce(&Tables) -> R) -> R {
 }
 
 fn power(kernel: Kernel, tables: &Tables, samples: &[f32], window: &[f32], scale: f32) -> Vec<f32> {
-    // Windowed, bit-reversed into place.
-    let mut re = vec![0f32; tables.n];
-    let mut im = vec![0f32; tables.n];
-    for ((x, w), at) in samples.iter().zip(window).zip(&tables.bitrev) {
-        re[*at as usize] = x * w;
+    // Samples are real, so they go two by two as the parts of a transform of half the size, half the work.
+    // The order and the twiddles of the half size are in the tables of the whole one.
+    let half = tables.n / 2;
+    let mut re = vec![0f32; half];
+    let mut im = vec![0f32; half];
+    for ((x, w), at) in samples.as_chunks::<2>().0.iter().zip(window.as_chunks::<2>().0).zip(tables.bitrev.iter().step_by(2)) {
+        re[*at as usize] = x[0] * w[0];
+        im[*at as usize] = x[1] * w[1];
     }
     run_fft(kernel, &mut re, &mut im, tables);
-    re.iter().zip(&im).take(tables.n / 2).map(|(r, i)| (r * r + i * i) * scale).collect()
+    // Each bin of the whole transform, out of the two of the half one it was folded into.
+    let mut out = Vec::with_capacity(half);
+    out.push((re[0] + im[0]).powi(2) * scale);
+    let (cos, sin) = (&tables.twr[half - 1..], &tables.twi[half - 1..]);
+    let ahead = re[1..].iter().zip(&im[1..]);
+    let behind = re[1..].iter().rev().zip(im[1..].iter().rev());
+    out.extend(ahead.zip(behind).zip(cos[1..].iter().zip(&sin[1..])).map(|(((a, b), (c, d)), (w_r, w_i))| {
+        let (even_r, even_i) = (a + c, b - d);
+        let (odd_r, odd_i) = (b + d, c - a);
+        let r = even_r + odd_r * w_r - odd_i * w_i;
+        let i = even_i + odd_r * w_i + odd_i * w_r;
+        (r * r + i * i) * (scale * 0.25)
+    }));
+    out
 }
 
 /// The transform of `re + i·im`, a power of two of points, in place; `inverse` is not scaled by 1/n.
@@ -336,31 +391,45 @@ pub(crate) fn transform(kernel: Kernel, re: &mut [f32], im: &mut [f32], inverse:
 /// Iterative radix-2 Cooley–Tukey over data already in bit-reversed order, twiddles per stage.
 #[inline(always)]
 fn fft_in_place(re: &mut [f32], im: &mut [f32], twr: &[f32], twi: &[f32]) {
-    let n = re.len();
-    let mut half = 1;
-    while half < n {
-        let wr = &twr[half - 1..2 * half - 1];
-        let wi = &twi[half - 1..2 * half - 1];
-        let size = half * 2;
-        let mut start = 0;
-        while start < n {
-            // A straight run over `half` butterflies with contiguous twiddles: what vectorises.
-            // Zipped iterators, not indices: indexing six slices left a bounds check per element,
-            // which kept the loop scalar (measured 19× slower than the hand-written NEON on a phone).
-            let (lo_r, hi_r) = re[start..start + size].split_at_mut(half);
-            let (lo_i, hi_i) = im[start..start + size].split_at_mut(half);
-            let lanes = lo_r.iter_mut().zip(lo_i.iter_mut()).zip(hi_r.iter_mut().zip(hi_i.iter_mut()));
-            for (((lr, li), (hr, hi)), (w_r, w_i)) in lanes.zip(wr.iter().zip(wi)) {
-                let tr = *hr * *w_r - *hi * *w_i;
-                let ti = *hr * *w_i + *hi * *w_r;
-                *hr = *lr - tr;
-                *hi = *li - ti;
-                *lr += tr;
-                *li += ti;
-            }
-            start += size;
-        }
+    first_two_stages(re, im);
+    let mut half = 4;
+    while half < re.len() {
+        stage(re, im, twr, twi, half);
         half *= 2;
+    }
+}
+
+/// Both at once: their twiddles are 1 and -i, and their runs too short for a loop.
+#[inline(always)]
+fn first_two_stages(re: &mut [f32], im: &mut [f32]) {
+    for (r, i) in re.as_chunks_mut::<4>().0.iter_mut().zip(im.as_chunks_mut::<4>().0) {
+        let (ar, ai, br, bi) = (r[0] + r[1], i[0] + i[1], r[0] - r[1], i[0] - i[1]);
+        let (cr, ci, dr, di) = (r[2] + r[3], i[2] + i[3], r[2] - r[3], i[2] - i[3]);
+        *r = [ar + cr, br + di, ar - cr, br - di];
+        *i = [ai + ci, bi - dr, ai - ci, bi + dr];
+    }
+}
+
+/// The stage of butterflies `half` apart.
+#[inline(always)]
+fn stage(re: &mut [f32], im: &mut [f32], twr: &[f32], twi: &[f32], half: usize) {
+    let wr = &twr[half - 1..2 * half - 1];
+    let wi = &twi[half - 1..2 * half - 1];
+    for (re, im) in re.chunks_exact_mut(half * 2).zip(im.chunks_exact_mut(half * 2)) {
+        // A straight run over `half` butterflies with contiguous twiddles: what vectorises.
+        // Zipped iterators, not indices: indexing six slices left a bounds check per element,
+        // which kept the loop scalar (measured 19× slower than the hand-written NEON on a phone).
+        let (lo_r, hi_r) = re.split_at_mut(half);
+        let (lo_i, hi_i) = im.split_at_mut(half);
+        let lanes = lo_r.iter_mut().zip(lo_i.iter_mut()).zip(hi_r.iter_mut().zip(hi_i.iter_mut()));
+        for (((lr, li), (hr, hi)), (w_r, w_i)) in lanes.zip(wr.iter().zip(wi)) {
+            let tr = *hr * *w_r - *hi * *w_i;
+            let ti = *hr * *w_i + *hi * *w_r;
+            *hr = *lr - tr;
+            *hi = *li - ti;
+            *lr += tr;
+            *li += ti;
+        }
     }
 }
 
@@ -454,6 +523,45 @@ mod tests {
                     assert!((p - q).abs() < 0.05, "{k:?} n={n}: {p} vs {q}");
                 }
             }
+        }
+    }
+
+    #[test]
+    fn the_spectrum_is_the_one_of_the_definition() {
+        let n = 256;
+        let x: Vec<f32> = (0..n).map(|i| ((i * i * 7 + 3 * i) % 101) as f32 / 101.0 - 0.4).collect();
+        let window = Tables::new(n).window;
+        for k in Kernel::available() {
+            let ours = power_spectrum(k, &x);
+            assert_eq!(ours.len(), n / 2);
+            let bin = |b: usize| {
+                let (mut re, mut im) = (0f64, 0f64);
+                for i in 0..n {
+                    let a = std::f64::consts::TAU * (b * i % n) as f64 / n as f64;
+                    let v = f64::from(x[i] * window[i]);
+                    re += v * a.cos();
+                    im -= v * a.sin();
+                }
+                re * re + im * im
+            };
+            let (whole, scale) = (bin(3), f64::from(ours[3]) / bin(3));
+            for (b, p) in ours.iter().enumerate() {
+                let off = f64::from(*p) / scale - bin(b);
+                assert!(off.abs() < whole * 1e-3 + 1e-3, "{k:?} bin {b}: {p}");
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "a measure, not a check"]
+    fn how_long_a_spectrum_takes() {
+        for n in [1024, 4096, 16384] {
+            let x = sine(440.0, n, 44_100.0, 0.3);
+            let t = std::time::Instant::now();
+            for _ in 0..20_000 {
+                std::hint::black_box(power_spectrum(Kernel::Baseline, std::hint::black_box(&x)));
+            }
+            println!("{n}: {} ns, transform {:?}", t.elapsed().as_nanos() / 20_000, bench(n, 5_000));
         }
     }
 
