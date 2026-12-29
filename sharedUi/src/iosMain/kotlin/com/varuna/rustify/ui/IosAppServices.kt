@@ -34,7 +34,6 @@ import com.varuna.rustify.platform.UserDefaultsStore
 import com.varuna.rustify.player.AudioSettings
 import com.varuna.rustify.ui.resources.Res
 import com.varuna.rustify.ui.resources.feature_not_on_platform
-import com.varuna.rustify.ui.screens.JamSection
 import com.varuna.rustify.jam.JamSession
 import com.varuna.rustify.util.IosLogBook
 import com.varuna.rustify.util.LogBook
@@ -71,7 +70,7 @@ private class IosAudioSettings(platform: AppPlatform) : AudioSettings(platform.p
  */
 class IosAppServices(
     private val platform: AppPlatform,
-    private val jam: JamSession,
+    override val jam: JamSession,
     onVoice: (speaking: Boolean) -> Unit,
 ) : AppServices {
     override val pulse: ((Boolean) -> Unit)? by lazy {
@@ -152,20 +151,6 @@ class IosAppServices(
 
     @Composable
     override fun PlayerVideo(video: Pair<String, String?>) = IosPlayerVideo(video.first)
-
-    @Composable
-    override fun JamDialog(onDismiss: () -> Unit) {
-        androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
-            androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)) {
-                JamSection(jam)
-            }
-        }
-    }
-
-    @Composable
-    override fun inJam(): Boolean = jam.ui.collectAsState().value.role != JamSession.Role.NONE
-
-    override val jamRoom: com.varuna.rustify.jam.JamRoom get() = jam
 
     @Composable
     override fun djActive(): Boolean = DjAutoController.state.collectAsState().value != null

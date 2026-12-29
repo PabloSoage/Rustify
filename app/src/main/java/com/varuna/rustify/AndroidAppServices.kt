@@ -159,13 +159,7 @@ class AndroidAppServices(context: Context) : AppServices {
         YouTubeVideoPlayer(video, AudioPlayerService.getInstance(app))
     }
 
-    @Composable
-    override fun JamDialog(onDismiss: () -> Unit) = com.varuna.rustify.ui.components.JamDialog(onDismiss = onDismiss)
-
-    @Composable
-    override fun inJam(): Boolean = Jam.ui.collectAsState().value.role != Jam.Role.NONE
-
-    override val jamRoom: com.varuna.rustify.jam.JamRoom = Jam.room(app)
+    override val jam: com.varuna.rustify.jam.JamSession = Jam.of(app)
 
     @Composable
     override fun djActive(): Boolean = DjAutoController.state.collectAsState().value != null

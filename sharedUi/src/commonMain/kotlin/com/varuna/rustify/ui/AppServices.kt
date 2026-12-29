@@ -88,19 +88,8 @@ interface AppServices {
     @Composable
     fun PlayerVideo(video: Pair<String, String?>)
 
-    /**
-     * The Jam dialog. Android's is over its own Jam and the desktop's over the shared JamSession
-     * until the two are one (docs serie-4.x/27 §2.7), so each platform hands its own in.
-     */
-    @Composable
-    fun JamDialog(onDismiss: () -> Unit)
-
-    /** Whether this device is in a Jam right now (the player's Jam button goes green). */
-    @Composable
-    fun inJam(): Boolean
-
-    /** The same Jam, for "My devices" to open and enter by itself. */
-    val jamRoom: com.varuna.rustify.jam.JamRoom? get() = null
+    /** Listening together: the dialog's, the settings' and "My devices"', which opens and enters rooms by itself. */
+    val jam: com.varuna.rustify.jam.JamSession? get() = null
 
     /** Whether an autonomous DJ session is running (its button shows on the player). */
     @Composable

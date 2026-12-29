@@ -159,7 +159,7 @@ class EnginePlayerController(
             val queue = player.ui.value.queue
             // The row asked for, when it holds that track: a playlist can repeat a song.
             val i = queueIndex?.takeIf { it in queue.indices && queue[it].id == trackId } ?: queue.indexOfFirst { it.id == trackId }
-            if (i >= 0) player.jumpTo(i, youtubeId = youtubeId)
+            if (i >= 0 && askRoom?.invoke("jumpTo", i) != true) player.jumpTo(i, youtubeId = youtubeId)
         }
     }
 
@@ -209,6 +209,8 @@ class EnginePlayerController(
             player.togglePause()
         }
     }
+    override var askRoom: ((String, Int?) -> Boolean)? by player::intercept
+
     override fun positionNow(): Long =
         if (isCasting) state.value.positionMs else player.positionNow(PlaybackSpeed.speed(platform.prefs()))
 

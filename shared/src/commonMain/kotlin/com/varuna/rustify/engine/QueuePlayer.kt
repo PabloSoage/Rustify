@@ -377,7 +377,7 @@ class QueuePlayer(
      * Asked before "next" and "previous" act; answering true means someone else took them — a Jam
      * guest sends them to the host instead of moving on alone.
      */
-    var intercept: ((String) -> Boolean)? = null
+    var intercept: ((String, Int?) -> Boolean)? = null
 
     /** Whether "previous" always goes back a song, instead of restarting one well under way. */
     var previousAlways: () -> Boolean = { false }
@@ -402,12 +402,12 @@ class QueuePlayer(
     private var radioSeed: String? = null
 
     fun next() {
-        if (intercept?.invoke("next") == true) return
+        if (intercept?.invoke("next", null) == true) return
         reduce(buildJsonObject { put("type", "next") }, moving = true)
     }
 
     fun previous() {
-        if (intercept?.invoke("previous") == true) return
+        if (intercept?.invoke("previous", null) == true) return
         reduce(buildJsonObject {
             put("type", "previous")
             if (previousAlways()) put("always", true)

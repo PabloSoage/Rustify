@@ -95,8 +95,8 @@ class RustifyForegroundService : MediaLibraryService() {
         setForegroundServiceTimeoutMs(DisconnectResume.FOREGROUND_AFTER_PAUSE_MS)
         // And for as long as a Jam is open, whose commands start playback with no tap here.
         autoScope.launch(kotlinx.coroutines.Dispatchers.Main) {
-            Jam.ui
-                .map { it.role != Jam.Role.NONE }
+            Jam.of(this@RustifyForegroundService).ui
+                .map { it.role != com.varuna.rustify.jam.JamSession.Role.NONE }
                 .distinctUntilChanged()
                 .collect { inJam -> setForegroundServiceTimeoutMs(DisconnectResume.foregroundAfterPauseMs(inJam)) }
         }

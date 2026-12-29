@@ -40,11 +40,7 @@ class DesktopAppServices(
     private val platform: AppPlatform,
     /** The DJ started (true) or stopped (false) speaking: the window lowers the music meanwhile. */
     onVoice: (speaking: Boolean) -> Unit = {},
-    /** The desktop's Jam screen, shown as the dialog (desktopApp passes it; it owns the JamSession). */
-    private val jamDialog: @Composable (onDismiss: () -> Unit) -> Unit = {},
-    /** Whether the JamSession is in a room. */
-    private val inJam: @Composable () -> Boolean = { false },
-    override val jamRoom: com.varuna.rustify.jam.JamRoom? = null,
+    override val jam: com.varuna.rustify.jam.JamSession? = null,
 ) : AppServices {
     override fun hasAlarm() = true
     override fun alarmNote() = com.varuna.rustify.ui.resources.Res.string.alarm_note_desktop
@@ -58,11 +54,6 @@ class DesktopAppServices(
     override fun writeFolder(name: String): String? =
         platform.prefs().getString("download_directory")?.let(::File)?.takeIf { it.isAbsolute }?.let { File(it, name).path }
 
-    @Composable
-    override fun JamDialog(onDismiss: () -> Unit) = jamDialog(onDismiss)
-
-    @Composable
-    override fun inJam(): Boolean = inJam.invoke()
 
     override val audioLab: AudioLabTap = EngineAudioLabTap()
 

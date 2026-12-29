@@ -85,7 +85,7 @@ fun main() {
         output = MutableStateFlow(WebAudioSettings.OUTPUT_KEY),
         refreshOutput = {},
     )
-    val jam = JamSession(scope, NativeJamCore, queue, platform.prefs(), "Browser")
+    val jam = JamSession(scope, NativeJamCore, com.varuna.rustify.player.RoomPlayer { player }, platform.prefs(), "Browser")
     // Links an agent opens go where a link handed to the app goes.
     val links = kotlinx.coroutines.channels.Channel<String>(kotlinx.coroutines.channels.Channel.UNLIMITED)
     scope.launch {

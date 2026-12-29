@@ -80,6 +80,14 @@ interface PlayerController {
     fun pause(immediate: Boolean = false)
     fun togglePlayPause()
     fun seekTo(positionMs: Long)
+    /**
+     * Asked before the listener's own next, previous and choice of a row ("next", "previous", "jumpTo" with its
+     * index); true when a Jam's host is the one to do it.
+     */
+    var askRoom: ((String, Int?) -> Boolean)?
+        get() = null
+        set(_) {}
+
     fun skipToNext()
     fun skipToPrevious()
     fun cyclePlaybackMode()

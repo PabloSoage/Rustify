@@ -55,6 +55,7 @@ internal val SETTINGS_INDEX = listOf(
     Indexed(Res.string.settings_session, SettingsSlot.ACCOUNTS, ALL),
     Indexed(Res.string.ytm_account, SettingsSlot.ACCOUNTS, HERE),
     Indexed(Res.string.my_devices, SettingsSlot.DEVICES, ALL),
+    Indexed(Res.string.jam_title, SettingsSlot.DEVICES, ALL),
     Indexed(Res.string.settings_casting, SettingsSlot.DEVICES, DISK),
     Indexed(Res.string.server_link_title, SettingsSlot.DEVICES, ALL),
     Indexed(Res.string.my_server_players, SettingsSlot.DEVICES, ALL),

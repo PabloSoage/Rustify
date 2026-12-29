@@ -102,7 +102,6 @@ fun AndroidSettingsSections(slot: SettingsSlot, host: ShellHost) {
         SettingsSlot.STORAGE -> StorageSection(context)
         SettingsSlot.DEVICES -> {
             CastingSection()
-            JamSection(context)
             com.varuna.rustify.watch.WatchSection()
             AndroidAutoPreviewSection(context)
         }
@@ -132,7 +131,6 @@ fun androidSettingsIndex(): List<Pair<String, SettingsSlot>> = listOf(
     R.string.settings_extraction_engine to SettingsSlot.SOURCES,
     R.string.settings_stream_cache to SettingsSlot.DOWNLOADS,
     R.string.settings_storage to SettingsSlot.DOWNLOADS,
-    R.string.jam_title to SettingsSlot.DEVICES,
     R.string.settings_watch to SettingsSlot.DEVICES,
     R.string.settings_debug to SettingsSlot.DEVICES,
     R.string.update_check to SettingsSlot.ADVANCED,

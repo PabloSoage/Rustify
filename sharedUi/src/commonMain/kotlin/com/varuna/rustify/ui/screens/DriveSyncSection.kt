@@ -457,7 +457,7 @@ fun MyDevicesPresence(spotifyRepository: SpotifyRepository?, ytmRepository: YtMu
     LaunchedEffect(player) {
         val auth = services.driveAuth
         MyDevices.start(
-            platform, player, services.jamRoom,
+            platform, player, services.jam,
             name = auth?.device?.name ?: platform.kind.name.lowercase().replaceFirstChar { it.uppercase() },
             sync = {
                 auth?.let { syncQuietly(platform, it, spotifyRepository, ytmRepository) }

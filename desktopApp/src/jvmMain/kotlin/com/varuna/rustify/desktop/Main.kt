@@ -198,7 +198,7 @@ fun main(args: Array<String>) {
         // this runs on the UI thread.
         val jam = remember {
             val host = System.getenv("COMPUTERNAME") ?: System.getenv("HOSTNAME")
-            JamSession(scope, NativeJamCore, player, DesktopStores.named(null), host?.takeIf { it.isNotBlank() } ?: "Rustify desktop")
+            JamSession(scope, NativeJamCore, com.varuna.rustify.player.RoomPlayer { controller }, DesktopStores.named(null), host?.takeIf { it.isNotBlank() } ?: "Rustify desktop")
         }
         val appServices = remember {
             // While the DJ speaks the music goes down to about a fifth, as on the phone, and back.
@@ -210,15 +210,7 @@ fun main(args: Array<String>) {
                 } else {
                     player.setVolume(volumeBeforeVoice)
                 }
-            }, jamRoom = jam, inJam = { jam.ui.collectAsState().value.role != JamSession.Role.NONE }, jamDialog = { onDismiss ->
-                androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
-                    androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)) {
-                        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.size(560.dp, 640.dp)) {
-                            com.varuna.rustify.ui.screens.JamSection(jam)
-                        }
-                    }
-                }
-            }).also { services -> mcpHost.downloads = { services.downloadToFolder(it, appPlatform) } }
+            }, jam = jam).also { services -> mcpHost.downloads = { services.downloadToFolder(it, appPlatform) } }
         }
 
         // Size, place and maximised as the last run left them (WindowMemory).

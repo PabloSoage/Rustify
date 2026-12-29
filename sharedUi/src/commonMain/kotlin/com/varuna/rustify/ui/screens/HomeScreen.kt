@@ -148,7 +148,7 @@ fun HomeScreen(
             // Jam is reachable from the queue sheet too, but a guest joins before playing anything.
             var showJam by remember { mutableStateOf(false) }
             val services = com.varuna.rustify.ui.LocalAppServices.current
-            if (showJam) services.JamDialog(onDismiss = { showJam = false })
+            if (showJam) JamDialog(onDismiss = { showJam = false })
             var showDevices by remember { mutableStateOf(false) }
             if (showDevices) MyDevicesDialog(onDismiss = { showDevices = false })
             val activeDownloads by services.activeDownloadCount.collectAsState()

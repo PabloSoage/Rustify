@@ -134,10 +134,10 @@ fun QueueBottomSheet(
                     Icon(
                         Icons.Default.Groups,
                         contentDescription = stringResource(Res.string.jam_title),
-                        tint = if (LocalAppServices.current.inJam()) AccentColor else Color.White
+                        tint = if (inJam()) AccentColor else Color.White
                     )
                 }
-                if (showJam) LocalAppServices.current.JamDialog(onDismiss = { showJam = false })
+                if (showJam) JamDialog(onDismiss = { showJam = false })
             }
             if (showSaveQueue) {
                 val defaultPrefix = stringResource(Res.string.queue_default_name)

@@ -197,6 +197,8 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
      * Position of the current track inside [st]'s queue, for UI that needs to slice the queue (e.g.
      * "Next Up"). Derived from the passed state so Compose recomposes with it.
      */
+    @Volatile override var askRoom: ((String, Int?) -> Boolean)? = null
+
     override fun currentQueuePosition(st: AudioPlayerState): Int = currentIndexIn(st)
 
     /** Android's player is the one every feature was built on: it can do all of them. */
@@ -2811,9 +2813,9 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         }
     }
 
-    /** Next, as the user asks for it. A Jam guest asks the host instead (Jam.forward). */
+    /** Next, as the user asks for it. A Jam guest asks the host instead ([askRoom]). */
     override fun skipToNext() {
-        if (Jam.forward(Jam.next())) return
+        if (askRoom?.invoke("next", null) == true) return
         nextTrack()
     }
 
@@ -2952,7 +2954,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
     }
 
     override fun skipToPrevious() {
-        if (Jam.forward(Jam.previous())) return
+        if (askRoom?.invoke("previous", null) == true) return
         // Same reasoning as skipToNext(): Rustify's queue navigates, the page just gets told what to
         // open. seekTo(0) below is already routed to whichever engine is playing.
         val st = _state.value
@@ -3042,7 +3044,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         val idx = queueIndex?.takeIf { it in st.queue.indices && st.queue[it].id == trackId }
             ?: st.queue.indexOfFirst { it.id == trackId }
         // A Jam guest choosing a song in the shared queue asks the host, so everyone moves.
-        if (idx >= 0 && Jam.forward(Jam.jumpTo(idx))) return
+        if (idx >= 0 && askRoom?.invoke("jumpTo", idx) == true) return
         val track = st.queue.getOrNull(idx)
         if (track != null) {
             currentQueueIndex = idx

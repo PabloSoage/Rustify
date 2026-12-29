@@ -137,7 +137,7 @@ fun MainViewController(controller: IosController): UIViewController = ComposeUIV
         )
     }
     val jam = remember {
-        JamSession(controller.scope, NativeJamCore, controller.player, platform.prefs(), UIDevice.currentDevice.name)
+        JamSession(controller.scope, NativeJamCore, com.varuna.rustify.player.RoomPlayer { player }, platform.prefs(), UIDevice.currentDevice.name)
     }
     val services = remember {
         // While the DJ speaks the music goes down to about a fifth, as on the phone, and back.
