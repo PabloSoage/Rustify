@@ -183,7 +183,7 @@ class AndroidLocalMusicScanner(context: Context) : LocalMusicScanner {
 
     private companion object {
         const val TAG = "LocalMusic"
-        val EXTENSIONS = setOf("mp3", "m4a", "flac", "wav", "ogg", "opus", "webm", "aac")
+        val EXTENSIONS = setOf("mp3", "m4a", "m4b", "flac", "wav", "ogg", "opus", "webm", "aac")
         val COLUMNS = arrayOf(
             Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE, Document.COLUMN_LAST_MODIFIED,
         )

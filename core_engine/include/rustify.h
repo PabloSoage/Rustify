@@ -132,6 +132,7 @@ extern "C" {
  *   voicePart {dir, trackId, part}  mashup {dir, voice, base}
  *   djExport {format, name, songs}   (export/dj.rs)
  *   sessionStart {ask, uri}  sessionState {trackId}  sessionStop {}  chapters {trackId}  chaptersKeep {trackId, chapters}   (session.rs)
+ *   chaptersFind {trackId, path}   (chapters.rs)
  *   noisePlay {sound, level}  noiseFile {dir, sound}  toneFile {dir, hz, db, ear}   (noise.rs)
  *   eqRead {text}   (autoeq.rs)          impulseRead {wav}   (convolve.rs)
  *   abxMake {dir, uri, atMs, take}   (abx.rs)    humFind {notes, stepMs, songs, most}   (hum.rs)

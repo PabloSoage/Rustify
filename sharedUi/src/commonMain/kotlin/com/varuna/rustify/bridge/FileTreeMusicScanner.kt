@@ -154,7 +154,7 @@ class FileTreeMusicScanner(
     companion object {
         private const val TAG = "LocalMusic"
         /** What the phone's scan takes by extension. */
-        private val EXTENSIONS = setOf("mp3", "m4a", "flac", "wav", "ogg", "opus", "webm", "aac")
+        private val EXTENSIONS = setOf("mp3", "m4a", "m4b", "flac", "wav", "ogg", "opus", "webm", "aac")
         const val COVER_MAX_PX = 512
         /** Files read at once: the reads are disk-bound, and a library is thousands of them. */
         private const val PARALLEL_READS = 8

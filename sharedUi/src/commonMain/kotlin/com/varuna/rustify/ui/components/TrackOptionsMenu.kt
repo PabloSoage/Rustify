@@ -327,7 +327,7 @@ fun TrackOptionsMenuBottomSheet(
 
                 if (com.varuna.rustify.ui.screens.isLongRecording(track)) MenuOptionItem(
                     icon = Icons.Default.Album,
-                    label = stringResource(Res.string.session_title),
+                    label = stringResource(if (TrackRef.isStream(track.id)) Res.string.chapters else Res.string.session_title),
                     onClick = { com.varuna.rustify.ui.screens.Overlays.session = track; onDismiss() }
                 )
 

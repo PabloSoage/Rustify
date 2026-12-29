@@ -23,7 +23,7 @@ use std::io::BufReader;
 /// The file at `path`, or the one already open that `/proc/self/fd/N` names. Opening that name asks
 /// Android for the file behind it all over again, and for a document the person chose it says no: the
 /// permission is in the descriptor.
-fn open(path: &str) -> std::io::Result<File> {
+pub(crate) fn open(path: &str) -> std::io::Result<File> {
     #[cfg(unix)]
     if let Some(fd) = path.strip_prefix("/proc/self/fd/").and_then(|n| n.parse().ok()) {
         // SAFETY: the caller keeps the descriptor open for as long as this call lasts.

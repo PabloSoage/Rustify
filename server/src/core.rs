@@ -107,12 +107,12 @@ const OPEN: &[&str] = &[
     "pluginLook", "pluginInstall", "plugins", "pluginEnable", "pluginUninstall", "pluginAsk", "pluginDraw", "pluginRest",
     "voiceState", "voiceModel",
     "voiceStop", "voiceForget", "voiceTrim", "voiceLevels", "voicePart", "mashup", "djExport",
-    "sessionState", "sessionStop", "chapters", "chaptersKeep", "cueRead", "cueWrite", "noiseFile", "toneFile", "humFind",
+    "sessionState", "sessionStop", "chapters", "chaptersKeep", "chaptersFind", "cueRead", "cueWrite", "noiseFile", "toneFile", "humFind",
     "scrobblesBring", "scrobblesState", "scrobblesStop", "collectionRead", "eqRead", "impulseRead", "recordSides", "usualSetlist",
 ];
 
 /// The methods that read a file and write nothing, which may reach the music the server offers.
-const READS_A_FILE: &[&str] = &["readTags", "readCover", "readReplayGain", "readEmbeddedLyrics", "bpmAnalyze", "songListen"];
+const READS_A_FILE: &[&str] = &["readTags", "readCover", "readReplayGain", "readEmbeddedLyrics", "bpmAnalyze", "songListen", "chaptersFind"];
 
 /// Writes a file's tags: let through only into the downloads' folder, which is the server's to change.
 const WRITES_TAGS: &[&str] = &["writeTags"];
@@ -148,11 +148,18 @@ pub fn vet(method: &str, args: String, stream_cache: &str, singing: &str) -> Res
         "registerLocalStream" => "/request/cacheRoot",
         "streamCacheSize" | "clearStreamCache" => "/cacheRoot",
         "voiceState" | "voiceModel" | "voiceForget" | "voiceTrim" | "voicePart" | "mashup" | "noiseFile" | "toneFile" => "/dir",
+        "chaptersFind" => "/path",
         _ => return Ok(args),
     };
     let mut value: serde_json::Value = serde_json::from_str(&args).map_err(|_| "the arguments are not JSON")?;
     if !value.is_object() {
         return Err("the arguments are not an object");
+    }
+    if pointer == "/path" {
+        // An episode's own address, by the rules its feed was read with; the music offered came by [`into_music`].
+        let asked = value["trackId"].as_str().and_then(|id| core_engine::feeds::asked(id.strip_prefix("episode:")?).ok());
+        value["path"] = serde_json::Value::String(asked.unwrap_or_default());
+        return Ok(value.to_string());
     }
     if pointer == "/request/cacheRoot" {
         let request = &mut value["request"];

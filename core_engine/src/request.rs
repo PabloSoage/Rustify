@@ -140,6 +140,7 @@ pub const METHODS: &[&str] = &[
     "sessionStop",
     "chapters",
     "chaptersKeep",
+    "chaptersFind",
     "cueRead",
     "cueWrite",
     "djExport",
@@ -535,6 +536,8 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
         // {trackId} → [session::Chapter] ; {trackId, chapters}
         "chapters" => serialize_result::<_, String>(Ok(rt.block_on(session::chapters::<Real>(&arg::<String>(args, "trackId")?)))),
         "chaptersKeep" => done(rt.block_on(session::keep::<Real>(&arg::<String>(args, "trackId")?, &arg::<Vec<session::Chapter>>(args, "chapters")?))),
+        // {trackId, path} → [session::Chapter]: the kept ones, or its author's
+        "chaptersFind" => serialize_result::<_, String>(Ok(rt.block_on(crate::chapters::of::<Real>(&arg::<String>(args, "trackId")?, &arg::<String>(args, "path")?)))),
         // {text} → [session::Chapter] ; {file, title, chapters} → text
         "cueRead" => serialize_result::<_, String>(Ok(session::read_cue(&arg::<String>(args, "text")?))),
         "cueWrite" => serialize_result::<_, String>(Ok(session::write_cue(

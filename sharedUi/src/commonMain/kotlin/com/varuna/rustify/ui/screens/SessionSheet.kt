@@ -77,7 +77,8 @@ internal fun SessionSheet(track: FullTrack, player: PlayerController, onDismiss:
         chapters = new
         scope.launch { SongInsights.asked("chaptersKeep") { CoreRequests.chaptersKeep(id, new) } }
     }
-    LaunchedEffect(id) { chapters = SongInsights.asked("chapters") { CoreRequests.chapters(id) }.orEmpty() }
+    val episode = TrackRef.isStream(id)
+    LaunchedEffect(id) { chapters = chaptersOf(track, player) }
     LaunchedEffect(id, asked) {
         // What was started goes on with the sheet closed; opened again, it is seen where it is.
         var seen = false
@@ -122,7 +123,7 @@ internal fun SessionSheet(track: FullTrack, player: PlayerController, onDismiss:
 
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Color(0xFF1E1E1E), contentColor = Color.White) {
         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-            Text(stringResource(Res.string.session_title), Modifier.padding(horizontal = 16.dp), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(if (episode) Res.string.chapters else Res.string.session_title), Modifier.padding(horizontal = 16.dp), fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text(track.name, Modifier.padding(horizontal = 16.dp), color = Color.Gray, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val shown = if (now.running && now.chapters.isNotEmpty()) now.chapters else chapters
             if (now.running) {

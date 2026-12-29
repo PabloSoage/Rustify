@@ -279,6 +279,8 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
   has an FM app, the radio screen opens it: with wired headphones as the antenna it needs no network.
 - **Podcasts** — Search, charts, new episodes of what you follow, episodes kept offline, heard marks, and
   OPML to bring your list in or take it out. They share the queue, the effects and the car with the music.
+- **Chapters** — Of podcasts and audiobooks (M4B, MP3, Ogg, FLAC): from the file, from the show's own list, or from the times in
+  its notes. The player says which one sounds and goes to the next.
 - **Free archives** — Audius, the Internet Archive's free collections and Wikimedia Commons as audio
   sources, off by default and after the others.
 - **Only the music (optional)** — Jumps over the spoken intros, scenes and credits of music videos, with

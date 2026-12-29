@@ -70,6 +70,9 @@
     <string name="set_save">Guardar como sesión, con sus mezclas</string>
     <string name="set_open">Abrir una sesión</string>
     <string name="set_not_one">Ese archivo no es una sesión de Rustify</string>
+    <string name="chapters">Capítulos</string>
+    <string name="chapter_previous">Capítulo anterior</string>
+    <string name="chapter_next">Capítulo siguiente</string>
     <string name="session_title">Canciones de esta grabación</string>
     <string name="session_recognise">Averiguar qué canciones suenan</string>
     <string name="session_stop">Parar</string>

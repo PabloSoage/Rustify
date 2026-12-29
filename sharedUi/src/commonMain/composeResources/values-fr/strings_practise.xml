@@ -70,6 +70,9 @@
     <string name="set_save">Enregistrer comme set, avec ses transitions</string>
     <string name="set_open">Ouvrir un set</string>
     <string name="set_not_one">Ce fichier n’est pas un set de Rustify</string>
+    <string name="chapters">Chapitres</string>
+    <string name="chapter_previous">Chapitre précédent</string>
+    <string name="chapter_next">Chapitre suivant</string>
     <string name="session_title">Titres de cet enregistrement</string>
     <string name="session_recognise">Trouver quels titres passent</string>
     <string name="session_stop">Arrêter</string>

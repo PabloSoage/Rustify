@@ -570,6 +570,10 @@ object CoreRequests {
     suspend fun sessionState(trackId: String): SessionProgress = decodeCheckedWire(ask("sessionState") { put("trackId", trackId) })
     suspend fun sessionStop() = done("sessionStop") {}
     suspend fun chapters(trackId: String): List<Chapter> = decodeCheckedWire(ask("chapters") { put("trackId", trackId) })
+    /** Those kept, or else its author's: in the file at [path] (an address too), or told by the podcast's feed. */
+    suspend fun chaptersFind(trackId: String, path: String): List<Chapter> =
+        decodeCheckedWire(ask("chaptersFind") { put("trackId", trackId); put("path", path) })
+
     suspend fun chaptersKeep(trackId: String, chapters: List<Chapter>) =
         done("chaptersKeep") { put("trackId", trackId); put("chapters", RustifyJson.encodeToJsonElement(ListSerializer(Chapter.serializer()), chapters)) }
 

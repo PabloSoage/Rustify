@@ -70,6 +70,9 @@
     <string name="set_save">Сохранить как сет с переходами</string>
     <string name="set_open">Открыть сет</string>
     <string name="set_not_one">Этот файл не является сетом Rustify</string>
+    <string name="chapters">Главы</string>
+    <string name="chapter_previous">Предыдущая глава</string>
+    <string name="chapter_next">Следующая глава</string>
     <string name="session_title">Песни в этой записи</string>
     <string name="session_recognise">Узнать, какие песни звучат</string>
     <string name="session_stop">Остановить</string>

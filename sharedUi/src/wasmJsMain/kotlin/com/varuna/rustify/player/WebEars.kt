@@ -3,9 +3,12 @@ package com.varuna.rustify.player
 import com.varuna.rustify.bridge.RustifyJson
 import com.varuna.rustify.bridge.SessionAsk
 import com.varuna.rustify.bridge.SongInsight
+import com.varuna.rustify.bridge.TrackRef
 import com.varuna.rustify.platform.pageOrigin
 import com.varuna.rustify.studio.AbxPair
 import com.varuna.rustify.studio.Taken
+import com.varuna.rustify.ui.appFileOfUri
+import com.varuna.rustify.ui.fullPath
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.js.Js
 import io.ktor.client.request.post
@@ -33,6 +36,10 @@ object WebEars : Ears {
     override suspend fun takeVoice(dir: String, trackId: String, url: String, parts: Boolean) {
         ask("voice", trackId, url, parts)
     }
+
+    // The server's core reads the music it offers by its path there.
+    override suspend fun <T> readable(trackId: String, url: String, block: suspend (String) -> T): T =
+        block(TrackRef.localUriOf(trackId)?.let { appFileOfUri(it) }?.fullPath ?: url)
 
     // Only to recognise it: the page has no folder to cut it into (`AppServices.writeFolder`).
     override suspend fun session(ask: SessionAsk, url: String) {

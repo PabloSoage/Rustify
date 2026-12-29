@@ -32,7 +32,7 @@ use crate::App;
 const VERSION: &str = "1.16.1";
 /// The folders are gone through again when asked for something after this.
 const STALE: Duration = Duration::from_secs(600);
-const KINDS: [&str; 9] = ["mp3", "flac", "m4a", "ogg", "opus", "wav", "aac", "aiff", "wv"];
+const KINDS: [&str; 10] = ["mp3", "flac", "m4a", "m4b", "ogg", "opus", "wav", "aac", "aiff", "wv"];
 const COVERS: [&str; 6] = ["cover.jpg", "folder.jpg", "front.jpg", "cover.png", "folder.png", "front.png"];
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -585,7 +585,7 @@ fn kind(ending: &str) -> &'static str {
     match ending {
         "mp3" => "audio/mpeg",
         "flac" => "audio/flac",
-        "m4a" => "audio/mp4",
+        "m4a" | "m4b" => "audio/mp4",
         "aac" => "audio/aac",
         "wav" => "audio/wav",
         "aiff" => "audio/aiff",

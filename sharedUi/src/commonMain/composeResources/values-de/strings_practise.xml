@@ -70,6 +70,9 @@
     <string name="set_save">Als Set mit seinen Übergängen speichern</string>
     <string name="set_open">Set öffnen</string>
     <string name="set_not_one">Diese Datei ist kein Set von Rustify</string>
+    <string name="chapters">Kapitel</string>
+    <string name="chapter_previous">Vorheriges Kapitel</string>
+    <string name="chapter_next">Nächstes Kapitel</string>
     <string name="session_title">Songs in dieser Aufnahme</string>
     <string name="session_recognise">Herausfinden, welche Songs laufen</string>
     <string name="session_stop">Stopp</string>

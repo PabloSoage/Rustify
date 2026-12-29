@@ -70,6 +70,9 @@
     <string name="set_save">Salvar como set, com as mixagens</string>
     <string name="set_open">Abrir um set</string>
     <string name="set_not_one">Esse arquivo não é um set do Rustify</string>
+    <string name="chapters">Capítulos</string>
+    <string name="chapter_previous">Capítulo anterior</string>
+    <string name="chapter_next">Próximo capítulo</string>
     <string name="session_title">Músicas desta gravação</string>
     <string name="session_recognise">Descobrir que músicas tocam</string>
     <string name="session_stop">Parar</string>

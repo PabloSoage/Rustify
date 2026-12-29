@@ -6,25 +6,21 @@
 //
 // Nothing is fetched whole to be listed: a tag is in the first blocks of a file, or in the last.
 
+use crate::pieces::Pieces;
 use std::collections::{BTreeMap, HashMap};
-use std::io::{Read, Seek, SeekFrom};
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
 use crate::audio::tags::{self, Cover, LocalTags};
-use crate::env::{Env, EnvError, HttpRequest, HttpResponse, Method};
+use crate::env::{Env, EnvError, HttpRequest, Method};
 
 /// Folders asked for, and songs read, at once: it is all waiting.
 const AT_ONCE: usize = 8;
 /// A folder that links to itself has no end.
 const DEEPEST: usize = 24;
 const LIST_WITHIN_MS: u64 = 60_000;
-/// What is asked for at a time: a round trip costs more than the bytes.
-const BLOCK: u64 = 128 * 1024;
-/// A tag with its cover is seldom more; past it the song keeps its file name.
-const MOST_READ: u64 = 24 * 1024 * 1024;
-const ENDINGS: [&str; 8] = ["mp3", "m4a", "flac", "wav", "ogg", "opus", "webm", "aac"];
+const ENDINGS: [&str; 9] = ["mp3", "m4a", "m4b", "flac", "wav", "ogg", "opus", "webm", "aac"];
 const ASKED: &str = r#"<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getcontentlength/><d:getlastmodified/><d:getetag/></d:prop></d:propfind>"#;
 
 /// The folder, as its owner gives it.
@@ -214,7 +210,7 @@ pub async fn scan<E: Env + 'static>(door: Door, excluded: Vec<String>, known: Ha
         side_by_side(new, |entry| {
             let door = door.clone();
             async move {
-                let mut pieces = Pieces::<E>::new(door, &entry.path, entry.size);
+                let mut pieces = Pieces::<E>::new(door.ask(Method::Get, &entry.path), entry.size);
                 let tags = tokio::task::spawn_blocking(move || tags::read_from(&mut pieces).ok()).await.ok().flatten();
                 Song { path: entry.path, stamp: entry.stamp, tags: Some(tags.unwrap_or_default()) }
             }
@@ -232,7 +228,7 @@ pub async fn look<E: Env>(door: &Door) -> Result<(), EnvError> {
 
 /// The cover inside the song at `path`. Must be called from the runtime.
 pub async fn cover<E: Env + 'static>(door: Door, path: &str) -> Result<Option<Cover>, EnvError> {
-    let mut pieces = Pieces::<E>::new(Arc::new(door), path, 0);
+    let mut pieces = Pieces::<E>::new(door.ask(Method::Get, path), 0);
     tokio::task::spawn_blocking(move || tags::read_cover_from(&mut pieces))
         .await
         .map_err(|e| EnvError::Fetch(e.to_string()))?
@@ -248,97 +244,13 @@ pub fn open<E: Env>(door: &Door, path: &str) -> Option<String> {
 fn mime_of(path: &str) -> &'static str {
     match path.rsplit('.').next().unwrap_or_default().to_ascii_lowercase().as_str() {
         "mp3" => "audio/mpeg",
-        "m4a" => "audio/mp4",
+        "m4a" | "m4b" => "audio/mp4",
         "flac" => "audio/flac",
         "wav" => "audio/wav",
         "ogg" | "opus" => "audio/ogg",
         "webm" => "audio/webm",
         "aac" => "audio/aac",
         _ => "application/octet-stream",
-    }
-}
-
-/// A song there as a file here, of which only the blocks somebody looks at are brought.
-struct Pieces<E: Env> {
-    door: Arc<Door>,
-    path: String,
-    /// 0 while it is not known.
-    size: u64,
-    at: u64,
-    blocks: HashMap<u64, Vec<u8>>,
-    brought: u64,
-    /// The server gives no pieces: it all came at once.
-    whole: Option<Vec<u8>>,
-    env: std::marker::PhantomData<fn() -> E>,
-}
-
-impl<E: Env> Pieces<E> {
-    fn new(door: Arc<Door>, path: &str, size: u64) -> Self {
-        Self { door, path: path.into(), size, at: 0, blocks: HashMap::new(), brought: 0, whole: None, env: std::marker::PhantomData }
-    }
-
-    fn bring(&mut self, block: u64) -> std::io::Result<()> {
-        if self.whole.is_some() || self.blocks.contains_key(&block) {
-            return Ok(());
-        }
-        if self.brought > MOST_READ {
-            return Err(std::io::Error::other("its tags are too far in"));
-        }
-        let from = block * BLOCK;
-        let ask = self.door.ask(Method::Get, &self.path).header("Range", format!("bytes={from}-{}", from + BLOCK - 1)).timeout_ms(LIST_WITHIN_MS);
-        let answer: HttpResponse = crate::get_runtime().block_on(E::fetch(ask)).map_err(std::io::Error::other)?;
-        match answer.status {
-            206 => {
-                if let Some(all) = answer.header("Content-Range").and_then(|r| r.rsplit('/').next()?.trim().parse().ok()) {
-                    self.size = all;
-                }
-                self.brought += answer.body.len() as u64;
-                self.blocks.insert(block, answer.body);
-            }
-            200 => {
-                self.size = answer.body.len() as u64;
-                self.whole = Some(answer.body);
-            }
-            416 => drop(self.blocks.insert(block, Vec::new())),
-            status => return Err(std::io::Error::other(format!("HTTP {status}"))),
-        }
-        Ok(())
-    }
-}
-
-impl<E: Env> Read for Pieces<E> {
-    fn read(&mut self, to: &mut [u8]) -> std::io::Result<usize> {
-        if to.is_empty() || (self.size > 0 && self.at >= self.size) {
-            return Ok(0);
-        }
-        let block = self.at / BLOCK;
-        self.bring(block)?;
-        let here = match &self.whole {
-            Some(whole) => whole.get(self.at as usize..),
-            None => self.blocks.get(&block).and_then(|b| b.get((self.at % BLOCK) as usize..)),
-        }
-        .unwrap_or_default();
-        let n = here.len().min(to.len());
-        to[..n].copy_from_slice(&here[..n]);
-        self.at += n as u64;
-        Ok(n)
-    }
-}
-
-impl<E: Env> Seek for Pieces<E> {
-    fn seek(&mut self, to: SeekFrom) -> std::io::Result<u64> {
-        let at = match to {
-            SeekFrom::Start(at) => Some(at),
-            SeekFrom::Current(by) => self.at.checked_add_signed(by),
-            SeekFrom::End(by) => {
-                if self.size == 0 {
-                    self.bring(0)?;
-                }
-                self.size.checked_add_signed(by)
-            }
-        };
-        self.at = at.ok_or_else(|| std::io::Error::from(std::io::ErrorKind::InvalidInput))?;
-        Ok(self.at)
     }
 }
 

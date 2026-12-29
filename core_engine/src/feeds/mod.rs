@@ -148,7 +148,7 @@ pub async fn apply<E: Env>(theirs: Kept) -> Result<(), EnvError> {
 }
 
 /// A page of the web, or a service that answers one: refused unless http(s) and not this machine.
-fn asked(url: &str) -> Result<String, EnvError> {
+pub fn asked(url: &str) -> Result<String, EnvError> {
     let parsed = url::Url::parse(url.trim()).map_err(|e| EnvError::Other(e.to_string()))?;
     let here = match parsed.host() {
         Some(url::Host::Domain(name)) => name.eq_ignore_ascii_case("localhost"),

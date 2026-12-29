@@ -12,6 +12,7 @@ pub mod abx;
 pub mod adblock_engine;
 pub mod backup;
 pub mod blend;
+pub mod chapters;
 pub mod dav;
 pub mod devices;
 pub mod home;
@@ -62,6 +63,7 @@ pub mod lights;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub mod discord;
 pub mod open_sources;
+pub mod pieces;
 pub mod playlists;
 pub mod recognize;
 pub mod resample;
