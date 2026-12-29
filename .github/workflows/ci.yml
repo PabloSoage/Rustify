@@ -37,6 +37,10 @@ jobs:
       - run: cargo test --all-targets --features mock-env
       # Clippy is clean since 4.7 (it had 88 findings), so it is enforced from here on.
       - run: cargo clippy --all-targets --features mock-env -- -D warnings
+      # The plugin kit, and its examples run in the cage they will run in (tools/plugins).
+      - run: rustup target add wasm32-unknown-unknown && cargo build --release --target wasm32-unknown-unknown
+        working-directory: tools/plugins
+      - run: cargo test --lib --features mock-env the_kits_examples_work -- --ignored
 
   android:
     runs-on: ubuntu-latest

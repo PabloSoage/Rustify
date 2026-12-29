@@ -1,6 +1,12 @@
 // sharedUi/src/iosMain/kotlin/com/varuna/rustify/ui/IosAppServices.kt
 package com.varuna.rustify.ui
 
+import platform.darwin.dispatch_get_main_queue
+import platform.darwin.dispatch_async
+import platform.UIKit.UIImpactFeedbackStyle
+import platform.UIKit.UIImpactFeedbackGenerator
+import platform.Foundation.NSOperationQueue
+import platform.CoreMotion.CMMotionManager
 import kotlinx.cinterop.useContents
 import kotlinx.coroutines.channels.awaitClose
 import androidx.compose.material3.Text
@@ -69,17 +75,17 @@ class IosAppServices(
     onVoice: (speaking: Boolean) -> Unit,
 ) : AppServices {
     override val pulse: ((Boolean) -> Unit)? by lazy {
-        val light = platform.UIKit.UIImpactFeedbackGenerator(platform.UIKit.UIImpactFeedbackStyle.UIImpactFeedbackStyleLight)
-        val hard = platform.UIKit.UIImpactFeedbackGenerator(platform.UIKit.UIImpactFeedbackStyle.UIImpactFeedbackStyleHeavy);
-        { strong: Boolean -> platform.darwin.dispatch_async(platform.darwin.dispatch_get_main_queue()) { (if (strong) hard else light).impactOccurred() } }
+        val light = UIImpactFeedbackGenerator(UIImpactFeedbackStyle.UIImpactFeedbackStyleLight)
+        val hard = UIImpactFeedbackGenerator(UIImpactFeedbackStyle.UIImpactFeedbackStyleHeavy);
+        { strong: Boolean -> dispatch_async(dispatch_get_main_queue()) { (if (strong) hard else light).impactOccurred() } }
     }
 
     @OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
     override val motion: kotlinx.coroutines.flow.Flow<Float>? by lazy {
-        val manager = platform.CoreMotion.CMMotionManager()
+        val manager = CMMotionManager()
         if (!manager.accelerometerAvailable) null else kotlinx.coroutines.flow.callbackFlow {
             manager.accelerometerUpdateInterval = 0.02
-            manager.startAccelerometerUpdatesToQueue(platform.Foundation.NSOperationQueue()) { data, _ ->
+            manager.startAccelerometerUpdatesToQueue(NSOperationQueue()) { data, _ ->
                 data?.acceleration?.useContents { trySend(kotlin.math.sqrt(x * x + y * y + z * z).toFloat()) }
             }
             awaitClose { manager.stopAccelerometerUpdates() }

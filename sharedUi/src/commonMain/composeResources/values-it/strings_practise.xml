@@ -309,4 +309,18 @@
     <string name="together_apart">A %1$d ms dal dispositivo che guida</string>
     <string name="together_late">Questa uscita suona con %1$d ms di ritardo</string>
     <string name="together_late_desc">Se senti un’eco tra due stanze, spostalo finché sparisce: casse senza fili e televisori suonano in ritardo. Resta salvato per ogni uscita.</string>
+    <string name="plugins">Plugin</string>
+    <string name="plugins_desc">Piccoli programmi di altre persone che girano dentro Rustify, rinchiusi: non vedono file, account né cronologia e parlano solo con i server che accetti.</string>
+    <string name="plugins_url">Indirizzo di un file .wasm</string>
+    <string name="plugins_look">Vedi cos’è</string>
+    <string name="plugins_file">Apri un file</string>
+    <string name="plugins_remove">Rimuovi</string>
+    <string name="plugins_install">Installa</string>
+    <string name="plugins_hosts">Potrà parlare solo con:\n%1$s</string>
+    <string name="plugins_alone">Non può parlare con nessuno.</string>
+    <string name="plugins_told">Saprà titolo, artisti, durata e codici dei brani che ascolti, e nulla di te.</string>
+    <string name="plugins_stream">Sorgente audio</string>
+    <string name="plugins_lyrics">Testi</string>
+    <string name="plugins_facts">Dati sui brani</string>
+    <string name="plugins_visual">Visualizzatore</string>
 </resources>

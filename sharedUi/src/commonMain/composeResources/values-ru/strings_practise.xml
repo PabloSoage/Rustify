@@ -309,4 +309,18 @@
     <string name="together_apart">%1$d мс от ведущего устройства</string>
     <string name="together_late">Этот выход звучит с опозданием на %1$d мс</string>
     <string name="together_late_desc">Если между комнатами слышно эхо, двигайте, пока оно не исчезнет: беспроводные колонки и телевизоры звучат позже. Запоминается для каждого выхода.</string>
+    <string name="plugins">Плагины</string>
+    <string name="plugins_desc">Небольшие программы других людей, которые работают внутри Rustify взаперти: они не видят файлов, аккаунтов и истории и связываются только с серверами, которые вы разрешите.</string>
+    <string name="plugins_url">Адрес файла .wasm</string>
+    <string name="plugins_look">Посмотреть</string>
+    <string name="plugins_file">Открыть файл</string>
+    <string name="plugins_remove">Удалить</string>
+    <string name="plugins_install">Установить</string>
+    <string name="plugins_hosts">Сможет связываться только с:\n%1$s</string>
+    <string name="plugins_alone">Не может связываться ни с кем.</string>
+    <string name="plugins_told">Ему сообщат название, исполнителей, длительность и коды песен, которые вы слушаете, и ничего о вас.</string>
+    <string name="plugins_stream">Источник звука</string>
+    <string name="plugins_lyrics">Тексты песен</string>
+    <string name="plugins_facts">Сведения о песнях</string>
+    <string name="plugins_visual">Визуализатор</string>
 </resources>

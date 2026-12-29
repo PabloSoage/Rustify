@@ -309,4 +309,18 @@
     <string name="together_apart">%1$d ms vom führenden Gerät entfernt</string>
     <string name="together_late">Dieser Ausgang klingt %1$d ms zu spät</string>
     <string name="together_late_desc">Hörst du ein Echo zwischen zwei Räumen, verschiebe es, bis es weg ist: Funklautsprecher und Fernseher klingen später. Es wird für jeden Ausgang gemerkt.</string>
+    <string name="plugins">Plugins</string>
+    <string name="plugins_desc">Kleine Programme anderer Leute, die eingesperrt in Rustify laufen: Sie sehen keine Dateien, Konten oder Verläufe und sprechen nur mit den Servern, die du erlaubst.</string>
+    <string name="plugins_url">Adresse einer .wasm-Datei</string>
+    <string name="plugins_look">Ansehen</string>
+    <string name="plugins_file">Datei öffnen</string>
+    <string name="plugins_remove">Entfernen</string>
+    <string name="plugins_install">Installieren</string>
+    <string name="plugins_hosts">Es kann nur sprechen mit:\n%1$s</string>
+    <string name="plugins_alone">Es kann mit niemandem sprechen.</string>
+    <string name="plugins_told">Es erfährt Titel, Interpreten, Länge und Codes der Songs, die du hörst, und nichts über dich.</string>
+    <string name="plugins_stream">Audioquelle</string>
+    <string name="plugins_lyrics">Songtexte</string>
+    <string name="plugins_facts">Fakten zu Songs</string>
+    <string name="plugins_visual">Visualisierung</string>
 </resources>

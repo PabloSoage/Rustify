@@ -12,7 +12,7 @@
 // `RESERVED` — none of these does.
 
 use crate::env::android::AndroidEnv as Real;
-use crate::{abx, alarm, autoeq, backup, blend, collection, convolve, dav, far, hum, noise, lyrics, color, lights, devices, feeds, games, get_runtime, insight, matcher, metrics, open_sources, playlists, chromecast, recognize, romanize, serialize_result, session, sounds, voice, youtube};
+use crate::{abx, plugin, alarm, autoeq, backup, blend, collection, convolve, dav, far, hum, noise, lyrics, color, lights, devices, feeds, games, get_runtime, insight, matcher, metrics, open_sources, playlists, chromecast, recognize, romanize, serialize_result, session, sounds, voice, youtube};
 use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 
@@ -148,6 +148,14 @@ pub const METHODS: &[&str] = &[
     "lyricsFind",
     "tasteWrite",
     "tasteBlend",
+    "pluginLook",
+    "pluginInstall",
+    "plugins",
+    "pluginEnable",
+    "pluginUninstall",
+    "pluginAsk",
+    "pluginDraw",
+    "pluginRest",
 ];
 
 fn far_server(args: &Value) -> Result<far::Server, String> {
@@ -469,6 +477,26 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
                 .map_err(|e| e.to_string())
                 .and_then(|bytes| convolve::about(&bytes)),
         ),
+        // {url?, file?: base64} → plugin::Installed, not installed yet
+        "pluginLook" => {
+            let file = match arg::<Option<String>>(args, "file")? {
+                Some(file) => Some(base64::Engine::decode(&base64::engine::general_purpose::STANDARD, file).map_err(|e| e.to_string())?),
+                None => None,
+            };
+            serialize_result(rt.block_on(plugin::look::<Real>(arg(args, "url")?, file)))
+        }
+        "pluginInstall" => serialize_result(rt.block_on(plugin::install::<Real>(&arg::<String>(args, "sha256")?))),
+        "plugins" => serialize_result::<_, String>(Ok(rt.block_on(plugin::list::<Real>()))),
+        "pluginEnable" => done(rt.block_on(plugin::set_enabled::<Real>(&arg::<String>(args, "id")?, arg(args, "enabled")?))),
+        "pluginUninstall" => done(rt.block_on(plugin::uninstall::<Real>(&arg::<String>(args, "id")?))),
+        // {id, kind, song: addon::TrackQuery} → by kind, or null
+        "pluginAsk" => serialize_result(rt.block_on(plugin::ask::<Real>(&arg::<String>(args, "id")?, arg(args, "kind")?, &arg(args, "song")?))),
+        // {id, width, height, moment} → a .bmp in base64
+        "pluginDraw" => serialize_result(rt.block_on(plugin::draw::<Real>(&arg::<String>(args, "id")?, arg(args, "width")?, arg(args, "height")?, arg(args, "moment")?))),
+        "pluginRest" => {
+            plugin::rest(&arg::<String>(args, "id")?);
+            done::<String>(Ok(()))
+        }
         // {notes, stepMs, songs, most} → [hum::Hummed]
         "humFind" => serialize_result::<_, String>(Ok(rt.block_on(hum::find::<Real>(
             &arg::<Vec<u16>>(args, "notes")?,
@@ -802,7 +830,7 @@ mod tests {
     fn a_missing_argument_says_which_and_never_panics() {
         for method in METHODS {
             // The ones that would touch the network or the disk need arguments first, or a session.
-            if matches!(*method, "giveMemoryBack" | "devicesLeave" | "devicesPoll" | "homeLeave" | "homePoll" | "ytmSignOut" | "soundsMap" | "soundsTwins" | "coresToSpare" | "sessionStop" | "scrobblesState" | "scrobblesStop") {
+            if matches!(*method, "giveMemoryBack" | "devicesLeave" | "devicesPoll" | "homeLeave" | "homePoll" | "ytmSignOut" | "soundsMap" | "soundsTwins" | "coresToSpare" | "sessionStop" | "scrobblesState" | "scrobblesStop" | "plugins") {
                 continue;
             }
             let answer: Value = serde_json::from_str(&answer(method, &json!({})).unwrap()).unwrap();

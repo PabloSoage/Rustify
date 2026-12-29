@@ -90,7 +90,7 @@ impl Manifest {
     }
 }
 
-fn check_id(id: &str) -> Result<(), AddonError> {
+pub(crate) fn check_id(id: &str) -> Result<(), AddonError> {
     if id.len() < 3 || id.len() > 64 {
         return Err(AddonError::InvalidManifest(
             "id must be between 3 and 64 characters".into(),
@@ -111,7 +111,7 @@ fn check_id(id: &str) -> Result<(), AddonError> {
 
 /// Text that will be shown to a person, so it must not be able to lie about its own shape: no
 /// control characters, no line breaks, no bidirectional overrides.
-fn check_short_text(field: &str, value: &str, max: usize) -> Result<(), AddonError> {
+pub(crate) fn check_short_text(field: &str, value: &str, max: usize) -> Result<(), AddonError> {
     if value.trim().is_empty() {
         return Err(AddonError::InvalidManifest(format!("{field} is empty")));
     }

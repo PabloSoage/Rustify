@@ -308,7 +308,7 @@ private val mime = Base64.Mime.withPadding(Base64.PaddingOption.PRESENT_OPTIONAL
 
 object LyricsProviders {
     val ALL: List<LyricsProvider> = listOf(SpotifyLyricsProvider, LrcLibProvider, MusixmatchProvider, GeniusProvider, PetitLyricsProvider)
-    fun byId(id: String): LyricsProvider? = ALL.firstOrNull { it.id == id }
+    fun byId(id: String): LyricsProvider? = (ALL + Plugins.lyrics()).firstOrNull { it.id == id }
 }
 
 /** Persisted provider order + enabled flags (mirrors AudioBackendSettings). */
@@ -325,16 +325,19 @@ object LyricsSettings {
     )
 
     fun load(store: KeyValueStore): List<ProviderEntry> {
-        val raw = store.getString(KEY) ?: return DEFAULT
+        val raw = store.getString(KEY) ?: return DEFAULT + Plugins.lyrics().map { ProviderEntry(it.id, true) }
         val parsed = raw.split(",").mapNotNull {
-            val p = it.split(":")
-            if (p.size == 2 && LyricsProviders.byId(p[0]) != null) ProviderEntry(p[0], p[1] == "1") else null
+            val id = it.substringBeforeLast(':')
+            // A plugin keeps its place while it is off, or not read yet.
+            if (Plugins.isOne(id) || LyricsProviders.byId(id) != null) ProviderEntry(id, it.endsWith(":1")) else null
         }
         val known = parsed.map { it.id }.toSet()
         // Spotify's lyrics arrived in 4.3 and go first on upgrade too: they are matched by id, so
         // when they exist they are the right ones; without a session they answer nothing at once.
         val front = DEFAULT.filter { it.id == SpotifyLyricsProvider.id && it.id !in known }
-        return (front + parsed + DEFAULT.filter { it.id !in known && it.id != SpotifyLyricsProvider.id })
+        // Whoever installs one wants its words.
+        val added = Plugins.lyrics().filter { it.id !in known }.map { ProviderEntry(it.id, true) }
+        return (front + parsed + DEFAULT.filter { it.id !in known && it.id != SpotifyLyricsProvider.id } + added)
             .ifEmpty { DEFAULT }
     }
 
@@ -497,6 +500,7 @@ class LyricsChain(
     }
 
     private suspend fun ask(trackId: String, artist: String, title: String, durationSec: Int, picked: String?): LyricsResult? {
+        Plugins.ready()
         val order = providersFor(trackId)
         // The one the user picked for this song first, then the usual order (the file's own first).
         val chosen = picked?.takeIf { it in order }

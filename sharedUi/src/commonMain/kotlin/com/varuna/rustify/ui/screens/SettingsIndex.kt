@@ -40,6 +40,7 @@ internal val SETTINGS_INDEX = listOf(
     Indexed(Res.string.settings_stereo, SettingsSlot.SOUND, ALL),
     Indexed(Res.string.settings_audio_backends, SettingsSlot.SOURCES, ALL),
     Indexed(Res.string.settings_addons, SettingsSlot.SOURCES, ALL),
+    Indexed(Res.string.plugins, SettingsSlot.SOURCES, ALL),
     Indexed(Res.string.settings_local_music, SettingsSlot.SOURCES, HERE),
     Indexed(Res.string.dav_title, SettingsSlot.SOURCES, HERE),
     Indexed(Res.string.settings_lyrics_providers, SettingsSlot.SOURCES, ALL),

@@ -309,4 +309,18 @@
     <string name="together_apart">与主导设备相差 %1$d 毫秒</string>
     <string name="together_late">此输出延迟 %1$d 毫秒</string>
     <string name="together_late_desc">如果两个房间之间有回声，请拖动到回声消失：无线音箱和电视会有延迟。每个输出分别保存。</string>
+    <string name="plugins">插件</string>
+    <string name="plugins_desc">由他人编写、被隔离在 Rustify 内运行的小程序：看不到文件、账号和历史记录，只能与你允许的服务器通信。</string>
+    <string name="plugins_url">.wasm 文件的地址</string>
+    <string name="plugins_look">查看内容</string>
+    <string name="plugins_file">打开文件</string>
+    <string name="plugins_remove">移除</string>
+    <string name="plugins_install">安装</string>
+    <string name="plugins_hosts">它只能与以下服务器通信：\n%1$s</string>
+    <string name="plugins_alone">它不能与任何人通信。</string>
+    <string name="plugins_told">它会得知你播放的歌曲的标题、艺人、时长和编码，不会得知关于你的任何信息。</string>
+    <string name="plugins_stream">音源</string>
+    <string name="plugins_lyrics">歌词</string>
+    <string name="plugins_facts">歌曲资料</string>
+    <string name="plugins_visual">可视化</string>
 </resources>

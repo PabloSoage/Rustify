@@ -309,4 +309,18 @@
     <string name="together_apart">%1$d ms from the device that leads</string>
     <string name="together_late">This output sounds %1$d ms late</string>
     <string name="together_late_desc">If you hear an echo between two rooms, move it until it goes: wireless speakers and televisions sound late. It is kept for each output.</string>
+    <string name="plugins">Plugins</string>
+    <string name="plugins_desc">Small programs by other people that run inside Rustify, shut in: they see no files, no accounts and no history, and speak only to the hosts you accept.</string>
+    <string name="plugins_url">Address of a .wasm file</string>
+    <string name="plugins_look">Look at it</string>
+    <string name="plugins_file">Open a file</string>
+    <string name="plugins_remove">Remove</string>
+    <string name="plugins_install">Install</string>
+    <string name="plugins_hosts">It will only be able to speak to:\n%1$s</string>
+    <string name="plugins_alone">It cannot speak to anybody.</string>
+    <string name="plugins_told">It will be told the title, artists, length and codes of the songs you play, and nothing about you.</string>
+    <string name="plugins_stream">Source of audio</string>
+    <string name="plugins_lyrics">Lyrics</string>
+    <string name="plugins_facts">Facts about songs</string>
+    <string name="plugins_visual">Visualizer</string>
 </resources>

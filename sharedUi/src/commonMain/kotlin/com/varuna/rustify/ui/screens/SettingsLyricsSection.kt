@@ -35,6 +35,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.varuna.rustify.bridge.Plugins
+import androidx.compose.runtime.collectAsState
 import com.varuna.rustify.bridge.LyricsSettings
 import com.varuna.rustify.bridge.lyricsProviderNameRes
 import com.varuna.rustify.ui.LocalAppServices
@@ -48,12 +50,15 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun LyricsProvidersSection() {
     val chain = LocalAppServices.current.lyrics
-    var entries by remember { mutableStateOf(chain.settings()) }
+    val plugins by Plugins.all.collectAsState()
+    var entries by remember(plugins) { mutableStateOf(chain.settings()) }
+    // One taken away keeps its place in the list, unseen, in case it comes back.
+    val gone = entries.filter { Plugins.isOne(it.id) && Plugins.of(it.id)?.does(Plugins.LYRICS) != true }
     SettingsTitle(stringResource(Res.string.settings_lyrics_providers))
     SettingsCard {
-        ReorderableLyricsList(entries) { newOrder ->
-            entries = newOrder
-            chain.saveSettings(newOrder)
+        ReorderableLyricsList(entries - gone.toSet()) { newOrder ->
+            entries = newOrder + gone
+            chain.saveSettings(entries)
         }
         Spacer(Modifier.height(12.dp))
         Hint(stringResource(Res.string.settings_lyrics_providers_hint))
@@ -106,7 +111,7 @@ private fun ReorderableLyricsList(
                     Spacer(Modifier.width(12.dp))
                     val nameRes = lyricsProviderNameRes(entry.id)
                     Text(
-                        if (nameRes != null) stringResource(nameRes) else entry.id,
+                        if (nameRes != null) stringResource(nameRes) else Plugins.of(entry.id)?.manifest?.name ?: entry.id,
                         color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f)
                     )
                     Switch(checked = entry.enabled, onCheckedChange = { checked ->

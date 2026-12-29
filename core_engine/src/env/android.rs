@@ -102,6 +102,9 @@ fn pinned_client(host: &str, addrs: &[std::net::SocketAddr]) -> reqwest::Client 
         .timeout(DEFAULT_REQUEST_TIMEOUT)
         .pool_idle_timeout(Duration::from_secs(30))
         .resolve_to_addrs(host, addrs)
+        // Whoever pins has judged one address. Following would connect to another that nobody has: this
+        // device's own, for one. `addon::transport::careful` follows, judging each.
+        .redirect(reqwest::redirect::Policy::none())
         .build()
         .unwrap_or_else(|_| reqwest::Client::new());
 
@@ -281,10 +284,15 @@ impl Env for AndroidEnv {
             // Deliberately built without `http_client()`: that client carries a 30 s whole-request
             // timeout, and a whole-request timeout on a stream is a timer that cuts the song off in
             // the middle. This one bounds the connection and nothing else.
-            let client = streaming_client();
+            // A pinned one stays pinned: it is a short answer read with a limit, never a song.
+            let pinned = !req.pin_to.is_empty();
+            let client = if pinned { client_for(&req) } else { streaming_client().clone() };
             let mut builder = client.request(to_reqwest_method(req.method), &req.url);
             for (name, value) in &req.headers {
                 builder = builder.header(name.as_str(), value.as_str());
+            }
+            if let Some(ms) = req.timeout_ms.filter(|_| pinned) {
+                builder = builder.timeout(Duration::from_millis(ms));
             }
             if let Some(body) = req.body {
                 builder = builder.body(body);

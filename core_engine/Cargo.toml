@@ -12,6 +12,10 @@ name = "core_engine"
 #         Without it there is no way to test the engine at all; see docs/stremio-core/PLAN-3.x.md §A0.
 crate-type = ["cdylib", "rlib"]
 
+[dev-dependencies]
+# The plugins that try to get out (plugin/tests.rs), written out.
+wat = "1"
+
 [features]
 # Exposes `env::mock::MockEnv` outside `cfg(test)`, for integration tests and host tooling.
 # Unit tests do not need it: `mock` is also gated on `cfg(test)`.
@@ -136,6 +140,8 @@ rumqttc = { version = "0.25.1", default-features = false, features = ["use-rustl
 # (feel.rs) and taking its voice away (voice.rs). ONNX files only, and only the operators ours use.
 rten = { version = "0.28", default-features = false, features = ["onnx_format"] }
 rten-tensor = "0.28"
+# Other people's modules, in a cage (plugin/): an interpreter, because iOS lets nothing be compiled on the way.
+wasmi = { version = "2.0", default-features = false, features = ["std", "validate", "auto-dispatch"] }
 
 # --- Desktop/iOS audio engine (features `engine` / `desktop-audio`) ---
 # Pure Rust decoders: FLAC, MP3, AAC/ALAC in MP4, Vorbis in Ogg, WAV, and the Matroska/WebM container.

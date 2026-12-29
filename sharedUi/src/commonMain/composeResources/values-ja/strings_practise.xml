@@ -309,4 +309,18 @@
     <string name="together_apart">先導する端末との差 %1$d ミリ秒</string>
     <string name="together_late">この出力は %1$d ミリ秒遅れて鳴る</string>
     <string name="together_late_desc">部屋の間で反響が聞こえたら、消えるまで動かしてください。ワイヤレススピーカーやテレビは遅れて鳴ります。出力ごとに記憶します。</string>
+    <string name="plugins">プラグイン</string>
+    <string name="plugins_desc">他の人が作った小さなプログラムを Rustify の中に閉じ込めて動かします。ファイル、アカウント、履歴は見えず、許可したサーバーとだけ通信します。</string>
+    <string name="plugins_url">.wasm ファイルのアドレス</string>
+    <string name="plugins_look">内容を見る</string>
+    <string name="plugins_file">ファイルを開く</string>
+    <string name="plugins_remove">削除</string>
+    <string name="plugins_install">インストール</string>
+    <string name="plugins_hosts">通信できる相手:\n%1$s</string>
+    <string name="plugins_alone">どことも通信できません。</string>
+    <string name="plugins_told">再生する曲のタイトル、アーティスト、長さ、コードが伝わります。あなたのことは何も伝わりません。</string>
+    <string name="plugins_stream">音源</string>
+    <string name="plugins_lyrics">歌詞</string>
+    <string name="plugins_facts">曲の情報</string>
+    <string name="plugins_visual">ビジュアライザー</string>
 </resources>

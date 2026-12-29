@@ -2,6 +2,7 @@ package com.varuna.rustify.audio
 
 import com.varuna.rustify.bridge.AddonRepository
 import com.varuna.rustify.bridge.InstalledAddon
+import com.varuna.rustify.bridge.Plugins
 import com.varuna.rustify.platform.Log
 import com.varuna.rustify.util.Lock
 import com.varuna.rustify.util.LockedMap
@@ -123,10 +124,10 @@ object AudioSourceRegistry {
         val installed: List<InstalledAddon> = AddonRepository.list()
         val addonProviders = installed
             .filter { it.enabled && (it.canStream || it.canDownload) }
-            .map { AddonAudioSource(it) }
+            .map { AddonAudioSource(it) } + Plugins.run { refresh(); sources() }
 
         val rebuiltIds = lock.locked {
-            val builtIn = providers.filter { AddonAudioSource.addonIdOf(it.capabilities.id) == null }
+            val builtIn = providers.filter { AddonAudioSource.addonIdOf(it.capabilities.id) == null && !Plugins.isOne(it.capabilities.id) }
             val rebuilt = builtIn + addonProviders
             providers = rebuilt
             knownIds = rebuilt.map { it.capabilities.id }
@@ -153,8 +154,9 @@ object AudioSourceRegistry {
         Log.i(TAG, "providers rebuilt: ${rebuiltIds.joinToString()}")
     }
 
-    /** The addon-backed providers currently in the chain, for the Settings list. */
-    fun addonProviders(): List<AddonAudioSource> = providers.filterIsInstance<AddonAudioSource>()
+    /** What an add-on or a plugin calls itself: arbitrary text of a third party, so it is not a resource. */
+    fun nameOf(providerId: String): String? = Plugins.of(providerId)?.manifest?.name
+        ?: providers.filterIsInstance<AddonAudioSource>().firstOrNull { it.capabilities.id == providerId }?.addonName
 
     /** Invalidates the "provider that worked" cache for a track (call after 403/410 / forced retry). */
     /** Who served [trackId] last since the app started; null when nobody had to (it was stored). */

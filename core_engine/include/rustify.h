@@ -121,6 +121,8 @@ extern "C" {
  *   songInsight {trackId}  songListen {trackId, path}  songMix {from, to}  songsFlow {trackIds}   (insight.rs)
  *   songGoesWith {trackId, most}
  *   coresToSpare {}  (cores.rs)
+ *   plugins {}  pluginLook {url?, file?}  pluginInstall {sha256}  pluginEnable {id, enabled}  pluginUninstall {id}
+ *   pluginAsk {id, kind, song}  pluginDraw {id, width, height, moment}  pluginRest {id}
  *   songsForSteps {steps, most}  soundsTwins {}
  *   soundsKeep {songs}  soundsHere {ids}  soundsMissing {ids}  soundsMap {}   (sounds/)
  *   soundsWish {text, others, most, seed}  soundsSession {minutes, shape, first, others, seed}

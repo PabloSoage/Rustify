@@ -617,6 +617,29 @@ object CoreRequests {
     /** An equaliser somebody wrote elsewhere (Equalizer APO, Peace, REW, Wavelet) as a `ParametricEQ.txt`; throws for what is none. */
     suspend fun eqRead(text: String): String = decodeCheckedWire(ask("eqRead") { put("text", text) })
 
+    suspend fun plugins(): List<Plugin> = decodeCheckedWire(ask("plugins"))
+
+    /** What the plugin at [url], or in [file], says of itself. Nothing of it runs. */
+    @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
+    suspend fun pluginLook(url: String? = null, file: ByteArray? = null): Plugin =
+        decodeCheckedWire(ask("pluginLook") { put("url", url); put("file", file?.let { kotlin.io.encoding.Base64.encode(it) }) })
+
+    /** Installs the one looked at last, if it is the one with [sha256]. */
+    suspend fun pluginInstall(sha256: String): Plugin = decodeCheckedWire(ask("pluginInstall") { put("sha256", sha256) })
+    suspend fun pluginEnable(id: String, enabled: Boolean) = done("pluginEnable") { put("id", id); put("enabled", enabled) }
+    suspend fun pluginUninstall(id: String) = done("pluginUninstall") { put("id", id) }
+
+    /** What the plugin [id] says about [song] (`songQuery`); null when it knows nothing. */
+    internal suspend inline fun <reified T> pluginAsk(id: String, kind: String, song: JsonObject): T? =
+        decodeCheckedWire<T?>(ask("pluginAsk") { put("id", id); put("kind", kind); put("song", song) })
+
+    /** One picture of a visualiser, as a .bmp. */
+    @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
+    suspend fun pluginDraw(id: String, width: Int, height: Int, moment: JsonObject): ByteArray =
+        kotlin.io.encoding.Base64.decode(decodeCheckedWire<String>(ask("pluginDraw") { put("id", id); put("width", width); put("height", height); put("moment", moment) }))
+
+    suspend fun pluginRest(id: String) = done("pluginRest") { put("id", id) }
+
     /** What an impulse response is, from the bytes of its `.wav`; throws for what is none. */
     @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
     suspend fun impulseRead(wav: ByteArray): Impulse =

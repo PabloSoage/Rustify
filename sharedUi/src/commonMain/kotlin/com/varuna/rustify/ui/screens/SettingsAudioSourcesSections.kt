@@ -238,6 +238,7 @@ fun AudioSourcesOrderSection() {
     }
 
     AddonsSection(onAddonsChanged = { backendsRevision++ })
+    PluginsSection { backendsRevision++ }
 }
 
 /**
@@ -403,7 +404,7 @@ private fun ReorderableBackendList(
                     Icon(Icons.Default.DragHandle, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(stringResource(sourceName(entry.id)), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                        Text(AudioSourceRegistry.nameOf(entry.id) ?: stringResource(sourceName(entry.id)), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                         val badges = buildList {
                             if (caps?.canStream == true) add(stringResource(Res.string.backend_stream))
                             if (caps?.canDownload == true) add(stringResource(Res.string.backend_download))
