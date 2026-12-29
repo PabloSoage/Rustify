@@ -109,27 +109,26 @@ class AndroidEars(context: Context) : Ears {
         val from = java.io.File(app.cacheDir, "abx.wav")
         var rate = 0
         var channels = 0
-        val bytes = java.io.ByteArrayOutputStream()
+        var sound = java.nio.ByteBuffer.allocate(0)
         AudioDecode.decode(app, Uri.parse(url)) { r, c ->
             rate = r
             channels = c
             var skip = r * c * (atMs / 1_000)
-            val most = r * c * 2 * 8
-            take@{ samples, n ->
-                for (i in 0 until n) {
-                    if (skip > 0) { skip--; continue }
-                    val x = (samples[i] * 32_767f).toInt().coerceIn(-32_768, 32_767)
-                    bytes.write(x)
-                    bytes.write(x shr 8)
-                    if (bytes.size() >= most) return@take false
-                }
-                true
+            sound = java.nio.ByteBuffer.allocate(r * c * 2 * 8).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            val into = sound.asShortBuffer();
+            { samples, n ->
+                val first = minOf(skip, n.toLong()).toInt()
+                skip -= first
+                for (i in first until minOf(n, first + into.remaining())) into.put((samples[i] * 32_767f).toInt().coerceIn(-32_768, 32_767).toShort())
+                sound.position(into.position() * 2)
+                into.hasRemaining()
             }
         }
+        val size = sound.position()
         val head = java.nio.ByteBuffer.allocate(44).order(java.nio.ByteOrder.LITTLE_ENDIAN)
-        head.put("RIFF".toByteArray()).putInt(36 + bytes.size()).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(channels.toShort())
-            .putInt(rate).putInt(rate * channels * 2).putShort((channels * 2).toShort()).putShort(16).put("data".toByteArray()).putInt(bytes.size())
-        from.outputStream().use { it.write(head.array()); bytes.writeTo(it) }
+        head.put("RIFF".toByteArray()).putInt(36 + size).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(channels.toShort())
+            .putInt(rate).putInt(rate * channels * 2).putShort((channels * 2).toShort()).putShort(16).put("data".toByteArray()).putInt(size)
+        from.outputStream().use { it.write(head.array()); it.write(sound.array(), 0, size) }
         try {
             CoreRequests.abxMake(dir, from.path, 0, take)
         } finally {
