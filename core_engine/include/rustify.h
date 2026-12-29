@@ -121,6 +121,7 @@ extern "C" {
  *   songInsight {trackId}  songListen {trackId, path}  songMix {from, to}  songsFlow {trackIds}   (insight.rs)
  *   songGoesWith {trackId, most}
  *   coresToSpare {}  (cores.rs)
+ *   songsForSteps {steps, most}  soundsTwins {}
  *   soundsKeep {songs}  soundsHere {ids}  soundsMissing {ids}  soundsMap {}   (sounds/)
  *   soundsWish {text, others, most, seed}  soundsSession {minutes, shape, first, others, seed}
  *   voiceState {dir, trackId}  voiceModel {dir}  voiceStart {dir, trackId, uri}  voiceStop {trackId}   (voice/)

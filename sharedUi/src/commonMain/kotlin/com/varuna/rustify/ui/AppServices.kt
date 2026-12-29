@@ -35,6 +35,9 @@ interface AppServices {
     /** The motor of the device, once, harder when it is [strong]; null where there is none. */
     val pulse: ((strong: Boolean) -> Unit)? get() = null
 
+    /** How hard the device is being moved, in g, some fifty times a second, for as long as it is collected; null where it does not know. */
+    val motion: kotlinx.coroutines.flow.Flow<Float>? get() = null
+
     /** Audio tap for the audio lab screen (live PCM samples and rate); null where unavailable. */
     val audioLab: AudioLabTap? get() = null
 

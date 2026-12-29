@@ -70,6 +70,7 @@ targets:
             genius.com: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: false }
             maptiler.com: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: false }
             openai.com: { NSIncludesSubdomains: true, NSExceptionAllowsInsecureHTTPLoads: false }
+        NSMotionUsageDescription: Rustify counts your steps when you ask for music at your own pace.
         # The Travel screen's route starts where you are.
         NSLocationWhenInUseUsageDescription: Rustify starts the trip's route where you are, to fit the playlist to the drive.
         NSLocalNetworkUsageDescription: Rustify plays from your own music server on this network when you set one up.

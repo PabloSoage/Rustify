@@ -286,4 +286,24 @@
     <string name="orders_apps_desc">Tasker, MacroDroid and the like can play, pause or ask for a song while Rustify is open. They send the broadcast below, with “do” (play, pause, next, previous, like, volume, sleep…) and, for some, “value”.</string>
     <string name="orders_shortcuts">In the Shortcuts app and with Siri: “Control Rustify” and “Play in Rustify”, for your own automations.</string>
     <string name="orders_terminal">From a terminal or a script: rustify play, pause, next, status --json and more. rustify-tui --help lists them.</string>
+    <string name="cadence">At your pace</string>
+    <string name="cadence_what">Songs whose beat meets your steps, walking or running</string>
+    <string name="cadence_hint">Among the songs Rustify has already listened to, those whose beat meets your steps, each sped up or slowed down by up to 8 % to match.</string>
+    <string name="cadence_follow">Follow my steps</string>
+    <string name="cadence_follow_desc">The phone counts them, in a pocket or in your hand, and the songs change when your pace does. Also with the screen off.</string>
+    <string name="cadence_steps">%1$d steps a minute</string>
+    <string name="cadence_waiting">Start walking…</string>
+    <string name="cadence_no_sensor">This device cannot count steps: choose the pace here.</string>
+    <string name="cadence_none">None of the songs listened to so far has that beat. The more you play, the more there are.</string>
+    <string name="cadence_play">Play %1$d songs</string>
+    <string name="twins">The same song twice</string>
+    <string name="twins_what">Recordings you have more than once, found by how they sound</string>
+    <string name="twins_hint">The same recording under more than one name: on two services, on the album and a compilation, or a file and its stream. Only songs Rustify has already listened to.</string>
+    <string name="twins_none">No recording is there twice.</string>
+    <string name="car">Car mode</string>
+    <string name="car_what">Big buttons for a phone on the dashboard, and songs asked for aloud</string>
+    <string name="car_like">Like</string>
+    <string name="car_say">Say what to play</string>
+    <string name="car_leave">Leave car mode</string>
+    <string name="car_not_found">“%1$s”: nothing found</string>
 </resources>

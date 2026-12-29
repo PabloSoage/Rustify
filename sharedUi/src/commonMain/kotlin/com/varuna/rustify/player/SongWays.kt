@@ -25,7 +25,8 @@ class SongWays(private val player: PlayerController, private val notes: SongNote
         restore()
         scope.launch {
             val song = player.state.map { it.currentTrack?.id }.distinctUntilChanged()
-            combine(song, notes.all) { id, all -> id to id?.let { all[it]?.way } }.distinctUntilChanged().collectLatest { (id, way) ->
+            // What somebody set for it themselves goes before the pace of their steps.
+            combine(song, notes.all, Pacer.speeds) { id, all, paced -> id to id?.let { all[it]?.way ?: paced[it]?.let { speed -> SongWay(speed = speed) } } }.distinctUntilChanged().collectLatest { (id, way) ->
                 restore()
                 if (id == null || way == null) return@collectLatest
                 apply(way)

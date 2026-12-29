@@ -286,4 +286,24 @@
     <string name="orders_apps_desc">Tasker, MacroDroid y similares pueden reproducir, pausar o pedir una canción mientras Rustify está abierto. Envían la difusión de abajo, con «do» (play, pause, next, previous, like, volume, sleep…) y, en algunas, «value».</string>
     <string name="orders_shortcuts">En la app Atajos y con Siri: «Controlar Rustify» y «Reproducir en Rustify», para tus propias automatizaciones.</string>
     <string name="orders_terminal">Desde una terminal o un guion: rustify play, pause, next, status --json y más. rustify-tui --help las enumera.</string>
+    <string name="cadence">A tu ritmo</string>
+    <string name="cadence_what">Canciones cuyo pulso va con tus pasos, andando o corriendo</string>
+    <string name="cadence_hint">Entre las canciones que Rustify ya ha escuchado, las que van con tus pasos, cada una acelerada o frenada hasta un 8 % para encajar.</string>
+    <string name="cadence_follow">Seguir mis pasos</string>
+    <string name="cadence_follow_desc">El móvil los cuenta, en el bolsillo o en la mano, y las canciones cambian cuando cambia tu ritmo. También con la pantalla apagada.</string>
+    <string name="cadence_steps">%1$d pasos por minuto</string>
+    <string name="cadence_waiting">Empieza a andar…</string>
+    <string name="cadence_no_sensor">Este aparato no puede contar pasos: elige aquí el ritmo.</string>
+    <string name="cadence_none">Ninguna de las canciones escuchadas hasta ahora tiene ese pulso. Cuanto más pongas, más habrá.</string>
+    <string name="cadence_play">Reproducir %1$d canciones</string>
+    <string name="twins">La misma canción dos veces</string>
+    <string name="twins_what">Grabaciones que tienes más de una vez, encontradas por cómo suenan</string>
+    <string name="twins_hint">La misma grabación con más de un nombre: en dos servicios, en el disco y en un recopilatorio, o un fichero y su versión en línea. Solo entre las canciones que Rustify ya ha escuchado.</string>
+    <string name="twins_none">Ninguna grabación está dos veces.</string>
+    <string name="car">Modo coche</string>
+    <string name="car_what">Botones grandes para el móvil en el salpicadero, y canciones pedidas de viva voz</string>
+    <string name="car_like">Me gusta</string>
+    <string name="car_say">Di qué quieres oír</string>
+    <string name="car_leave">Salir del modo coche</string>
+    <string name="car_not_found">«%1$s»: no se ha encontrado nada</string>
 </resources>

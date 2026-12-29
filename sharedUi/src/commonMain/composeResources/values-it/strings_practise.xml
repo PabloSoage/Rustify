@@ -286,4 +286,24 @@
     <string name="orders_apps_desc">Tasker, MacroDroid e simili possono riprodurre, mettere in pausa o chiedere un brano mentre Rustify è aperto. Inviano il broadcast qui sotto, con «do» (play, pause, next, previous, like, volume, sleep…) e, per alcuni, «value».</string>
     <string name="orders_shortcuts">Nell’app Comandi Rapidi e con Siri: «Controlla Rustify» e «Riproduci in Rustify», per le tue automazioni.</string>
     <string name="orders_terminal">Da un terminale o uno script: rustify play, pause, next, status --json e altri. rustify-tui --help li elenca.</string>
+    <string name="cadence">Al tuo passo</string>
+    <string name="cadence_what">Brani il cui tempo segue i tuoi passi, camminando o correndo</string>
+    <string name="cadence_hint">Tra i brani che Rustify ha già ascoltato, quelli che seguono i tuoi passi, ognuno accelerato o rallentato fino all’8 %.</string>
+    <string name="cadence_follow">Segui i miei passi</string>
+    <string name="cadence_follow_desc">Il telefono li conta, in tasca o in mano, e i brani cambiano quando cambia il tuo passo. Anche a schermo spento.</string>
+    <string name="cadence_steps">%1$d passi al minuto</string>
+    <string name="cadence_waiting">Inizia a camminare…</string>
+    <string name="cadence_no_sensor">Questo dispositivo non può contare i passi: scegli qui il ritmo.</string>
+    <string name="cadence_none">Nessuno dei brani ascoltati finora ha quel tempo. Più ne ascolti, più ce ne saranno.</string>
+    <string name="cadence_play">Riproduci %1$d brani</string>
+    <string name="twins">Lo stesso brano due volte</string>
+    <string name="twins_what">Registrazioni che hai più di una volta, trovate da come suonano</string>
+    <string name="twins_hint">La stessa registrazione con più nomi: su due servizi, nell’album e in una raccolta, o un file e il suo streaming. Solo tra i brani che Rustify ha già ascoltato.</string>
+    <string name="twins_none">Nessuna registrazione è doppia.</string>
+    <string name="car">Modalità auto</string>
+    <string name="car_what">Pulsanti grandi per il telefono sul cruscotto e brani chiesti a voce</string>
+    <string name="car_like">Mi piace</string>
+    <string name="car_say">Di’ cosa vuoi ascoltare</string>
+    <string name="car_leave">Esci dalla modalità auto</string>
+    <string name="car_not_found">«%1$s»: nessun risultato</string>
 </resources>

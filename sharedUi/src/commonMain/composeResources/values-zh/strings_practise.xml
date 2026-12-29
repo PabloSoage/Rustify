@@ -286,4 +286,24 @@
     <string name="orders_apps_desc">Tasker、MacroDroid 等可以在 Rustify 打开时播放、暂停或点歌。它们发送下面的广播，带上“do”（play、pause、next、previous、like、volume、sleep…），有些还需要“value”。</string>
     <string name="orders_shortcuts">在“快捷指令”App 和 Siri 中：“控制 Rustify”和“在 Rustify 中播放”，用于你自己的自动化。</string>
     <string name="orders_terminal">从终端或脚本：rustify play、pause、next、status --json 等。rustify-tui --help 会列出全部。</string>
+    <string name="cadence">跟随你的步伐</string>
+    <string name="cadence_what">节拍与你走路或跑步的步伐一致的歌曲</string>
+    <string name="cadence_hint">从 Rustify 已经听过的歌曲中，挑出与你步伐一致的，每首最多加快或放慢 8 %。</string>
+    <string name="cadence_follow">跟随我的步伐</string>
+    <string name="cadence_follow_desc">手机放在口袋或手里都能计步，步伐变化时歌曲也会变化。熄屏时同样有效。</string>
+    <string name="cadence_steps">每分钟 %1$d 步</string>
+    <string name="cadence_waiting">开始走吧…</string>
+    <string name="cadence_no_sensor">此设备无法计步：请在这里选择节奏。</string>
+    <string name="cadence_none">目前听过的歌曲中没有这个节拍的。你听得越多，可选的就越多。</string>
+    <string name="cadence_play">播放 %1$d 首歌曲</string>
+    <string name="twins">同一首歌有两份</string>
+    <string name="twins_what">根据声音找到你重复拥有的录音</string>
+    <string name="twins_hint">同一录音有多个名字：在两个服务中、在专辑和合辑中，或文件与其在线版本。仅限 Rustify 已经听过的歌曲。</string>
+    <string name="twins_none">没有重复的录音。</string>
+    <string name="car">车载模式</string>
+    <string name="car_what">适合放在仪表台上的手机的大按钮，还能用语音点歌</string>
+    <string name="car_like">喜欢</string>
+    <string name="car_say">说出想听的歌</string>
+    <string name="car_leave">退出车载模式</string>
+    <string name="car_not_found">“%1$s”：未找到</string>
 </resources>

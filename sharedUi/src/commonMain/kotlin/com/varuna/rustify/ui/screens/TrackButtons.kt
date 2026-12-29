@@ -249,7 +249,7 @@ internal fun SpeedButton(audioPlayerService: PlayerController) {
                     Text(stringResource(Res.string.playback_speed_value, formatSpeed(ps.snap(speed))), color = Color.White)
                     androidx.compose.material3.Slider(
                         value = speed,
-                        onValueChange = { speed = ps.snap(it) },
+                        onValueChange = { speed = ps.step(it) },
                         onValueChangeFinished = { apply() },
                         valueRange = ps.MIN_SPEED..ps.MAX_SPEED,
                         steps = ((ps.MAX_SPEED - ps.MIN_SPEED) / ps.SPEED_STEP).toInt() - 1

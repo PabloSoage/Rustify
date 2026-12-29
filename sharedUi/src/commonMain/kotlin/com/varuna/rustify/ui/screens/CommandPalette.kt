@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.JoinInner
 import androidx.compose.material.icons.filled.LibraryMusic
@@ -86,6 +87,9 @@ object Overlays {
     var practise by mutableStateOf(false)
     var tuner by mutableStateOf(false)
 
+    /** The big buttons for the car. */
+    var car by mutableStateOf(false)
+
     /** The song to show what goes well with. */
     var goesWith by mutableStateOf<FullTrack?>(null)
 
@@ -130,6 +134,7 @@ fun AppOverlays(shell: AppShell, host: ShellHost) {
     Overlays.day?.let { ListeningDaySheet(it, host.player) { Overlays.day = null } }
     if (Overlays.visualizer) Visualizer(host.player) { Overlays.visualizer = false }
     if (Overlays.practise) WholeScreen({ Overlays.practise = false }) { PractiseScreen(host.player, { Overlays.tuner = true }) { Overlays.practise = false } }
+    if (Overlays.car) WholeScreen({ Overlays.car = false }) { CarScreen(host) { Overlays.car = false } }
     if (Overlays.tuner) WholeScreen({ Overlays.tuner = false }) { TunerScreen(host.player) { Overlays.tuner = false } }
 }
 
@@ -236,6 +241,7 @@ private fun commandsOf(shell: AppShell, host: ShellHost): List<Command> {
         host.player.state.value.currentTrack?.takeIf(::isLongRecording)?.let { song -> Command(stringResource(Res.string.session_title), song.name, Icons.Default.Album) { Overlays.session = song } },
         host.player.state.value.currentTrack?.let { song -> Command(stringResource(Res.string.way), song.name, Icons.Default.Tune) { Overlays.way = song } },
         Command(stringResource(Res.string.tuner), "", Icons.Default.Tune) { Overlays.tuner = true },
+        Command(stringResource(Res.string.car), stringResource(Res.string.car_what), Icons.Default.DirectionsCar) { Overlays.car = true },
         Command(stringResource(Res.string.queue_flow), stringResource(Res.string.queue_title), Icons.AutoMirrored.Filled.QueueMusic) { scope.launch { flow() } }.takeIf { listens },
     )
     val screens = listOf(

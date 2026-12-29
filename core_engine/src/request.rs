@@ -105,6 +105,8 @@ pub const METHODS: &[&str] = &[
     "soundsWish",
     "soundsSession",
     "soundsMap",
+    "songsForSteps",
+    "soundsTwins",
     "voiceState",
     "voiceModel",
     "voiceStart",
@@ -376,6 +378,13 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
             let heard = sounds::with_guesses(&sounds::all::<Real>().await, []);
             sounds::map::draw::<Real>(&heard).await
         }))),
+        // {steps: a minute, most} → [{song, bpm, speed}]
+        "songsForSteps" => {
+            let (steps, most): (f32, usize) = (arg(args, "steps")?, arg(args, "most")?);
+            serialize_result::<_, String>(Ok(sounds::pace::for_steps(&rt.block_on(sounds::all::<Real>()), steps, most)))
+        }
+        // The same recording under several ids → [[song]]
+        "soundsTwins" => serialize_result::<_, String>(Ok(sounds::pace::twins(&rt.block_on(sounds::all::<Real>())))),
         // {dir, trackId, parts?: every part on its own, or the voice alone} → voice::Progress and whether the network is there. Being asked for, the song is not the first to go
         "voiceState" => {
             let dir: String = arg(args, "dir")?;
@@ -793,7 +802,7 @@ mod tests {
     fn a_missing_argument_says_which_and_never_panics() {
         for method in METHODS {
             // The ones that would touch the network or the disk need arguments first, or a session.
-            if matches!(*method, "giveMemoryBack" | "devicesLeave" | "devicesPoll" | "homeLeave" | "homePoll" | "ytmSignOut" | "soundsMap" | "coresToSpare" | "sessionStop" | "scrobblesState" | "scrobblesStop") {
+            if matches!(*method, "giveMemoryBack" | "devicesLeave" | "devicesPoll" | "homeLeave" | "homePoll" | "ytmSignOut" | "soundsMap" | "soundsTwins" | "coresToSpare" | "sessionStop" | "scrobblesState" | "scrobblesStop") {
                 continue;
             }
             let answer: Value = serde_json::from_str(&answer(method, &json!({})).unwrap()).unwrap();

@@ -286,4 +286,24 @@
     <string name="orders_apps_desc">O Tasker, o MacroDroid e semelhantes podem tocar, pausar ou pedir uma música enquanto o Rustify está aberto. Enviam o broadcast abaixo, com «do» (play, pause, next, previous, like, volume, sleep…) e, em alguns, «value».</string>
     <string name="orders_shortcuts">Na app Atalhos e com a Siri: «Controlar o Rustify» e «Tocar no Rustify», para as tuas automatizações.</string>
     <string name="orders_terminal">De um terminal ou script: rustify play, pause, next, status --json e mais. rustify-tui --help lista-as.</string>
+    <string name="cadence">Ao teu ritmo</string>
+    <string name="cadence_what">Músicas cujo tempo acompanha os teus passos, a andar ou a correr</string>
+    <string name="cadence_hint">Entre as músicas que o Rustify já ouviu, as que acompanham os teus passos, cada uma acelerada ou abrandada até 8 %.</string>
+    <string name="cadence_follow">Seguir os meus passos</string>
+    <string name="cadence_follow_desc">O telemóvel conta-os, no bolso ou na mão, e as músicas mudam quando o teu ritmo muda. Também com o ecrã desligado.</string>
+    <string name="cadence_steps">%1$d passos por minuto</string>
+    <string name="cadence_waiting">Começa a andar…</string>
+    <string name="cadence_no_sensor">Este aparelho não consegue contar passos: escolhe aqui o ritmo.</string>
+    <string name="cadence_none">Nenhuma das músicas ouvidas até agora tem esse tempo. Quanto mais ouvires, mais haverá.</string>
+    <string name="cadence_play">Tocar %1$d músicas</string>
+    <string name="twins">A mesma música duas vezes</string>
+    <string name="twins_what">Gravações que tens mais de uma vez, encontradas pelo som</string>
+    <string name="twins_hint">A mesma gravação com mais de um nome: em dois serviços, no álbum e numa coletânea, ou um ficheiro e o seu stream. Só entre as músicas que o Rustify já ouviu.</string>
+    <string name="twins_none">Nenhuma gravação está repetida.</string>
+    <string name="car">Modo carro</string>
+    <string name="car_what">Botões grandes para o telemóvel no painel, e músicas pedidas em voz alta</string>
+    <string name="car_like">Gosto</string>
+    <string name="car_say">Diz o que queres ouvir</string>
+    <string name="car_leave">Sair do modo carro</string>
+    <string name="car_not_found">«%1$s»: nada encontrado</string>
 </resources>

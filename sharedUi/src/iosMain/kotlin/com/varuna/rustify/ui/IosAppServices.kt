@@ -1,6 +1,8 @@
 // sharedUi/src/iosMain/kotlin/com/varuna/rustify/ui/IosAppServices.kt
 package com.varuna.rustify.ui
 
+import kotlinx.cinterop.useContents
+import kotlinx.coroutines.channels.awaitClose
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -70,6 +72,18 @@ class IosAppServices(
         val light = platform.UIKit.UIImpactFeedbackGenerator(platform.UIKit.UIImpactFeedbackStyle.UIImpactFeedbackStyleLight)
         val hard = platform.UIKit.UIImpactFeedbackGenerator(platform.UIKit.UIImpactFeedbackStyle.UIImpactFeedbackStyleHeavy);
         { strong: Boolean -> platform.darwin.dispatch_async(platform.darwin.dispatch_get_main_queue()) { (if (strong) hard else light).impactOccurred() } }
+    }
+
+    @OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+    override val motion: kotlinx.coroutines.flow.Flow<Float>? by lazy {
+        val manager = platform.CoreMotion.CMMotionManager()
+        if (!manager.accelerometerAvailable) null else kotlinx.coroutines.flow.callbackFlow {
+            manager.accelerometerUpdateInterval = 0.02
+            manager.startAccelerometerUpdatesToQueue(platform.Foundation.NSOperationQueue()) { data, _ ->
+                data?.acceleration?.useContents { trySend(kotlin.math.sqrt(x * x + y * y + z * z).toFloat()) }
+            }
+            awaitClose { manager.stopAccelerometerUpdates() }
+        }
     }
 
     override fun can(feature: AppServices.Feature): Boolean = when (feature) {

@@ -286,4 +286,24 @@
     <string name="orders_apps_desc">Tasker, MacroDroid und ähnliche können abspielen, pausieren oder einen Song verlangen, solange Rustify offen ist. Sie senden den Broadcast unten mit „do“ (play, pause, next, previous, like, volume, sleep…) und teils „value“.</string>
     <string name="orders_shortcuts">In der Kurzbefehle-App und mit Siri: „Rustify steuern“ und „In Rustify abspielen“, für eigene Automationen.</string>
     <string name="orders_terminal">Aus einem Terminal oder Skript: rustify play, pause, next, status --json und mehr. rustify-tui --help listet sie auf.</string>
+    <string name="cadence">In deinem Tempo</string>
+    <string name="cadence_what">Songs, deren Takt zu deinen Schritten passt, beim Gehen oder Laufen</string>
+    <string name="cadence_hint">Unter den Songs, die Rustify schon angehört hat, jene, die zu deinen Schritten passen, jeder um bis zu 8 % schneller oder langsamer.</string>
+    <string name="cadence_follow">Meinen Schritten folgen</string>
+    <string name="cadence_follow_desc">Das Telefon zählt sie, in der Tasche oder in der Hand, und die Songs wechseln mit deinem Tempo. Auch bei ausgeschaltetem Bildschirm.</string>
+    <string name="cadence_steps">%1$d Schritte pro Minute</string>
+    <string name="cadence_waiting">Geh los…</string>
+    <string name="cadence_no_sensor">Dieses Gerät kann keine Schritte zählen: Wähle das Tempo hier.</string>
+    <string name="cadence_none">Keiner der bisher angehörten Songs hat diesen Takt. Je mehr du spielst, desto mehr werden es.</string>
+    <string name="cadence_play">%1$d Songs abspielen</string>
+    <string name="twins">Derselbe Song doppelt</string>
+    <string name="twins_what">Aufnahmen, die du mehrfach hast, am Klang erkannt</string>
+    <string name="twins_hint">Dieselbe Aufnahme unter mehreren Namen: bei zwei Diensten, auf Album und Sampler oder als Datei und als Stream. Nur Songs, die Rustify schon angehört hat.</string>
+    <string name="twins_none">Keine Aufnahme ist doppelt.</string>
+    <string name="car">Automodus</string>
+    <string name="car_what">Große Tasten für das Telefon am Armaturenbrett und Songs auf Zuruf</string>
+    <string name="car_like">Gefällt mir</string>
+    <string name="car_say">Sag, was laufen soll</string>
+    <string name="car_leave">Automodus verlassen</string>
+    <string name="car_not_found">„%1$s“: nichts gefunden</string>
 </resources>

@@ -286,4 +286,24 @@
     <string name="orders_apps_desc">Tasker, MacroDroid и подобные могут включать, ставить на паузу или просить песню, пока Rustify открыт. Они отправляют broadcast ниже с «do» (play, pause, next, previous, like, volume, sleep…) и иногда с «value».</string>
     <string name="orders_shortcuts">В приложении «Команды» и с Siri: «Управлять Rustify» и «Включить в Rustify» для ваших автоматизаций.</string>
     <string name="orders_terminal">Из терминала или скрипта: rustify play, pause, next, status --json и другие. rustify-tui --help их перечисляет.</string>
+    <string name="cadence">В вашем темпе</string>
+    <string name="cadence_what">Песни, ритм которых совпадает с вашими шагами</string>
+    <string name="cadence_hint">Среди песен, которые Rustify уже прослушал, те, что совпадают с вашими шагами; каждая ускорена или замедлена не более чем на 8 %.</string>
+    <string name="cadence_follow">Следовать за шагами</string>
+    <string name="cadence_follow_desc">Телефон считает их в кармане или в руке, и песни меняются вместе с вашим темпом. Даже при выключенном экране.</string>
+    <string name="cadence_steps">Шагов в минуту: %1$d</string>
+    <string name="cadence_waiting">Начните идти…</string>
+    <string name="cadence_no_sensor">Это устройство не умеет считать шаги: выберите темп здесь.</string>
+    <string name="cadence_none">Среди прослушанных песен нет такой. Чем больше вы слушаете, тем больше их будет.</string>
+    <string name="cadence_play">Включить песни: %1$d</string>
+    <string name="twins">Одна песня дважды</string>
+    <string name="twins_what">Записи, которые есть у вас несколько раз, найденные по звучанию</string>
+    <string name="twins_hint">Одна и та же запись под разными именами: в двух сервисах, в альбоме и сборнике или файл и его поток. Только среди песен, которые Rustify уже прослушал.</string>
+    <string name="twins_none">Повторяющихся записей нет.</string>
+    <string name="car">Режим для машины</string>
+    <string name="car_what">Крупные кнопки для телефона на панели и песни по голосовой просьбе</string>
+    <string name="car_like">Нравится</string>
+    <string name="car_say">Скажите, что включить</string>
+    <string name="car_leave">Выйти из режима для машины</string>
+    <string name="car_not_found">«%1$s»: ничего не найдено</string>
 </resources>

@@ -286,4 +286,24 @@
     <string name="orders_apps_desc">Tasker や MacroDroid などから、Rustify が開いている間に再生、一時停止、曲の指定ができます。下のブロードキャストに「do」（play、pause、next、previous、like、volume、sleep…）と、必要なら「value」を付けて送ります。</string>
     <string name="orders_shortcuts">ショートカット App と Siri で「Rustify を操作」と「Rustify で再生」を使い、自分のオートメーションを作れます。</string>
     <string name="orders_terminal">ターミナルやスクリプトから：rustify play、pause、next、status --json など。一覧は rustify-tui --help で。</string>
+    <string name="cadence">あなたのペースで</string>
+    <string name="cadence_what">歩く、走る足取りに拍が合う曲</string>
+    <string name="cadence_hint">Rustify がすでに聴き取った曲から、足取りに合うものを選びます。合わせるため、それぞれ最大 8 % 速く、または遅くします。</string>
+    <string name="cadence_follow">足取りに合わせる</string>
+    <string name="cadence_follow_desc">ポケットや手の中でスマートフォンが歩数を数え、ペースが変わると曲も変わります。画面を消しても動きます。</string>
+    <string name="cadence_steps">毎分 %1$d 歩</string>
+    <string name="cadence_waiting">歩き始めてください…</string>
+    <string name="cadence_no_sensor">この端末は歩数を数えられません。ここでペースを選んでください。</string>
+    <string name="cadence_none">これまでに聴き取った曲に、その拍のものはありません。聴くほど増えます。</string>
+    <string name="cadence_play">%1$d 曲を再生</string>
+    <string name="twins">同じ曲が二つ</string>
+    <string name="twins_what">音から見つけた、二つ以上ある録音</string>
+    <string name="twins_hint">同じ録音が別の名前であるもの：二つのサービス、アルバムとベスト盤、ファイルとストリームなど。Rustify がすでに聴き取った曲だけが対象です。</string>
+    <string name="twins_none">重複した録音はありません。</string>
+    <string name="car">車モード</string>
+    <string name="car_what">ダッシュボードに置いたスマートフォン用の大きなボタンと、声での選曲</string>
+    <string name="car_like">お気に入り</string>
+    <string name="car_say">聴きたい曲を話す</string>
+    <string name="car_leave">車モードを終了</string>
+    <string name="car_not_found">「%1$s」は見つかりませんでした</string>
 </resources>

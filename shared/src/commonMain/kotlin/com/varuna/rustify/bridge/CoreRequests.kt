@@ -515,6 +515,12 @@ object CoreRequests {
             put("seed", seed)
         })
 
+    /** Of the songs listened to, those that meet [steps] a minute, with the speed that makes them. */
+    suspend fun songsForSteps(steps: Float, most: Int): List<PacedSong> = decodeCheckedWire(ask("songsForSteps") { put("steps", steps); put("most", most) })
+
+    /** The same recording under more than one id, by how it sounds. */
+    suspend fun soundsTwins(): List<List<PlayEvent>> = decodeCheckedWire(ask("soundsTwins"))
+
     suspend fun soundsMap(): SoundsMap = decodeCheckedWire(ask("soundsMap"))
 
     // --- Songs without their voice (`voice` in the core), kept in a folder. The web's server uses its own. ---

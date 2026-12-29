@@ -286,4 +286,24 @@
     <string name="orders_apps_desc">Tasker, MacroDroid et consorts peuvent lire, mettre en pause ou demander un morceau tant que Rustify est ouvert. Ils envoient la diffusion ci-dessous, avec « do » (play, pause, next, previous, like, volume, sleep…) et parfois « value ».</string>
     <string name="orders_shortcuts">Dans l’app Raccourcis et avec Siri : « Contrôler Rustify » et « Lire dans Rustify », pour tes automatisations.</string>
     <string name="orders_terminal">Depuis un terminal ou un script : rustify play, pause, next, status --json et plus. rustify-tui --help les liste.</string>
+    <string name="cadence">À ton rythme</string>
+    <string name="cadence_what">Des morceaux dont le tempo suit tes pas, en marchant ou en courant</string>
+    <string name="cadence_hint">Parmi les morceaux que Rustify a déjà écoutés, ceux qui suivent tes pas, chacun accéléré ou ralenti de 8 % au plus.</string>
+    <string name="cadence_follow">Suivre mes pas</string>
+    <string name="cadence_follow_desc">Le téléphone les compte, en poche ou en main, et les morceaux changent quand ton allure change. Même écran éteint.</string>
+    <string name="cadence_steps">%1$d pas par minute</string>
+    <string name="cadence_waiting">Commence à marcher…</string>
+    <string name="cadence_no_sensor">Cet appareil ne peut pas compter les pas : choisis l’allure ici.</string>
+    <string name="cadence_none">Aucun des morceaux écoutés jusqu’ici n’a ce tempo. Plus tu en écoutes, plus il y en aura.</string>
+    <string name="cadence_play">Lire %1$d morceaux</string>
+    <string name="twins">Le même morceau en double</string>
+    <string name="twins_what">Des enregistrements que tu as plusieurs fois, reconnus au son</string>
+    <string name="twins_hint">Le même enregistrement sous plusieurs noms : sur deux services, sur l’album et une compilation, ou un fichier et son flux. Seulement parmi les morceaux que Rustify a déjà écoutés.</string>
+    <string name="twins_none">Aucun enregistrement n’est en double.</string>
+    <string name="car">Mode voiture</string>
+    <string name="car_what">De gros boutons pour un téléphone au tableau de bord, et des morceaux demandés à voix haute</string>
+    <string name="car_like">J’aime</string>
+    <string name="car_say">Dis ce que tu veux écouter</string>
+    <string name="car_leave">Quitter le mode voiture</string>
+    <string name="car_not_found">« %1$s » : rien trouvé</string>
 </resources>

@@ -156,6 +156,10 @@ data class SongMix(val outMs: Long, val inMs: Long, val lengthMs: Long, val rate
 @Serializable
 data class SongsFlow(val order: List<Int> = emptyList(), val heard: Int = 0)
 
+/** A song for a step: [speed] is what makes the step fall on its beat, or on every other one. */
+@Serializable
+data class PacedSong(val song: PlayEvent, val bpm: Float = 0f, val speed: Float = 1f)
+
 /** A song that goes well after another; [score] is 0 to 1. */
 @Serializable
 data class GoesWell(val song: PlayEvent, val bpm: Float? = null, val key: Int? = null, val score: Float = 0f)

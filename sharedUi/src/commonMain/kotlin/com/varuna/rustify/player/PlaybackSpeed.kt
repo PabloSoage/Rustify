@@ -48,7 +48,9 @@ object PlaybackSpeed {
     /** A semitone is a twelfth of an octave, and an octave doubles the frequency. */
     fun pitchFactor(semitones: Int): Float = 2.0.pow(semitones / 12.0).toFloat()
 
-    /** To the slider's step, so 1.0000001 from a float slider still reads as normal speed. */
-    fun snap(speed: Float): Float =
-        ((speed.coerceIn(MIN_SPEED, MAX_SPEED) / SPEED_STEP).roundToInt() * SPEED_STEP * 100).roundToInt() / 100f
+    /** To a hundredth, so 1.0000001 from a float slider still reads as normal speed. */
+    fun snap(speed: Float): Float = (speed.coerceIn(MIN_SPEED, MAX_SPEED) * 100).roundToInt() / 100f
+
+    /** To the slider's step. */
+    fun step(speed: Float): Float = snap((speed / SPEED_STEP).roundToInt() * SPEED_STEP)
 }

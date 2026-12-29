@@ -7,6 +7,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.DirectionsRun
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -35,12 +36,14 @@ import org.jetbrains.compose.resources.stringResource
 
 /** What not everybody looks for, each on a page of its own. */
 enum class Tool(val title: StringResource, val what: StringResource, val icon: ImageVector) {
+    CADENCE(Res.string.cadence, Res.string.cadence_what, Icons.AutoMirrored.Filled.DirectionsRun),
     NOISE(Res.string.noise, Res.string.noise_what, Icons.Default.Waves),
     HEARING(Res.string.hearing, Res.string.hearing_what, Icons.Default.Hearing),
     ABX(Res.string.abx, Res.string.abx_what, Icons.Default.Compare),
     HUM(Res.string.hum, Res.string.hum_what, Icons.Default.Mic),
     STUDY(Res.string.study, Res.string.study_what, Icons.Default.Translate),
     CONCERTS(Res.string.concerts, Res.string.concerts_what, Icons.Default.Event),
+    TWINS(Res.string.twins, Res.string.twins_what, Icons.Default.ContentCopy),
     RECORDS(Res.string.records, Res.string.records_what, Icons.Default.Album),
     PAST(Res.string.past, Res.string.past_what, Icons.Default.History),
     PARTY(Res.string.party, Res.string.party_what, Icons.Default.Celebration),
@@ -52,8 +55,11 @@ fun ToolsScreen(tool: Tool?, host: ShellHost, bottomPadding: Dp) {
     ToolPage(stringResource(tool?.title ?: Res.string.tools), bottomPadding, host.back) {
         when (tool) {
             null -> SettingLinks {
+                SettingLink(stringResource(Res.string.car), Icons.Default.DirectionsCar, stringResource(Res.string.car_what)) { Overlays.car = true }
                 Tool.entries.forEach { SettingLink(stringResource(it.title), it.icon, stringResource(it.what)) { host.navigate(Screen.Tools(it)) } }
             }
+            Tool.CADENCE -> CadenceTool(host.player)
+            Tool.TWINS -> TwinsTool(host.player)
             Tool.NOISE -> NoiseTool()
             Tool.HEARING -> HearingTool(host.player)
             Tool.ABX -> AbxTool(host.player)

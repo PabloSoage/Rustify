@@ -22,6 +22,7 @@ import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.StateFlow
 
 /** [AppServices] over the objects the phone always had; everything is available here. */
@@ -41,6 +42,24 @@ class AndroidAppServices(context: Context) : AppServices {
                 val effect = if (android.os.Build.VERSION.SDK_INT >= 26) android.os.VibrationEffect.createOneShot(if (strong) 38 else 22, if (vibrator.hasAmplitudeControl()) (if (strong) 230 else 110) else android.os.VibrationEffect.DEFAULT_AMPLITUDE) else null
                 @Suppress("DEPRECATION")
                 if (effect != null) vibrator.vibrate(effect) else vibrator.vibrate(if (strong) 38L else 22L)
+            }
+        }
+    }
+
+    override val motion: kotlinx.coroutines.flow.Flow<Float>? by lazy {
+        val sensors = app.getSystemService(Context.SENSOR_SERVICE) as? android.hardware.SensorManager
+        val one = sensors?.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER)
+        one?.let {
+            kotlinx.coroutines.flow.callbackFlow {
+                val listener = object : android.hardware.SensorEventListener {
+                    override fun onSensorChanged(event: android.hardware.SensorEvent) {
+                        val (x, y, z) = event.values
+                        trySend(kotlin.math.sqrt(x * x + y * y + z * z) / android.hardware.SensorManager.GRAVITY_EARTH)
+                    }
+                    override fun onAccuracyChanged(sensor: android.hardware.Sensor?, accuracy: Int) = Unit
+                }
+                sensors.registerListener(listener, it, 20_000)
+                awaitClose { sensors.unregisterListener(listener) }
             }
         }
     }
