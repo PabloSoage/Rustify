@@ -26,6 +26,7 @@ pub mod bpm;
 pub mod decode;
 pub mod effects;
 mod live;
+mod opus;
 mod overheard;
 pub mod measured;
 pub mod output;

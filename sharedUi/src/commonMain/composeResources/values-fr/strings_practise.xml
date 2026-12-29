@@ -323,4 +323,5 @@
     <string name="plugins_lyrics">Paroles</string>
     <string name="plugins_facts">Infos sur les morceaux</string>
     <string name="plugins_visual">Visualiseur</string>
+    <string name="server_only_here">Ce serveur ne répond qu’à sa propre machine. Lance-le avec --bind 0.0.0.0:8484 pour que d’autres y accèdent.</string>
 </resources>

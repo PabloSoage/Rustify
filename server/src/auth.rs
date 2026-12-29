@@ -499,7 +499,7 @@ impl Pairing {
 /// `POST /api/pair`, with a session: a code for an app, and what its camera reads.
 pub async fn pair_code(State(app): State<App>, headers: HeaderMap) -> Response {
     let Ok(code) = app.pairing.make() else { return StatusCode::INTERNAL_SERVER_ERROR.into_response() };
-    let address = crate::party::reached_at(&headers);
+    let address = crate::party::reached_at(&headers, app.only_here);
     let link = address.as_deref().map(|at| url::form_urlencoded::Serializer::new("rustify://server?".to_string()).append_pair("at", at).append_pair("code", &code).finish());
     axum::Json(serde_json::json!({
         "code": code, "address": address, "link": link, "drawn": link.as_deref().map(crate::party::code), "seconds": PAIR_FOR.as_secs(),

@@ -102,6 +102,8 @@ pub struct Inner {
     pub secure_cookies: bool,
     /// A page opened at this machine needs no password (`--password-on-this-machine` turns it off).
     pub trust_this_machine: bool,
+    /// It listens to this machine alone, so nobody else is told to come.
+    pub only_here: bool,
     /// The port of the core's stream server on 127.0.0.1, when it started.
     pub stream_port: Option<u16>,
     /// The stream cache's folder, the only one its methods may be pointed at.
@@ -215,6 +217,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         pairing: auth::Pairing::default(),
         subsonic: subsonic::Subsonic::load(&data, args.music_dirs.iter().chain(&download_dir).cloned().collect()),
         vault: vault::Vault::load(data.join("vault"))?,
+        only_here: args.bind.ip().is_loopback(),
         secure_cookies: args.secure_cookies,
         trust_this_machine: !args.password_on_this_machine,
         stream_port,

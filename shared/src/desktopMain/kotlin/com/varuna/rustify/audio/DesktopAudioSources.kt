@@ -34,7 +34,6 @@ object DesktopAudioSources {
                     settings = settings,
                     cacheStore = FileStore(File(AppDirs.cache, "audio-sources")),
                     streamCache = StreamCacheAccess.None,
-                    decodesOpus = false,
                 ),
                 DesktopYtDlpAudioSource(),
             )

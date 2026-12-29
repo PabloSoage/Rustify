@@ -323,4 +323,5 @@
     <string name="plugins_lyrics">Testi</string>
     <string name="plugins_facts">Dati sui brani</string>
     <string name="plugins_visual">Visualizzatore</string>
+    <string name="server_only_here">Questo server risponde solo alla sua macchina. Avvialo con --bind 0.0.0.0:8484 perché altri lo raggiungano.</string>
 </resources>

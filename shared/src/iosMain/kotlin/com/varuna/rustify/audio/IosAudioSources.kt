@@ -6,8 +6,8 @@ import com.varuna.rustify.platform.KeyValueStore
 
 /**
  * The phone's audio sources on iOS: the same [AudioSourceRegistry] and chain, over the app's settings.
- * What differs is the environment: no stream cache, an engine that cannot decode Opus, so the YouTube
- * sources ask for AAC, and no yt-dlp, which is a program iOS cannot run.
+ * What differs is the environment: no stream cache, AAC from the YouTube sources, which AVPlayer
+ * takes as well as the engine, and no yt-dlp, which is a program iOS cannot run.
  */
 object IosAudioSources {
     private var installed: StreamResolver.Sources? = null

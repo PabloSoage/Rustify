@@ -126,7 +126,7 @@ class StreamResolver(
             // metadata registered above.
             is TrackRef.Spotify, is TrackRef.SpotifyLocal -> chosen ?: VIDEO_ID.find(backend.resolveYouTubeId(id))?.value
         } ?: return null
-        // AAC (itag 140): the engine's decoder has no Opus (core_engine/src/engine/decode.rs).
+        // AAC (itag 140), which every player there is takes.
         val raw = backend.resolveAudio(videoId, """{"prefer":"aac","maxKbps":0}""")
         return runCatching { json.decodeFromString(Stream.serializer(), raw) }.getOrNull()
     }

@@ -157,6 +157,7 @@ private fun Work(door: MyServer.Door, spotifyRepository: SpotifyRepository?, ytm
             code.drawn?.let { DrawnCode(it, stringResource(Res.string.my_server_invite)) }
             Spacer(Modifier.height(8.dp))
             code.address?.let { Text(it, color = Color.White, fontSize = 13.sp) }
+            OnlyHere(code.address)
             Text(code.code, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
         }
         Hint(stringResource(Res.string.my_server_invite_desc))
@@ -191,12 +192,19 @@ private fun Players(door: MyServer.Door) {
     if (gone) Text(stringResource(Res.string.my_server_gone), color = Wrong, fontSize = 12.sp)
     if (now?.on != true) return
     if (now.folders == 0) Text(stringResource(Res.string.my_server_no_folders), color = Color(0xFFFFB74D), fontSize = 12.sp)
+    OnlyHere(now.address)
     listOfNotNull(now.address, now.user, now.password).forEach { value ->
         TextButton({ platform.copyToClipboard("Rustify", value); platform.toast(Res.string.party_copied) }, contentPadding = PaddingValues(0.dp)) {
             Text(value, color = AccentColor, fontFamily = FontFamily.Monospace, fontSize = 13.sp)
         }
     }
     TextButton({ ask(renew = true) }, contentPadding = PaddingValues(0.dp)) { Text(stringResource(Res.string.my_server_renew), color = Color.Gray) }
+}
+
+/** Said where others are asked to come to a server that answers to its own machine alone. */
+@Composable
+internal fun OnlyHere(address: String?) {
+    if (address != null && "://127." in address) Text(stringResource(Res.string.server_only_here), color = Color(0xFFFFB74D), fontSize = 12.sp)
 }
 
 /** A code was read, or a link opened, that asks this app to go to a server: the person decides, seeing which. */

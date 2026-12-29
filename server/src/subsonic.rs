@@ -838,7 +838,7 @@ pub async fn set(State(app): State<App>, headers: HeaderMap, body: Bytes) -> Res
     let kept = app.subsonic.known();
     Json(json!({
         "on": kept.on, "user": app.account.user().unwrap_or_else(|| "rustify".into()), "password": if kept.on { kept.password.as_str() } else { "" },
-        "address": crate::party::reached_at(&headers), "songs": app.subsonic.shelves().songs.len(), "folders": app.subsonic.folders.len(),
+        "address": crate::party::reached_at(&headers, app.only_here), "songs": app.subsonic.shelves().songs.len(), "folders": app.subsonic.folders.len(),
     }))
     .into_response()
 }

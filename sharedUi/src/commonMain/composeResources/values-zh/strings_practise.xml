@@ -323,4 +323,5 @@
     <string name="plugins_lyrics">歌词</string>
     <string name="plugins_facts">歌曲资料</string>
     <string name="plugins_visual">可视化</string>
+    <string name="server_only_here">此服务器只响应本机。请使用 --bind 0.0.0.0:8484 启动，以便其他设备访问。</string>
 </resources>

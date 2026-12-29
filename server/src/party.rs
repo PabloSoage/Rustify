@@ -184,16 +184,17 @@ pub async fn vote(State(app): State<App>, Query(q): Query<HashMap<String, String
     }
 }
 
-fn address(headers: &HeaderMap, key: &str) -> Option<String> {
-    Some(format!("{}/party?k={key}", reached_at(headers)?))
+fn address(headers: &HeaderMap, only_here: bool, key: &str) -> Option<String> {
+    Some(format!("{}/party?k={key}", reached_at(headers, only_here)?))
 }
 
-/// Where others reach this server: as the page that asks did, unless that was by a name only this machine knows.
-pub fn reached_at(headers: &HeaderMap) -> Option<String> {
+/// Where others reach this server: as the page that asks did, unless that was by a name only this machine knows and
+/// it answers to others ([`crate::Inner::only_here`]).
+pub fn reached_at(headers: &HeaderMap, only_here: bool) -> Option<String> {
     let host = headers.get(header::HOST)?.to_str().ok()?;
     let (name, port) = host.rsplit_once(':').filter(|(_, p)| p.chars().all(|c| c.is_ascii_digit())).map_or((host, ""), |(n, p)| (n, p));
     let secure = headers.get("x-forwarded-proto").is_some_and(|p| p == "https");
-    let name = if matches!(name, "localhost" | "127.0.0.1" | "[::1]") { own_address()?.to_string() } else { name.to_string() };
+    let name = if !only_here && matches!(name, "localhost" | "127.0.0.1" | "[::1]") { own_address()?.to_string() } else { name.to_string() };
     let port = if port.is_empty() { String::new() } else { format!(":{port}") };
     Some(format!("{}://{name}{port}", if secure { "https" } else { "http" }))
 }
@@ -232,7 +233,7 @@ pub async fn host(State(app): State<App>, headers: HeaderMap, Json(asked): Json<
         if asked["now"].is_string() {
             open.now = asked["now"].clone();
         }
-        let address = address(&headers, &open.key);
+        let address = address(&headers, app.only_here, &open.key);
         json!({ "open": true, "address": address, "code": address.as_deref().map(code), "songs": open.list("") })
     });
     Json(state.unwrap_or_else(|| json!({ "open": false, "songs": [] }))).into_response()
@@ -285,7 +286,9 @@ mod tests {
     fn the_code_says_how_the_page_was_reached() {
         let mut headers = HeaderMap::new();
         headers.insert(header::HOST, "nas.lan:8484".parse().unwrap());
-        assert_eq!(address(&headers, "ab").as_deref(), Some("http://nas.lan:8484/party?k=ab"));
+        assert_eq!(address(&headers, false, "ab").as_deref(), Some("http://nas.lan:8484/party?k=ab"));
+        headers.insert(header::HOST, "127.0.0.1:8484".parse().unwrap());
+        assert_eq!(reached_at(&headers, true).as_deref(), Some("http://127.0.0.1:8484"));
         assert!(code("http://nas.lan:8484/party?k=ab").len() >= 21);
     }
 }

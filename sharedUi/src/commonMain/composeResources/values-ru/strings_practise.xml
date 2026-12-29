@@ -323,4 +323,5 @@
     <string name="plugins_lyrics">Тексты песен</string>
     <string name="plugins_facts">Сведения о песнях</string>
     <string name="plugins_visual">Визуализатор</string>
+    <string name="server_only_here">Этот сервер отвечает только своему компьютеру. Запустите его с --bind 0.0.0.0:8484, чтобы к нему подключались другие.</string>
 </resources>
