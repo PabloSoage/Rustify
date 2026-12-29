@@ -17,7 +17,10 @@ data class Chord(val root: Int, val shape: Shape) {
         AUGMENTED("aug", listOf(0, 4, 8)),
     }
 
-    val name: String get() = NOTES[root] + shape.suffix
+    val name: String get() = name(NOTES)
+
+    /** As it is written with [notes] ([SongInsight.notesOf]). */
+    fun name(notes: List<String>): String = notes[root] + shape.suffix
 
     /** Its notes, the root first. */
     val notes: List<Int> get() = shape.notes.map { (root + it) % 12 }

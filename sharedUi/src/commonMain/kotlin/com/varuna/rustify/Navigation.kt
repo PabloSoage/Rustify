@@ -265,3 +265,49 @@ suspend fun resumeListening(
 suspend fun homeError(platform: AppPlatform, engineMessage: String?): String =
     if (!platform.isOnline()) appString(Res.string.home_offline)
     else engineMessage ?: appString(Res.string.home_error_loading)
+
+/**
+ * What a screen's state is kept under. Two screens that are not equal need two keys: while one gives way to
+ * the other both are drawn, and a key used twice at a time closes the app.
+ */
+internal fun Screen.key(): String = when (this) {
+    is Screen.Home -> "Home"
+    is Screen.Search -> "Search"
+    is Screen.Library -> "Library"
+    is Screen.PlaylistDetail -> "PlaylistDetail_$id"
+    is Screen.AlbumDetail -> "AlbumDetail_$id"
+    is Screen.ArtistDetail -> "ArtistDetail_$id"
+    is Screen.ArtistAllSongs -> "ArtistAllSongs_$id"
+    is Screen.TrackDetail -> "TrackDetail_${id}_$openQueue"
+    is Screen.RadioDetail -> "RadioDetail_$trackId"
+    is Screen.YtmSearch -> "YtmSearch"
+    is Screen.YtmAlbumDetail -> "YtmAlbumDetail_$browseId"
+    is Screen.YtmArtistDetail -> "YtmArtistDetail_$channelId"
+    is Screen.YtmPlaylistDetail -> "YtmPlaylistDetail_$playlistId"
+    is Screen.YtmLocalPlaylistDetail -> "YtmLocalPlaylistDetail_$localId"
+    is Screen.Settings -> "Settings"
+    is Screen.WebPlayer -> "WebPlayer"
+    is Screen.MatchEditor -> "MatchEditor"
+    is Screen.Downloads -> "Downloads"
+    is Screen.CustomDownload -> "CustomDownload"
+    is Screen.LogViewer -> "LogViewer"
+    is Screen.NanoChat -> "NanoChat"
+    is Screen.AudioLab -> "AudioLab"
+    is Screen.Metrics -> "Metrics"
+    is Screen.SmartPlaylists -> "SmartPlaylists"
+    is Screen.Blend -> "Blend"
+    is Screen.Sounds -> "Sounds_$tab"
+    is Screen.Stations -> "Stations"
+    is Screen.Podcasts -> "Podcasts"
+    is Screen.ImportPlaylist -> "ImportPlaylist"
+    is Screen.WhatSong -> "WhatSong_$listen"
+    is Screen.PodcastDetail -> "Podcast_${item.id}"
+    is Screen.Guess -> "Guess"
+    is Screen.Minigames -> "Minigames"
+    is Screen.Tools -> "Tools_$tool"
+    is Screen.Tundle -> "Tundle"
+    is Screen.NewReleases -> "NewReleases"
+    is Screen.Dj -> "Dj"
+    is Screen.Travel -> "Travel"
+    is Screen.TravelWithDestination -> "TravelDest_${lat}_$lon"
+}

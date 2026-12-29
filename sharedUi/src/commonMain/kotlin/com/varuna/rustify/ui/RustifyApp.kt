@@ -87,6 +87,7 @@ import com.varuna.rustify.ui.screens.YtMusicSearchScreen
 import com.varuna.rustify.util.LinkTarget
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import com.varuna.rustify.key
 import com.varuna.rustify.Screen
 import com.varuna.rustify.bridge.toFullTrack
 import com.varuna.rustify.homeError
@@ -573,47 +574,7 @@ fun RustifyApp(
         } else {
             modifier.fillMaxSize().padding(paddingValues)
         }
-        val screenKey = when (currentScreen) {
-            is Screen.Home -> "Home"
-            is Screen.Search -> "Search"
-            is Screen.Library -> "Library"
-            is Screen.PlaylistDetail -> "PlaylistDetail_${currentScreen.id}"
-            is Screen.AlbumDetail -> "AlbumDetail_${currentScreen.id}"
-            is Screen.ArtistDetail -> "ArtistDetail_${currentScreen.id}"
-            is Screen.ArtistAllSongs -> "ArtistAllSongs_${currentScreen.id}"
-            is Screen.TrackDetail -> "TrackDetail_${currentScreen.id}"
-            is Screen.RadioDetail -> "RadioDetail_${currentScreen.trackId}"
-            is Screen.YtmSearch -> "YtmSearch"
-            is Screen.YtmAlbumDetail -> "YtmAlbumDetail_${currentScreen.browseId}"
-            is Screen.YtmArtistDetail -> "YtmArtistDetail_${currentScreen.channelId}"
-            is Screen.YtmPlaylistDetail -> "YtmPlaylistDetail_${currentScreen.playlistId}"
-            is Screen.YtmLocalPlaylistDetail -> "YtmLocalPlaylistDetail_${currentScreen.localId}"
-            is Screen.Settings -> "Settings"
-            is Screen.WebPlayer -> "WebPlayer"
-            is Screen.MatchEditor -> "MatchEditor"
-            is Screen.Downloads -> "Downloads"
-            is Screen.CustomDownload -> "CustomDownload"
-            is Screen.LogViewer -> "LogViewer"
-            is Screen.NanoChat -> "NanoChat"
-            is Screen.AudioLab -> "AudioLab"
-            is Screen.Metrics -> "Metrics"
-            is Screen.SmartPlaylists -> "SmartPlaylists"
-            is Screen.Blend -> "Blend"
-            is Screen.Sounds -> "Sounds"
-            is Screen.Stations -> "Stations"
-            is Screen.Podcasts -> "Podcasts"
-            is Screen.ImportPlaylist -> "ImportPlaylist"
-            is Screen.WhatSong -> "WhatSong"
-            is Screen.PodcastDetail -> "Podcast_${currentScreen.item.id}"
-            is Screen.Guess -> "Guess"
-            is Screen.Minigames -> "Minigames"
-            is Screen.Tools -> "Tools"
-            is Screen.Tundle -> "Tundle"
-            is Screen.NewReleases -> "NewReleases"
-            is Screen.Dj -> "Dj"
-            is Screen.Travel -> "Travel"
-            is Screen.TravelWithDestination -> "TravelDest_${currentScreen.lat}_${currentScreen.lon}"
-        }
+        val screenKey = currentScreen.key()
 
         val screenContent = remember(currentScreen) {
             movableContentOf {
@@ -726,6 +687,7 @@ fun RustifyApp(
                                 navigationStack.add(Screen.Settings)
                             },
                             onSoundsClick = { navigationStack.add(Screen.Sounds()) },
+                            onToolsClick = { navigationStack.add(Screen.Tools()) },
                             onDownloadsClick = {
                                 navigationStack.add(Screen.Downloads)
                             },

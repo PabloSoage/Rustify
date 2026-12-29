@@ -115,7 +115,7 @@ private fun clock(ms: Long): String = formatMinSecUs(ms / 60_000, ms / 1000 % 60
 /** "8A · Am · 124 BPM", what is known of it. */
 internal fun factsOf(insight: SongInsight): String = listOfNotNull(
     insight.key?.let { SongInsight.camelot(it) },
-    insight.key?.let { SongInsight.chordName(it) },
+    insight.key?.let { SongInsight.chordName(it, SongInsight.notesOf(it)) },
     insight.bpm?.let { "${it.roundToInt()} BPM" },
 ).joinToString(" · ")
 

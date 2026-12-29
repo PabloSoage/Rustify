@@ -37,7 +37,8 @@ data class SongInsight(
     fun chordsAt(positionMs: Long): Pair<String?, String?> {
         val i = chords.indexOfLast { it[0] <= positionMs }
         val next = chords.drop(i + 1).firstOrNull { it[1] != NO_CHORD.toLong() }
-        return chords.getOrNull(i)?.let { chordName(it[1].toInt()) } to next?.let { chordName(it[1].toInt()) }
+        val notes = notesOf(key)
+        return chords.getOrNull(i)?.let { chordName(it[1].toInt(), notes) } to next?.let { chordName(it[1].toInt(), notes) }
     }
 
     /** The beat of the bar at [positionMs], from 0; -1 before the first. */
@@ -63,6 +64,29 @@ data class SongInsight(
         private val SHAPES = listOf("7", "maj7", "m7", "sus2", "sus4", "dim", "aug")
         val NOTES = listOf("C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B")
 
+        /**
+         * The twelve notes as they are written in [key]: with its flats or its sharps, so that a song in F has a
+         * D♭ and one in E a D♯. The others are as they are usually borrowed.
+         */
+        fun notesOf(key: Int?): List<String> {
+            if (key == null || key !in 0 until NO_CHORD) return NOTES
+            // E♭ minor is written with flats, though its relative major is usually F♯.
+            val flatMinor = key == 12 + 3
+            val major = if (key >= 12) (key + 3) % 12 else key
+            // Sharps, going up by fifths from C; from D♭ on, the flats left.
+            val sharps = (major * 7) % 12
+            val flats = if (flatMinor) 6 else (12 - sharps) % 12
+            return NOTES.mapIndexed { note, usual ->
+                when {
+                    flats in 1..6 && (sharps > 6 || flatMinor) -> when (note) { 1 -> "D♭"; 6 -> if (flats >= 2) "G♭" else usual; else -> usual }
+                    note == 8 && sharps >= 3 -> "G♯"
+                    note == 3 && sharps >= 4 -> "D♯"
+                    note == 10 && sharps >= 5 -> "A♯"
+                    else -> usual
+                }
+            }
+        }
+
         /** Also those with a minor third and something else. */
         fun isMinor(chord: Int): Boolean =
             if (chord < NO_CHORD) chord >= 12 else SHAPES.getOrNull((chord - NO_CHORD - 1) / 12).let { it == "m7" || it == "dim" }
@@ -74,9 +98,9 @@ data class SongInsight(
         }
 
         /** "Am", "F♯7"; null for none. */
-        fun chordName(chord: Int): String? = when {
-            chord in 0 until NO_CHORD -> NOTES[chord % 12] + if (chord >= 12) "m" else ""
-            chord > NO_CHORD -> SHAPES.getOrNull((chord - NO_CHORD - 1) / 12)?.let { NOTES[(chord - NO_CHORD - 1) % 12] + it }
+        fun chordName(chord: Int, notes: List<String> = NOTES): String? = when {
+            chord in 0 until NO_CHORD -> notes[chord % 12] + if (chord >= 12) "m" else ""
+            chord > NO_CHORD -> SHAPES.getOrNull((chord - NO_CHORD - 1) / 12)?.let { notes[(chord - NO_CHORD - 1) % 12] + it }
             else -> null
         }
 

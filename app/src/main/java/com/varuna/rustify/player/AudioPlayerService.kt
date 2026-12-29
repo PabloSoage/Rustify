@@ -693,6 +693,8 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                 )
 
                 val currentTrackId = _state.value.currentTrack?.id
+                // Not the song's fault: the retry plays it whole.
+                if (currentTrackId != null && playsApartCopy) Karaoke.cannotPlay(currentTrackId, error.errorCodeName)
 
                 var isExpiredUrl = false
                 // Work to finish before the retry: a backend whose stream was refused drops its cached
@@ -1677,6 +1679,20 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
     private val singable = kotlinx.coroutines.flow.MutableStateFlow<SongSource?>(null)
     private val nextSingable = kotlinx.coroutines.flow.MutableStateFlow<SongSource?>(null)
 
+    /** It is the song taken apart (karaoke, practice) that sounds, and not the song. */
+    private val playsApartCopy: Boolean
+        get() = exoPlayer.currentMediaItem?.localConfiguration?.uri?.path?.startsWith(singingDir) == true
+
+    /** What a decoder refuses is asked of it again for ever, without a word to the player's listener. */
+    private val apartCopyWatch = object : androidx.media3.exoplayer.analytics.AnalyticsListener {
+        override fun onAudioCodecError(eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, audioCodecError: Exception) {
+            val track = _state.value.currentTrack ?: return
+            val id = track.id ?: return
+            if (!playsApartCopy || preparedTrackId != id) return
+            if (Karaoke.cannotPlay(id, audioCodecError.message.orEmpty())) playTrack(track, goesOn = true)
+        }
+    }
+
     /** [next] can have its voice taken out ahead, once it is known where it is. */
     private suspend fun tellSingable(next: FullTrack) {
         val id = next.id ?: return
@@ -1705,6 +1721,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         mainScope.launch {
             com.varuna.rustify.studio.Clicks.now.map { it != null }.distinctUntilChanged().collect { applyAudioOffload() }
         }
+        exoPlayer.addAnalyticsListener(apartCopyWatch)
         mainScope.launch {
             Karaoke.on.collect { on ->
                 applyAudioOffload()
@@ -1851,7 +1868,8 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         playTrack(track, youtubeVideoId, isPreview = true)
     }
 
-    private val samples = SamplePlayers(context, mainScope, dataSourceFactory, platform, object : SamplePlayers.Host {
+    // The files the app writes itself (the hearing test, a mashup) as well as what is online.
+    private val samples = SamplePlayers(context, mainScope, androidx.media3.datasource.DefaultDataSource.Factory(context, dataSourceFactory), platform, object : SamplePlayers.Host {
         override val isPlaying get() = _state.value.isPlaying
         override fun pause() = pause(immediate = true)
         override fun play() = this@AudioPlayerService.play()
@@ -3364,15 +3382,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
             val currentItem = exoPlayer.currentMediaItem ?: return@launch
             val item = currentItem.buildUpon().setUri(audioUrl).build()
 
-            // Restore audio cache
-            val isLocalStream = TrackRef.isLocal(trackId) || audioUrl.startsWith("content://") || audioUrl.startsWith("file://")
-            val mediaSource = if (isLocalStream) {
-                DefaultMediaSourceFactory(androidx.media3.datasource.DefaultDataSource.Factory(context))
-                    .createMediaSource(item)
-            } else {
-                DefaultMediaSourceFactory(cacheDataSourceFactory)
-                    .createMediaSource(item)
-            }
+            val mediaSource = mediaSourceFor(trackId, item)
             AudioOffload.videoMode = false
             applyAudioOffload()
             exoPlayer.setMediaSource(mediaSource)

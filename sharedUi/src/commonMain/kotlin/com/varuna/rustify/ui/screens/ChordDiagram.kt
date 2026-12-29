@@ -41,13 +41,13 @@ enum class Instrument(val title: StringResource, val fretted: Fretted?) {
 
 /** Where the fingers of [chord] go; its name alone when nobody has the hand for it. */
 @Composable
-internal fun ChordDiagram(chord: Chord?, instrument: Instrument, modifier: Modifier = Modifier, faint: Boolean = false) {
+internal fun ChordDiagram(chord: Chord?, notes: List<String>, instrument: Instrument, modifier: Modifier = Modifier, faint: Boolean = false) {
     val ink = if (faint) Color.Gray else Color.White
     val measurer = rememberTextMeasurer()
     val fingering = chord?.let { c -> instrument.fretted?.let { Fingering.of(it, c) } }
-    val said = chord?.name.orEmpty() + fingering?.frets?.joinToString(" ", ": ") { if (it == Fingering.MUTED) "x" else "$it" }.orEmpty()
+    val said = chord?.name(notes).orEmpty() + fingering?.frets?.joinToString(" ", ": ") { if (it == Fingering.MUTED) "x" else "$it" }.orEmpty()
     Column(modifier.semantics { contentDescription = said }, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(chord?.name ?: "–", color = ink, fontWeight = FontWeight.Bold, fontSize = if (faint) 15.sp else 22.sp, maxLines = 1)
+        Text(chord?.name(notes) ?: "–", color = ink, fontWeight = FontWeight.Bold, fontSize = if (faint) 15.sp else 22.sp, maxLines = 1)
         if (chord == null) return@Column
         if (instrument.fretted == null) {
             Canvas(Modifier.weight(1f).aspectRatio(2.6f)) { keys(chord, faint) }

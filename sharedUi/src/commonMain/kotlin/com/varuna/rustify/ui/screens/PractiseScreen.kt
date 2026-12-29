@@ -215,7 +215,7 @@ internal fun Practising(player: PlayerController, insight: SongInsight?, onTuner
                 track == null || id == null || TrackRef.isStream(id) -> Said(stringResource(Res.string.practise_nothing), modifier)
                 insight == null || insight.told -> Said(stringResource(Res.string.practise_listening), modifier)
                 bars.isEmpty() -> Said(stringResource(Res.string.practise_no_beat), modifier)
-                else -> Stand(bars, now, ab.a.takeIf { ab.isLooping }, ab.b, st.isPlaying, ::tapped, modifier)
+                else -> Stand(bars, insight?.spelling(shown) ?: Chord.NOTES, now, ab.a.takeIf { ab.isLooping }, ab.b, st.isPlaying, ::tapped, modifier)
             }
         }
         val tools = @Composable {
@@ -230,7 +230,7 @@ internal fun Practising(player: PlayerController, insight: SongInsight?, onTuner
                 if (player.can(PlayerFeature.SPEED)) Stepper(stringResource(Res.string.practise_speed), "${(speed * 100).toInt()} %", { change(speed - PlaybackSpeed.SPEED_STEP, key) }, { change(speed + PlaybackSpeed.SPEED_STEP, key) })
             }
             if (player.can(PlayerFeature.SPEED)) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Stepper(stringResource(Res.string.practise_key), insight?.key?.let { Chord.of(it)?.up(key)?.name } ?: signed(key), { change(speed, key - 1) }, { change(speed, key + 1) })
+                Stepper(stringResource(Res.string.practise_key), insight?.key?.let { Chord.of(it)?.up(key)?.name(insight.spelling(key)) } ?: signed(key), { change(speed, key - 1) }, { change(speed, key + 1) })
                 Stepper(stringResource(Res.string.practise_capo), if (note.capo == 0) "–" else note.capo.toString(), { if (id != null) notes.change(id) { it.copy(capo = (it.capo - 1).coerceAtLeast(0)) } }, { if (id != null) notes.change(id) { it.copy(capo = (it.capo + 1).coerceAtMost(11)) } })
             }
             val easiest = remember(insight, key) { insight?.chordWeights()?.mapKeys { it.key.up(key) }?.takeIf { it.isNotEmpty() }?.let { Capo.best(it) } }
@@ -291,8 +291,9 @@ internal fun SongPartKind.title(): StringResource = when (this) {
 }
 
 /** The bars, in rows of four or eight as on paper; the one that sounds is kept in sight. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Stand(bars: List<ChartBar>, now: Int, a: Long?, b: Long?, playing: Boolean, onBar: (Int) -> Unit, modifier: Modifier) = BoxWithConstraints(modifier) {
+private fun Stand(bars: List<ChartBar>, notes: List<String>, now: Int, a: Long?, b: Long?, playing: Boolean, onBar: (Int) -> Unit, modifier: Modifier) = BoxWithConstraints(modifier) {
     val across = if (maxWidth > 720.dp) 8 else 4
     val grid = rememberLazyGridState()
     LaunchedEffect(now / across, playing) {
@@ -309,9 +310,11 @@ private fun Stand(bars: List<ChartBar>, now: Int, a: Long?, b: Long?, playing: B
                     .clickable { onBar(i) }.heightIn(min = 58.dp).padding(horizontal = 6.dp, vertical = 4.dp),
             ) {
                 Text(bar.part?.let { stringResource(it.title()) } ?: "${i + 1}", color = if (bar.part != null) AccentColor else Color.Gray, fontSize = 10.sp, maxLines = 1)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    val size = when (bar.chords.size) { 1 -> 20.sp; 2 -> 15.sp; else -> 12.sp }
-                    bar.chords.forEach { (_, chord) -> Text(chord?.name ?: "–", color = Color.White, fontWeight = FontWeight.Bold, fontSize = size, maxLines = 1, softWrap = false) }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    val names = bar.chords.map { it.second?.name(notes) ?: "–" }
+                    // What does not fit in a line goes on to the next.
+                    val size = when { names.size == 1 -> 20.sp; names.sumOf { it.length + 1 } <= 8 -> 15.sp; else -> 12.sp }
+                    names.forEach { name -> Text(name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = size, maxLines = 1, softWrap = false) }
                 }
             }
         }
@@ -324,16 +327,17 @@ private fun Fingers(insight: SongInsight, bars: List<ChartBar>, now: Int, positi
     val i = insight.chords.indexOfLast { it[0] <= positionMs }
     val sounding = insight.chords.getOrNull(i)?.let { Chord.of(it[1].toInt()) }?.up(moved)
     val next = insight.chords.drop(i + 1).firstNotNullOfOrNull { Chord.of(it[1].toInt()) }?.up(moved)
+    val notes = insight.spelling(moved)
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Instrument.entries.forEach { one ->
             FilterChip(settings.instrument == one, { settings.instrument = one; settings.keep() }, { Text(stringResource(one.title)) })
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-        ChordDiagram(sounding ?: next, settings.instrument, Modifier.height(130.dp).weight(1f, fill = false))
+        ChordDiagram(sounding ?: next, notes, settings.instrument, Modifier.height(130.dp).weight(1f, fill = false))
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(stringResource(Res.string.chord_next), color = Color.Gray, fontSize = 11.sp)
-            ChordDiagram(next, settings.instrument, Modifier.height(90.dp), faint = true)
+            ChordDiagram(next, notes, settings.instrument, Modifier.height(90.dp), faint = true)
         }
     }
 }

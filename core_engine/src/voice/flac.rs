@@ -58,13 +58,15 @@ pub struct Writer<W: Write + Seek> {
     waiting: Vec<Vec<i32>>,
     frames: u64,
     samples: u64,
+    /// The smallest frame and the largest, in bytes.
+    sizes: (u32, u32),
     tagged: bool,
 }
 
 impl<W: Write + Seek> Writer<W> {
     pub fn new(mut out: W, rate: u32, channels: usize) -> io::Result<Self> {
-        out.write_all(&header(rate, channels, 0))?;
-        Ok(Writer { out, rate, channels, waiting: vec![Vec::new(); channels], frames: 0, samples: 0, tagged: false })
+        out.write_all(&header(rate, channels, 0, (0, 0)))?;
+        Ok(Writer { out, rate, channels, waiting: vec![Vec::new(); channels], frames: 0, samples: 0, sizes: (u32::MAX, 0), tagged: false })
     }
 
     /// With what it is written after the first block: `TITLE`, `ARTIST` and so on.
@@ -80,13 +82,13 @@ impl<W: Write + Seek> Writer<W> {
         text(&mut said, "Rustify");
         said.extend((tags.len() as u32).to_le_bytes());
         tags.iter().for_each(|(k, v)| text(&mut said, &format!("{k}={v}")));
-        let mut start = header(rate, channels, 0);
+        let mut start = header(rate, channels, 0, (0, 0));
         start[4] = 0;
         out.write_all(&start)?;
         // The last block of metadata, and a comment.
         out.write_all(&(0x8400_0000 | said.len() as u32).to_be_bytes())?;
         out.write_all(&said)?;
-        Ok(Writer { out, rate, channels, waiting: vec![Vec::new(); channels], frames: 0, samples: 0, tagged: true })
+        Ok(Writer { out, rate, channels, waiting: vec![Vec::new(); channels], frames: 0, samples: 0, sizes: (u32::MAX, 0), tagged: true })
     }
 
     /// Interleaved samples, -1..1; what is louder is clipped.
@@ -109,7 +111,10 @@ impl<W: Write + Seek> Writer<W> {
         }
         // How long it is, now that it is known: without it nobody can seek in it.
         self.out.seek(SeekFrom::Start(0))?;
-        let mut start = header(self.rate, self.channels, self.samples);
+        // And how large its frames get: Android's player gives its decoder 32 KiB for each when it is not said, and those
+        // of eight channels are larger.
+        let sizes = if self.frames > 0 { self.sizes } else { (0, 0) };
+        let mut start = header(self.rate, self.channels, self.samples, sizes);
         if self.tagged {
             start[4] = 0;
         }
@@ -137,6 +142,8 @@ impl<W: Write + Seek> Writer<W> {
         let crc = crc16(&bits.out);
         bits.put(u64::from(crc), 16);
         self.out.write_all(&bits.out)?;
+        let size = bits.out.len() as u32;
+        self.sizes = (self.sizes.0.min(size), self.sizes.1.max(size));
         self.waiting.iter_mut().for_each(|q| drop(q.drain(..n)));
         self.frames += 1;
         self.samples += n as u64;
@@ -145,14 +152,14 @@ impl<W: Write + Seek> Writer<W> {
 }
 
 /// `fLaC` and the one block of metadata that has to be there.
-fn header(rate: u32, channels: usize, samples: u64) -> Vec<u8> {
+fn header(rate: u32, channels: usize, samples: u64, sizes: (u32, u32)) -> Vec<u8> {
     let mut bits = Bits { out: b"fLaC".to_vec(), held: 0, n: 0 };
     bits.put(0x80, 8); // the last block of metadata, STREAMINFO
     bits.put(34, 24);
     bits.put(BLOCK as u64, 16);
     bits.put(BLOCK as u64, 16);
-    bits.put(0, 24); // the frames' sizes, not said
-    bits.put(0, 24);
+    bits.put(sizes.0.into(), 24);
+    bits.put(sizes.1.into(), 24);
     bits.put(u64::from(rate), 20);
     bits.put(channels as u64 - 1, 3);
     bits.put(15, 5);
@@ -427,6 +434,23 @@ mod tests {
             assert_eq!(&bytes[49..49 + end.len()], end, "{rate}");
             assert_eq!(crc8(&bytes[42..49 + end.len()]), bytes[49 + end.len()], "{rate}");
         }
+    }
+
+    #[test]
+    fn the_header_says_how_large_the_frames_are() {
+        let mut seed = 7u32;
+        let noise: Vec<f32> = (0..BLOCK * 2 * 8)
+            .map(|_| {
+                seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+                (seed >> 16) as f32 / 32_768.0 - 1.0
+            })
+            .collect();
+        let bytes = written(&noise, 44_100, 8);
+        let said = |at: usize| u32::from_be_bytes([0, bytes[at], bytes[at + 1], bytes[at + 2]]) as usize;
+        let (least, most) = (said(12), said(15));
+        assert_eq!(least + most, bytes.len() - 42);
+        assert!(most > 32_768, "{most}");
+        assert_eq!(&written(&[], 44_100, 8)[12..18], [0; 6]);
     }
 
     #[test]

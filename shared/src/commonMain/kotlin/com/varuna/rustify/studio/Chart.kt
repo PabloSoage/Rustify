@@ -44,6 +44,10 @@ private const val EARLY_MS = 120L
 private fun SongInsight.chordBefore(ms: Long, transpose: Int): Chord? =
     chords.lastOrNull { it[0] <= ms }?.let { Chord.of(it[1].toInt()) }?.up(transpose)
 
+/** The notes as they are written in this song once it is moved up by [transpose]. */
+fun SongInsight.spelling(transpose: Int = 0): List<String> =
+    SongInsight.notesOf(key?.takeIf { it in 0 until SongInsight.NO_CHORD }?.let { (it % 12 + transpose).mod(12) + it / 12 * 12 })
+
 /** How long each chord of it sounds. */
 fun SongInsight.chordWeights(): Map<Chord, Long> {
     val out = LinkedHashMap<Chord, Long>()
@@ -60,18 +64,19 @@ fun chordPro(title: String, artist: String, insight: SongInsight, lyrics: List<L
         fun tag(name: String, value: String) { if (value.isNotBlank()) append("{$name: ${value.replace("}", ")")}}\n") }
         tag("title", title)
         tag("artist", artist)
-        insight.key?.let { key -> Chord.of(key)?.let { tag("key", it.up(transpose).name.plain()) } }
+        insight.key?.let { key -> Chord.of(key)?.let { tag("key", it.up(transpose).name(insight.spelling(transpose)).plain()) } }
         insight.bpm?.let { tag("tempo", it.toInt().toString()) }
         insight.meter?.let { tag("time", "$it/4") }
         if (capo > 0) tag("capo", capo.toString())
         append('\n')
-        val changes = insight.chords.mapNotNull { (at, number) -> Chord.of(number.toInt())?.let { at to it.up(transpose - capo).name.plain() } }
+        val notes = insight.spelling(transpose - capo)
+        val changes = insight.chords.mapNotNull { (at, number) -> Chord.of(number.toInt())?.let { at to it.up(transpose - capo).name(notes).plain() } }
         val sung = lyrics.filter { it.text.isNotBlank() }
         if (sung.isEmpty()) {
             var part: SongPartKind? = null
             insight.chart(transpose - capo).chunked(4).forEach { row ->
                 row.firstNotNullOfOrNull { it.part }?.let { if (it != part) append("\n{comment: ${it.name.lowercase().replaceFirstChar(Char::uppercase)}}\n"); part = it }
-                append(row.joinToString(" | ", "| ", " |\n") { bar -> bar.chords.joinToString(" ") { "[${it.second?.name?.plain() ?: "N.C."}]" } })
+                append(row.joinToString(" | ", "| ", " |\n") { bar -> bar.chords.joinToString(" ") { "[${it.second?.name(notes)?.plain() ?: "N.C."}]" } })
             }
             return@buildString
         }

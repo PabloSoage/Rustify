@@ -69,7 +69,7 @@ class HomeByServiceTest {
     @Composable
     private fun Home(mode: HomeFeedMode, connected: Boolean = false) = HomeScreen(
         spotifyRepo = nobody, browseSections = sections, isRunning = false, errorMessage = null, onRetry = {}, onItemClick = {}, onSettingsClick = {},
-        onDownloadsClick = {}, onNewReleasesClick = {}, onMetricsClick = {},
+        onToolsClick = {}, onDownloadsClick = {}, onNewReleasesClick = {}, onMetricsClick = {},
         feedMode = mode,
         youtube = HomeYouTube(youtube, false, false, connected, null, {}, {}, { _, _ -> }, { _, _ -> }, { _, _ -> }, { _, _ -> }),
     )

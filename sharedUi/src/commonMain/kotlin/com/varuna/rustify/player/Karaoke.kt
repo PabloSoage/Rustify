@@ -142,16 +142,21 @@ object Karaoke {
 
     /** The song's copy without its voice, while one is singing and when it is there. */
     suspend fun copyOf(dir: String, track: FullTrack): String? {
-        val id = track.id?.takeIf { _on.value && worthIt(track) } ?: return null
+        val id = track.id?.takeIf { _on.value && worthIt(track) && it !in unplayable } ?: return null
         return SongInsights.asked("voiceState") { CoreRequests.voiceState(dir, id, _apart.value == Apart.PARTS) }?.song?.path
     }
+
+    /** Songs whose copy the player of this device could not play, and why. */
+    private val unplayable = HashMap<String, String>()
+
+    /** The copy of [trackId] does not play here: until the app starts again it sounds as it is. True the first time it is said. Main thread only. */
+    fun cannotPlay(trackId: String, why: String): Boolean = unplayable.put(trackId, why) == null
 
     fun worthIt(track: FullTrack): Boolean = track.durationMs <= LONGEST_MS && when (track.id?.let(TrackRef::parse)) {
         null, is TrackRef.Radio, is TrackRef.Episode -> false
         is TrackRef.Local, is TrackRef.Spotify, is TrackRef.SpotifyLocal, is TrackRef.Ytm -> true
     }
 
-    /** Another recording is played as [trackId] now: the copy of the last one goes. */
     /** Where the songs taken apart are, once a player is there. */
     var folder: String? = null
         private set
@@ -159,6 +164,7 @@ object Karaoke {
     /** [part] of the song apart now (in the order of [Mix]) as a stereo FLAC, for whoever asks to copy and delete. */
     suspend fun alone(trackId: String, part: Int): AppFile = appFileAt(CoreRequests.voicePart(checkNotNull(folder), trackId, part))
 
+    /** Another recording is played as [trackId] now: the copy of the last one goes. */
     suspend fun forget(dir: String, trackId: String) {
         SongInsights.asked("voiceForget") { CoreRequests.voiceForget(dir, trackId) }
     }
@@ -183,6 +189,7 @@ object Karaoke {
                 }
                 now == null -> Unit
                 !worthIt(now.track) -> _state.value = State.NotThis
+                now.track.id in unplayable -> _state.value = State.Failed(unplayable[now.track.id].orEmpty())
                 // Only its voice came apart: back to the song as it is, to take it apart whole.
                 now.sung && parts && !now.inParts -> stage.changeSource()
                 // It plays the copy now, so the next one's turn.

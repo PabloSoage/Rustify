@@ -82,8 +82,8 @@ private fun ToolPage(title: String, bottomPadding: Dp, onBack: () -> Unit, conte
             Text(title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = bottomPadding + 16.dp)
-                .widthIn(max = 720.dp).align(Alignment.CenterHorizontally),
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).wrapContentWidth().widthIn(max = 752.dp).fillMaxWidth()
+                .padding(horizontal = 16.dp).padding(bottom = bottomPadding + 16.dp),
             content = content,
         )
     }

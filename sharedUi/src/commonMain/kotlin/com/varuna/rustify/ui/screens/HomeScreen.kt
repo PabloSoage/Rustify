@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.Construction
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Map
@@ -89,6 +90,7 @@ fun HomeScreen(
     onRetry: () -> Unit,
     onItemClick: (BrowseSectionItem) -> Unit,
     onSettingsClick: () -> Unit,
+    onToolsClick: () -> Unit,
     onDownloadsClick: () -> Unit,
     onNewReleasesClick: () -> Unit,
     onMetricsClick: () -> Unit,
@@ -199,6 +201,7 @@ fun HomeScreen(
                         val newReleasesLabel = stringResource(Res.string.home_new_releases)
                         val metricsLabel = stringResource(Res.string.home_metrics)
                         val webPlayerLabel = stringResource(Res.string.web_player_title)
+                        val toolsLabel = stringResource(Res.string.tools)
                         val downloadsLabel = stringResource(Res.string.home_downloads)
                         val settingsLabel = stringResource(Res.string.home_settings)
                         val jamLabel = stringResource(Res.string.jam_title)
@@ -232,6 +235,7 @@ fun HomeScreen(
                                 AppMenuItem(metricsLabel, Icons.Default.BarChart) { menuOpen = false; onMetricsClick() }
                                 AppMenuItem(downloadsLabel, Icons.Default.FileDownload, badge = activeDownloads) { menuOpen = false; onDownloadsClick() }
                                 AppMenuItem(devicesLabel, Icons.Default.Devices) { menuOpen = false; showDevices = true }
+                                AppMenuItem(toolsLabel, Icons.Default.Construction) { menuOpen = false; onToolsClick() }
                                 AppMenuItem(webPlayerLabel, Icons.Default.Public) { menuOpen = false; onWebPlayerClick() }
                                 AppMenuDivider()
                                 AppMenuItem(settingsLabel, Icons.Default.Settings) { menuOpen = false; onSettingsClick() }
