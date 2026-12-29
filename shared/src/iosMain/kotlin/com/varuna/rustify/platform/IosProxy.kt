@@ -8,6 +8,7 @@ import platform.Network.nw_proxy_config_create_http_connect
 import platform.Network.nw_proxy_config_create_socksv5
 import platform.Network.nw_proxy_config_set_username_and_password
 import platform.Network.nw_proxy_config_t
+import platform.Network.setProxyConfigurations
 import platform.UIKit.UIDevice
 import kotlin.concurrent.Volatile
 

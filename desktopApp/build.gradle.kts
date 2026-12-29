@@ -202,7 +202,6 @@ val copyRustCoreDesktop = tasks.register<Copy>("copyRustCoreDesktop") {
 compose.desktop {
     application {
         mainClass = "com.varuna.rustify.desktop.MainKt"
-        providers.gradleProperty("rustify.jdk").orNull?.let { javaHome = it }
         // Java's own choice for a PC is a server's: a heap that starts at 1/64 of the machine's memory
         // and a collector with a thread per core. Measured on a 32-thread PC with 64 GB (docs 37): 990 MB
         // taken by an app that keeps under 100 MB of objects, 399 with these and the archive below.

@@ -337,10 +337,13 @@ fun main(args: Array<String>) {
         ) {
             // Narrower or shorter than this and the tablet layout gives way to the phone's.
             LaunchedEffect(Unit) {
-                window.minimumSize = java.awt.Dimension(
+                val least = java.awt.Dimension(
                     WindowMemory.MIN_SIZE.width.value.toInt(),
                     WindowMemory.MIN_SIZE.height.value.toInt(),
                 )
+                // Told before the window has its own size, Java gives it this one, and it would be the one remembered.
+                withTimeoutOrNull(2_000) { while (window.width < least.width || window.height < least.height) delay(20) }
+                window.minimumSize = least
             }
             // Kept as the user leaves it, a moment after they stop moving it.
             LaunchedEffect(windowState) {

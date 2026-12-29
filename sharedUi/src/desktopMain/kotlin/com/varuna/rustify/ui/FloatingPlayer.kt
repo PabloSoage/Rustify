@@ -183,17 +183,22 @@ object FloatingPlayer {
                     modifier = Modifier.fillMaxHeight().aspectRatio(1f).clip(RoundedCornerShape(6.dp)).background(Color.DarkGray).clickable(onClick = onRaise),
                 )
                 Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Line(track?.name ?: "Rustify", Color.White, FontWeight.Bold)
-                            Line(track?.artists.orEmpty().joinToString(", ") { it.name }, Color.LightGray)
-                        }
+                    val keys = @Composable {
                         Key(Icons.Default.SkipPrevious, stringResource(Res.string.widget_previous), track != null) { player.skipToPrevious() }
                         Key(if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, stringResource(if (playing) Res.string.tile_pause else Res.string.tile_play), track != null) { player.togglePlayPause() }
                         Key(Icons.Default.SkipNext, stringResource(Res.string.widget_next), track != null) { player.skipToNext() }
                         Key(Icons.Default.AspectRatio, stringResource(Res.string.floating_size), true, onSize)
                         Key(Icons.Default.Close, stringResource(Res.string.floating_close), true, onClose)
                     }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Line(track?.name ?: "Rustify", Color.White, FontWeight.Bold)
+                            Line(track?.artists.orEmpty().joinToString(", ") { it.name }, Color.LightGray)
+                        }
+                        if (size == Size.SMALL) keys()
+                    }
+                    // The names have the whole width where there is height for the buttons under them.
+                    if (size != Size.SMALL) Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { keys() }
                     if (!apart) Text(lines.getOrNull(sung)?.text.orEmpty(), color = AccentColor, fontSize = 13.sp, lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.height(32.dp).padding(top = 2.dp))
                 }
             }
