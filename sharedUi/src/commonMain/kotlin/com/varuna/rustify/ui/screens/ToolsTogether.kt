@@ -43,6 +43,7 @@ import com.varuna.rustify.platform.currentTimeMillis
 import com.varuna.rustify.player.LocalPlayer
 import com.varuna.rustify.player.PlayerController
 import com.varuna.rustify.player.shownState
+import com.varuna.rustify.sync.MyServer
 import com.varuna.rustify.ui.*
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.ui.theme.AccentColor
@@ -65,7 +66,10 @@ internal fun ColumnScope.PartyTool() {
     val failed by Party.failed.collectAsState()
     SettingsCard(horizontalAlignment = Alignment.CenterHorizontally) {
         Hint(stringResource(if (platform.kind == AppPlatform.Kind.WEB) Res.string.party_desc else Res.string.party_web_only))
-        if (platform.kind != AppPlatform.Kind.WEB) return@SettingsCard
+        if (platform.kind != AppPlatform.Kind.WEB) {
+            MyServer.place(platform.prefs())?.address?.let { mine -> TextButton({ platform.openUrl(mine) }) { Text(mine, color = AccentColor) } }
+            return@SettingsCard
+        }
         Spacer(Modifier.height(10.dp))
         val code = party.code
         if (party.open && code != null) {
