@@ -84,6 +84,9 @@ interface AppPlatform {
      */
     suspend fun ensureLocalNetwork(): Boolean = true
 
+    /** Opens the small player that stays over the other windows, or null where there is none. */
+    val floatPlayer: (() -> Unit)? get() = null
+
     /** Opens the system's application details settings page (e.g. to grant permissions). */
     fun openAppSettings() {}
 

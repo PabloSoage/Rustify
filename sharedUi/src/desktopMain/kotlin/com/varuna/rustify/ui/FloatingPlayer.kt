@@ -4,6 +4,7 @@ package com.varuna.rustify.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -25,6 +26,13 @@ import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.ui.text.style.TextAlign
+import com.varuna.rustify.ui.components.SpotifyLikeButton
+import com.varuna.rustify.ui.components.formatDuration
+import com.varuna.rustify.ui.components.rememberHearts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -42,6 +50,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
@@ -80,9 +89,9 @@ object FloatingPlayer {
     private const val SIZE = "floating_size"
 
     /** How much bigger everything is drawn, the height before that, and how many lines of the lyrics around the one sung. */
-    private enum class Size(val scale: Float, val height: Int, val before: Int, val after: Int) {
-        SMALL(1f, 112, 0, 0), MEDIUM(1.25f, 156, 0, 1), LARGE(1.6f, 206, 1, 2);
-        val awt get() = Dimension((400 * scale).toInt(), (height * scale).toInt())
+    internal enum class Size(val scale: Float, val height: Int, val before: Int, val after: Int) {
+        SMALL(1f, 116, 0, 0), MEDIUM(1.25f, 140, 0, 1), LARGE(1.6f, 172, 1, 1);
+        val awt get() = Dimension((420 * scale).toInt(), (height * scale).toInt())
     }
 
     var open by mutableStateOf(false)
@@ -105,16 +114,24 @@ object FloatingPlayer {
         return if (seen) Point(x.toInt(), y.toInt()) else Point(room.x + room.width - size.width, room.y + room.height - size.height)
     }
 
-    /** Growing in a corner does not put half of it outside. */
+    /** Where a window at [now] goes when it becomes [new]: the corner nearest to one of [room]'s stays where it is, all of it inside. */
+    internal fun resized(now: Rectangle, new: Dimension, room: Rectangle): Rectangle {
+        val right = now.centerX > room.centerX
+        val low = now.centerY > room.centerY
+        val x = if (right) now.x + now.width - new.width else now.x
+        val y = if (low) now.y + now.height - new.height else now.y
+        return Rectangle(
+            x.coerceIn(room.x, maxOf(room.x, room.x + room.width - new.width)),
+            y.coerceIn(room.y, maxOf(room.y, room.y + room.height - new.height)),
+            new.width, new.height,
+        )
+    }
+
     private fun ComposeWindow.resizeTo(new: Dimension) {
         if (size == new) return
         val screen = graphicsConfiguration.bounds
         val edge = toolkit.getScreenInsets(graphicsConfiguration)
-        setBounds(
-            x.coerceIn(screen.x + edge.left, maxOf(screen.x + edge.left, screen.x + screen.width - edge.right - new.width)),
-            y.coerceIn(screen.y + edge.top, maxOf(screen.y + edge.top, screen.y + screen.height - edge.bottom - new.height)),
-            new.width, new.height,
-        )
+        bounds = resized(bounds, new, Rectangle(screen.x + edge.left, screen.y + edge.top, screen.width - edge.left - edge.right, screen.height - edge.top - edge.bottom))
     }
 
     /** [content]'s locals are the main window's: this is called inside them, with the theme. */
@@ -157,57 +174,78 @@ object FloatingPlayer {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density * size.scale, density.fontScale)) {
                 WindowDraggableArea {
+                    val state = player.shownState()
+                    val track by remember { derivedStateOf { state.value.currentTrack } }
                     Player(player, size, onRaise, onSize = {
                         size = Size.entries[(size.ordinal + 1) % Size.entries.size]
                         prefs.putInt(SIZE, size.ordinal)
-                    }) { show(prefs, false) }
+                    }, onClose = { show(prefs, false) }, lines = lyrics(track))
                 }
             }
         }
     }
 
     @Composable
-    private fun Player(player: PlayerController, size: Size, onRaise: () -> Unit, onSize: () -> Unit, onClose: () -> Unit) {
+    internal fun Player(player: PlayerController, size: Size, onRaise: () -> Unit, onSize: () -> Unit, onClose: () -> Unit, lines: List<LyricLine>) {
         val state = player.shownState()
         val track by remember { derivedStateOf { state.value.currentTrack } }
         val playing by remember { derivedStateOf { state.value.isPlaying } }
+        val shuffle by remember { derivedStateOf { state.value.isShuffle } }
+        val repeat by remember { derivedStateOf { state.value.isRepeat } }
+        val seconds by remember { derivedStateOf { state.value.positionMs / 1000 } }
         val seek = remember(track?.id) { MiniSeek() }
-        val lines = lyrics(track)
         val sung by remember(lines) { derivedStateOf { lines.indexOfLast { it.timeMs <= state.value.positionMs } } }
-        // Its own rows for the lyrics, when it is big enough and the song has them; without them the cover takes the room.
-        val apart = size != Size.SMALL && lines.isNotEmpty()
+        val hearts = rememberHearts()
         Column(Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).background(AppBackground)) {
-            Row(Modifier.then(if (apart) Modifier.height(92.dp) else Modifier.weight(1f)).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f)) {
+                // Edge to edge: the corner is the window's own.
                 AsyncImage(
                     model = track?.effectiveCoverUrl(), contentDescription = null, contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxHeight().aspectRatio(1f).clip(RoundedCornerShape(6.dp)).background(Color.DarkGray).clickable(onClick = onRaise),
+                    modifier = Modifier.fillMaxHeight().aspectRatio(1f).background(Color.DarkGray).clickable(onClick = onRaise),
                 )
-                Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                    val keys = @Composable {
-                        Key(Icons.Default.SkipPrevious, stringResource(Res.string.widget_previous), track != null) { player.skipToPrevious() }
-                        Key(if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, stringResource(if (playing) Res.string.tile_pause else Res.string.tile_play), track != null) { player.togglePlayPause() }
-                        Key(Icons.Default.SkipNext, stringResource(Res.string.widget_next), track != null) { player.skipToNext() }
-                        Key(Icons.Default.AspectRatio, stringResource(Res.string.floating_size), true, onSize)
-                        Key(Icons.Default.Close, stringResource(Res.string.floating_close), true, onClose)
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
+                Column(Modifier.weight(1f).fillMaxHeight().padding(start = 12.dp, end = 6.dp, top = 6.dp)) {
+                    Row {
+                        Column(Modifier.weight(1f).padding(top = 2.dp)) {
                             Line(track?.name ?: "Rustify", Color.White, FontWeight.Bold)
                             Line(track?.artists.orEmpty().joinToString(", ") { it.name }, Color.LightGray)
                         }
-                        if (size == Size.SMALL) keys()
+                        Key(Icons.Default.AspectRatio, stringResource(Res.string.floating_size), true, tint = Color.Gray, big = 24, onClick = onSize)
+                        Key(Icons.Default.Close, stringResource(Res.string.floating_close), true, tint = Color.Gray, big = 24, onClick = onClose)
                     }
-                    // The names have the whole width where there is height for the buttons under them.
-                    if (size != Size.SMALL) Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { keys() }
-                    if (!apart) Text(lines.getOrNull(sung)?.text.orEmpty(), color = AccentColor, fontSize = 13.sp, lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.height(32.dp).padding(top = 2.dp))
-                }
-            }
-            if (apart) Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp), verticalArrangement = Arrangement.SpaceEvenly) {
-                for (i in sung - size.before..sung + size.after) {
-                    Text(
-                        lines.getOrNull(i)?.text.orEmpty(), color = if (i == sung) AccentColor else Color.Gray, fontSize = if (i == sung) 16.sp else 13.sp,
-                        lineHeight = 19.sp, fontWeight = FontWeight.Bold.takeIf { i == sung }, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
+                    Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
+                        if (lines.isNotEmpty()) for (i in sung - size.before..sung + size.after) {
+                            Text(
+                                lines.getOrNull(i)?.text.orEmpty(), color = if (i == sung) AccentColor else Color.Gray, fontSize = if (i == sung) 14.sp else 12.sp,
+                                lineHeight = 17.sp, fontWeight = FontWeight.Bold.takeIf { i == sung }, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth().height(34.dp), verticalAlignment = Alignment.CenterVertically) {
+                        val some = track != null
+                        Key(
+                            if (repeat) Icons.Default.Repeat else Icons.Default.Shuffle, stringResource(Res.string.cd_playback_mode), some,
+                            tint = if (shuffle || repeat) AccentColor else Color.White, icon = 18,
+                        ) { player.cyclePlaybackMode() }
+                        Key(Icons.Default.SkipPrevious, stringResource(Res.string.widget_previous), some) { player.skipToPrevious() }
+                        // Not an IconButton: its background would be as big as a finger, whatever its size.
+                        Box(
+                            Modifier.padding(horizontal = 6.dp).size(30.dp).clip(CircleShape).background(if (some) Color.White else Color.Gray)
+                                .clickable(enabled = some, role = Role.Button, onClick = player::togglePlayPause),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                if (playing) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                stringResource(if (playing) Res.string.tile_pause else Res.string.tile_play), Modifier.size(20.dp), Color.Black,
+                            )
+                        }
+                        Key(Icons.Default.SkipNext, stringResource(Res.string.widget_next), some) { player.skipToNext() }
+                        val whole = track?.durationMs ?: 0
+                        Text(
+                            if (whole > 0) formatDuration((seconds * 1000).toInt()) + " / " + formatDuration(whole) else "",
+                            color = Color.Gray, fontSize = 11.sp, maxLines = 1, softWrap = false, textAlign = TextAlign.End, modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+                        )
+                        track?.takeIf(hearts::canSave)?.let { SpotifyLikeButton(hearts.isSaved(it), { hearts.toggle(it) }) }
+                    }
                 }
             }
             MiniSeekBar(seek, { state.value.positionMs }, track?.durationMs?.toLong() ?: 0L, player::seekTo, Modifier.fillMaxWidth().height(12.dp))
@@ -232,7 +270,7 @@ object FloatingPlayer {
         Text(text, color = color, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = weight, maxLines = 1, overflow = TextOverflow.Ellipsis)
 
     @Composable
-    private fun Key(icon: ImageVector, name: String, enabled: Boolean, onClick: () -> Unit) {
-        IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(28.dp)) { Icon(icon, contentDescription = name, tint = Color.White, modifier = Modifier.size(20.dp)) }
+    private fun Key(image: ImageVector, name: String, enabled: Boolean, tint: Color = Color.White, big: Int = 30, icon: Int = big - 8, onClick: () -> Unit) {
+        IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(big.dp)) { Icon(image, contentDescription = name, tint = tint, modifier = Modifier.size(icon.dp)) }
     }
 }

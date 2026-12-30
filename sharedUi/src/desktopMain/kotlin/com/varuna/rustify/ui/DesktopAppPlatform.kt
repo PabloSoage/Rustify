@@ -70,6 +70,8 @@ class DesktopAppPlatform(override val systemCountry: String) : AppPlatform {
         _toasts.value = ToastMessage(message, long, ++serial)
     }
 
+    override val floatPlayer: () -> Unit = { FloatingPlayer.show(prefs(), true) }
+
     override fun openUrl(url: String) {
         runCatching { Desktop.getDesktop().browse(URI(url)) }
             .onFailure { Log.w("DesktopAppPlatform", "could not open $url: ${it.message}") }

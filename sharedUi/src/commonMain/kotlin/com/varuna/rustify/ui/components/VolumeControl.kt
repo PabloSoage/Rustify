@@ -8,6 +8,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeDown
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
@@ -27,6 +28,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.varuna.rustify.player.PlayerController
+import com.varuna.rustify.ui.LocalAppPlatform
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.ui.theme.AccentColor
 import org.jetbrains.compose.resources.stringResource
@@ -61,5 +63,8 @@ fun VolumeControl(player: PlayerController, modifier: Modifier = Modifier) {
             level, { player.setVolume(it) }, Modifier.width(110.dp).height(24.dp).semantics { contentDescription = name },
             colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = AccentColor, inactiveTrackColor = Color(0xFF555555)),
         )
+        LocalAppPlatform.current.floatPlayer?.let { open ->
+            IconButton(open) { Icon(Icons.Default.PictureInPictureAlt, stringResource(Res.string.floating_player), tint = Color.LightGray) }
+        }
     }
 }
