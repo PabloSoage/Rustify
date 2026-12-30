@@ -184,10 +184,10 @@ fun YouTubeMappingDialog(
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        yt.title + (if (yt.id == currentAltId && currentAltId.isNotBlank()) "  · " + stringResource(Res.string.match_now_this) else ""),
+                                        yt.title + (if (yt.id == currentAltId && currentAltId.isNotBlank()) " · " + stringResource(Res.string.match_now_this) else ""),
                                         maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold, fontSize = 14.sp
                                     )
-                                    Text(listOfNotNull(yt.author, yt.durationSec.takeIf { it > 0 }?.let { "${it / 60}:${(it % 60).toString().padStart(2, '0')}" }).joinToString(" · "), fontSize = 12.sp, color = Color.Gray)
+                                    Text(listOfNotNull(yt.author.ifBlank { null }, yt.durationSec.takeIf { it > 0 }?.let { "${it / 60}:${(it % 60).toString().padStart(2, '0')}" }).joinToString(" · "), fontSize = 12.sp, color = Color.Gray)
                                 }
                                 
                                 // Preview play button

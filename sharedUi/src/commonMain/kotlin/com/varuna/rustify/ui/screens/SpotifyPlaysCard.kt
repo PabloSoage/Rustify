@@ -9,7 +9,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -124,7 +123,7 @@ private fun <S> PlaysCard(
                         onSwitch(it)
                         if (it) syncNow()
                     },
-                    colors = SwitchDefaults.colors(checkedTrackColor = AccentColor),
+                    colors = com.varuna.rustify.ui.theme.RustifySwitch.colors(),
                 )
             }
             Text(stringResource(description), color = Color.Gray, fontSize = 12.sp)

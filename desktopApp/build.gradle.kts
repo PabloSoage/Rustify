@@ -370,4 +370,16 @@ if (shippedJdk != null) {
             check(result == 0) { "Could not write the archive of the app's classes" }
         }
     }
+    // dpkg and rpm keep the jars' date by SOURCE_DATE_EPOCH; a .dmg has to be told.
+    val dates = rootProject.file("tools/desktop/dmg-dates.sh")
+    val images = layout.buildDirectory.dir("compose/binaries/main/dmg")
+    if (System.getenv("SOURCE_DATE_EPOCH") != null) tasks.matching { it.name == "packageDmg" }.configureEach {
+        inputs.file(dates)
+        doLast {
+            images.get().asFile.listFiles { file -> file.extension == "dmg" }.orEmpty().forEach { dmg ->
+                val result = ProcessBuilder("bash", dates.absolutePath, dmg.absolutePath).inheritIO().start().waitFor()
+                check(result == 0) { "Could not date the files of $dmg" }
+            }
+        }
+    }
 }

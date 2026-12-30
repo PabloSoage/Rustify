@@ -533,7 +533,8 @@ fun TrackOptionsMenuBottomSheet(
                 if (canSavePictures) SavePictures(track, canvasUrl, onDismiss)
 
                 // Blocklist (`23` §2): never from the radio, stepped over in the queue.
-                if (!track.id.isNullOrBlank()) {
+                // Nothing chooses a station or an episode by itself.
+                if (!track.id.isNullOrBlank() && !TrackRef.isStream(track.id)) {
                     val blocked by com.varuna.rustify.player.Blocklist.lists.collectAsState()
                     androidx.compose.runtime.LaunchedEffect(Unit) { com.varuna.rustify.player.Blocklist.current(platform.prefs()) }
                     val songBlocked = blocked.blocksTrack(track.id)

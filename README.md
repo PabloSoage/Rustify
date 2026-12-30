@@ -159,7 +159,7 @@ desktop and iOS builds are **not signed** with a paid certificate, so the system
 | **Android** 10+ | `Rustify-<version>-android-arm64-v8a.apk` (most phones), `-armeabi-v7a` (older 32-bit), `-x86_64` (emulators) | Allow installing from your browser or file manager. Updates install over the previous version, and the app can update itself. |
 | **Wear OS** 3+ | `Rustify-<version>-wear-os.apk` | A companion for the watch, see below. |
 | **Windows** 10/11 x64 | `-windows-x86_64.msi` or `-setup.exe`, or `-portable.zip` | SmartScreen: *More info → Run anyway*. The portable build keeps its data next to itself. |
-| **Linux** x64 / arm64 | `.deb`, `.rpm`, `.AppImage` or `-portable.tar.gz` | The Spotify sign-in window uses WebKitGTK 4.1 (`libwebkit2gtk-4.1-0` on Debian/Ubuntu); without it, paste the cookie instead. Ubuntu 22.04, Debian 12 or newer (glibc 2.35). |
+| **Linux** x64 / arm64 | `.deb`, `.rpm`, `.AppImage` or `-portable.tar.gz` | With Nix, `nix run github:PabloSoage/Rustify`. The Spotify sign-in window uses WebKitGTK 4.1 (`libwebkit2gtk-4.1-0` on Debian/Ubuntu); without it, paste the cookie instead. Ubuntu 22.04, Debian 12 or newer (glibc 2.35). |
 | **macOS** Apple Silicon / Intel | `-macos-arm64.dmg` / `-macos-x86_64.dmg` | Gatekeeper: right-click the app → *Open* the first time (or `xattr -dr com.apple.quarantine /Applications/Rustify.app`). |
 | **Terminal**, on Windows, Linux and macOS | `rustify-tui-<version>-<system>.zip` or `.tar.gz` | Unpack it and run `rustify-tui`. See below. |
 | **iOS** 16+ | `-ios-unsigned.ipa` | Install with [AltStore](https://altstore.io) or [SideStore](https://sidestore.io), which sign it with your own Apple ID. |
@@ -523,6 +523,9 @@ In the menu of Home, on every platform. What one cannot do says so.
   playlist, under it. Both from the public catalogue, no account needed.
 - **Artist pages** — Top tracks, discography, fans also like, and *About*: monthly listeners, world
   rank, biography, the cities that listen most and upcoming concerts.
+- **Coming soon** — Records that the artists you follow have announced, with their dates, from MusicBrainz.
+- **This day, years ago** — On Home, what you were listening to one, two or five years ago today, as a list to play.
+- **A playlist in a file** — As XSPF or JSON for other players, besides M3U and the DJ programs.
 - **New Releases & full discographies** — Latest releases grouped by when they actually came out
   (Spotify gives dates at three precisions, and treating them alike puts a whole year on 1 January),
   plus a per-artist view of every track in release order.

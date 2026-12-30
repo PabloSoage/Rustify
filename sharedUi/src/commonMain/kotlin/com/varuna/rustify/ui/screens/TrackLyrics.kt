@@ -394,7 +394,8 @@ fun LyricsView(
             }
         }
         if (onEdit != null && !isLoading) {
-            IconButton(onClick = onEdit, modifier = Modifier.align(Alignment.BottomCenter).size(32.dp)) {
+            // Above the one that shares, at the side: in the middle it was over the words.
+            IconButton(onClick = onEdit, modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = 36.dp).size(32.dp)) {
                 Icon(
                     Icons.Default.Edit, contentDescription = stringResource(Res.string.lyrics_time),
                     tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(20.dp)

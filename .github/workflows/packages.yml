@@ -100,7 +100,10 @@ jobs:
           set -euo pipefail
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb
           sudo snap install --dangerous "$SNAP"
-          code=0; timeout 60 dbus-run-session -- xvfb-run -a snap run rustify > said.txt 2>&1 || code=$?
+          # A snap only starts inside somebody's session, and a runner's own is a service.
+          sudo loginctl enable-linger "$USER"
+          export XDG_RUNTIME_DIR="/run/user/$(id -u)" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id -u)/bus"
+          code=0; systemd-run --user --pipe --wait --collect xvfb-run -a timeout 60 snap run rustify > said.txt 2>&1 || code=$?
           tail -20 said.txt; [ "$code" = 124 ]
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

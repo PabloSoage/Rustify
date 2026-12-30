@@ -44,7 +44,7 @@ fun CountriesCard(artists: List<TopRow>) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(Res.string.metrics_countries), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).padding(end = 8.dp))
-                Switch(on, { on = it; prefs.putBoolean(ON, it) }, colors = SwitchDefaults.colors(checkedTrackColor = AccentColor))
+                Switch(on, { on = it; prefs.putBoolean(ON, it) }, colors = com.varuna.rustify.ui.theme.RustifySwitch.colors())
             }
             if (!on) {
                 Text(stringResource(Res.string.metrics_countries_desc), color = Color.Gray, fontSize = 12.sp)

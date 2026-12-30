@@ -23,7 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -74,7 +73,7 @@ internal fun AndroidAutoPreviewSection(context: Context) {
                 Hint(stringResource(R.string.settings_auto_preview_hint))
             }
             Switch(checked = enabled, onCheckedChange = { enabled = it; prefs.edit { putBoolean("debug_auto_preview", it) } },
-                colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = AccentColor))
+                colors = com.varuna.rustify.ui.theme.RustifySwitch.colors())
         }
         if (enabled) {
             Spacer(Modifier.height(12.dp))

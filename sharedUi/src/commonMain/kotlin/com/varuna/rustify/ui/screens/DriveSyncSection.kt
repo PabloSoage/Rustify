@@ -20,7 +20,6 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -239,7 +238,7 @@ fun DriveSyncSection(spotifyRepository: SpotifyRepository?, ytmRepository: YtMus
             Switch(
                 checked = driveAutoSync,
                 onCheckedChange = { checked -> driveAutoSync = checked; prefs.isAutoSync = checked },
-                colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = AccentColor)
+                colors = com.varuna.rustify.ui.theme.RustifySwitch.colors()
             )
         }
 
@@ -262,7 +261,7 @@ fun DriveSyncSection(spotifyRepository: SpotifyRepository?, ytmRepository: YtMus
                         if (on) askPassphrase = PassphraseFor.ENCRYPTING
                         else driveAuthorizeThen { token -> runDriveSync(token) { stopEncrypting(it) } }
                     },
-                    colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = AccentColor)
+                    colors = com.varuna.rustify.ui.theme.RustifySwitch.colors()
                 )
             }
         }

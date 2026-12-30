@@ -219,7 +219,7 @@ private const val K_SOON = "albums_soon"
 private fun Soon(on: Boolean, found: List<com.varuna.rustify.bridge.AlbumSoon>?, onChange: (Boolean) -> Unit) = Column {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) { GroupTitle(stringResource(Res.string.albums_soon)) }
-        androidx.compose.material3.Switch(on, onChange, colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = AccentColor))
+        androidx.compose.material3.Switch(on, onChange, colors = com.varuna.rustify.ui.theme.RustifySwitch.colors())
     }
     if (!on || found.isNullOrEmpty()) {
         val note = if (!on) Res.string.albums_soon_desc else if (found == null) Res.string.albums_soon_asking else Res.string.albums_soon_none
