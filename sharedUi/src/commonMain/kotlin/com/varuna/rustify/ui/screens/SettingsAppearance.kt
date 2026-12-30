@@ -13,19 +13,41 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.varuna.rustify.ui.LocalAppPlatform
 import com.varuna.rustify.ui.LocalAppServices
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.ui.theme.Look
 import com.varuna.rustify.ui.theme.RustifySwitch
+import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
+
+/** How big everything is. Applied when the slider is let go: while it moves, it would move from under the pointer. */
+@Composable
+internal fun SizeSettings() {
+    val prefs = LocalAppPlatform.current.prefs()
+    var at by remember(Look.size) { mutableFloatStateOf(Look.size.toFloat()) }
+    val percent = (at / 5).roundToInt() * 5
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("$percent %", color = Color.White, modifier = Modifier.weight(1f))
+        TextButton(onClick = { Look.setSize(prefs, 100) }, enabled = Look.size != 100) { Text(stringResource(Res.string.playback_speed_reset)) }
+    }
+    Slider(at, { at = it }, onValueChangeFinished = { Look.setSize(prefs, percent) }, valueRange = Look.SIZES.first.toFloat()..Look.SIZES.last.toFloat())
+    Text(stringResource(Res.string.look_size_desc), color = Color.Gray, fontSize = 12.sp)
+}
 
 /** The accent colour (one of a few, the cover's or the system's) and a black background. */
 @Composable

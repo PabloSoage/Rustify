@@ -105,6 +105,37 @@ private fun room(ctx: JsAny, amount: Double): JsAny = js("""(function(){
     return { input: input, output: output };
 })()""")
 
+/** The engine's sound effects with the nodes a page has: alike by ear, without the dust and the tremble of the cassette. */
+private fun scene(ctx: JsAny, kind: String): JsAny = js("""(function(){
+    var input = ctx.createGain(), output = ctx.createGain(), at = input;
+    function add(node) { at.connect(node); at = node; return node; }
+    function pass(type, hz) { var f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = hz; f.Q.value = -3.01; add(f); }
+    function gain(v) { var g = ctx.createGain(); g.gain.value = v; return add(g); }
+    function drive(by) {
+        var curve = new Float32Array(1025), shape = ctx.createWaveShaper();
+        for (var i = 0; i < 1025; i++) curve[i] = Math.tanh((i / 512 - 1) * by);
+        shape.curve = curve; add(shape);
+    }
+    if (kind === 'underwater') { pass('lowpass', 420); pass('lowpass', 600); gain(1.5); }
+    if (kind === 'phone') {
+        var mono = gain(1); mono.channelCount = 1; mono.channelCountMode = 'explicit';
+        pass('highpass', 420); pass('highpass', 300); pass('lowpass', 3000); pass('lowpass', 3400); drive(2.6); gain(0.62);
+    }
+    if (kind === 'lofi') {
+        pass('highpass', 90); pass('lowpass', 4200);
+        var tape = ctx.createDelay(0.01), wow = ctx.createOscillator(), depth = ctx.createGain();
+        tape.delayTime.value = 0.0017; wow.frequency.value = 0.55; depth.gain.value = 0.0016;
+        wow.connect(depth); depth.connect(tape.delayTime); wow.start(); add(tape); drive(1.35); gain(0.92);
+    }
+    if (kind === 'echo') {
+        var back = ctx.createDelay(1), feeds = ctx.createGain(), wet = ctx.createGain();
+        back.delayTime.value = 0.36; feeds.gain.value = 0.42; wet.gain.value = 0.5;
+        input.connect(back); back.connect(feeds); feeds.connect(back); back.connect(wet); wet.connect(output); gain(0.88);
+    }
+    at.connect(output);
+    return { input: input, output: output };
+})()""")
+
 /** A separated song as two channels, each part through its gain in [levels]: four parts, or the voice and the rest (`voice::fold`). */
 private fun partsBack(ctx: JsAny, levels: JsAny, pairs: Int): JsAny = js("""(function(){
     var split = ctx.createChannelSplitter(pairs * 2), merge = ctx.createChannelMerger(2);
@@ -301,6 +332,7 @@ internal class WebAudioGraph {
             }
             addStage(apart(c, left.firstOrNull(), left.lastOrNull(), right.firstOrNull(), right.lastOrNull()))
         }
+        if (stereo.scene != SceneKind.NONE) addStage(scene(c, stereo.scene.wire))
         if (stereo.reverb > 0f) addStage(room(c, stereo.reverb.toDouble()))
         val out = gainNode(c, volume)
         add(out)

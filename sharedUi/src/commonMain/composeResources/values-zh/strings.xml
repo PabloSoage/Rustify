@@ -1139,4 +1139,11 @@
     <string name="match_again_found">列表中的第一个是刚找到的。确认即可保留。</string>
     <string name="match_again_same">搜索结果与当前使用的相同。</string>
     <string name="match_again_none">未找到：%1$s</string>
+    <string name="sound_scene">音效</string>
+    <string name="sound_scene_underwater">水下</string>
+    <string name="sound_scene_phone">电话</string>
+    <string name="sound_scene_lofi">Lo-fi</string>
+    <string name="sound_scene_echo">回声</string>
+    <string name="look_size">界面大小</string>
+    <string name="look_size_desc">也可用 Ctrl 加 +、− 或 0（Mac 上为 ⌘）。</string>
 </resources>

@@ -1119,4 +1119,11 @@
     <string name="match_again_found">Pierwsza na liście jest ta znaleziona teraz. Potwierdź, aby ją zachować.</string>
     <string name="match_again_same">Wyszukiwanie daje to samo, co utwór ma teraz.</string>
     <string name="match_again_none">Nic nie znaleziono: %1$s</string>
+    <string name="sound_scene">Efekt dźwiękowy</string>
+    <string name="sound_scene_underwater">Pod wodą</string>
+    <string name="sound_scene_phone">Telefon</string>
+    <string name="sound_scene_lofi">Lo-fi</string>
+    <string name="sound_scene_echo">Echo</string>
+    <string name="look_size">Rozmiar interfejsu</string>
+    <string name="look_size_desc">Także Ctrl i +, − lub 0 (⌘ na Macu).</string>
 </resources>

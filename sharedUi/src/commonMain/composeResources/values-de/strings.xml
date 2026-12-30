@@ -1144,4 +1144,11 @@
     <string name="match_again_found">Der erste Eintrag ist der jetzt gefundene. Bestätige, um ihn zu behalten.</string>
     <string name="match_again_same">Die Suche ergibt dasselbe, das der Song jetzt hat.</string>
     <string name="match_again_none">Nichts gefunden: %1$s</string>
+    <string name="sound_scene">Klangeffekt</string>
+    <string name="sound_scene_underwater">Unter Wasser</string>
+    <string name="sound_scene_phone">Telefon</string>
+    <string name="sound_scene_lofi">Lo-fi</string>
+    <string name="sound_scene_echo">Echo</string>
+    <string name="look_size">Größe der Oberfläche</string>
+    <string name="look_size_desc">Auch mit Strg und +, − oder 0 (⌘ am Mac).</string>
 </resources>

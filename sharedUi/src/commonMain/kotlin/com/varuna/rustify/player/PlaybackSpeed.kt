@@ -1,6 +1,7 @@
 package com.varuna.rustify.player
 
 import com.varuna.rustify.engine.EffectsConfig
+import com.varuna.rustify.engine.SceneKind
 import com.varuna.rustify.platform.KeyValueStore
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -33,6 +34,10 @@ object PlaybackSpeed {
     /** The room around the music, 0 to 100. */
     fun reverb(settings: KeyValueStore): Int = settings.getInt(EffectsConfig.KEY_REVERB, 0).coerceIn(0, 100)
     fun setReverb(settings: KeyValueStore, amount: Int) = settings.putInt(EffectsConfig.KEY_REVERB, amount.coerceIn(0, 100))
+
+    /** The music as heard somewhere else. */
+    fun scene(settings: KeyValueStore): SceneKind = SceneKind.of(settings.getString(EffectsConfig.KEY_SCENE))
+    fun setScene(settings: KeyValueStore, scene: SceneKind) = settings.putString(EffectsConfig.KEY_SCENE, scene.wire)
 
     fun speed(settings: KeyValueStore): Float = snap(settings.getFloat(KEY_SPEED, 1f))
     fun semitones(settings: KeyValueStore): Int = settings.getInt(KEY_SEMITONES, 0).coerceIn(-MAX_SEMITONES, MAX_SEMITONES)

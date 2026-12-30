@@ -1140,4 +1140,11 @@
     <string name="match_again_found">リストの先頭が今見つかったものです。確定すると保存されます。</string>
     <string name="match_again_same">検索結果は今のものと同じです。</string>
     <string name="match_again_none">見つかりませんでした: %1$s</string>
+    <string name="sound_scene">音の効果</string>
+    <string name="sound_scene_underwater">水中</string>
+    <string name="sound_scene_phone">電話</string>
+    <string name="sound_scene_lofi">Lo-fi</string>
+    <string name="sound_scene_echo">エコー</string>
+    <string name="look_size">画面の大きさ</string>
+    <string name="look_size_desc">Ctrl と +、−、0 でも変えられます（Mac では ⌘）。</string>
 </resources>

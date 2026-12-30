@@ -63,6 +63,10 @@ object JniCore {
     private external fun convolveNative(id: Int, samples: FloatArray, n: Int)
     private external fun convolveEndNative(id: Int)
 
+    private external fun sceneStartNative(sampleRate: Int): Int
+    private external fun sceneNative(id: Int, kind: String, samples: FloatArray, n: Int)
+    private external fun sceneEndNative(id: Int)
+
     private external fun voiceStartNative(dir: String, trackId: String, sampleRate: Int, channels: Int, parts: Boolean): Int
     private external fun voicePushNative(id: Int, samples: FloatArray, n: Int): Boolean
     private external fun voiceEndNative(id: Int, why: String?)
@@ -98,6 +102,16 @@ object JniCore {
         fun process(samples: FloatArray, n: Int) { if (id != 0) convolveNative(id, samples, n) }
 
         fun end() = convolveEndNative(id)
+    }
+
+    /** The sound effects over songs at [sampleRate]. [end] always, or the core keeps it. */
+    class Scene(sampleRate: Int) {
+        private val id = sceneStartNative(sampleRate)
+
+        /** The first [n] of [samples], interleaved stereo, in place, through the effect called [kind]. A new one comes in smoothly. */
+        fun process(kind: String, samples: FloatArray, n: Int) = sceneNative(id, kind, samples, n)
+
+        fun end() = sceneEndNative(id)
     }
 
     /** One song being heard: its loudness (`audio::loudness`) and what it is made of (`insight`). [end] always, or the core keeps it. */

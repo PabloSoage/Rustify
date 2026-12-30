@@ -292,6 +292,7 @@ permission. If one of these fails on yours,
   key, chords and where it can be left. One song then goes into the next on the bar, as a DJ would do it,
   with the tempos brought together. The same analysis draws the waveform you seek on.
 - **A room around the music** — Reverb, and moods in one tap: *slowed + reverb*, *nightcore*, *concert hall*.
+- **Somewhere else** — The music as heard under water, down a telephone, off a worn cassette or with an echo, in the same place as the speed.
 - **Bit-perfect USB** — On Android 14+, a USB DAC can take the file's own sample rate untouched,
   with nothing in the app in the way.
 - **Your own server** — A Subsonic / Navidrome / Gonic or Jellyfin server is one more audio source: a song it has
@@ -611,6 +612,7 @@ In the menu of Home, on every platform. What one cannot do says so.
 - **Spotify Canvas** — Short looping muted videos behind the cover art and controls; tap to hide the
   UI and watch full-screen. The protobuf is decoded by hand in Rust, with no extra dependency.
 - **Your colours** — The accent of your choice, the cover's or the system's, and a black background.
+- **Your size (desktop)** — Everything from 80 to 150 %, in Settings or with Ctrl and +, − or 0. The mouse wheel over the volume turns it up and down.
 - **Lyrics word by word** — Filled in as they are sung, on the whole screen, with a tap to jump to a line. They stay for
   when there is no connection, a song can be found by a line of it, and you can write and time your own.
 - **Karaoke** — A switch over the lyrics takes the voice out of the song playing, on the device, and leaves you a

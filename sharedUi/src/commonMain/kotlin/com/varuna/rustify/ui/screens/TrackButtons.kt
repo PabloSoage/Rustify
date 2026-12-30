@@ -1,6 +1,7 @@
 package com.varuna.rustify.ui.screens
 
 import com.varuna.rustify.ui.theme.AccentColor
+import com.varuna.rustify.engine.SceneKind
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -196,12 +197,14 @@ internal fun SpeedButton(audioPlayerService: PlayerController) {
     var speed by remember { mutableStateOf(ps.speed(platform.prefs())) }
     var semitones by remember { mutableStateOf(ps.semitones(platform.prefs())) }
     var reverb by remember { mutableStateOf(ps.reverb(platform.prefs())) }
+    var scene by remember { mutableStateOf(ps.scene(platform.prefs())) }
     fun apply() {
         ps.set(platform.prefs(), speed, semitones)
         ps.setReverb(platform.prefs(), reverb)
+        ps.setScene(platform.prefs(), scene)
         audioPlayerService.applyPlaybackSpeed()
     }
-    val changed = !ps.isDefault(speed, semitones) || reverb > 0
+    val changed = !ps.isDefault(speed, semitones) || reverb > 0 || scene != SceneKind.NONE
     // Where the player has no speed (the desktop's engine, until it does), the button stays and says
     // so, as the screen does for what this platform lacks, instead of saving a speed nothing applies.
     val supported = audioPlayerService.can(com.varuna.rustify.player.PlayerFeature.SPEED)
@@ -246,6 +249,21 @@ internal fun SpeedButton(audioPlayerService: PlayerController) {
                             )
                         }
                     }
+                    Text(stringResource(Res.string.sound_scene), color = Color.White)
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(
+                            SceneKind.UNDERWATER to Res.string.sound_scene_underwater,
+                            SceneKind.PHONE to Res.string.sound_scene_phone,
+                            SceneKind.LOFI to Res.string.sound_scene_lofi,
+                            SceneKind.ECHO to Res.string.sound_scene_echo,
+                        ).forEach { (kind, name) ->
+                            androidx.compose.material3.FilterChip(
+                                selected = scene == kind,
+                                onClick = { scene = if (scene == kind) SceneKind.NONE else kind; apply() },
+                                label = { Text(stringResource(name)) }
+                            )
+                        }
+                    }
                     Text(stringResource(Res.string.playback_speed_value, formatSpeed(ps.snap(speed))), color = Color.White)
                     androidx.compose.material3.Slider(
                         value = speed,
@@ -283,7 +301,7 @@ internal fun SpeedButton(audioPlayerService: PlayerController) {
             dismissButton = {
                 androidx.compose.material3.TextButton(
                     enabled = changed,
-                    onClick = { speed = 1f; semitones = 0; reverb = 0; apply() }
+                    onClick = { speed = 1f; semitones = 0; reverb = 0; scene = SceneKind.NONE; apply() }
                 ) { Text(stringResource(Res.string.playback_speed_reset)) }
             }
         )

@@ -5,11 +5,11 @@ use super::*;
 /// A biquad's coefficients, normalised by `a0`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Coeffs {
-    b0: f64,
-    b1: f64,
-    b2: f64,
-    a1: f64,
-    a2: f64,
+    pub(super) b0: f64,
+    pub(super) b1: f64,
+    pub(super) b2: f64,
+    pub(super) a1: f64,
+    pub(super) a2: f64,
 }
 
 impl Coeffs {

@@ -1111,4 +1111,11 @@
     <string name="match_again_found">Listedeki ilk sonuç şimdi bulunan. Saklamak için onayla.</string>
     <string name="match_again_same">Arama, şarkının şu an kullandığıyla aynı sonucu veriyor.</string>
     <string name="match_again_none">Hiçbir şey bulunamadı: %1$s</string>
+    <string name="sound_scene">Ses efekti</string>
+    <string name="sound_scene_underwater">Su altında</string>
+    <string name="sound_scene_phone">Telefon</string>
+    <string name="sound_scene_lofi">Lo-fi</string>
+    <string name="sound_scene_echo">Yankı</string>
+    <string name="look_size">Arayüz boyutu</string>
+    <string name="look_size_desc">Ctrl ile +, − veya 0 da olur (Mac'te ⌘).</string>
 </resources>

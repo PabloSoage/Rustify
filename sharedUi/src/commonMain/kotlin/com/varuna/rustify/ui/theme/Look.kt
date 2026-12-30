@@ -27,6 +27,17 @@ object Look {
 
     private const val KEY_ACCENT = "look_accent"
     private const val KEY_BLACK = "look_black"
+    private const val KEY_SIZE = "look_size"
+
+    /** How big everything is, in percent, where the system has no setting of its own for it: on a computer. */
+    val SIZES = 80..150
+    var size by mutableStateOf(100)
+        private set
+
+    fun setSize(prefs: KeyValueStore, percent: Int) {
+        size = percent.coerceIn(SIZES)
+        prefs.putInt(KEY_SIZE, size)
+    }
 
     var accent by mutableStateOf(GREEN)
         private set
@@ -41,6 +52,7 @@ object Look {
 
     fun load(prefs: KeyValueStore, system: Color?) {
         black = prefs.getBoolean(KEY_BLACK, false)
+        size = prefs.getInt(KEY_SIZE, 100).coerceIn(SIZES)
         choice = prefs.getString(KEY_ACCENT).orEmpty()
         accent = colourOf(choice, system) ?: GREEN
     }

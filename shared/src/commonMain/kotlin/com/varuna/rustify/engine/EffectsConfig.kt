@@ -68,6 +68,8 @@ data class EffectsConfig(
         const val KEY_SPEED = "playback_speed"
         const val KEY_PITCH = "playback_pitch_semitones"
         const val KEY_REVERB = "playback_reverb"
+        /** A [SceneKind.wire]. */
+        const val KEY_SCENE = "sound_scene"
         const val KEY_SKIP_SILENCE = "skip_silence"
         /** Percent of the voice left when singing along. */
         const val KEY_VOICE = "karaoke_voice"
@@ -81,7 +83,7 @@ data class EffectsConfig(
             KEY_EQ_ENABLED, KEY_EQ_PRESET, KEY_EQ_BANDS, KEY_AUTOEQ_PROFILES, KEY_NORMALIZE,
             KEY_REPLAYGAIN_MODE, KEY_REPLAYGAIN_PREAMP, KEY_STEREO_CROSSFEED, KEY_STEREO_BALANCE,
             KEY_STEREO_MONO, KEY_STEREO_VOICE, KEY_EARS, KEY_IMPULSE, KEY_PAUSE_FADE, KEY_FADE_BETWEEN, KEY_SONG_JOIN, KEY_SPEED, KEY_PITCH,
-            KEY_REVERB, KEY_SKIP_SILENCE, KEY_VOICE, KEY_DRUMS, KEY_BASS, KEY_OTHERS,
+            KEY_REVERB, KEY_SCENE, KEY_SKIP_SILENCE, KEY_VOICE, KEY_DRUMS, KEY_BASS, KEY_OTHERS,
         )
 
         /** Android's `PauseFade.DURATION_MS`. */
@@ -128,6 +130,7 @@ data class EffectsConfig(
                     crossfeed = settings.getBoolean(KEY_STEREO_CROSSFEED, false),
                     voiceReduction = settings.getBoolean(KEY_STEREO_VOICE, false),
                     reverb = settings.getInt(KEY_REVERB, 0).coerceIn(0, 100) / 100f,
+                    scene = SceneKind.of(settings.getString(KEY_SCENE)),
                     ears = Hearing.read(settings.getString(KEY_EARS)) ?: StereoConfig.NO_EARS,
                 ),
                 impulse = settings.getString(KEY_IMPULSE).orEmpty(),
@@ -245,11 +248,27 @@ data class StereoConfig(
     val width: Float = 1f,
     /** A room around the music: 0 none, 1 a cathedral. */
     val reverb: Float = 0f,
+    /** The music as heard somewhere else. */
+    val scene: SceneKind = SceneKind.NONE,
     /** What each ear needs at [Hearing.HZ], in dB: left, right. */
     val ears: List<List<Float>> = NO_EARS,
 ) {
     companion object {
         val NO_EARS: List<List<Float>> = List(2) { List(Hearing.HZ.size) { 0f } }
+    }
+}
+
+/** The engine's `effects/scene.rs`, by the same names. */
+@Serializable
+enum class SceneKind(val wire: String) {
+    @SerialName("none") NONE("none"),
+    @SerialName("underwater") UNDERWATER("underwater"),
+    @SerialName("phone") PHONE("phone"),
+    @SerialName("lofi") LOFI("lofi"),
+    @SerialName("echo") ECHO("echo");
+
+    companion object {
+        fun of(name: String?): SceneKind = entries.firstOrNull { it.wire == name } ?: NONE
     }
 }
 

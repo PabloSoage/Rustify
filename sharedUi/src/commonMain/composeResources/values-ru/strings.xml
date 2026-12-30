@@ -1151,4 +1151,11 @@
     <string name="match_again_found">Первая в списке — найденная сейчас. Подтвердите, чтобы оставить её.</string>
     <string name="match_again_same">Поиск даёт то же, что уже используется.</string>
     <string name="match_again_none">Ничего не найдено: %1$s</string>
+    <string name="sound_scene">Звуковой эффект</string>
+    <string name="sound_scene_underwater">Под водой</string>
+    <string name="sound_scene_phone">Телефон</string>
+    <string name="sound_scene_lofi">Lo-fi</string>
+    <string name="sound_scene_echo">Эхо</string>
+    <string name="look_size">Размер интерфейса</string>
+    <string name="look_size_desc">Также Ctrl и +, − или 0 (⌘ на Mac).</string>
 </resources>

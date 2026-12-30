@@ -326,7 +326,7 @@ fun main(args: Array<String>) {
             }
         }
 
-        val shortcuts = remember { Shortcuts(controller, { player.ui.value.volume }, player::setVolume) }
+        val shortcuts = remember { Shortcuts(controller, { player.ui.value.volume }, player::setVolume) { com.varuna.rustify.ui.theme.Look.setSize(appPlatform.prefs(), it) } }
         Window(
             onCloseRequest = ::closeRequested,
             title = "Rustify",
