@@ -17,6 +17,7 @@ import com.varuna.rustify.bridge.SUNG_ENDING
 import com.varuna.rustify.engine.QueuePlayer
 import com.varuna.rustify.engine.SongEar
 import com.varuna.rustify.engine.SongJoin
+import com.varuna.rustify.engine.TransitionStyle
 import com.varuna.rustify.platform.KeyValueStore
 import com.varuna.rustify.studio.AbxPair
 import com.varuna.rustify.studio.Taken
@@ -159,7 +160,7 @@ class EngineSongEar(private val prefs: KeyValueStore) : SongEar {
     override suspend fun overheard(track: FullTrack) = SongInsights.heard(track)
 
     override suspend fun mix(from: FullTrack, to: FullTrack): SongMix? =
-        GivenMixes.of(from, to) ?: if (SongJoin.of(prefs) == SongJoin.MIX) SongInsights.mix(from, to) else null
+        (GivenMixes.of(from, to) ?: if (SongJoin.of(prefs) == SongJoin.MIX) SongInsights.mix(from, to) else null)?.or(TransitionStyle.of(prefs).recipe)
 }
 
 /** What is known of [trackId], as soon as it is: what Spotify says of it until it has been listened to. */

@@ -67,6 +67,9 @@ object JniCore {
     private external fun sceneNative(id: Int, kind: String, samples: FloatArray, n: Int)
     private external fun sceneEndNative(id: Int)
 
+    private external fun sideStartNative(leaving: Boolean, recipe: String, frames: Int, channels: Int, sampleRate: Int): Int
+    private external fun sideNative(id: Int, samples: FloatArray, n: Int)
+    private external fun sideEndNative(id: Int)
     private external fun tunerStartNative(sampleRate: Int): Int
     private external fun tunerSetNative(id: Int, points: String)
     private external fun tunerNative(id: Int, samples: FloatArray, n: Int)
@@ -121,6 +124,16 @@ object JniCore {
         fun process(kind: String, samples: FloatArray, n: Int) = sceneNative(id, kind, samples, n)
 
         fun end() = sceneEndNative(id)
+    }
+
+    /** One song's half of a transition of [frames], after the `Recipe` in JSON (`transition::Side`). [end] always, or the core keeps it. */
+    class Side(leaving: Boolean, recipe: String, frames: Int, channels: Int, sampleRate: Int) {
+        private val id = sideStartNative(leaving, recipe, frames, channels, sampleRate)
+
+        /** The next [n] samples, interleaved, in place. */
+        fun process(samples: FloatArray, n: Int) = sideNative(id, samples, n)
+
+        fun end() = sideEndNative(id)
     }
 
     /** The fine equaliser's points (`equalizer::Tuner`). [end] always, or the core keeps it. */

@@ -137,6 +137,8 @@ static CONVOLVERS: Held<crate::convolve::Convolver> = Held::new();
 /// The sound effects Android is playing through ([`crate::scene::Scenes`]).
 static SCENES: Held<crate::scene::Scenes> = Held::new();
 static TUNERS: Held<crate::equalizer::Tuner> = Held::new();
+/// The two halves of a transition ([`crate::transition::Side`]).
+static SIDES: Held<crate::transition::Side> = Held::new();
 static LIMITERS: Held<crate::limiter::Limiter> = Held::new();
 /// The songs Android is decoding to measure.
 static HEARINGS: Held<insight::Hearing> = Held::new();
@@ -336,6 +338,52 @@ pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_tunerEndNative<'lo
     id: jint,
 ) {
     TUNERS.end(id);
+}
+
+/// JNI Bridge: one song's half of a transition of `frames`, interleaved; answers the id for the next two. Memory only.
+#[no_mangle]
+pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_sideStartNative<'local>(
+    mut env_unowned: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    leaving: jboolean,
+    recipe: JString<'local>,
+    frames: jint,
+    channels: jint,
+    sample_rate: jint,
+) -> jint {
+    use crate::transition::{Side, Which};
+    or_nothing(&mut env_unowned, |env| {
+        let recipe = serde_json::from_str(&recipe.try_to_string(env)?).unwrap_or_default();
+        let which = if leaving { Which::Leaving } else { Which::Coming };
+        Ok(SIDES.hold(Side::new(which, recipe, frames.max(1) as usize, channels.clamp(1, 16) as usize, sample_rate.max(1) as u32)))
+    })
+}
+
+/// JNI Bridge: the first `n` of `samples` through it, in place. CPU only.
+#[no_mangle]
+pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_sideNative<'local>(
+    mut env_unowned: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    id: jint,
+    samples: JFloatArray<'local>,
+    n: jint,
+) {
+    or_nothing(&mut env_unowned, |env| {
+        with_samples(env, &samples, Some(n), |env, block| match SIDES.with(id, |s| s.process(block)) {
+            Some(()) => samples.set_region(env, 0, block),
+            None => Ok(()),
+        })
+    })
+}
+
+/// JNI Bridge: lets go of it.
+#[no_mangle]
+pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_sideEndNative<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    id: jint,
+) {
+    SIDES.end(id);
 }
 
 /// JNI Bridge: starts hearing a song; answers the id for the next two. Memory only.

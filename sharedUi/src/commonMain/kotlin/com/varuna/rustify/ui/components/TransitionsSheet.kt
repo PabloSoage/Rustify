@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,6 +25,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -55,6 +58,8 @@ import androidx.compose.ui.unit.sp
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.SongInsight
 import com.varuna.rustify.bridge.SongMix
+import com.varuna.rustify.engine.Recipe
+import com.varuna.rustify.engine.TransitionStyle
 import com.varuna.rustify.player.GivenMixes
 import com.varuna.rustify.player.HandMix
 import com.varuna.rustify.player.LocalPlayer
@@ -65,6 +70,7 @@ import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.ui.theme.RustifySwitch
 import com.varuna.rustify.ui.theme.tone
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -84,7 +90,8 @@ fun TransitionsSheet(name: String, load: suspend () -> List<FullTrack>, onDismis
         sheetGesturesEnabled = editing == null,
         containerColor = solid(0x1E), contentColor = Color.White,
     ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val scroll = if (editing != null) Modifier.verticalScroll(rememberScrollState()) else Modifier
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).navigationBarsPadding().then(scroll), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(Res.string.transitions), style = MaterialTheme.typography.titleMedium)
             val all = songs
             val at = editing
@@ -159,6 +166,8 @@ private fun TransitionEditor(songs: List<FullTrack>, at: Int, onBack: () -> Unit
             Switch(on, { hand = now.atRate(if (it) rate else 1f) }, colors = RustifySwitch.colors())
         }
     }
+    val recipe = now.mix.how ?: TransitionStyle.of(LocalAppPlatform.current.prefs()).recipe
+    RecipeEditor(recipe) { hand = now.like(it) }
     FlowRow(Modifier.padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton({
             keep(now.mix)
@@ -169,6 +178,66 @@ private fun TransitionEditor(songs: List<FullTrack>, at: Int, onBack: () -> Unit
         TextButton({ keep(null); onBack() }) { Text(stringResource(Res.string.transitions_auto)) }
     }
 }
+
+/** A style by its name, or each of its pieces apart. */
+@Composable
+private fun RecipeEditor(recipe: Recipe, onChange: (Recipe) -> Unit) {
+    var pieces by remember { mutableStateOf(false) }
+    Pick(Res.string.transition_style, TransitionStyle.entries.map { it.recipe to it.title }, recipe, onChange)
+    TextButton({ pieces = !pieces }) { Text(stringResource(Res.string.transition_pieces)) }
+    if (!pieces) return
+    Pick(
+        Res.string.transition_volume,
+        listOf(
+            Recipe.Volume.THROUGH to Res.string.transition_through, Recipe.Volume.CROSS to Res.string.transition_cross,
+            Recipe.Volume.LINGER to Res.string.transition_linger, Recipe.Volume.CUT to Res.string.transition_cut,
+        ), recipe.volume,
+    ) { onChange(recipe.copy(volume = it)) }
+    Pick(
+        Res.string.transition_filter,
+        listOf(
+            Recipe.Sweep.NONE to Res.string.transition_none, Recipe.Sweep.RISE to Res.string.transition_rise,
+            Recipe.Sweep.SINK to Res.string.transition_sink, Recipe.Sweep.OPEN to Res.string.transition_open,
+        ), recipe.sweep,
+    ) { onChange(recipe.copy(sweep = it)) }
+    Pick(
+        Res.string.transition_tail,
+        listOf(Recipe.Tail.NONE to Res.string.transition_none, Recipe.Tail.ECHO to Res.string.transition_echo, Recipe.Tail.ROOM to Res.string.transition_room),
+        recipe.tail,
+    ) { onChange(recipe.copy(tail = it)) }
+    Pick(
+        Res.string.transition_trick,
+        listOf(Recipe.Trick.NONE to Res.string.transition_none, Recipe.Trick.BRAKE to Res.string.transition_brake, Recipe.Trick.LOOP to Res.string.transition_loop),
+        recipe.trick,
+    ) { onChange(recipe.copy(trick = it)) }
+    val swap = recipe.bass == Recipe.Bass.SWAP
+    fun bass(on: Boolean) = onChange(recipe.copy(bass = if (on) Recipe.Bass.SWAP else Recipe.Bass.BOTH))
+    Row(Modifier.fillMaxWidth().clickable { bass(!swap) }, verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(Res.string.transition_bass), modifier = Modifier.weight(1f))
+        Switch(swap, { bass(it) }, colors = RustifySwitch.colors())
+    }
+}
+
+@Composable
+private fun <T> Pick(title: StringResource, options: List<Pair<T, StringResource>>, chosen: T, onChange: (T) -> Unit) {
+    Text(stringResource(title), color = Color.LightGray, fontSize = 13.sp)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for ((value, name) in options) FilterChip(value == chosen, { onChange(value) }, { Text(stringResource(name)) })
+    }
+}
+
+val TransitionStyle.title: StringResource
+    get() = when (this) {
+        TransitionStyle.SMOOTH -> Res.string.transition_smooth
+        TransitionStyle.CROSS -> Res.string.transition_cross
+        TransitionStyle.RISE -> Res.string.transition_rise
+        TransitionStyle.SINK -> Res.string.transition_sink
+        TransitionStyle.OPEN -> Res.string.transition_open
+        TransitionStyle.ECHO -> Res.string.transition_echo
+        TransitionStyle.ROOM -> Res.string.transition_room
+        TransitionStyle.BRAKE -> Res.string.transition_brake
+        TransitionStyle.LOOP -> Res.string.transition_loop
+    }
 
 @Composable
 private fun Moved(label: String, at: String, back: () -> Unit, on: () -> Unit) {

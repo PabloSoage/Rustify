@@ -20,7 +20,8 @@
 // the settings do: coefficients are designed on `Chain::configure`, and only if the curve changed.
 // What does change with the settings is ramped over [`SMOOTH_MS`], so moving a slider is not a click.
 
-use std::f64::consts::{FRAC_PI_2, PI};
+#[cfg(test)]
+use std::f64::consts::PI;
 
 use serde::{Deserialize, Serialize};
 
@@ -29,20 +30,18 @@ use crate::convolve::{self, Convolver};
 
 mod clicks;
 mod config;
-mod crossfade;
 mod eq;
 mod level;
-mod reverb;
 mod silence;
 mod stereo;
 mod stretch;
 
 pub use clicks::Clicks;
 pub use config::*;
-pub use crossfade::*;
 pub use eq::*;
 pub use level::*;
-pub use reverb::*;
+pub use crate::reverb::*;
+pub use crate::transition::{Mixer, Recipe};
 pub use crate::equalizer::*;
 pub use crate::filters::*;
 pub use crate::limiter::*;
@@ -581,7 +580,7 @@ mod tests {
     #[test]
     fn a_crossfade_is_as_long_as_the_incoming_audio_and_continuous() {
         const LEN: usize = 4_800;
-        let mut fader = Crossfader::new(LEN, 1);
+        let mut fader = Mixer::new(Recipe::PLAIN, LEN, 1, 48_000);
         // Both tracks hold the same level: equal-power rises in the middle but never jumps.
         let outgoing = [0.5f32; LEN];
         let mut incoming = [0.5f32; LEN + 1_000];
@@ -594,9 +593,9 @@ mod tests {
         assert!(biggest_step < 0.001, "step {biggest_step}");
         // In pieces, the same curve.
         let mut whole = [0.25f32; 1_000];
-        Crossfader::new(1_000, 1).mix(&[0.75; 1_000], &mut whole);
+        Mixer::new(Recipe::PLAIN, 1_000, 1, 48_000).mix(&[0.75; 1_000], &mut whole);
         let mut pieces = [0.25f32; 1_000];
-        let mut fader = Crossfader::new(1_000, 1);
+        let mut fader = Mixer::new(Recipe::PLAIN, 1_000, 1, 48_000);
         let (a, b) = pieces.split_at_mut(300);
         fader.mix(&[0.75; 300], a);
         fader.mix(&[0.75; 700], b);
@@ -637,7 +636,7 @@ mod tests {
         let silence = vec![0f32; n];
         let level = |outgoing: &[f32], incoming: &[f32]| {
             let mut mixed = incoming.to_vec();
-            let mut mixer = Crossfader::on_the_beat(n, 1, rate);
+            let mut mixer = Mixer::new(Recipe::default(), n, 1, rate);
             mixed.chunks_mut(1_000).zip(outgoing.chunks(1_000)).for_each(|(i, o)| mixer.mix(o, i));
             assert!(mixer.is_done());
             [0.3, 0.7].map(|at| {

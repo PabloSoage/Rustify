@@ -614,4 +614,24 @@ Ctrl + ↑ ↓: громкость</string>
     <string name="sounds_map_playing">Играют песни с карты: %1$d</string>
     <string name="sounds_map_nothing">Рядом с этой линией нет песен.</string>
     <string name="sounds_map_told">Карта из %1$d песен. Области: %2$s</string>
+    <string name="transition_style">Переход</string>
+    <string name="transition_pieces">По частям</string>
+    <string name="transition_volume">Громкость</string>
+    <string name="transition_filter">Фильтр</string>
+    <string name="transition_tail">Что остаётся</string>
+    <string name="transition_trick">Прямо перед сменой</string>
+    <string name="transition_bass">Только один бас</string>
+    <string name="transition_none">Нет</string>
+    <string name="transition_smooth">Плавный</string>
+    <string name="transition_through">Обе целиком</string>
+    <string name="transition_cross">Перекрёстное затухание</string>
+    <string name="transition_linger">Медленный уход</string>
+    <string name="transition_cut">Резкая смена</string>
+    <string name="transition_rise">Растворяется</string>
+    <string name="transition_sink">Тонет</string>
+    <string name="transition_open">Всплывает</string>
+    <string name="transition_echo">Эхо</string>
+    <string name="transition_room">Большой зал</string>
+    <string name="transition_brake">Остановка пластинки</string>
+    <string name="transition_loop">Петля</string>
 </resources>

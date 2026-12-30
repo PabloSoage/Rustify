@@ -614,4 +614,24 @@ Strg + ↑ ↓: Lautstärke</string>
     <string name="sounds_map_playing">Lieder von der Karte: %1$d</string>
     <string name="sounds_map_nothing">An dieser Linie liegen keine Lieder.</string>
     <string name="sounds_map_told">Karte mit %1$d Liedern. Bereiche: %2$s</string>
+    <string name="transition_style">Übergang</string>
+    <string name="transition_pieces">Stück für Stück</string>
+    <string name="transition_volume">Lautstärke</string>
+    <string name="transition_filter">Filter</string>
+    <string name="transition_tail">Was nachklingt</string>
+    <string name="transition_trick">Kurz vor dem Wechsel</string>
+    <string name="transition_bass">Immer nur ein Bass</string>
+    <string name="transition_none">Keiner</string>
+    <string name="transition_smooth">Sanft</string>
+    <string name="transition_through">Beide voll</string>
+    <string name="transition_cross">Überblendung</string>
+    <string name="transition_linger">Langsamer Abschied</string>
+    <string name="transition_cut">Schnitt</string>
+    <string name="transition_rise">Löst sich auf</string>
+    <string name="transition_sink">Versinkt</string>
+    <string name="transition_open">Taucht auf</string>
+    <string name="transition_echo">Echo</string>
+    <string name="transition_room">Großer Saal</string>
+    <string name="transition_brake">Platte hält an</string>
+    <string name="transition_loop">Schleife</string>
 </resources>

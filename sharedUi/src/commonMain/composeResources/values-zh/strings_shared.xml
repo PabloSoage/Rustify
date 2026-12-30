@@ -614,4 +614,24 @@ Ctrl + ↑ ↓：音量</string>
     <string name="sounds_map_playing">正在播放地图中的歌曲：%1$d</string>
     <string name="sounds_map_nothing">这条线附近没有歌曲。</string>
     <string name="sounds_map_told">%1$d 首歌曲的地图。区域：%2$s</string>
+    <string name="transition_style">过渡方式</string>
+    <string name="transition_pieces">逐项调整</string>
+    <string name="transition_volume">音量</string>
+    <string name="transition_filter">滤波</string>
+    <string name="transition_tail">余音</string>
+    <string name="transition_trick">切换之前</string>
+    <string name="transition_bass">同时只留一首的低音</string>
+    <string name="transition_none">无</string>
+    <string name="transition_smooth">平滑</string>
+    <string name="transition_through">两首都完整</string>
+    <string name="transition_cross">交叉淡化</string>
+    <string name="transition_linger">缓慢离场</string>
+    <string name="transition_cut">切换</string>
+    <string name="transition_rise">化入空中</string>
+    <string name="transition_sink">沉下去</string>
+    <string name="transition_open">浮上来</string>
+    <string name="transition_echo">回声</string>
+    <string name="transition_room">大厅</string>
+    <string name="transition_brake">唱片停转</string>
+    <string name="transition_loop">循环</string>
 </resources>

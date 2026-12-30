@@ -173,6 +173,11 @@ impl Ramp {
     }
 }
 
+/// One-pole low-pass coefficient for `cutoff_hz` at `rate`.
+pub fn one_pole(cutoff_hz: f64, rate: u32) -> f32 {
+    (-2.0 * PI * cutoff_hz / f64::from(rate.max(1))).exp() as f32
+}
+
 /// [`SMOOTH_MS`] in frames at `rate`.
 pub fn smooth_frames(rate: u32) -> usize {
     (rate as usize * SMOOTH_MS as usize / 1000).max(1)

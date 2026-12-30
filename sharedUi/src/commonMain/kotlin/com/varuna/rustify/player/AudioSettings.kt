@@ -7,6 +7,7 @@ import com.varuna.rustify.bridge.RustifyJson
 import com.varuna.rustify.engine.EffectsConfig
 import com.varuna.rustify.engine.Hearing
 import com.varuna.rustify.engine.SongJoin
+import com.varuna.rustify.engine.TransitionStyle
 import com.varuna.rustify.engine.FineEqualizer
 import com.varuna.rustify.engine.StandardEqualizer
 import com.varuna.rustify.engine.StereoConfig
@@ -192,6 +193,13 @@ open class AudioSettings(val prefs: KeyValueStore) {
         SongJoin.set(prefs, join)
         // One that lasts nothing would sound as if it were off.
         if (join == SongJoin.FADE || join == SongJoin.OVERLAP) if (fadeSeconds() == 0) prefs.putInt(EffectsConfig.KEY_FADE_BETWEEN, 6)
+        effectsChanged()
+    }
+
+    fun transitionStyle(): TransitionStyle = TransitionStyle.of(prefs)
+
+    fun setTransitionStyle(style: TransitionStyle) {
+        TransitionStyle.set(prefs, style)
         effectsChanged()
     }
 

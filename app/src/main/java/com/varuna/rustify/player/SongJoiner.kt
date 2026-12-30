@@ -12,12 +12,16 @@ import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.source.MediaSource
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.SongMix
+import com.varuna.rustify.bridge.RustifyJson
+import com.varuna.rustify.engine.Recipe
 import com.varuna.rustify.engine.SongJoin
+import com.varuna.rustify.engine.TransitionStyle
 import com.varuna.rustify.platform.KeyValueStore
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.serialization.encodeToString
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -38,6 +42,8 @@ class SongJoiner(
     private val main: ExoPlayer,
     private val prefs: KeyValueStore,
     private val host: Host,
+    /** In the main player's chain: the next song's half of the transition. */
+    private val coming: TransitionSide,
     private val mixOf: suspend (FullTrack, FullTrack) -> SongMix? = SongInsights::mix,
     /** Further apart than this the hand-over would be heard as an echo: the song ends as it always did. */
     private val toleranceMs: Long = 30,
@@ -125,13 +131,14 @@ class SongJoiner(
 
     private suspend fun plan(join: SongJoin, ending: Ending): SongMix? {
         // Made by hand: it is how these two go together, whatever the others do.
-        GivenMixes.of(ending.track, ending.next)?.let { return it }
-        if (join == SongJoin.MIX) return mixOf(ending.track, ending.next)
+        val style = TransitionStyle.of(prefs).recipe
+        GivenMixes.of(ending.track, ending.next)?.let { return it.or(style) }
+        if (join == SongJoin.MIX) return mixOf(ending.track, ending.next)?.or(style)
         if (join != SongJoin.OVERLAP) return null
         val album = ending.track.album?.id
         if (album != null && album == ending.next.album?.id) return null
         val length = TransitionFade.seconds(context) * 1000L
-        return SongMix(ending.durationMs - length, 0, length, 1f).takeIf { length > 0 && it.outMs > length }
+        return SongMix(ending.durationMs - length, 0, length, 1f, Recipe.PLAIN).takeIf { length > 0 && it.outMs > length }
     }
 
     private suspend fun join(ending: Ending, mix: SongMix) {
@@ -147,17 +154,20 @@ class SongJoiner(
                 main.volume = host.volume * (4 - i) / 4
                 delay(10)
             }
-            val coming = Arrival(nextId, mix.inMs).also { arrival = it }
+            val next = Arrival(nextId, mix.inMs).also { arrival = it }
             main.stop()
+            val recipe = RustifyJson.encodeToString(mix.how ?: Recipe())
+            coming.part = TransitionSide.Part(false, recipe, mix.inMs, mix.lengthMs)
             host.moveOn()
-            val startAt = moment(end, mix, coming) ?: return
-            main.volume = 0f
-            coming.gate.complete(true)
+            val startAt = moment(end, mix, next, recipe) ?: return
+            main.volume = if (coming.handles) host.volume else 0f
+            next.gate.complete(true)
             overlap(end, mix, startAt, nextId)
         } finally {
             arrival?.gate?.complete(!calledOff)
             arrival = null
             tail = null
+            coming.part = null
             end.release()
             main.volume = host.volume
         }
@@ -222,7 +232,7 @@ class SongJoiner(
     }
 
     /** Waits for the place where the next song starts and answers it; null when there is no mixing any more. */
-    private suspend fun moment(end: ExoPlayer, mix: SongMix, coming: Arrival): Long? {
+    private suspend fun moment(end: ExoPlayer, mix: SongMix, next: Arrival, recipe: String): Long? {
         var at = end.currentPosition
         var movedAt = SystemClock.elapsedRealtime()
         // A player can say that it plays and be stuck: the next song does not wait for it for ever.
@@ -234,9 +244,9 @@ class SongJoiner(
         fun gone() = calledOff || !end.isPlaying || end.playbackState == Player.STATE_ENDED || stuck()
         // Up to the next song's tempo by steps, before its first beat.
         val from = end.currentPosition
-        while (end.currentPosition < mix.outMs - 300) {
+        while (end.currentPosition < mix.outMs - RAMP_ENDS_MS) {
             if (gone()) return null
-            val done = (end.currentPosition - from).toFloat() / (LEAD_MS - 300)
+            val done = (end.currentPosition - from).toFloat() / (LEAD_MS - RAMP_ENDS_MS)
             val speed = 1f + (mix.rate - 1f) * (done.coerceIn(0f, 1f) * 4).toInt() / 4f
             if (abs(speed - end.playbackParameters.speed) > 0.001f) end.playbackParameters = PlaybackParameters(speed)
             delay(20)
@@ -244,13 +254,19 @@ class SongJoiner(
         end.playbackParameters = PlaybackParameters(mix.rate)
         // One bar later each time it is not ready.
         val bar = (mix.lengthMs * mix.rate / 4).toLong().coerceAtLeast(500)
-        for (late in 0..3) {
-            val at = mix.outMs + bar * late
-            while ((at - end.currentPosition) / mix.rate > START_LATENCY_MS) {
-                if (gone()) return null
+        suspend fun until(at: Long, before: Long): Boolean {
+            while ((at - end.currentPosition) / mix.rate > before) {
+                if (gone()) return false
                 delay(5)
             }
-            if (main.playbackState == Player.STATE_READY && host.loaded == coming.trackId) return at
+            return true
+        }
+        for (late in 0..3) {
+            val at = mix.outMs + bar * late
+            if (!until(at, AHEAD_OF_SOUND_MS)) return null
+            if (main.playbackState != Player.STATE_READY || host.loaded != next.trackId) continue
+            leaving.part = TransitionSide.Part(true, recipe, at, (mix.lengthMs * mix.rate).toLong())
+            return if (until(at, START_LATENCY_MS)) at else null
         }
         return null
     }
@@ -269,10 +285,10 @@ class SongJoiner(
             }
             val done = main.currentPosition - mix.inMs
             if (done >= length) return
-            // Equal power: together they are as loud as one.
+            // Each song goes through its half on its own way out; what cannot, by its volume. Equal power: together they are as loud as one.
             val x = (done.toFloat() / length).coerceIn(0f, 1f) * (PI / 2).toFloat()
-            main.volume = host.volume * sin(x)
-            end.volume = host.volume * cos(x)
+            main.volume = host.volume * if (coming.handles) 1f else sin(x)
+            end.volume = host.volume * if (leaving.handles) 1f else cos(x)
             if (!corrected && done > 250) {
                 corrected = true
                 val off = ((end.currentPosition - startedAt) / mix.rate).toLong() - (main.currentPosition - mix.inMs)
@@ -285,11 +301,13 @@ class SongJoiner(
     }
 
     private var endsVoice = VoiceBack()
+    private var leaving = TransitionSide(always = true)
+    internal val leavingHandles get() = leaving.handles
 
     private fun player(): ExoPlayer = ExoPlayer.Builder(context)
         .setRenderersFactory(object : DefaultRenderersFactory(context) {
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink =
-                DefaultAudioSink.Builder(context).setAudioProcessors(arrayOf(VoiceBack().also { endsVoice = it }, StereoTools.Processor())).build()
+                DefaultAudioSink.Builder(context).setAudioProcessors(arrayOf(VoiceBack().also { endsVoice = it }, TransitionSide(always = true).also { leaving = it }, StereoTools.Processor())).build()
         })
         .setWakeMode(C.WAKE_MODE_LOCAL)
         .build().apply {
@@ -305,7 +323,11 @@ class SongJoiner(
         /** No join starts further than this from the end. */
         const val LONGEST_MS = 60_000L
         /** How long before the join the end of the song changes player: what the next one has to load. */
-        const val LEAD_MS = 2_500L
+        const val LEAD_MS = 3_500L
+        /** The tempo is the next song's by then: before its place is on its way out. */
+        const val RAMP_ENDS_MS = 1_500L
+        /** What the player has already sent out and is still to be heard. */
+        const val AHEAD_OF_SOUND_MS = 1_200L
         /** How long before that the second player is made. */
         const val READY_MS = 8_000L
         /** What it needs, at the least. */

@@ -3,6 +3,7 @@ package com.varuna.rustify.player
 
 import com.varuna.rustify.bridge.SongInsight
 import com.varuna.rustify.bridge.SongMix
+import com.varuna.rustify.engine.Recipe
 import kotlin.math.abs
 
 /**
@@ -13,6 +14,7 @@ data class HandMix(val mix: SongMix, val fromMs: Long, val toMs: Long) {
     fun leaveAt(ms: Long) = with(mix.copy(outMs = ms))
     fun enterAt(ms: Long) = with(mix.copy(inMs = ms))
     fun lasting(ms: Long) = with(mix.copy(lengthMs = ms))
+    fun like(recipe: Recipe) = with(mix.copy(how = recipe))
     fun atRate(rate: Float) = with(mix.copy(rate = rate))
 
     /** A beat on or back, or [STEP_MS] where the beats are not known. */

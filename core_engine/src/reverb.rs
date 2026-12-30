@@ -4,7 +4,7 @@
 //! which loses nothing, so how long the sound lasts is only what each line is turned down by. A low-pass in every loop makes
 //! the highs die first, as air and walls do. Android's `Reverb` is the same arithmetic: a setting sounds alike on both.
 
-use super::*;
+use crate::filters::{one_pole, smooth_frames, Ramp};
 
 const LINES: usize = 8;
 /// Milliseconds, without a common measure, so that the echoes do not fall on top of each other.
@@ -17,7 +17,7 @@ const FLOOR_HZ: f64 = 180.0;
 /// The room at full, against the music.
 const WET: f32 = 0.9;
 /// How far the music steps back at full.
-const DRY_LOSS: f32 = 0.35;
+pub(crate) const DRY_LOSS: f32 = 0.35;
 
 struct Line {
     buf: Vec<f32>,

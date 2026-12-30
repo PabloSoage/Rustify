@@ -614,4 +614,24 @@ Ctrl + ↑ ↓: volume</string>
     <string name="sounds_map_playing">Playing songs from the map: %1$d</string>
     <string name="sounds_map_nothing">There are no songs beside that line.</string>
     <string name="sounds_map_told">Map of %1$d songs. Areas: %2$s</string>
+    <string name="transition_style">Transition</string>
+    <string name="transition_pieces">Piece by piece</string>
+    <string name="transition_volume">Volume</string>
+    <string name="transition_filter">Filter</string>
+    <string name="transition_tail">What it leaves behind</string>
+    <string name="transition_trick">Just before the change</string>
+    <string name="transition_bass">One bass at a time</string>
+    <string name="transition_none">None</string>
+    <string name="transition_smooth">Smooth</string>
+    <string name="transition_through">Both whole</string>
+    <string name="transition_cross">Crossfade</string>
+    <string name="transition_linger">Slow farewell</string>
+    <string name="transition_cut">Cut</string>
+    <string name="transition_rise">Into thin air</string>
+    <string name="transition_sink">Sinks</string>
+    <string name="transition_open">Surfaces</string>
+    <string name="transition_echo">Echo</string>
+    <string name="transition_room">Great hall</string>
+    <string name="transition_brake">Record stop</string>
+    <string name="transition_loop">Loop</string>
 </resources>

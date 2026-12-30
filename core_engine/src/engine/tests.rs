@@ -638,7 +638,7 @@ fn a_mix_taken_back_or_missed_plays_the_next_song_from_its_start() {
         engine.send(load(1, first.uri(), true));
         engine.send(Command::Preload { token: 2, uri: second.uri(), gain_db: 0.0, replay_gain: None, album_run: false });
         // Past the end of the first: its moment never comes.
-        let mix = crate::insight::Mix { out_ms: 60_000, in_ms: 900, length_ms: 500, rate: 1.0 };
+        let mix = crate::insight::Mix { out_ms: 60_000, in_ms: 900, length_ms: 500, rate: 1.0, how: None };
         engine.send(Command::SetMix { token: 2, mix: Some(mix) });
         if taken_back {
             engine.send(Command::SetMix { token: 2, mix: None });

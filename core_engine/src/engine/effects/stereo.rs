@@ -10,11 +10,6 @@ pub fn balance_gains(balance: i32) -> (f32, f32) {
     (left, right)
 }
 
-/// One-pole low-pass coefficient for `cutoff_hz` at `rate`.
-pub(super) fn one_pole(cutoff_hz: f64, rate: u32) -> f32 {
-    (-2.0 * PI * cutoff_hz / f64::from(rate.max(1))).exp() as f32
-}
-
 /// `StereoTools.process` over interleaved stereo, with each switch ramped rather than flipped: a
 /// toggle fades its effect in or out over [`SMOOTH_MS`] instead of clicking.
 pub struct Stereo {

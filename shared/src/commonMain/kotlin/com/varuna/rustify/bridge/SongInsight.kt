@@ -2,6 +2,7 @@ package com.varuna.rustify.bridge
 
 import com.varuna.rustify.metrics.PlayEvent
 import kotlinx.serialization.SerialName
+import com.varuna.rustify.engine.Recipe
 import kotlinx.serialization.Serializable
 
 /** What a song is made of (`core_engine/src/insight.rs`), known once it has been listened to. */
@@ -174,7 +175,10 @@ data class Mashup(val path: String? = null, val part: Float = 0f)
 
 /** How to go from one song to the next (`insight::Mix`). */
 @Serializable
-data class SongMix(val outMs: Long, val inMs: Long, val lengthMs: Long, val rate: Float)
+data class SongMix(val outMs: Long, val inMs: Long, val lengthMs: Long, val rate: Float, val how: Recipe? = null) {
+    /** [recipe] unless it has its own. */
+    fun or(recipe: Recipe) = if (how != null) this else copy(how = recipe)
+}
 
 /**
  * [order] is indices into what was asked, and [songs] goes as it was asked; [heard], how many of them could be placed. [before] and

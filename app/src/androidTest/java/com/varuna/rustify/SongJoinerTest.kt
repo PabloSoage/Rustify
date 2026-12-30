@@ -14,6 +14,10 @@ import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.SongMix
 import com.varuna.rustify.engine.SongJoin
 import com.varuna.rustify.player.SongJoiner
+import com.varuna.rustify.player.TransitionSide
+import android.content.Context
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import com.varuna.rustify.ui.AndroidAppPlatform
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -62,7 +66,11 @@ class SongJoinerTest {
         val before = SongJoin.of(prefs)
         SongJoin.set(prefs, SongJoin.MIX)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-        val main = ExoPlayer.Builder(context).build().apply {
+        val side = TransitionSide()
+        val main = ExoPlayer.Builder(context).setRenderersFactory(object : DefaultRenderersFactory(context) {
+            override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean) =
+                DefaultAudioSink.Builder(context).setAudioProcessors(arrayOf(side)).build()
+        }).build().apply {
             setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), false)
         }
         val a = FullTrack(id = "local:a", name = "a", durationMs = 30_000)
@@ -92,7 +100,7 @@ class SongJoinerTest {
 
             override val loaded get() = loaded
             override val volume = 1f
-        }, mixOf = { _, _ -> SongMix(outMs = 20_000, inMs = 1_905, lengthMs = 7_619, rate = 1.05f) }, toleranceMs = 400)
+        }, side, mixOf = { _, _ -> SongMix(outMs = 20_000, inMs = 1_905, lengthMs = 7_619, rate = 1.05f) }, toleranceMs = 400)
         try {
             main.setMediaSource(sources.createMediaSource(MediaItem.fromUri(first)), 8_000)
             main.prepare()
@@ -104,6 +112,7 @@ class SongJoinerTest {
             // An emulator's sound card has no clock worth the name: on a phone both are a few milliseconds.
             assertTrue("off the beat $report", abs(report!!.beatOffMs!!) < 400)
             assertTrue(joiner.mixing)
+            assertTrue("each song goes through its half", side.handles && joiner.leavingHandles)
             delay(9_000)
             assertEquals("the queue moved once", 1, moved)
             assertTrue("the second player is gone", !joiner.mixing)

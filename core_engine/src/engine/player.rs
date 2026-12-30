@@ -25,7 +25,7 @@ use crate::env::Env;
 
 use super::decode::Decoder;
 use super::effects::{
-    self, Chain, Crossfader, EffectsConfig, Level, LevelConfig, Ramp, ReplayGainMode, SilenceSkipper,
+    self, Chain, Mixer, Recipe, EffectsConfig, Level, LevelConfig, Ramp, ReplayGainMode, SilenceSkipper,
     TrackGains,
 };
 use super::output::{AudioOutput, Format};
@@ -170,7 +170,7 @@ struct Produced {
 /// The current track's end being mixed into the next one's start.
 struct Crossfade {
     incoming: Track,
-    mixer: Crossfader,
+    mixer: Mixer,
     /// The outgoing track's converted audio not mixed yet.
     outgoing: Vec<f32>,
     outgoing_done: bool,
@@ -921,7 +921,7 @@ impl<E: Env> Player<E> {
         let matched = mix.rate != 1.0;
         self.xfade = Some(Crossfade {
             incoming,
-            mixer: Crossfader::on_the_beat(length, format.channels, format.sample_rate),
+            mixer: Mixer::new(mix.how.unwrap_or_default(), length, format.channels, format.sample_rate),
             outgoing: Vec::new(),
             outgoing_done: false,
             stretch: matched.then(|| effects::Stretch::continuing(format.sample_rate, format.channels, f64::from(mix.rate))),
@@ -972,7 +972,7 @@ impl<E: Env> Player<E> {
         self.segments.push_back(segment);
         self.xfade = Some(Crossfade {
             incoming,
-            mixer: Crossfader::new(frames, format.channels),
+            mixer: Mixer::new(Recipe::PLAIN, frames, format.channels, format.sample_rate),
             outgoing: Vec::new(),
             outgoing_done: false,
             stretch: None,

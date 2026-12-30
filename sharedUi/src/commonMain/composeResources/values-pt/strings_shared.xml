@@ -614,4 +614,24 @@ Ctrl + ↑ ↓: volume</string>
     <string name="sounds_map_playing">Canções do mapa a tocar: %1$d</string>
     <string name="sounds_map_nothing">Não há canções junto a essa linha.</string>
     <string name="sounds_map_told">Mapa de %1$d canções. Zonas: %2$s</string>
+    <string name="transition_style">Transição</string>
+    <string name="transition_pieces">Peça a peça</string>
+    <string name="transition_volume">Volume</string>
+    <string name="transition_filter">Filtro</string>
+    <string name="transition_tail">O que fica</string>
+    <string name="transition_trick">Mesmo antes da mudança</string>
+    <string name="transition_bass">Um só baixo de cada vez</string>
+    <string name="transition_none">Nenhum</string>
+    <string name="transition_smooth">Suave</string>
+    <string name="transition_through">As duas inteiras</string>
+    <string name="transition_cross">Fusão cruzada</string>
+    <string name="transition_linger">Despedida lenta</string>
+    <string name="transition_cut">Corte</string>
+    <string name="transition_rise">Desfaz-se no ar</string>
+    <string name="transition_sink">Afunda-se</string>
+    <string name="transition_open">Vem à tona</string>
+    <string name="transition_echo">Eco</string>
+    <string name="transition_room">Grande sala</string>
+    <string name="transition_brake">Disco que para</string>
+    <string name="transition_loop">Ciclo</string>
 </resources>

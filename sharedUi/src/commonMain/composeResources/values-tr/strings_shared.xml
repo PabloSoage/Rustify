@@ -602,4 +602,24 @@ Ctrl + ↑ ↓: ses düzeyi</string>
     <string name="sounds_map_playing">Haritadan çalan şarkı: %1$d</string>
     <string name="sounds_map_nothing">O çizginin yanında şarkı yok.</string>
     <string name="sounds_map_told">%1$d şarkılık harita. Bölgeler: %2$s</string>
+    <string name="transition_style">Geçiş</string>
+    <string name="transition_pieces">Parça parça</string>
+    <string name="transition_volume">Ses</string>
+    <string name="transition_filter">Filtre</string>
+    <string name="transition_tail">Arkasında kalan</string>
+    <string name="transition_trick">Değişimden hemen önce</string>
+    <string name="transition_bass">Aynı anda tek bas</string>
+    <string name="transition_none">Yok</string>
+    <string name="transition_smooth">Yumuşak</string>
+    <string name="transition_through">İkisi de tam</string>
+    <string name="transition_cross">Çapraz geçiş</string>
+    <string name="transition_linger">Yavaş veda</string>
+    <string name="transition_cut">Kesme</string>
+    <string name="transition_rise">Havaya karışır</string>
+    <string name="transition_sink">Batar</string>
+    <string name="transition_open">Yüzeye çıkar</string>
+    <string name="transition_echo">Yankı</string>
+    <string name="transition_room">Büyük salon</string>
+    <string name="transition_brake">Duran plak</string>
+    <string name="transition_loop">Döngü</string>
 </resources>

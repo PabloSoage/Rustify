@@ -612,4 +612,24 @@ Ctrl + ↑ ↓：音量</string>
     <string name="sounds_map_playing">マップから再生：%1$d 曲</string>
     <string name="sounds_map_nothing">線の近くに曲がありません。</string>
     <string name="sounds_map_told">%1$d 曲のマップ。エリア：%2$s</string>
+    <string name="transition_style">つなぎ方</string>
+    <string name="transition_pieces">細かく設定</string>
+    <string name="transition_volume">音量</string>
+    <string name="transition_filter">フィルター</string>
+    <string name="transition_tail">余韻</string>
+    <string name="transition_trick">切り替わる直前</string>
+    <string name="transition_bass">低音は一曲ずつ</string>
+    <string name="transition_none">なし</string>
+    <string name="transition_smooth">なめらか</string>
+    <string name="transition_through">両方そのまま</string>
+    <string name="transition_cross">クロスフェード</string>
+    <string name="transition_linger">ゆっくり退場</string>
+    <string name="transition_cut">カット</string>
+    <string name="transition_rise">空へ消える</string>
+    <string name="transition_sink">沈む</string>
+    <string name="transition_open">浮かび上がる</string>
+    <string name="transition_echo">エコー</string>
+    <string name="transition_room">大ホール</string>
+    <string name="transition_brake">レコード停止</string>
+    <string name="transition_loop">ループ</string>
 </resources>

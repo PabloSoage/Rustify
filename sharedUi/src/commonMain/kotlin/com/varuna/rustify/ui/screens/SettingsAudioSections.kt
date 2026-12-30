@@ -33,6 +33,8 @@ import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.engine.EffectsConfig
 import com.varuna.rustify.engine.ReplayGainMode
 import com.varuna.rustify.engine.SongJoin
+import com.varuna.rustify.engine.TransitionStyle
+import com.varuna.rustify.ui.components.title
 import com.varuna.rustify.engine.StereoConfig
 import com.varuna.rustify.engine.VolumeLevel
 import com.varuna.rustify.player.AlbumShuffle
@@ -256,6 +258,13 @@ fun SongJoinSection() {
                     modifier = Modifier.weight(1f),
                 )
                 Text("$seconds s", color = Color.Gray, fontSize = 13.sp, modifier = Modifier.padding(start = 10.dp))
+            }
+        }
+        if (join == SongJoin.MIX) {
+            var style by remember { mutableStateOf(audio.transitionStyle()) }
+            SettingChoice(stringResource(Res.string.transition_style), TransitionStyle.entries.map { it to stringResource(it.title) }, style) {
+                style = it
+                audio.setTransitionStyle(it)
             }
         }
         Hint(stringResource(when (join) {

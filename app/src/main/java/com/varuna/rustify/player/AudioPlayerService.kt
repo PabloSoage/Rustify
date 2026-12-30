@@ -319,6 +319,8 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
 
     /** Declared before the player, whose chain it is the first of. */
     private val voiceBack = VoiceBack()
+    /** The next song's half of a transition ([SongJoiner]). */
+    private val comingSide = TransitionSide()
     private val clickTrack = ClickTrack()
 
     private val exoPlayer: ExoPlayer = ExoPlayer.Builder(context)
@@ -358,7 +360,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                     androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
                         .setEnableFloatOutput(enableFloatOutput)
                         .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                        .setAudioProcessors(arrayOf(voiceBack, clickTrack, StereoTools.processor, AudioTap.processor))
+                        .setAudioProcessors(arrayOf(voiceBack, comingSide, clickTrack, StereoTools.processor, AudioTap.processor))
                         .build(),
                     enableFloatOutput
                 )
@@ -1800,7 +1802,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
 
         override val loaded get() = preparedTrackId
         override val volume get() = if (isDucking) 0.22f * baseVolume else baseVolume
-    }).also { it.start() }
+    }, comingSide).also { it.start() }
 
     /** How many upcoming tracks are resolved ahead of time. */
     private val PREFETCH_AHEAD = 2

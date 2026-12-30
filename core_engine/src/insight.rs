@@ -699,6 +699,9 @@ pub struct Mix {
     /// How much faster the one that ends plays meanwhile, for its beats to fall on the other's; 1 when they
     /// are not matched.
     pub rate: f32,
+    /// In which way; the usual one when it does not say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub how: Option<crate::transition::Recipe>,
 }
 
 /// Beats a matched mix lasts: four bars.
@@ -721,7 +724,7 @@ pub fn mix(out: &Insight, into: &Insight, sings: [Sings; 2]) -> Option<Mix> {
     }
     matched(out, into, sings).or_else(|| {
         let length_ms = PLAIN_MIX_MS;
-        Some(Mix { out_ms: out.ends_ms.checked_sub(length_ms)?, in_ms: into.starts_ms, length_ms, rate: 1.0 })
+        Some(Mix { out_ms: out.ends_ms.checked_sub(length_ms)?, in_ms: into.starts_ms, length_ms, rate: 1.0, how: None })
     })
 }
 
@@ -776,7 +779,7 @@ fn matched(out: &Insight, into: &Insight, sings: [Sings; 2]) -> Option<Mix> {
                 worth -= 2.5;
             }
             if best.as_ref().is_none_or(|b| worth > b.0) {
-                best = Some((worth, Mix { out_ms, in_ms, length_ms, rate }));
+                best = Some((worth, Mix { out_ms, in_ms, length_ms, rate, how: None }));
             }
         }
     }
@@ -1014,7 +1017,7 @@ mod tests {
     #[test]
     fn songs_that_share_no_beat_are_mixed_briefly_and_short_ones_not_at_all() {
         let m = mix(&made(Some(100.0), 0, 0), &made(Some(130.0), 0, 0)).unwrap();
-        assert_eq!(m, Mix { out_ms: 166_000, in_ms: 300, length_ms: 4_000, rate: 1.0 });
+        assert_eq!(m, Mix { out_ms: 166_000, in_ms: 300, length_ms: 4_000, rate: 1.0, how: None });
         assert_eq!(mix(&made(None, 0, 0), &made(None, 0, 0)).unwrap().rate, 1.0);
         let jingle = Insight { duration_ms: 20_000, ..Default::default() };
         assert_eq!(mix(&jingle, &made(None, 0, 0)), None);

@@ -602,4 +602,24 @@ Ctrl + ↑ ↓: volume</string>
     <string name="sounds_map_playing">Memutar lagu dari peta: %1$d</string>
     <string name="sounds_map_nothing">Tidak ada lagu di samping garis itu.</string>
     <string name="sounds_map_told">Peta %1$d lagu. Area: %2$s</string>
+    <string name="transition_style">Transisi</string>
+    <string name="transition_pieces">Bagian demi bagian</string>
+    <string name="transition_volume">Volume</string>
+    <string name="transition_filter">Filter</string>
+    <string name="transition_tail">Yang tertinggal</string>
+    <string name="transition_trick">Tepat sebelum pergantian</string>
+    <string name="transition_bass">Satu bas saja</string>
+    <string name="transition_none">Tidak ada</string>
+    <string name="transition_smooth">Halus</string>
+    <string name="transition_through">Keduanya penuh</string>
+    <string name="transition_cross">Pudar silang</string>
+    <string name="transition_linger">Pergi perlahan</string>
+    <string name="transition_cut">Potong</string>
+    <string name="transition_rise">Menguap</string>
+    <string name="transition_sink">Tenggelam</string>
+    <string name="transition_open">Muncul ke permukaan</string>
+    <string name="transition_echo">Gema</string>
+    <string name="transition_room">Aula besar</string>
+    <string name="transition_brake">Piringan berhenti</string>
+    <string name="transition_loop">Putaran</string>
 </resources>

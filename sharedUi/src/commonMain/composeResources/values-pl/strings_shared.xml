@@ -602,4 +602,24 @@ Ctrl + ↑ ↓: głośność</string>
     <string name="sounds_map_playing">Odtwarzane utwory z mapy: %1$d</string>
     <string name="sounds_map_nothing">Przy tej linii nie ma utworów.</string>
     <string name="sounds_map_told">Mapa utworów: %1$d. Obszary: %2$s</string>
+    <string name="transition_style">Przejście</string>
+    <string name="transition_pieces">Element po elemencie</string>
+    <string name="transition_volume">Głośność</string>
+    <string name="transition_filter">Filtr</string>
+    <string name="transition_tail">Co zostaje</string>
+    <string name="transition_trick">Tuż przed zmianą</string>
+    <string name="transition_bass">Jeden bas naraz</string>
+    <string name="transition_none">Brak</string>
+    <string name="transition_smooth">Płynne</string>
+    <string name="transition_through">Obie w pełni</string>
+    <string name="transition_cross">Przenikanie</string>
+    <string name="transition_linger">Powolne pożegnanie</string>
+    <string name="transition_cut">Cięcie</string>
+    <string name="transition_rise">Rozpływa się</string>
+    <string name="transition_sink">Tonie</string>
+    <string name="transition_open">Wynurza się</string>
+    <string name="transition_echo">Echo</string>
+    <string name="transition_room">Wielka sala</string>
+    <string name="transition_brake">Zatrzymana płyta</string>
+    <string name="transition_loop">Pętla</string>
 </resources>

@@ -30,7 +30,9 @@ pub mod dsp;
 pub mod equalizer;
 pub mod filters;
 pub mod limiter;
+pub mod reverb;
 pub mod scene;
+pub mod transition;
 #[cfg(feature = "engine")]
 pub mod engine;
 #[cfg(feature = "c-api")]
