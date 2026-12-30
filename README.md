@@ -48,7 +48,7 @@ On a machine with no screen at all, over ssh: [Rustify in the terminal](#in-the-
 Rustify is a personal project, released as betas, and is not affiliated with any of the services it can
 play from.
 
-> **Current:** app `6.2.1b` · core `6.2.1` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV · Wear OS 3+
+> **Current:** app `6.3.0b` · core `6.3.0` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV · Wear OS 3+
 >
 > The Rust core is built from the same commit as every app and carries the same version number.
 
@@ -231,7 +231,8 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 ## Everything it does
 
 **Tried only on simulators so far**, for want of the hardware: pairing with a watch, the singing score and humming (with
-a recorded singer), two devices playing as one in different rooms, vibration, and CarPlay, which waits for Apple's
+a recorded singer), two devices playing as one in different rooms, vibration, rules for Bluetooth and for getting home,
+NFC stickers, global shortcuts on Wayland and macOS, and CarPlay, which waits for Apple's
 permission. If one of these fails on yours,
 [tell us](https://github.com/PabloSoage/Rustify/issues).
 

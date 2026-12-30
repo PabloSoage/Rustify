@@ -25,7 +25,7 @@ android {
         applicationId = "com.varuna.rustify"
         minSdk = 29
         targetSdk = 37
-        versionName = "6.2.1b"
+        versionName = "6.3.0b"
         val parsedVer = Regex("""(\d+)\.(\d+)(?:\.(\d+))?""").find(versionName ?: "")
         val computedVersionCode = parsedVer?.let {
             it.groupValues[1].toInt() * 10_000 + it.groupValues[2].toInt() * 100 +
