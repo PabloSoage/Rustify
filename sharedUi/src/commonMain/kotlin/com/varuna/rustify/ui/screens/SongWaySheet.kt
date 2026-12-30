@@ -143,6 +143,7 @@ internal fun VersionsSheet(track: FullTrack, repo: SpotifyRepository, player: Pl
                                 SongVersions.Kind.UNPLUGGED -> Res.string.versions_unplugged
                                 SongVersions.Kind.REMIX -> Res.string.versions_remix
                                 SongVersions.Kind.INSTRUMENTAL -> Res.string.versions_instrumental
+                                SongVersions.Kind.EXTENDED -> Res.string.versions_extended
                             }), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), color = AccentColor, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {

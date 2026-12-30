@@ -704,4 +704,19 @@ Ctrl + ↑ ↓：音量</string>
     <string name="list_count">列表：%1$d</string>
     <string name="list_has_it">已在其中</string>
     <string name="list_add_to_n">添加到 %1$d 个列表</string>
+    <string name="transitions_compare">比较两种</string>
+    <string name="transitions_keep">保留 %1$s</string>
+    <string name="why_list">在 %1$s 的歌曲之间推荐</string>
+    <string name="look_still">减少动画</string>
+    <string name="look_still_desc">标题不再滚动，页面立即切换。</string>
+    <string name="look_still_system">由系统设置决定。</string>
+    <string name="versions_extended">加长版</string>
+    <string name="list_sprinkle">随机播放时加入推荐</string>
+    <string name="list_sprinkle_hint">每隔几首加入一首不在列表中但很合适的歌曲。</string>
+    <string name="list_speed">在此列表中的速度</string>
+    <string name="queue_suggested">推荐</string>
+    <string name="queue_keep_in_list">保留在列表中</string>
+    <string name="queue_never_here">不再在此推荐</string>
+    <string name="queue_kept_in_list">已添加到列表</string>
+    <string name="queue_not_kept">无法添加</string>
 </resources>

@@ -127,6 +127,9 @@ fun ListWaySheet(id: String, onDismiss: () -> Unit) {
             SettingChoice(stringResource(Res.string.list_fit_key), Fit.STEPS.map { it to if (it == 0) same else "±$it" }, way.fit.steps) { n -> ListWays.change(id) { it.copy(fit = it.fit.copy(steps = n)) } }
             SettingChoice(stringResource(Res.string.list_fit_tempo), Fit.PERCENTS.map { it to "±$it %" }, way.fit.percent) { n -> ListWays.change(id) { it.copy(fit = it.fit.copy(percent = n)) } }
         }
+        if (!com.varuna.rustify.bridge.PlaylistRef.isLocal(id)) {
+            SettingSwitchRow(stringResource(Res.string.list_sprinkle), stringResource(Res.string.list_sprinkle_hint), way.sprinkled) { on -> ListWays.change(id) { it.copy(sprinkled = on) } }
+        }
         SettingSwitchRow(stringResource(Res.string.list_apart), stringResource(Res.string.list_apart_hint), way.apart) { on -> ListWays.change(id) { it.copy(apart = on) } }
         SettingSwitchRow(stringResource(Res.string.list_hide), stringResource(Res.string.list_hide_hint), way.hiddenAt != null) { ListWays.hide(id, it) }
     }
@@ -137,6 +140,26 @@ private val SORTS = listOf(
     ListSort.ALBUM to Res.string.list_sort_album, ListSort.ADDED to Res.string.list_sort_added, ListSort.BY to Res.string.list_sort_by,
     ListSort.DURATION to Res.string.list_sort_duration, ListSort.TEMPO to Res.string.list_sort_tempo, ListSort.KEY to Res.string.list_sort_key,
 )
+
+/** How fast [track] goes while it plays from that list. */
+@Composable
+fun ListSpeedDialog(id: String, track: FullTrack, onDismiss: () -> Unit) {
+    val song = track.id ?: return
+    var speed by remember { mutableStateOf(ListWays.of(id).speeds[song] ?: 1f) }
+    val pace = com.varuna.rustify.player.PlaybackSpeed
+    AlertDialog(
+        onDismiss, title = { Text(stringResource(Res.string.list_speed)) },
+        text = {
+            Column {
+                Text(track.name, color = Color.LightGray, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(Res.string.playback_speed_value, com.varuna.rustify.ui.screens.formatSpeed(speed)), Modifier.padding(top = 8.dp), color = AccentColor)
+                androidx.compose.material3.Slider(speed, { speed = pace.step(it) }, valueRange = pace.MIN_SPEED..pace.MAX_SPEED)
+            }
+        },
+        confirmButton = { TextButton({ ListWays.change(id) { it.copy(speeds = if (speed == 1f) it.speeds - song else it.speeds + (song to speed)) }; onDismiss() }) { Text(stringResource(Res.string.ytm_save), color = AccentColor) } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(Res.string.common_cancel), color = Color.Gray) } },
+    )
+}
 
 /** Over a list: what it is in order of, whether it is mixed, and the way to change it. */
 @Composable
@@ -161,6 +184,19 @@ fun ListWayChips(id: String, onMore: () -> Unit, onEdit: (() -> Unit)?) {
         if (onEdit != null) FilterChip(false, onEdit, { Text(stringResource(Res.string.list_edit)) })
         FilterChip(false, onMore, { Text(stringResource(Res.string.list_options)) })
     }
+}
+
+/** How each of [songs] sounds, asked only while [wanted]. What has been heard of a song says more of it than what the service says. */
+@Composable
+fun rememberSounds(songs: List<FullTrack>, wanted: Boolean): List<Sounding?> {
+    var heard by remember { mutableStateOf<Map<String, Sounding>>(emptyMap()) }
+    LaunchedEffect(songs, wanted) {
+        val ids = songs.mapNotNull { it.id }.distinct()
+        if (!wanted || ids.isEmpty()) return@LaunchedEffect
+        val told = com.varuna.rustify.player.SongInsights.asked("songsSound") { com.varuna.rustify.bridge.CoreRequests.songsSound(ids) }.orEmpty()
+        heard = ids.zip(told).filter { (_, s) -> s.bpm != null || s.key != null }.associate { (id, s) -> id to Sounding(s.bpm, s.key) }
+    }
+    return remember(songs, heard) { songs.map { t -> heard[t.id] ?: t.inList?.let { Sounding(it.bpm, it.key) } } }
 }
 
 /** Under a song: its key and tempo, and whether it goes well into the next one. A tap shows what else would. */

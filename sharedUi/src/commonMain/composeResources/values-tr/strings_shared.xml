@@ -692,4 +692,19 @@ Ctrl + ↑ ↓: ses düzeyi</string>
     <string name="list_count">Liste: %1$d</string>
     <string name="list_has_it">Zaten var</string>
     <string name="list_add_to_n">%1$d listeye ekle</string>
+    <string name="transitions_compare">İkisini karşılaştır</string>
+    <string name="transitions_keep">%1$s kalsın</string>
+    <string name="why_list">%1$s şarkıları arasında önerildi</string>
+    <string name="look_still">Daha az animasyon</string>
+    <string name="look_still_desc">Başlıklar sabit kalır, ekranlar anında değişir.</string>
+    <string name="look_still_system">Sistem böyle istiyor.</string>
+    <string name="versions_extended">Uzun versiyon</string>
+    <string name="list_sprinkle">Karıştırırken öneriler</string>
+    <string name="list_sprinkle_hint">Birkaç şarkıda bir, listede olmayan ama ona uyan bir şarkı gelir.</string>
+    <string name="list_speed">Bu listedeki hız</string>
+    <string name="queue_suggested">Öneri</string>
+    <string name="queue_keep_in_list">Listede tut</string>
+    <string name="queue_never_here">Burada bir daha önerme</string>
+    <string name="queue_kept_in_list">Listeye eklendi</string>
+    <string name="queue_not_kept">Eklenemedi</string>
 </resources>

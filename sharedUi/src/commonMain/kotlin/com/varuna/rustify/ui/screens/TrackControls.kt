@@ -7,6 +7,9 @@ import com.varuna.rustify.bridge.TrackRef
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -515,7 +518,12 @@ fun TrackCoverSimple(
     contentDescription: String,
     size: androidx.compose.ui.unit.Dp,
     playing: Boolean = true,
+    /** Told true when a finger stays on it, and false when it lifts. */
+    onHold: ((Boolean) -> Unit)? = null,
 ) {
+    var held by remember { mutableStateOf(false) }
+    val hold by androidx.compose.runtime.rememberUpdatedState(onHold)
+    val touch = androidx.compose.ui.platform.LocalHapticFeedback.current
     val scale = androidx.compose.animation.core.animateFloatAsState(
         if (playing) 1f else 0.88f, androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 260f),
     )
@@ -523,9 +531,29 @@ fun TrackCoverSimple(
         modifier = Modifier
             .size(size)
             .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
-            .clip(rounded(12.dp)),
+            .clip(rounded(12.dp))
+            .pointerInput(Unit) {
+                detectTapGestures(onPress = {
+                    // The one it began with is told of the end, whatever plays by then.
+                    val told = hold ?: return@detectTapGestures
+                    val lifted = kotlinx.coroutines.withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) { tryAwaitRelease() }
+                    if (lifted != null) return@detectTapGestures
+                    try {
+                        held = true
+                        touch.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                        told(true)
+                        tryAwaitRelease()
+                    } finally {
+                        held = false
+                        told(false)
+                    }
+                })
+            },
         color = Color.DarkGray
     ) {
+        if (held) Box(Modifier.zIndex(1f), contentAlignment = Alignment.TopCenter) {
+            Text("2×", Modifier.padding(12.dp).background(Color.Black.copy(alpha = 0.6f), rounded(16.dp)).padding(horizontal = 14.dp, vertical = 6.dp), color = Color.White, fontWeight = FontWeight.Bold)
+        }
         if (!imgUrl.isNullOrEmpty()) {
             AsyncImage(
                 model = imgUrl,

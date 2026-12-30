@@ -692,4 +692,19 @@ Ctrl + ↑ ↓: volume</string>
     <string name="list_count">Daftar: %1$d</string>
     <string name="list_has_it">Sudah ada</string>
     <string name="list_add_to_n">Tambahkan ke %1$d daftar</string>
+    <string name="transitions_compare">Bandingkan dua</string>
+    <string name="transitions_keep">Simpan %1$s</string>
+    <string name="why_list">Disarankan di antara lagu %1$s</string>
+    <string name="look_still">Kurangi animasi</string>
+    <string name="look_still_desc">Judul diam dan layar langsung berganti.</string>
+    <string name="look_still_system">Diminta oleh sistem.</string>
+    <string name="versions_extended">Versi panjang</string>
+    <string name="list_sprinkle">Saran saat acak</string>
+    <string name="list_sprinkle_hint">Setiap beberapa lagu ada satu yang tidak ada di daftar dan cocok dengannya.</string>
+    <string name="list_speed">Kecepatan di daftar ini</string>
+    <string name="queue_suggested">Disarankan</string>
+    <string name="queue_keep_in_list">Simpan di daftar</string>
+    <string name="queue_never_here">Jangan sarankan lagi di sini</string>
+    <string name="queue_kept_in_list">Ditambahkan ke daftar</string>
+    <string name="queue_not_kept">Tidak dapat ditambahkan</string>
 </resources>

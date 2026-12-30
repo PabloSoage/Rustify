@@ -16,6 +16,7 @@ import com.varuna.rustify.ui.components.ListSheet
 import com.varuna.rustify.ui.components.rowClickable
 import com.varuna.rustify.ui.theme.rounded
 import com.varuna.rustify.ui.theme.tone
+import com.varuna.rustify.ui.theme.PageBackground
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.ui.toast
@@ -481,7 +482,7 @@ fun LibraryTracks(
                                     },
                                     isScrollbarDragging = isScrollbarDragging,
                                     onMoreClick = { selectedTrackForMenu = track },
-                                    modifier = Modifier.background(AppBackground)
+                                    modifier = Modifier.background(PageBackground)
                                 )
                             }
                         )

@@ -926,6 +926,10 @@ fun RustifyApp(
                                     imageUrl = currentScreen.images.firstOrNull()?.url.orEmpty()
                                 )
                             )
+                            val list = currentScreen.id
+                            if (com.varuna.rustify.bridge.ListWays.of(list).sprinkled && !com.varuna.rustify.bridge.PlaylistRef.isLocal(list)) {
+                                coroutineScope.launch { com.varuna.rustify.player.Sprinkle.into(audioPlayerService, spotifyRepo, platform, list, currentScreen.name, it) }
+                            }
                         },
                         currentTrackId = currentTrack?.id
                     )
@@ -1244,7 +1248,7 @@ fun RustifyApp(
             way
         }
         val arrival = remember(currentScreen) { Animatable(0f) }
-        LaunchedEffect(currentScreen) { arrival.animateTo(1f, tween(240, easing = FastOutSlowInEasing)) }
+        LaunchedEffect(currentScreen) { if (com.varuna.rustify.ui.theme.Look.still) arrival.snapTo(1f) else arrival.animateTo(1f, tween(240, easing = FastOutSlowInEasing)) }
         val entering = Modifier.graphicsLayer {
             val left = 1f - arrival.value
             alpha = 0.2f + 0.8f * arrival.value

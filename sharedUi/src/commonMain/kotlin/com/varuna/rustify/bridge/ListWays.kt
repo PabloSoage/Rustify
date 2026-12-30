@@ -44,6 +44,10 @@ data class ListWay(
     /** What one wrote about a song of it, by the song's id. */
     val notes: Map<String, String> = emptyMap(),
     val from: ListSource? = null,
+    /** The speed of a song of it while it plays from here, by the song's id. */
+    val speeds: Map<String, Float> = emptyMap(),
+    /** Shuffled, songs that would go well with it come in among its own. */
+    val sprinkled: Boolean = false,
 )
 
 /** A folder of playlists; those in it are named by their ids, in its own order. */
@@ -148,9 +152,17 @@ object ListWays {
 
     // ── What plays ──────────────────────────────────────────────────────────────────────────────
 
+    /** The playlist [player] is playing from. */
+    fun playing(player: PlayerController): String? = (player.queueContext?.id?.let(ContextRef::parse) as? ContextRef.Playlist)?.playlistId
+
+    /** The speed that song has in the list that plays. */
+    var speedNow: (String) -> Float? = { null }
+        private set
+
     /** From now on, the way of the list [player] is playing from is heard. */
     fun follow(player: PlayerController) {
-        fun now(): ListWay? = (player.queueContext?.id?.let(ContextRef::parse) as? ContextRef.Playlist)?.let { all[it.playlistId] }
+        fun now(): ListWay? = playing(player)?.let { all[it] }
+        speedNow = { id -> now()?.speeds?.get(id) }
         PlayingList.mixed = { now()?.mixed == true }
         PlayingList.apart = { now()?.apart == true }
     }

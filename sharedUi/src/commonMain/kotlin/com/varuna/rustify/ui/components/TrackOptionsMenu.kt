@@ -598,6 +598,7 @@ private fun whyText(reason: com.varuna.rustify.player.WhySong.Reason): String {
         com.varuna.rustify.player.WhySong.Kind.DJ -> if (of.isEmpty()) stringResource(Res.string.why_dj) else stringResource(Res.string.why_dj_asked, of)
         com.varuna.rustify.player.WhySong.Kind.YOURS -> stringResource(Res.string.why_yours)
         com.varuna.rustify.player.WhySong.Kind.NEW -> stringResource(Res.string.why_new)
+        com.varuna.rustify.player.WhySong.Kind.LIST -> stringResource(Res.string.why_list, of)
     }
 }
 

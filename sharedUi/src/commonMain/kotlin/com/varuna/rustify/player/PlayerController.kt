@@ -96,6 +96,11 @@ interface PlayerController {
     fun skipToPrevious()
     fun cyclePlaybackMode()
     fun applyPlaybackSpeed()
+    /** Twice as fast for as long as it is held. */
+    fun holdSpeed(on: Boolean) {
+        com.varuna.rustify.engine.HeldSpeed.now = if (on) com.varuna.rustify.engine.HeldSpeed.FAST else null
+        applyPlaybackSpeed()
+    }
     fun currentQueuePosition(st: AudioPlayerState): Int
 
     fun enqueue(track: FullTrack)

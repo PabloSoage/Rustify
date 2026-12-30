@@ -34,6 +34,7 @@ object Look {
     private const val KEY_THEME = "look_theme"
     private const val KEY_STYLE = "look_style"
     private const val KEY_CSS = "look_css"
+    private const val KEY_STILL = "look_still"
 
     /** How big everything is, in percent, where the system has no setting of its own for it: on a computer. */
     val SIZES = 80..150
@@ -43,6 +44,17 @@ object Look {
     fun setSize(prefs: KeyValueStore, percent: Int) {
         size = percent.coerceIn(SIZES)
         prefs.putInt(KEY_SIZE, size)
+    }
+
+    /** Nothing moves that does not have to: because it was asked for here, or in the system's settings. */
+    val still: Boolean get() = stillChosen || stillSystem
+    var stillChosen by mutableStateOf(false)
+        private set
+    var stillSystem by mutableStateOf(false)
+
+    fun setStill(prefs: KeyValueStore, on: Boolean) {
+        stillChosen = on
+        prefs.putBoolean(KEY_STILL, on)
     }
 
     var accent by mutableStateOf(GREEN)
@@ -90,6 +102,7 @@ object Look {
         style = Style.OWN.firstOrNull { it.name == worn } ?: if (worn == null || css.isBlank()) Style.OWN.first() else StyleSheet.read(css).style
         theme = ColourTheme.parse(prefs.getString(KEY_THEME).orEmpty())
         black = prefs.getBoolean(KEY_BLACK, false)
+        stillChosen = prefs.getBoolean(KEY_STILL, false)
         size = prefs.getInt(KEY_SIZE, 100).coerceIn(SIZES)
         choice = prefs.getString(KEY_ACCENT).orEmpty()
         accent = colourOf(choice, system) ?: GREEN

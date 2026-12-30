@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -139,17 +140,8 @@ fun PlaylistScreen(
     val spotifyTracks = if (!isLocal) spotifyRepo.playlistTracksLive(playlistId) else null
     val own: List<FullTrack> = (if (isLocal) localTracksState else spotifyTracks!!).toList()
     val way = ListWays.of(playlistId)
-    // What has been heard of each song says more of it than what the service says.
-    var heard by remember(playlistId) { mutableStateOf<Map<String, Sounding>>(emptyMap()) }
-    val wantsSounds = way.sounds || way.sort == ListSort.TEMPO || way.sort == ListSort.KEY
-    LaunchedEffect(own, wantsSounds) {
-        val ids = own.mapNotNull { it.id }.distinct()
-        if (!wantsSounds || ids.isEmpty()) return@LaunchedEffect
-        val told = com.varuna.rustify.player.SongInsights.asked("songsSound") { com.varuna.rustify.bridge.CoreRequests.songsSound(ids) }.orEmpty()
-        heard = ids.zip(told).filter { (_, s) -> s.bpm != null || s.key != null }.associate { (id, s) -> id to Sounding(s.bpm, s.key) }
-    }
+    val ownSounds = com.varuna.rustify.ui.components.rememberSounds(own, way.sounds || way.sort == ListSort.TEMPO || way.sort == ListSort.KEY)
     // As it is shown is as it is played: [places] is where each one is in the list itself.
-    val ownSounds = remember(own, heard) { own.map { t -> heard[t.id] ?: t.inList?.let { Sounding(it.bpm, it.key) } } }
     val places = remember(own, ownSounds, way.sort, way.backwards) { com.varuna.rustify.bridge.ListEdits.sorted(own, way.sort, way.backwards, ownSounds) }
     val tracks: List<FullTrack> = remember(own, places) { places.map(own::get) }
     val sounds = remember(ownSounds, places) { places.map(ownSounds::get) }
@@ -191,6 +183,7 @@ fun PlaylistScreen(
     var showFolders by remember { mutableStateOf(false) }
     var bringing by remember { mutableStateOf<Int?>(null) }
     var noting by remember { mutableStateOf<FullTrack?>(null) }
+    var pacing by remember { mutableStateOf<FullTrack?>(null) }
     var showEditDialog by remember { mutableStateOf(false) }
     var showRepeated by remember { mutableStateOf(false) }
     var showDeleteLocalDialog by remember { mutableStateOf(false) }
@@ -943,6 +936,7 @@ fun PlaylistScreen(
     if (showPeople) meId?.let { me -> ListPeopleSheet(playlistId, shownName, me, mine, spotifyRepo, onLeft = { showPeople = false; onBackClick() }) { showPeople = false } }
     if (showFolders) FolderPicker(list = playlistId) { showFolders = false }
     noting?.let { ListNoteDialog(playlistId, it) { noting = null } }
+    pacing?.let { com.varuna.rustify.ui.components.ListSpeedDialog(playlistId, it) { pacing = null } }
     bringing?.let { at ->
         val after = tracks.getOrNull(at) ?: return@let
         val found = remember(at, sounds, way.fit) { com.varuna.rustify.bridge.ListEdits.wouldFollow(at, sounds, way.fit).take(30) }
@@ -1029,7 +1023,11 @@ fun PlaylistScreen(
                     }
                 }
             }) else null,
-            ofTheList = if (track in own) listOf(MenuEntry(Icons.Default.EditNote, stringResource(Res.string.list_note)) { noting = track }) else emptyList(),
+            ofTheList = if (track in own) listOfNotNull(
+                MenuEntry(Icons.Default.EditNote, stringResource(Res.string.list_note)) { noting = track },
+                if (com.varuna.rustify.player.LocalPlayer.current.can(com.varuna.rustify.player.PlayerFeature.SPEED))
+                    MenuEntry(Icons.Default.Speed, stringResource(Res.string.list_speed)) { pacing = track } else null,
+            ) else emptyList(),
         )
     }
 }

@@ -54,6 +54,7 @@ import com.varuna.rustify.bridge.CoreRequests
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.NativeEngine
 import com.varuna.rustify.player.PlayerController
+import com.varuna.rustify.player.SongVersions
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import com.varuna.rustify.platform.IO
@@ -151,6 +152,15 @@ fun YouTubeMappingDialog(
                         colors = ButtonDefaults.buttonColors(containerColor = AccentColor)
                     ) { Text(stringResource(Res.string.common_search)) }
                 }
+                // The long one leaves room at both ends to go in and out of it.
+                TextButton(enabled = !isSearching, onClick = {
+                    query = "${SongVersions.plain(track.name)} ${track.artists.firstOrNull()?.name.orEmpty()} extended mix"
+                    isSearching = true
+                    coroutineScope.launch(Dispatchers.IO) {
+                        results = YouTubeTrack.listFromJsonArray(NativeEngine.searchYouTube(query, everywhere = true))
+                        isSearching = false
+                    }
+                }) { Text(stringResource(Res.string.versions_extended), color = AccentColor) }
                 val said = noneAgain?.let { stringResource(Res.string.match_again_none, it) }
                     ?: again?.let { stringResource(if (it.id == currentAltId) Res.string.match_again_same else Res.string.match_again_found) }
                 said?.let { Text(it, color = Color.Gray, fontSize = 12.sp) }

@@ -111,6 +111,15 @@ object ListEdits {
         return run
     }
 
+    /** [more] among [songs], one after every [every] of them; those left over do not go in. */
+    fun <T> sprinkled(songs: List<T>, more: List<T>, every: Int): List<T> = buildList {
+        val left = more.iterator()
+        songs.forEachIndexed { i, song ->
+            add(song)
+            if ((i + 1) % every == 0 && left.hasNext()) add(left.next())
+        }
+    }
+
     /** The songs after place [at] that would go well right after it, the best first: "bring it up here". */
     fun wouldFollow(at: Int, sounds: List<Sounding?>, fit: Fit): List<Int> {
         val from = sounds.getOrNull(at) ?: return emptyList()

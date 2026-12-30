@@ -702,4 +702,19 @@ Ctrl + ↑ ↓: volumen</string>
     <string name="list_count">Listas: %1$d</string>
     <string name="list_has_it">Ya está</string>
     <string name="list_add_to_n">Añadir a %1$d listas</string>
+    <string name="transitions_compare">Comparar dos</string>
+    <string name="transitions_keep">Quedarme con %1$s</string>
+    <string name="why_list">Sugerida entre las canciones de %1$s</string>
+    <string name="look_still">Menos animaciones</string>
+    <string name="look_still_desc">Los títulos se quedan quietos y las pantallas cambian de golpe.</string>
+    <string name="look_still_system">Lo pide el sistema.</string>
+    <string name="versions_extended">Versión extendida</string>
+    <string name="list_sprinkle">Sugerencias al barajar</string>
+    <string name="list_sprinkle_hint">Cada pocas canciones entra una que no está en la lista y le iría bien.</string>
+    <string name="list_speed">Velocidad en esta lista</string>
+    <string name="queue_suggested">Sugerida</string>
+    <string name="queue_keep_in_list">Quedármela en la lista</string>
+    <string name="queue_never_here">No sugerirla más aquí</string>
+    <string name="queue_kept_in_list">Añadida a la lista</string>
+    <string name="queue_not_kept">No se pudo añadir</string>
 </resources>

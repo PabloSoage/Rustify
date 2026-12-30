@@ -24,6 +24,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Groups
@@ -80,8 +83,14 @@ import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.ui.AppPlatform
 import com.varuna.rustify.ui.components.AppMenu
 import com.varuna.rustify.ui.components.AppMenuItem
+import com.varuna.rustify.bridge.Fit
+import com.varuna.rustify.bridge.ListEdits
 import com.varuna.rustify.ui.LocalAppPlatform
+import com.varuna.rustify.ui.components.BringUpSheet
+import com.varuna.rustify.ui.components.SoundBadge
+import com.varuna.rustify.ui.components.rememberSounds
 import com.varuna.rustify.ui.LocalAppServices
+import com.varuna.rustify.ui.toast
 import kotlinx.coroutines.launch
 import com.varuna.rustify.player.AudioPlayerState
 
@@ -90,6 +99,8 @@ import com.varuna.rustify.player.AudioPlayerState
 fun QueueBottomSheet(
     playerState: AudioPlayerState,
     audioPlayerService: PlayerController,
+    /** Puts a song that was suggested into that playlist; false when it was refused. */
+    onKeep: suspend (String, FullTrack) -> Boolean,
     onDismiss: () -> Unit
 ) {
     ModalBottomSheet(
@@ -267,6 +278,13 @@ fun QueueBottomSheet(
             // Next Up Section
             val flow = rememberFlowOrder(audioPlayerService)
             var showPlayed by remember { mutableStateOf(false) }
+            val prefs = LocalAppPlatform.current.prefs()
+            var showSounds by remember { mutableStateOf(prefs.getBoolean(QUEUE_SOUNDS, false)) }
+            val sounds = rememberSounds(nextUpTracks, showSounds)
+            // Songs that came in among those of a list, and the list they could stay in.
+            val why by com.varuna.rustify.player.WhySong.reasons.collectAsState()
+            val listPlaying = com.varuna.rustify.bridge.ListWays.playing(audioPlayerService)?.takeIf { com.varuna.rustify.bridge.ListWays.of(it).sprinkled }
+            var bringing by remember { mutableStateOf<Int?>(null) }
             // A swipe is easily one too many: a few seconds to take it back. The same for all of them at once.
             var removed by remember { mutableStateOf<String?>(null) }
             var cleared by remember { mutableStateOf<List<FullTrack>?>(null) }
@@ -288,6 +306,11 @@ fun QueueBottomSheet(
                     }
                     AppMenu(open, { open = false }) {
                         AppMenuItem(stringResource(Res.string.queue_played), Icons.Default.History) { open = false; showPlayed = true }
+                        AppMenuItem(stringResource(Res.string.list_sounds), if (showSounds) Icons.Default.Check else Icons.Default.GraphicEq) {
+                            open = false
+                            showSounds = !showSounds
+                            prefs.putBoolean(QUEUE_SOUNDS, showSounds)
+                        }
                         if (currentIdx != -1 && nextUpTracks.isNotEmpty()) AppMenuItem(stringResource(Res.string.queue_clear), Icons.Default.Delete) {
                             open = false
                             audioPlayerService.clearUpcoming()
@@ -302,6 +325,15 @@ fun QueueBottomSheet(
                 play = { index -> queue[index].id?.let { audioPlayerService.playSpecificTrackInQueue(it, queueIndex = index) }; showPlayed = false },
                 onDismiss = { showPlayed = false },
             )
+
+            bringing?.let { at ->
+                val after = nextUpTracks.getOrNull(at) ?: return@let
+                val found = remember(sounds, at) { ListEdits.wouldFollow(at, sounds, Fit()) }
+                BringUpSheet(
+                    after, found.map { nextUpTracks[it] to sounds[it] }, moves = true,
+                    onBring = { audioPlayerService.moveQueueItem(nextUpStartIndex + found[it], nextUpStartIndex + at + 1) }, onDismiss = { bringing = null },
+                )
+            }
 
             LaunchedEffect(cleared) { if (cleared != null) { kotlinx.coroutines.delay(10_000); cleared = null } }
             LaunchedEffect(removed) { if (removed != null) { kotlinx.coroutines.delay(6_000); removed = null } }
@@ -414,7 +446,7 @@ fun QueueBottomSheet(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .background(if (isDragging) tone(0x2A) else tone(0x1E))
+                                            .background(solid(if (isDragging) 0x2A else 0x1E))
                                             .clickable {
                                                 track.id?.let { id ->
                                                     // Pass the row's real position so tapping a repeated
@@ -468,6 +500,13 @@ fun QueueBottomSheet(
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(track.name, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             Text(track.artists.joinToString(", ") { it.name }, color = Color.LightGray, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            if (listPlaying != null && why[track.id]?.kind == com.varuna.rustify.player.WhySong.Kind.LIST) {
+                                                Text(stringResource(Res.string.queue_suggested), color = AccentColor, fontSize = 11.sp)
+                                            }
+                                            // While a row is on its way its neighbours are not known yet.
+                                            if (showSounds && draggingKey == null && nextUpTracks.getOrNull(idx)?.id == track.id) {
+                                                SoundBadge(sounds.getOrNull(idx), Fit().of(sounds.getOrNull(idx), sounds.getOrNull(idx + 1))) { bringing = idx }
+                                            }
                                         }
                                         // What a drag is long for, and a remote cannot do at all.
                                         Box {
@@ -488,6 +527,20 @@ fun QueueBottomSheet(
                                                 }
                                                 AppMenuItem(stringResource(Res.string.queue_to_last), Icons.Default.VerticalAlignBottom) {
                                                     here { audioPlayerService.moveQueueItem(it, liveQueue.lastIndex) }
+                                                }
+                                                if (listPlaying != null && why[track.id]?.kind == com.varuna.rustify.player.WhySong.Kind.LIST) {
+                                                    val platform = LocalAppPlatform.current
+                                                    AppMenuItem(stringResource(Res.string.queue_keep_in_list), Icons.Default.Check) {
+                                                        open = false
+                                                        scope.launch {
+                                                            val done = runCatching { onKeep(listPlaying, track) }.getOrDefault(false)
+                                                            platform.toast(if (done) Res.string.queue_kept_in_list else Res.string.queue_not_kept)
+                                                        }
+                                                    }
+                                                    AppMenuItem(stringResource(Res.string.queue_never_here), Icons.Default.Block) {
+                                                        here { audioPlayerService.removeFromQueue(it) }
+                                                        track.id?.let { id -> com.varuna.rustify.bridge.ListWays.change(listPlaying) { it.copy(refused = it.refused + id) } }
+                                                    }
                                                 }
                                                 AppMenuItem(stringResource(Res.string.settings_remove), Icons.Default.Delete) {
                                                     here { audioPlayerService.removeFromQueue(it); removed = track.name }
@@ -526,3 +579,5 @@ private fun PlayedDialog(played: List<FullTrack>, play: (Int) -> Unit, onDismiss
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.ok)) } },
     )
 }
+
+private const val QUEUE_SOUNDS = "queue_sounds"

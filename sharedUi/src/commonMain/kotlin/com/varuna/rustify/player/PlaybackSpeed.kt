@@ -1,6 +1,7 @@
 package com.varuna.rustify.player
 
 import com.varuna.rustify.engine.EffectsConfig
+import com.varuna.rustify.engine.HeldSpeed
 import com.varuna.rustify.engine.SceneKind
 import com.varuna.rustify.platform.KeyValueStore
 import kotlin.math.pow
@@ -39,7 +40,10 @@ object PlaybackSpeed {
     fun scene(settings: KeyValueStore): SceneKind = SceneKind.of(settings.getString(EffectsConfig.KEY_SCENE))
     fun setScene(settings: KeyValueStore, scene: SceneKind) = settings.putString(EffectsConfig.KEY_SCENE, scene.wire)
 
-    fun speed(settings: KeyValueStore): Float = snap(settings.getFloat(KEY_SPEED, 1f))
+    /** What it goes at now. */
+    fun speed(settings: KeyValueStore): Float = snap(HeldSpeed.now ?: settings.getFloat(KEY_SPEED, 1f))
+    /** What was chosen, whatever is held. */
+    fun chosen(settings: KeyValueStore): Float = snap(settings.getFloat(KEY_SPEED, 1f))
     fun semitones(settings: KeyValueStore): Int = settings.getInt(KEY_SEMITONES, 0).coerceIn(-MAX_SEMITONES, MAX_SEMITONES)
 
     fun set(settings: KeyValueStore, speed: Float, semitones: Int) {

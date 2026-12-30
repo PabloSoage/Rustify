@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import com.varuna.rustify.ui.theme.Look
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlin.math.roundToInt
@@ -54,7 +55,8 @@ fun Modifier.bouncingMarquee(
     var contentWidth by remember { mutableIntStateOf(0) }
     var textWidth by remember { mutableIntStateOf(0) }
     val offset = remember { Animatable(0f) }
-    val overflow = (textWidth - contentWidth).coerceAtLeast(0)
+    // Standing still it is cut where it ends; the whole of it is a tap away.
+    val overflow = if (Look.still) 0 else (textWidth - contentWidth).coerceAtLeast(0)
 
     LaunchedEffect(overflow, velocity, contentWidth) {
         // No overflow -> stay static (snap back to origin, no coroutine loop).

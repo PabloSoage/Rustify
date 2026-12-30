@@ -704,4 +704,19 @@ Strg + ↑ ↓: Lautstärke</string>
     <string name="list_count">Listen: %1$d</string>
     <string name="list_has_it">Schon drin</string>
     <string name="list_add_to_n">Zu %1$d Listen hinzufügen</string>
+    <string name="transitions_compare">Zwei vergleichen</string>
+    <string name="transitions_keep">%1$s behalten</string>
+    <string name="why_list">Vorschlag zwischen den Songs von %1$s</string>
+    <string name="look_still">Weniger Animationen</string>
+    <string name="look_still_desc">Titel bleiben stehen und Seiten wechseln sofort.</string>
+    <string name="look_still_system">Vom System so eingestellt.</string>
+    <string name="versions_extended">Lange Version</string>
+    <string name="list_sprinkle">Vorschläge beim Mischen</string>
+    <string name="list_sprinkle_hint">Alle paar Songs kommt einer, der nicht in der Liste ist und gut dazu passt.</string>
+    <string name="list_speed">Tempo in dieser Liste</string>
+    <string name="queue_suggested">Vorschlag</string>
+    <string name="queue_keep_in_list">In der Liste behalten</string>
+    <string name="queue_never_here">Hier nicht mehr vorschlagen</string>
+    <string name="queue_kept_in_list">Zur Liste hinzugefügt</string>
+    <string name="queue_not_kept">Konnte nicht hinzugefügt werden</string>
 </resources>

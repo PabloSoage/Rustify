@@ -89,6 +89,12 @@ class ListEditsTest {
     }
 
     @Test
+    fun whatIsSprinkledComesEveryFewSongs() {
+        assertEquals(listOf(1, 2, 9, 3, 4, 8, 5), ListEdits.sprinkled(listOf(1, 2, 3, 4, 5), listOf(9, 8, 7), 2))
+        assertEquals(listOf(1), ListEdits.sprinkled(listOf(1), listOf(9), 4))
+    }
+
+    @Test
     fun aFolderNeverGoesIntoItself() {
         ListWays.load(Nowhere)
         val a = ListWays.newFolder("a")

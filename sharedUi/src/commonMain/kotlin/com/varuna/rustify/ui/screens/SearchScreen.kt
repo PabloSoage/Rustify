@@ -436,7 +436,7 @@ fun SearchScreen(
                                             onMoreClick = {
                                                 selectedTrackForMenu = track
                                             },
-                                            modifier = Modifier.background(AppBackground)
+                                            modifier = Modifier.background(PageBackground)
                                         )
                                     }
                                 )

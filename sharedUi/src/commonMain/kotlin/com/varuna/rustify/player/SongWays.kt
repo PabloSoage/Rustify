@@ -1,6 +1,8 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/player/SongWays.kt
 package com.varuna.rustify.player
 
+import androidx.compose.runtime.snapshotFlow
+import com.varuna.rustify.bridge.ListWays
 import com.varuna.rustify.bridge.RustifyJson
 import com.varuna.rustify.engine.SceneKind
 import com.varuna.rustify.platform.KeyValueStore
@@ -28,9 +30,11 @@ class SongWays(private val player: PlayerController, private val notes: SongNote
         scope.launch {
             val song = player.state.map { s -> s.currentTrack?.let { it.id to ClearVoice.showOf(it) } }.distinctUntilChanged()
             // What somebody set for it themselves goes before the pace of their steps.
-            combine(song, notes.all, Pacer.speeds, ClearVoice.shows) { now, all, paced, clear ->
+            combine(song, notes.all, Pacer.speeds, ClearVoice.shows, snapshotFlow { ListWays.all }) { now, all, paced, clear, _ ->
                 val id = now?.first
-                val way = id?.let { all[it]?.way ?: paced[it]?.let { speed -> SongWay(speed = speed) } }
+                val own = id?.let { all[it]?.way ?: paced[it]?.let { speed -> SongWay(speed = speed) } }
+                // And what they set for it in the list that plays, before what they set for it anywhere.
+                val way = id?.let { ListWays.speedNow(it) }?.let { (own ?: SongWay()).copy(speed = it) } ?: own
                 id to if (now?.second in clear) (way ?: SongWay()).copy(scene = SceneKind.SPEECH.wire) else way
             }.distinctUntilChanged().collectLatest { (id, way) ->
                 restore()
@@ -69,7 +73,7 @@ class SongWays(private val player: PlayerController, private val notes: SongNote
 
     private fun apply(way: SongWay) {
         val before = SongWay(
-            speed = PlaybackSpeed.speed(prefs).takeIf { way.speed != null }, semitones = PlaybackSpeed.semitones(prefs).takeIf { way.semitones != null },
+            speed = PlaybackSpeed.chosen(prefs).takeIf { way.speed != null }, semitones = PlaybackSpeed.semitones(prefs).takeIf { way.semitones != null },
             eqPreset = way.eqPreset?.let { audio.eqPreset() }, eqWasOn = way.eqPreset?.let { audio.eqEnabled() },
             scene = way.scene?.let { PlaybackSpeed.scene(prefs).wire },
         )
@@ -87,7 +91,7 @@ class SongWays(private val player: PlayerController, private val notes: SongNote
     private fun set(way: SongWay) {
         way.scene?.let { PlaybackSpeed.setScene(prefs, SceneKind.of(it)) }
         if (way.speed != null || way.semitones != null || way.scene != null) {
-            PlaybackSpeed.set(prefs, way.speed ?: PlaybackSpeed.speed(prefs), way.semitones ?: PlaybackSpeed.semitones(prefs))
+            PlaybackSpeed.set(prefs, way.speed ?: PlaybackSpeed.chosen(prefs), way.semitones ?: PlaybackSpeed.semitones(prefs))
             player.applyPlaybackSpeed()
         }
         way.eqPreset?.let { audio.setEqPreset(it) }

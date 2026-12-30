@@ -143,7 +143,7 @@ data class EffectsConfig(
                     crossfadeMs = if (join == SongJoin.OVERLAP) betweenMs else 0,
                 ),
                 // PlaybackSpeed's ranges: 0.5 to 2, and six semitones either way.
-                speed = settings.getFloat(KEY_SPEED, 1f).coerceIn(0.5f, 2f),
+                speed = (HeldSpeed.now ?: settings.getFloat(KEY_SPEED, 1f)).coerceIn(0.5f, 2f),
                 pitchSemitones = settings.getInt(KEY_PITCH, 0).coerceIn(-6, 6).toFloat(),
                 skipSilence = settings.getBoolean(KEY_SKIP_SILENCE, false),
                 voice = settings.getInt(KEY_VOICE, 0).coerceIn(0, 100) / 100f,

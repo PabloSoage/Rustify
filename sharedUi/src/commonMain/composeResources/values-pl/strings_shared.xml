@@ -692,4 +692,19 @@ Ctrl + ↑ ↓: głośność</string>
     <string name="list_count">Listy: %1$d</string>
     <string name="list_has_it">Już jest</string>
     <string name="list_add_to_n">Dodaj do list: %1$d</string>
+    <string name="transitions_compare">Porównaj dwa</string>
+    <string name="transitions_keep">Zachowaj %1$s</string>
+    <string name="why_list">Podpowiedź między utworami z %1$s</string>
+    <string name="look_still">Mniej animacji</string>
+    <string name="look_still_desc">Tytuły stoją w miejscu, a ekrany zmieniają się od razu.</string>
+    <string name="look_still_system">Tak ustawiono w systemie.</string>
+    <string name="versions_extended">Wersja wydłużona</string>
+    <string name="list_sprinkle">Podpowiedzi przy losowaniu</string>
+    <string name="list_sprinkle_hint">Co kilka utworów pojawia się taki, którego nie ma na liście, a pasuje.</string>
+    <string name="list_speed">Prędkość na tej liście</string>
+    <string name="queue_suggested">Podpowiedź</string>
+    <string name="queue_keep_in_list">Zostaw na liście</string>
+    <string name="queue_never_here">Nie podpowiadaj jej tu więcej</string>
+    <string name="queue_kept_in_list">Dodano do listy</string>
+    <string name="queue_not_kept">Nie udało się dodać</string>
 </resources>

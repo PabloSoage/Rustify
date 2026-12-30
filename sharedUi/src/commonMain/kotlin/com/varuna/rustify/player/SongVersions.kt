@@ -8,10 +8,11 @@ import kotlinx.coroutines.coroutineScope
 
 /** Other recordings of a song, told apart by what their titles say. */
 object SongVersions {
-    enum class Kind { OTHERS, LIVE, UNPLUGGED, REMIX, INSTRUMENTAL }
+    enum class Kind { OTHERS, LIVE, UNPLUGGED, REMIX, INSTRUMENTAL, EXTENDED }
 
     private val INSTRUMENTAL = Regex("\\b(instrumental|karaoke|backing track)\\b", RegexOption.IGNORE_CASE)
     private val REMIX = Regex("\\b(remix|rmx|mix|edit|rework|bootleg|sped up|slowed|nightcore)\\b", RegexOption.IGNORE_CASE)
+    private val EXTENDED = Regex("\\b(extended|club mix|12\\s*(\"|''|”|inch)|long version|versi[oó]n extendida|version longue)", RegexOption.IGNORE_CASE)
     private val UNPLUGGED = Regex("\\b(acoustic|unplugged|stripped|piano version|orchestral|ac[uú]stic[ao]|acoustique|akustik)\\b", RegexOption.IGNORE_CASE)
     private val LIVE = Regex("\\b(live|en vivo|en directo|ao vivo|dal vivo|en concert|unplugged session)\\b", RegexOption.IGNORE_CASE)
     private val AFTER = Regex("\\s*[(\\[].*$|\\s+[-–—]\\s+.*$")
@@ -31,6 +32,7 @@ object SongVersions {
             INSTRUMENTAL.containsMatchIn(said) -> Kind.INSTRUMENTAL
             UNPLUGGED.containsMatchIn(said) -> Kind.UNPLUGGED
             LIVE.containsMatchIn(said) -> Kind.LIVE
+            EXTENDED.containsMatchIn(said) -> Kind.EXTENDED
             !SAME.containsMatchIn(said) && REMIX.containsMatchIn(said) -> Kind.REMIX
             other.artists.none { it.name.lowercase() in artists } -> Kind.OTHERS
             else -> null
@@ -41,7 +43,7 @@ object SongVersions {
         val name = plain(track.name)
         val artist = track.artists.firstOrNull()?.name.orEmpty()
         val wanted = letters(name)
-        val found = coroutineScope { listOf("$name $artist", "track:\"$name\"", "$name cover").map { async { search(it) } }.awaitAll() }
+        val found = coroutineScope { listOf("$name $artist", "track:\"$name\"", "$name cover", "$name $artist extended").map { async { search(it) } }.awaitAll() }
         return found.flatten()
             .filter { it.id != null && it.id != track.id && (it.isrc.isEmpty() || it.isrc != track.isrc) && letters(plain(it.name)) == wanted }
             .distinctBy { it.isrc.ifEmpty { it.id.orEmpty() } }

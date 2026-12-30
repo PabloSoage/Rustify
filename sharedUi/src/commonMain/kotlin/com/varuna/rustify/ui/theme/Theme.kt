@@ -23,6 +23,7 @@ fun RustifyTheme(
     val prefs = LocalAppPlatform.current.prefs()
     val services = LocalAppServices.current
     remember(prefs) { Look.load(prefs, services.systemAccent()) }
+    Look.stillSystem = com.varuna.rustify.ui.systemWantsStill()
     val accent = AccentColor
     val background = AppBackground
     val colorScheme = remember(accent, background, Look.theme) {

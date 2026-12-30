@@ -439,7 +439,8 @@ fun TrackScreen(
                                                 imgUrl = imgUrl,
                                                 contentDescription = track.name,
                                                 size = coverSize,
-                                                playing = isPlaying || isBuffering
+                                                playing = isPlaying || isBuffering,
+                                                onHold = { on: Boolean -> audioPlayerService.holdSpeed(on) }.takeIf { isCurrentTrack && isPlaying && audioPlayerService.can(com.varuna.rustify.player.PlayerFeature.SPEED) },
                                             )
                                             Spacer(modifier = Modifier.width(24.dp))
                                         } else {
@@ -504,7 +505,8 @@ fun TrackScreen(
                                                 imgUrl = imgUrl,
                                                 contentDescription = track.name,
                                                 size = coverSize,
-                                                playing = isPlaying || isBuffering
+                                                playing = isPlaying || isBuffering,
+                                                onHold = { on: Boolean -> audioPlayerService.holdSpeed(on) }.takeIf { isCurrentTrack && isPlaying && audioPlayerService.can(com.varuna.rustify.player.PlayerFeature.SPEED) },
                                             )
                                             Spacer(modifier = Modifier.height(24.dp))
                                         } else {
@@ -651,6 +653,7 @@ fun TrackScreen(
         QueueBottomSheet(
             playerState = playerState,
             audioPlayerService = audioPlayerService,
+            onKeep = { list, song -> spotifyRepo.addTracksToPlaylist(list, listOfNotNull(song.id)).success },
             onDismiss = { showQueueBottomSheet = false }
         )
     }

@@ -27,6 +27,8 @@ object WhySong {
         /** One's own radio: [Reason.of] is the seed. */
         RADIO,
         DJ, YOURS, NEW,
+        /** Among the songs of a playlist that was shuffled: [Reason.of] is its name. */
+        LIST,
     }
 
     @Serializable

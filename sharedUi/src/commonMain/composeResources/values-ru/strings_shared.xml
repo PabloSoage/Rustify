@@ -704,4 +704,19 @@ Ctrl + ↑ ↓: громкость</string>
     <string name="list_count">Плейлистов: %1$d</string>
     <string name="list_has_it">Уже есть</string>
     <string name="list_add_to_n">Добавить в плейлисты: %1$d</string>
+    <string name="transitions_compare">Сравнить два</string>
+    <string name="transitions_keep">Оставить %1$s</string>
+    <string name="why_list">Предложено среди песен из %1$s</string>
+    <string name="look_still">Меньше анимации</string>
+    <string name="look_still_desc">Названия не движутся, экраны сменяются сразу.</string>
+    <string name="look_still_system">Так задано в системе.</string>
+    <string name="versions_extended">Длинная версия</string>
+    <string name="list_sprinkle">Подсказки при перемешивании</string>
+    <string name="list_sprinkle_hint">Через каждые несколько песен звучит подходящая, которой нет в плейлисте.</string>
+    <string name="list_speed">Скорость в этом плейлисте</string>
+    <string name="queue_suggested">Предложено</string>
+    <string name="queue_keep_in_list">Оставить в плейлисте</string>
+    <string name="queue_never_here">Больше не предлагать здесь</string>
+    <string name="queue_kept_in_list">Добавлено в плейлист</string>
+    <string name="queue_not_kept">Не удалось добавить</string>
 </resources>

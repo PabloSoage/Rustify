@@ -100,6 +100,10 @@ internal fun AppearanceSettings() {
         Text(stringResource(Res.string.look_black), color = Color.White, modifier = Modifier.weight(1f))
         Switch(checked = Look.black, onCheckedChange = { Look.setBlack(prefs, it) }, colors = RustifySwitch.colors())
     }
+    // The system's own says it for every app: there is nothing to turn off here then.
+    SettingSwitchRow(stringResource(Res.string.look_still), stringResource(if (Look.stillSystem) Res.string.look_still_system else Res.string.look_still_desc), Look.still) {
+        if (!Look.stillSystem) Look.setStill(prefs, it)
+    }
 }
 
 /** The shape of the app: its own styles, and one written as a style sheet. */

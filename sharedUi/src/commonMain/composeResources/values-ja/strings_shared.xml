@@ -702,4 +702,19 @@ Ctrl + ↑ ↓：音量</string>
     <string name="list_count">リスト: %1$d</string>
     <string name="list_has_it">追加済み</string>
     <string name="list_add_to_n">%1$d件のリストに追加</string>
+    <string name="transitions_compare">2つを比べる</string>
+    <string name="transitions_keep">%1$sにする</string>
+    <string name="why_list">%1$sの曲の間に入ったおすすめ</string>
+    <string name="look_still">アニメーションを減らす</string>
+    <string name="look_still_desc">タイトルは動かず、画面はすぐに切り替わります。</string>
+    <string name="look_still_system">システムの設定によるものです。</string>
+    <string name="versions_extended">ロングバージョン</string>
+    <string name="list_sprinkle">シャッフルにおすすめを混ぜる</string>
+    <string name="list_sprinkle_hint">数曲ごとに、リストにない合いそうな曲が入ります。</string>
+    <string name="list_speed">このリストでの速度</string>
+    <string name="queue_suggested">おすすめ</string>
+    <string name="queue_keep_in_list">リストに残す</string>
+    <string name="queue_never_here">ここではもうすすめない</string>
+    <string name="queue_kept_in_list">リストに追加しました</string>
+    <string name="queue_not_kept">追加できませんでした</string>
 </resources>

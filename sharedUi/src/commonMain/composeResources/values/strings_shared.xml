@@ -704,4 +704,19 @@ Ctrl + ↑ ↓: volume</string>
     <string name="list_count">Lists: %1$d</string>
     <string name="list_has_it">Already there</string>
     <string name="list_add_to_n">Add to %1$d lists</string>
+    <string name="transitions_compare">Compare two</string>
+    <string name="transitions_keep">Keep %1$s</string>
+    <string name="why_list">Suggested among the songs of %1$s</string>
+    <string name="look_still">Fewer animations</string>
+    <string name="look_still_desc">Titles stay still and screens change at once.</string>
+    <string name="look_still_system">The system asks for it.</string>
+    <string name="versions_extended">Extended version</string>
+    <string name="list_sprinkle">Suggestions when shuffling</string>
+    <string name="list_sprinkle_hint">One in every few songs is one that is not in the list and would go well with it.</string>
+    <string name="list_speed">Speed in this list</string>
+    <string name="queue_suggested">Suggested</string>
+    <string name="queue_keep_in_list">Keep it in the list</string>
+    <string name="queue_never_here">Never suggest it here</string>
+    <string name="queue_kept_in_list">Added to the list</string>
+    <string name="queue_not_kept">It could not be added</string>
 </resources>

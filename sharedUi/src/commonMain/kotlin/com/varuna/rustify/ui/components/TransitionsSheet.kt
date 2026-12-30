@@ -146,7 +146,27 @@ private fun TransitionEditor(songs: List<FullTrack>, at: Int, onBack: () -> Unit
         player.transitionsChanged()
     }
 
+    // Two ways of the same step, to hear one and the other. The second starts as a copy of the first.
+    var other by remember(at) { mutableStateOf<HandMix?>(null) }
+    var second by remember(at) { mutableStateOf(false) }
+    fun listen() {
+        val mix = hand?.mix ?: return
+        keep(mix)
+        // From far enough for the next song to be ready when its moment comes.
+        player.loadPlaylist(songs, at, startPositionMs = (mix.outMs - LISTEN_FROM_MS).coerceAtLeast(0))
+    }
     Text("${from.name} → ${to.name}", color = Color.LightGray, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(Res.string.transitions_compare), modifier = Modifier.weight(1f))
+        for (b in listOf(false, true)) FilterChip(second == b, {
+            if (second != b) {
+                val next = other ?: now
+                other = now
+                hand = next
+                second = b
+            }
+        }, { Text(if (b) "B" else "A") })
+    }
     Waves(now, a, b) { hand = it }
     if (a == null || b == null) Text(stringResource(Res.string.transitions_not_heard), color = Color.Gray, fontSize = 12.sp)
     Moved(stringResource(Res.string.transitions_out), clock(now.mix.outMs), { hand = now.leaveBeat(a, -1) }, { hand = now.leaveBeat(a, 1) })
@@ -169,12 +189,8 @@ private fun TransitionEditor(songs: List<FullTrack>, at: Int, onBack: () -> Unit
     val recipe = now.mix.how ?: TransitionStyle.of(LocalAppPlatform.current.prefs()).recipe
     RecipeEditor(recipe) { hand = now.like(it) }
     FlowRow(Modifier.padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton({
-            keep(now.mix)
-            // From far enough for the next song to be ready when its moment comes.
-            player.loadPlaylist(songs, at, startPositionMs = (now.mix.outMs - LISTEN_FROM_MS).coerceAtLeast(0))
-        }) { Text(stringResource(Res.string.transitions_listen)) }
-        Button({ keep(now.mix); onBack() }) { Text(stringResource(Res.string.lyrics_time_save)) }
+        OutlinedButton(::listen) { Text(stringResource(Res.string.transitions_listen)) }
+        Button({ keep(now.mix); onBack() }) { Text(if (other == null) stringResource(Res.string.lyrics_time_save) else stringResource(Res.string.transitions_keep, if (second) "B" else "A")) }
         TextButton({ keep(null); onBack() }) { Text(stringResource(Res.string.transitions_auto)) }
     }
 }

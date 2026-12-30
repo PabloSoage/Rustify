@@ -328,5 +328,5 @@ internal fun SpeedButton(audioPlayerService: PlayerController) {
 }
 
 /** 1.25 → "1.25", 1.5 → "1.5", 2 → "2". */
-private fun formatSpeed(speed: Float): String =
+internal fun formatSpeed(speed: Float): String =
     formatTrimmed(speed.toDouble(), 2)
