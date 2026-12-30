@@ -238,4 +238,7 @@
     <string name="update_available_subtitle">Новая версия Rustify готова к загрузке и установке.</string>
     <string name="update_version_transition">Установлена: %1$s → Новая: %2$s</string>
     <string name="update_later">Позже</string>
+    <string name="web_player_gave_up">Страница Spotify не запустилась два раза подряд, поэтому Rustify играет своим движком. Выключите и включите, чтобы попробовать снова.</string>
+    <string name="wp_test_crashed">Страница Spotify вызвала сбой WebView этого устройства (%1$s). Обычно помогает обновление Android System WebView.</string>
+    <string name="web_player_refused">Spotify не разрешает браузеру этого устройства воспроизводить свои песни, поэтому Rustify играет их своим движком. Чтобы запросить снова, выключите и включите.</string>
 </resources>

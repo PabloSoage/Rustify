@@ -1135,4 +1135,8 @@
     <string name="match_now_youtube">当前：YouTube（%1$s）</string>
     <string name="match_now_auto">当前：自动选择</string>
     <string name="match_now_this">当前</string>
+    <string name="match_again">重新自动查找</string>
+    <string name="match_again_found">列表中的第一个是刚找到的。确认即可保留。</string>
+    <string name="match_again_same">搜索结果与当前使用的相同。</string>
+    <string name="match_again_none">未找到：%1$s</string>
 </resources>

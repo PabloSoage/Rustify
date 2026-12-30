@@ -77,6 +77,7 @@ impl YouTubeScraper {
                 author: "Coincidencia Exacta".to_string(),
                 duration_sec: 0,
                 thumbnail_url: format!("https://i.ytimg.com/vi/{}/hqdefault.jpg", query),
+                song: false,
             }]);
         }
 
@@ -91,7 +92,7 @@ impl YouTubeScraper {
         );
         let mut all_tracks: Vec<YouTubeTrack> = Vec::new();
         let mut failure: Option<Box<dyn std::error::Error>> = None;
-        for answer in [songs, videos] {
+        for (song, answer) in [(true, songs), (false, videos)] {
             match answer {
                 Some(Ok(results)) => {
                     for item in results.items.items {
@@ -106,6 +107,7 @@ impl YouTubeScraper {
                             author: if names.is_empty() { "Unknown".to_string() } else { names.join(", ") },
                             duration_sec: item.duration.unwrap_or(0),
                             thumbnail_url: item.cover.into_iter().max_by_key(|t| t.width * t.height).map(|t| t.url).unwrap_or_default(),
+                            song,
                         });
                     }
                 }
@@ -147,6 +149,7 @@ impl YouTubeScraper {
                 author: v.channel.map(|c| c.name).unwrap_or_default(),
                 duration_sec: v.duration.unwrap_or(0),
                 thumbnail_url: v.thumbnail.into_iter().max_by_key(|t| t.width * t.height).map(|t| t.url).unwrap_or_default(),
+                song: false,
             })
             .collect())
     }
@@ -215,7 +218,7 @@ mod tests {
     fn the_two_searches_take_turns_and_nothing_comes_twice() {
         let list = |ids: &str| -> Vec<YouTubeTrack> {
             ids.chars()
-                .map(|c| YouTubeTrack { id: c.into(), title: String::new(), author: String::new(), duration_sec: 0, thumbnail_url: String::new() })
+                .map(|c| YouTubeTrack { id: c.into(), title: String::new(), author: String::new(), duration_sec: 0, thumbnail_url: String::new(), song: false })
                 .collect()
         };
         let ids: String = interleaved(list("abcd"), list("xa")).into_iter().map(|t| t.id).collect();

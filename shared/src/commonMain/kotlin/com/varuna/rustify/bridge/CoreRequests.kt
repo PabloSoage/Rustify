@@ -499,6 +499,14 @@ object CoreRequests {
         put("durationMs", track.durationMs)
     })
 
+    /** The video [track] would be given if it were looked for now, as `searchYouTube` writes one. Nothing kept is read or changed. */
+    suspend fun matchAgain(track: FullTrack): JsonObject = decodeCheckedWire(ask("matchAgain") {
+        put("name", track.name)
+        putJsonArray("artists") { track.artists.forEach { add(it.name) } }
+        put("durationMs", track.durationMs)
+        put("isrc", track.isrc.orEmpty())
+    })
+
     /** What the QR codes in a grey picture say: [luma] is a byte per pixel, row after row. */
     @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
     suspend fun codeRead(width: Int, height: Int, luma: ByteArray): List<String> = decodeCheckedWire(ask("codeRead") {

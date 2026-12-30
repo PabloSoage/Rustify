@@ -49,9 +49,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.varuna.rustify.ui.resources.*
+import com.varuna.rustify.bridge.CoreRequests
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.NativeEngine
 import com.varuna.rustify.player.PlayerController
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import com.varuna.rustify.platform.IO
 import kotlinx.coroutines.launch
@@ -70,6 +72,10 @@ fun YouTubeMappingDialog(
     var selectedTrackId by remember { mutableStateOf<String?>(null) }
     var playingPreviewId by remember { mutableStateOf<String?>(null) }
     
+    // What the automatic search gives today, whatever is kept: a match of an old version may be a wrong one.
+    var again by remember { mutableStateOf<YouTubeTrack?>(null) }
+    var noneAgain by remember { mutableStateOf<String?>(null) }
+
     val coroutineScope = rememberCoroutineScope()
     val playerState by audioPlayerService.shownState()
     // Current match for this track, used to indicate and highlight the active option in the list.
@@ -110,20 +116,43 @@ fun YouTubeMappingDialog(
                         focusedLabelColor = AccentColor
                     )
                 )
-                Button(
-                    onClick = {
-                        isSearching = true
-                        coroutineScope.launch(Dispatchers.IO) {
-                            val json = NativeEngine.searchYouTube(query, everywhere = true)
-                            results = YouTubeTrack.listFromJsonArray(json)
-                            isSearching = false
-                        }
-                    },
-                    modifier = Modifier.padding(top = 8.dp).align(Alignment.End),
-                    colors = ButtonDefaults.buttonColors(containerColor = AccentColor)
-                ) {
-                    Text(stringResource(Res.string.common_search))
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(
+                        enabled = !isSearching,
+                        onClick = {
+                            isSearching = true
+                            noneAgain = null
+                            coroutineScope.launch(Dispatchers.IO) {
+                                try {
+                                    val found = YouTubeTrack.fromJson(CoreRequests.matchAgain(track))
+                                    again = found
+                                    results = listOf(found) + results.filter { it.id != found.id }
+                                    selectedTrackId = found.id
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    noneAgain = e.message.orEmpty()
+                                }
+                                isSearching = false
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) { Text(stringResource(Res.string.match_again), color = AccentColor) }
+                    Button(
+                        onClick = {
+                            isSearching = true
+                            coroutineScope.launch(Dispatchers.IO) {
+                                val json = NativeEngine.searchYouTube(query, everywhere = true)
+                                results = YouTubeTrack.listFromJsonArray(json)
+                                isSearching = false
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = AccentColor)
+                    ) { Text(stringResource(Res.string.common_search)) }
                 }
+                val said = noneAgain?.let { stringResource(Res.string.match_again_none, it) }
+                    ?: again?.let { stringResource(if (it.id == currentAltId) Res.string.match_again_same else Res.string.match_again_found) }
+                said?.let { Text(it, color = Color.Gray, fontSize = 12.sp) }
                 
                 Spacer(modifier = Modifier.height(16.dp))
                 

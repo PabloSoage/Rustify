@@ -1136,4 +1136,8 @@
     <string name="match_now_youtube">現在: YouTube (%1$s)</string>
     <string name="match_now_auto">現在: 自動で選択</string>
     <string name="match_now_this">現在</string>
+    <string name="match_again">自動でもう一度探す</string>
+    <string name="match_again_found">リストの先頭が今見つかったものです。確定すると保存されます。</string>
+    <string name="match_again_same">検索結果は今のものと同じです。</string>
+    <string name="match_again_none">見つかりませんでした: %1$s</string>
 </resources>

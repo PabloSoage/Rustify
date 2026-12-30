@@ -1107,4 +1107,8 @@
     <string name="match_now_youtube">Şimdi: YouTube (%1$s)</string>
     <string name="match_now_auto">Şimdi: otomatik seçildi</string>
     <string name="match_now_this">şimdi</string>
+    <string name="match_again">Otomatik olarak yeniden bul</string>
+    <string name="match_again_found">Listedeki ilk sonuç şimdi bulunan. Saklamak için onayla.</string>
+    <string name="match_again_same">Arama, şarkının şu an kullandığıyla aynı sonucu veriyor.</string>
+    <string name="match_again_none">Hiçbir şey bulunamadı: %1$s</string>
 </resources>

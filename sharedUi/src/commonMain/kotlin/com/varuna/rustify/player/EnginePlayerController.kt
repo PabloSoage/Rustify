@@ -25,7 +25,6 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.builtins.ListSerializer
 import com.varuna.rustify.bridge.LocalStreamServer
 import com.varuna.rustify.bridge.SmartDownloads
 import com.varuna.rustify.bridge.SpotifyRepository
@@ -563,8 +562,8 @@ class EnginePlayerController(
     private suspend fun radioAfter(seed: FullTrack): List<FullTrack> {
         val id = seed.id ?: return emptyList()
         if (TrackRef.isLocal(id) || TrackRef.isStream(id)) return emptyList()
-        val answer = com.varuna.rustify.bridge.NativeEngine.getSpotifyTrackRadio(id)
-        return com.varuna.rustify.bridge.RustifyJson.decodeFromString(ListSerializer(FullTrack.serializer()), answer)
+        // The repository's and not the core's: it renews the session, which ends an hour after opening the app.
+        return com.varuna.rustify.bridge.SpotifyRepository.instance?.getTrackRadio(id).orEmpty()
     }
 
     private suspend fun localCopyOf(platform: com.varuna.rustify.ui.AppPlatform, track: FullTrack): String? {

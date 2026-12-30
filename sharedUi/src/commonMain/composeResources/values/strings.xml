@@ -1140,4 +1140,8 @@
     <string name="match_now_youtube">Now: YouTube (%1$s)</string>
     <string name="match_now_auto">Now: chosen automatically</string>
     <string name="match_now_this">now</string>
+    <string name="match_again">Find it again automatically</string>
+    <string name="match_again_found">First in the list is the one found now. Confirm to keep it.</string>
+    <string name="match_again_same">The search gives the same one the song has now.</string>
+    <string name="match_again_none">Nothing was found: %1$s</string>
 </resources>

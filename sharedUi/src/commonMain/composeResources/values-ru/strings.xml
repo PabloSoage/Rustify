@@ -1147,4 +1147,8 @@
     <string name="match_now_youtube">Сейчас: YouTube (%1$s)</string>
     <string name="match_now_auto">Сейчас: выбрано автоматически</string>
     <string name="match_now_this">сейчас</string>
+    <string name="match_again">Найти заново автоматически</string>
+    <string name="match_again_found">Первая в списке — найденная сейчас. Подтвердите, чтобы оставить её.</string>
+    <string name="match_again_same">Поиск даёт то же, что уже используется.</string>
+    <string name="match_again_none">Ничего не найдено: %1$s</string>
 </resources>

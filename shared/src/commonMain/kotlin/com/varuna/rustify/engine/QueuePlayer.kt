@@ -218,6 +218,9 @@ class QueuePlayer(
     private var nextToken = 1L
     private var currentToken = 0L
     private var preloadedToken = 0L
+
+    /** How long to wait before each new try at the next song, when it could not be found. */
+    internal var triesAgainMs = listOf(5_000L, 20_000L, 60_000L)
     private var preloadedIndex = -1
     private var preloadedUrl = ""
     private val indexOfToken = mutableMapOf<Long, Int>()
@@ -969,8 +972,14 @@ class QueuePlayer(
             // Not behind a track with a place: the engine would run into it from the top, and its first
             // position would erase the place. Left out, the end of this song loads it, and load resumes.
             if (placeOf(track) > 0L) return@launch
-            val audio = resolve(track) ?: return@launch
-            if (token != preloadedToken) return@launch
+            var audio = resolve(track)
+            // One failure is often a moment without network, and there is a whole song to try again in.
+            for (wait in triesAgainMs) {
+                if (audio?.plays == true || token != preloadedToken) break
+                delay(wait)
+                if (token == preloadedToken) audio = resolve(track)
+            }
+            if (audio?.plays != true || token != preloadedToken) return@launch
             preloadedUrl = audio.url
             backend.send(EngineCommand.Preload(token, audio.url, gainOf(audio)))
             overhear(token, track, audio.url)

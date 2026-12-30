@@ -88,7 +88,7 @@ extern "C" {
  *   backupKey {passphrase, copy}  backupSeal {key, text}  backupOpen {key, text}
  *   devicesNewKey {}  devicesJoin {config}  devicesPoll {timeoutMs}  devicesPublish {status}
  *   devicesSend {to, body}  devicesLeave {}
- *   friendsNewKey {}  friendsLink {config}  friendsReadLink {text}  codeRead {width, height, luma}  matchCheck {id, name, artists, durationMs}  friendsJoin {config}  friendsLeave {forget}
+ *   friendsNewKey {}  friendsLink {config}  friendsReadLink {text}  codeRead {width, height, luma}  matchCheck {id, name, artists, durationMs}  matchAgain {name, artists, durationMs, isrc}  friendsJoin {config}  friendsLeave {forget}
  *   friendsPoll {timeoutMs}  friendsState {}  friendsChat {id}  friendsDo {order}
  *   homeJoin {config}  homeState {state}  homePoll {timeoutMs}  homeLeave {forget}
  *   ytmTrack {id}

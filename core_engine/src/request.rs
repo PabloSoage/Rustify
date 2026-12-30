@@ -38,6 +38,7 @@ pub const METHODS: &[&str] = &[
     "friendsReadLink",
     "codeRead",
     "matchCheck",
+    "matchAgain",
     "friendsJoin",
     "friendsPoll",
     "friendsState",
@@ -830,6 +831,17 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
             };
             let id: String = arg(args, "id")?;
             serialize_result::<_, String>(Ok(rt.block_on(crate::youtube::server::check_match::<Real>(&id, &meta))))
+        }
+        // {name, artists, durationMs, isrc} → the video it would be given today; nothing kept is read or changed
+        "matchAgain" => {
+            let meta = crate::youtube::server::SpotifyTrackMeta {
+                name: arg(args, "name")?,
+                artists: arg(args, "artists")?,
+                duration_ms: arg(args, "durationMs")?,
+                isrc: arg(args, "isrc")?,
+            };
+            let cache = crate::youtube::server::get_cache_dir().unwrap_or_default();
+            serialize_result(rt.block_on(crate::youtube::server::look_for(&meta, &cache)).map(|(video, _)| video))
         }
         "codeRead" => {
             use base64::Engine;

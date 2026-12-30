@@ -1103,4 +1103,8 @@
     <string name="match_now_youtube">Sekarang: YouTube (%1$s)</string>
     <string name="match_now_auto">Sekarang: dipilih otomatis</string>
     <string name="match_now_this">sekarang</string>
+    <string name="match_again">Cari lagi secara otomatis</string>
+    <string name="match_again_found">Yang pertama di daftar adalah yang ditemukan sekarang. Konfirmasi untuk menyimpannya.</string>
+    <string name="match_again_same">Pencarian memberi hasil yang sama dengan yang dipakai sekarang.</string>
+    <string name="match_again_none">Tidak ada yang ditemukan: %1$s</string>
 </resources>

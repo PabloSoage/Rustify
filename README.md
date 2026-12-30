@@ -324,7 +324,8 @@ permission. If one of these fails on yours,
   the song's own tags. The playlists and albums you have opened keep their list of songs
   with no connection.
 - **Audio alternatives** — Pick a different source for any track. Manual choices persist, take
-  priority over auto-matching, and have their own editor with search and filtering.
+  priority over auto-matching, and have their own editor with search and filtering. "Find it again
+  automatically" repeats the search as if nothing had been kept, and you hear the result before you accept it.
 - **Play on another device** — Send what is playing to a speaker, TV or receiver on your wifi (DLNA or
   Chromecast).
   The queue stays on the phone; play, pause and seek go to the device, and the progress bar comes

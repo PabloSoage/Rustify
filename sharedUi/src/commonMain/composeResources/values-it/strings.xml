@@ -1143,4 +1143,8 @@
     <string name="match_now_youtube">Ora: YouTube (%1$s)</string>
     <string name="match_now_auto">Ora: scelto automaticamente</string>
     <string name="match_now_this">ora</string>
+    <string name="match_again">Cercala di nuovo automaticamente</string>
+    <string name="match_again_found">La prima dell'elenco è quella trovata ora. Conferma per tenerla.</string>
+    <string name="match_again_same">La ricerca dà la stessa che il brano ha ora.</string>
+    <string name="match_again_none">Non è stato trovato nulla: %1$s</string>
 </resources>

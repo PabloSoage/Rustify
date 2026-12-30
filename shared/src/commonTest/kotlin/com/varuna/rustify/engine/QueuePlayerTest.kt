@@ -714,6 +714,26 @@ class QueuePlayerTest {
     }
 
     @Test
+    fun `the next song is tried again when it could not be found`() {
+        val backend = FakeBackend()
+        val player = QueuePlayer(CoroutineScope(Dispatchers.Unconfined), backend)
+        player.triesAgainMs = listOf(0L, 0L)
+        val asked = mutableListOf<String?>()
+        player.sources = object : StreamResolver.Sources {
+            override suspend fun resolve(track: FullTrack, hint: String?): StreamResolver.Stream {
+                asked += track.id
+                val fails = track.id == "ytm:b" && asked.count { it == "ytm:b" } < 3
+                return if (fails) StreamResolver.Stream(success = false, error = "no network") else StreamResolver.Stream(url = "https://audio.test/${track.id}", success = true)
+            }
+        }
+        player.start()
+        player.playAll(listOf(ytm("a", "A"), ytm("b", "B")), 0)
+        backend.incoming.tryEmit(EngineEvent.Ready(backend.sent.filterIsInstance<EngineCommand.Load>().last().token))
+        assertEquals(listOf<String?>("ytm:a", "ytm:b", "ytm:b", "ytm:b"), asked)
+        assertEquals("https://audio.test/ytm:b", backend.sent.filterIsInstance<EngineCommand.Preload>().single().uri)
+    }
+
+    @Test
     fun `a song no source has says why`() {
         val player = QueuePlayer(CoroutineScope(Dispatchers.Unconfined), FakeBackend())
         player.sources = object : StreamResolver.Sources {

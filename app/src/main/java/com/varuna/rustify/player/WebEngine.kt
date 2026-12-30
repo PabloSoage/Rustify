@@ -1,6 +1,7 @@
 package com.varuna.rustify.player
 
 import android.content.Context
+import androidx.core.content.edit
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.TrackRef
 import com.varuna.rustify.webplayer.AdblockFilters
@@ -8,6 +9,8 @@ import com.varuna.rustify.webplayer.WebPlayerController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -23,6 +26,12 @@ internal interface ElsewhereHost {
 
     /** `playTrack` will not run for this one, so its entry among the songs queued by hand is used up here. */
     fun startedElsewhere(trackId: String)
+
+    /** It is sounding over there, and this app has to be the one that shows it and stays alive for it. */
+    fun sounding() {}
+
+    /** Keeps the phone awake while a song is being started: nothing sounds yet, and nothing else holds it. */
+    fun awake(on: Boolean) {}
     fun position(): Long
     fun hush()
     fun resume()
@@ -77,7 +86,52 @@ internal class WebEngine(private val context: Context, private val scope: Corout
 
     private val failuresBeforeDisarm = 2
 
+    enum class Trouble { NONE, FAILS, REFUSED }
+
+    /** Why the page is not being offered songs any more. Settings says so. */
+    val trouble: StateFlow<Trouble> get() = _trouble
+    private val _trouble = MutableStateFlow(Trouble.NONE)
+
+    private val prefs = context.getSharedPreferences("rustify_settings", Context.MODE_PRIVATE)
+
+    /** What this device's WebView is. A refused licence is remembered with it: it is the same every time, until that changes. */
+    private val webView: String by lazy {
+        runCatching { androidx.webkit.WebViewCompat.getCurrentWebViewPackage(context)?.versionName }.getOrNull() ?: "?"
+    }
+
+    private fun failures(now: Int) {
+        failuresInARow = now
+        _trouble.value = when {
+            !preferred -> Trouble.NONE
+            prefs.getString(REFUSED, null) == webView -> Trouble.REFUSED
+            now >= failuresBeforeDisarm -> Trouble.FAILS
+            else -> Trouble.NONE
+        }
+    }
+
+    private fun refused() {
+        android.util.Log.w("WebEngine", "Spotify refuses this device a licence; its page is not asked again")
+        prefs.edit { putString(REFUSED, webView) }
+        failures(failuresInARow)
+    }
+
     private var startJob: Job? = null
+
+    /** Gives the song the page holds to the normal engine, from a place in it. */
+    private var handOver: ((Long) -> Unit)? = null
+
+    init {
+        WebPlayerController.onGone = { if (holding && confirmed) lost() }
+    }
+
+    /** The page cannot go on with the song in it. One that was starting is seen by its watchdog, and that is the one that counts it. */
+    private fun lost() {
+        val (sounded, at) = host.state.let { it.isPlaying to it.positionMs }
+        holding = false
+        confirmed = false
+        // Paused, it stays paused: nothing loaded is what makes the next play prepare this song here.
+        if (sounded) handOver?.invoke(at) else host.forgetLoaded()
+    }
 
     /**
      * Enters or leaves web-player mode. Entering stops ExoPlayer so the two never overlap; leaving
@@ -86,16 +140,19 @@ internal class WebEngine(private val context: Context, private val scope: Corout
     fun prefer(enabled: Boolean) {
         if (preferred == enabled) return
         preferred = enabled
+        // Turned off by hand: turning it on again is asking again, licence and all.
+        if (!enabled) prefs.edit { remove(REFUSED) }
         if (enabled) {
             // Turning the preference on is the user saying "try again", so forget past failures.
-            failuresInARow = 0
+            failures(0)
+            if (trouble.value == Trouble.REFUSED) return
             host.hush()
             // Build the WebView and compile the filter lists now, so the first track does not spend
             // its whole watchdog window waiting for a cold start.
             scope.launch {
                 runCatching {
                     WebPlayerController.getOrCreate(context)
-                    WebPlayerController.loadHomeIfNeeded()
+                    WebPlayerController.warmUp()
                 }
                 runCatching { AdblockFilters.ensureLoaded(context) }
             }
@@ -105,6 +162,7 @@ internal class WebEngine(private val context: Context, private val scope: Corout
             startJob = null
             holding = false
             confirmed = false
+            failures(0)
             pollJob?.cancel()
             pollJob = null
             WebPlayerController.pause()
@@ -120,6 +178,7 @@ internal class WebEngine(private val context: Context, private val scope: Corout
         pollJob?.cancel()
         pollJob = scope.launch {
             val controller = WebPlayerController
+            var starved = 0
             while (preferred) {
                 // Only mirror the page while it is the engine holding the current track, and only
                 // once it has confirmed playing. Otherwise two things stomp the state: after a
@@ -132,6 +191,14 @@ internal class WebEngine(private val context: Context, private val scope: Corout
                 }
                 controller.refreshState()
                 val web = controller.state.value
+                starved = if (web.starved) starved + 1 else 0
+                if (web.refused || starved >= STARVED_S) {
+                    if (web.refused) refused() else failures(failuresInARow + 1)
+                    starved = 0
+                    lost()
+                    controller.leave()
+                    continue
+                }
                 if (web.available) {
                     // Only the clock is mirrored, never the identity of the track. Rustify decides
                     // what plays and published its metadata when it opened the page; replacing
@@ -176,17 +243,17 @@ internal class WebEngine(private val context: Context, private val scope: Corout
      * That second case is the whole reason this isn't a plain on/off switch: without it a single
      * unplayable track leaves the user staring at a silent player.
      */
-    fun play(track: FullTrack, fallback: () -> Unit): Boolean {
+    fun play(track: FullTrack, fallback: (startMs: Long) -> Unit): Boolean {
         if (!preferred) return false
         // Declined, the page no longer holds the one before either. It went on holding it when the next was a file, and
         // pause then went to the page and not to the file (6.0).
         return take(track, fallback).also { if (!it) letGo() }
     }
 
-    private fun take(track: FullTrack, fallback: () -> Unit): Boolean {
+    private fun take(track: FullTrack, fallback: (Long) -> Unit): Boolean {
         val id = track.id ?: return false
         if (TrackRef.isLocal(id) || TrackRef.isYtm(id) || TrackRef.isStream(id)) return false
-        if (failuresInARow >= failuresBeforeDisarm) return false
+        if (trouble.value != Trouble.NONE) return false
         val controller = WebPlayerController
         // Creating a WebView is a main-thread operation; from anywhere else, decline rather than
         // crash — the normal engine covers the track.
@@ -204,6 +271,8 @@ internal class WebEngine(private val context: Context, private val scope: Corout
         holding = true
         confirmed = false
         lastEnded = null
+        handOver = fallback
+        host.awake(true)
         controller.playSpotifyUrl("https://open.spotify.com/track/$id")
         host.publish(track)
         // Buffering, not playing: the page needs a moment, and the 1s poll flips this to playing as
@@ -219,22 +288,32 @@ internal class WebEngine(private val context: Context, private val scope: Corout
         startJob = scope.launch {
             if (controller.awaitPlaybackStart(startTimeoutMs)) {
                 confirmed = true
-                failuresInARow = 0
+                failures(0)
+                host.sounding()
+                host.awake(false)
                 controller.onStateChanged?.invoke()
                 return@launch
             }
             // The page never produced audio for this track — give it to the normal engine.
-            failuresInARow++
+            if (controller.state.value.refused) refused() else failures(failuresInARow + 1)
             android.util.Log.w(
                 "WebEngine",
                 "Web player did not start $id; falling back (failure $failuresInARow)"
             )
             holding = false
-            runCatching { controller.pause() }
+            host.awake(false)
+            runCatching { controller.leave() }
             controller.onStateChanged?.invoke()
-            fallback()
+            fallback(0L)
         }
         return true
+    }
+
+    private companion object {
+        const val REFUSED = "web_player_refused_by"
+
+        /** Seconds without anything to play before the song goes on from here. */
+        const val STARVED_S = 8
     }
 
     fun pause() = WebPlayerController.pause()
@@ -243,9 +322,10 @@ internal class WebEngine(private val context: Context, private val scope: Corout
     /** The page stops being what sounds, if it was. */
     fun letGo() {
         startJob?.cancel()
-        val sounding = holding && confirmed
+        val (held, sounding) = holding to confirmed
         holding = false
         confirmed = false
-        if (sounding) runCatching { WebPlayerController.pause() }
+        if (held && !sounding) host.awake(false)
+        if (held) runCatching { if (sounding) WebPlayerController.pause() else WebPlayerController.leave() }
     }
 }

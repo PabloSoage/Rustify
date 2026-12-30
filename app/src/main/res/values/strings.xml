@@ -238,4 +238,7 @@
     <string name="update_available_subtitle">A new version of Rustify is ready to download and install.</string>
     <string name="update_version_transition">Installed: %1$s → New: %2$s</string>
     <string name="update_later">Later</string>
+    <string name="web_player_gave_up">Spotify\'s page did not start twice in a row, so Rustify is playing with its own engine. Turn this off and on to try the page again.</string>
+    <string name="wp_test_crashed">Spotify\'s page crashed this device\'s WebView (%1$s). Updating Android System WebView usually fixes it.</string>
+    <string name="web_player_refused">Spotify does not let this device\'s browser play its songs, so Rustify plays them with its own engine. To ask again, turn this off and on.</string>
 </resources>

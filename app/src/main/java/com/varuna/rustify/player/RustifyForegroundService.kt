@@ -177,12 +177,12 @@ class RustifyForegroundService : MediaLibraryService() {
             // session would advertise "paused" regardless of what the page is doing. This facade
             // rewrites the reported state (and routes transport commands) while web mode is on, and
             // is a straight pass-through otherwise.
-            val sessionPlayer = WebSessionPlayer(forwardingPlayer) {
-                AudioPlayerService.instance?.isWebServing == true
-            }
+            val sessionPlayer = WebSessionPlayer(
+                forwardingPlayer, { AudioPlayerService.instance?.isWebServing == true }, { AudioPlayerService.instance?.shownElsewhere() }
+            )
             webSessionPlayer = sessionPlayer
             WebPlayerController.onStateChanged = {
-                runCatching { sessionPlayer.refresh() }
+                runCatching { sessionPlayer.refresh() }.onFailure { android.util.Log.w("RustifyForegroundService", "The page's state was refused", it) }
             }
 
             mediaSession = MediaLibrarySession.Builder(this, sessionPlayer, LibraryCallback())

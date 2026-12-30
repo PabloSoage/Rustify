@@ -45,7 +45,10 @@ static TRACK_METADATA: OnceLock<Mutex<HashMap<String, SpotifyTrackMeta>>> = Once
 static YOUTUBE_MAPPINGS: OnceLock<Mutex<HashMap<String, String>>> = OnceLock::new();
 /// The videos kept automatically that were seen to be their song (`check_match`), as track → video.
 static CHECKED: OnceLock<Mutex<HashMap<String, String>>> = OnceLock::new();
-const CHECKED_KEY: &str = "youtube_mappings_checked";
+/// Numbered: what the rules of 6.2 took for good is looked at again with these.
+const CHECKED_KEY: &str = "youtube_mappings_checked_2";
+/// What plays for a song without being surely it, so that it is not looked for again at every play. Until the app closes.
+static FOR_NOW: OnceLock<Mutex<HashMap<String, String>>> = OnceLock::new();
 static CACHE_DIR: OnceLock<String> = OnceLock::new();
 
 pub fn init_cache_dir(dir: &str) {
@@ -170,6 +173,7 @@ pub async fn check_match<E: Env>(track_id: &str, meta: &SpotifyTrackMeta) -> boo
     let Ok(found) = crate::youtube::ytmusic::ytm_track(&video).await else { return false };
     let found = YouTubeTrack {
         id: found.video_id,
+        song: false,
         title: found.title,
         author: found.artists.into_iter().map(|a| a.name).collect::<Vec<_>>().join(", "),
         duration_sec: found.duration_sec,
@@ -179,7 +183,8 @@ pub async fn check_match<E: Env>(track_id: &str, meta: &SpotifyTrackMeta) -> boo
 }
 
 fn settle_match<E: Env>(track_id: &str, video: &str, meta: &SpotifyTrackMeta, found: &YouTubeTrack) -> bool {
-    if is_the_song(meta, found) || could_be(meta, found) || other_script(meta, found) {
+    let another_version = same_title(meta, found) && !same_version(meta, found);
+    if !another_version && (likely(meta, found) || could_be(meta, found) || other_script(meta, found)) {
         let mut seen = checked();
         seen.insert(track_id.to_string(), video.to_string());
         keep::<E>(CHECKED_KEY, seen.clone());
@@ -252,17 +257,12 @@ pub async fn resolve_youtube_id<E: Env>(track_id: &str, cache_dir: &str) -> Resu
         m.ok_or("nothing is known about the song")?
     };
 
-    let scraper = crate::youtube::scraper::YouTubeScraper::new_with_cache(cache_dir);
-    let (best_match, sure) = find_video(&meta, |place, query| {
-        let scraper = &scraper;
-        async move {
-            match place {
-                Place::Music => scraper.search(&query).await.map_err(|e| e.to_string()),
-                Place::Videos => scraper.search_videos(&query).await.map_err(|e| e.to_string()),
-            }
-        }
-    })
-    .await?;
+    let for_now = FOR_NOW.get_or_init(Default::default);
+    if let Some(id) = for_now.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(track_id) {
+        return Ok(id.clone());
+    }
+
+    let (best_match, sure) = look_for(&meta, cache_dir).await?;
     log_info!("[Resolver] Best match: id={} title='{}'", best_match.id, best_match.title);
 
     // Cache the mapping in memory and storage — but only a match made knowing the duration. The
@@ -273,8 +273,25 @@ pub async fn resolve_youtube_id<E: Env>(track_id: &str, cache_dir: &str) -> Resu
         set_alternative_track::<E>(track_id.to_string(), best_match.id.clone());
     } else {
         log_info!("[Resolver] Not remembering an unsure match for {}", track_id);
+        for_now.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(track_id.to_string(), best_match.id.clone());
     }
     Ok(best_match.id)
+}
+
+/// The video a song would have if it were looked for now, and whether it is surely it. Whatever is kept for it is neither
+/// read nor changed: a person looks at this one first.
+pub async fn look_for(meta: &SpotifyTrackMeta, cache_dir: &str) -> Result<(YouTubeTrack, bool), String> {
+    let scraper = crate::youtube::scraper::YouTubeScraper::new_with_cache(cache_dir);
+    find_video(meta, |place, query| {
+        let scraper = &scraper;
+        async move {
+            match place {
+                Place::Music => scraper.search(&query).await.map_err(|e| e.to_string()),
+                Place::Videos => scraper.search_videos(&query).await.map_err(|e| e.to_string()),
+            }
+        }
+    })
+    .await
 }
 
 /// Where a song is looked for.
@@ -295,54 +312,139 @@ where
     Fut: std::future::Future<Output = Result<Vec<YouTubeTrack>, String>>,
 {
     let by_name = format!("{} {}", meta.name, meta.artists.join(" "));
-    let mut searches = vec![(Place::Music, by_name.clone()), (Place::Videos, by_name)];
-    if !meta.isrc.is_empty() {
-        searches.insert(0, (Place::Music, meta.isrc.clone()));
+    // The code and the name at once: a code YouTube does not know took a whole search before the name was even asked.
+    let (by_code, by_name_there) = tokio::join!(
+        async {
+            if meta.isrc.is_empty() { Ok(Vec::new()) } else { search(Place::Music, meta.isrc.clone()).await }
+        },
+        search(Place::Music, by_name.clone()),
+    );
+    let mut finds = Finds::default();
+    if let Some(best) = finds.look(meta, by_code).or_else(|| finds.look(meta, by_name_there)) {
+        return Ok((best, true));
     }
-    let mut maybe = Vec::new();
-    let mut failure = None;
-    for (place, query) in searches {
-        log_info!("[Resolver] Searching {place:?}: {query}");
-        match search(place, query).await {
-            Ok(results) => {
-                log_info!("[Resolver] Search returned {} results", results.len());
-                let (sure, rest): (Vec<_>, Vec<_>) = results.into_iter().partition(|r| is_the_song(meta, r));
-                if let Some(best) = match_best_track(meta, &sure) {
-                    return Ok((best, true));
-                }
-                maybe.extend(rest.into_iter().filter(|r| could_be(meta, r)));
-            }
-            Err(why) => {
-                log_info!("[Resolver] Search failed: {why}");
-                failure = Some(why);
-            }
-        }
+    if let Some(best) = finds.look(meta, search(Place::Videos, by_name).await) {
+        return Ok((best, true));
     }
-    match (match_best_track(meta, &maybe), failure) {
+    if let Some(best) = match_best_track(meta, &finds.close) {
+        let good = worth_keeping(meta, &best);
+        return Ok((best, good));
+    }
+    match (match_best_track(meta, &finds.maybe), finds.failure) {
         (Some(best), _) => Ok((best, false)),
         (None, Some(why)) => Err(format!("YouTube could not be searched: {why}")),
         (None, None) => Err("not found on YouTube".into()),
     }
 }
 
-/// Two of title, artist and length agree, and the length is not another recording's.
+/// What the searches gave that is not surely the song.
+#[derive(Default)]
+struct Finds {
+    close: Vec<YouTubeTrack>,
+    maybe: Vec<YouTubeTrack>,
+    failure: Option<String>,
+}
+
+impl Finds {
+    /// The song if it is surely in `answer`; what else there is stays here.
+    fn look(&mut self, meta: &SpotifyTrackMeta, answer: Result<Vec<YouTubeTrack>, String>) -> Option<YouTubeTrack> {
+        let results = match answer {
+            Ok(results) => results,
+            Err(why) => {
+                log_info!("[Resolver] Search failed: {why}");
+                self.failure = Some(why);
+                return None;
+            }
+        };
+        log_info!("[Resolver] Search returned {} results", results.len());
+        let (sure, rest): (Vec<_>, Vec<_>) = results
+            .into_iter()
+            // The artist's own recording, some seconds off, is not improved by a stranger's video with the exact length.
+            .partition(|r| is_the_song(meta, r) || (r.song && worth_keeping(meta, r) && same_version(meta, r)));
+        for r in rest {
+            if likely(meta, &r) {
+                self.close.push(r);
+            } else if could_be(meta, &r) {
+                self.maybe.push(r);
+            }
+        }
+        match_best_track(meta, &sure)
+    }
+}
+
+fn seconds_apart(meta: &SpotifyTrackMeta, found: &YouTubeTrack) -> Option<u32> {
+    (meta.duration_ms > 0 && found.duration_sec > 0).then(|| (meta.duration_ms / 1000).abs_diff(found.duration_sec))
+}
+
+/// A video that does not say how long it is agrees with nothing, unless nothing is known of the song either.
+fn within(meta: &SpotifyTrackMeta, found: &YouTubeTrack, seconds: u32) -> bool {
+    seconds_apart(meta, found).map_or(meta.duration_ms == 0, |s| s <= seconds)
+}
+
+/// It is the song, and there is nothing better to look for: its artist, its length, its version, and its title unless the
+/// two are in scripts that cannot be compared (夜に駆ける and "Racing into the Night").
 fn is_the_song(meta: &SpotifyTrackMeta, found: &YouTubeTrack) -> bool {
-    let apart = (meta.duration_ms > 0 && found.duration_sec > 0)
-        .then(|| (meta.duration_ms / 1000).abs_diff(found.duration_sec));
-    if apart.is_some_and(|s| s > 60) {
+    (same_title(meta, found) || other_script(meta, found))
+        && same_artist(meta, found)
+        && within(meta, found, 4)
+        && same_version(meta, found)
+}
+
+/// Two of title, artist and length agree, and the length is not another recording's. It plays when no search has better:
+/// "Seems Easy" is on YouTube as "Always With Me", by its artist and with its length (2026-12-30, checked by ear).
+fn likely(meta: &SpotifyTrackMeta, found: &YouTubeTrack) -> bool {
+    let apart = seconds_apart(meta, found);
+    if apart.is_some_and(|s| s > 60) || !same_version(meta, found) {
         return false;
     }
     let agree = [same_title(meta, found), same_artist(meta, found), apart.is_some_and(|s| s <= 4)];
     agree.iter().filter(|a| **a).count() >= 2
 }
 
+/// Whether one of the [`likely`], the best of everything found, is kept for good: its title and its artist, a little longer or
+/// shorter, as a video with its first and last seconds is.
+fn worth_keeping(meta: &SpotifyTrackMeta, found: &YouTubeTrack) -> bool {
+    same_title(meta, found) && same_artist(meta, found) && within(meta, found, 10)
+}
+
+/// What a title says it is, when it is not the song as it was released. "Remaster" and "radio edit" are the song.
+fn versions(title: &str, but_for: &str) -> std::collections::BTreeSet<&'static str> {
+    const SAID: &[(&str, &[&str])] = &[
+        ("live", &["live", "en vivo", "en directo", "ao vivo", "dal vivo", "unplugged", "ライブ"]),
+        ("remix", &["remix", "rmx", "bootleg", "mashup"]),
+        ("acoustic", &["acoustic", "acustico", "acustica", "unplugged"]),
+        ("fast", &["sped up", "spedup", "speed up", "nightcore"]),
+        ("slow", &["slowed"]),
+        ("instrumental", &["instrumental", "karaoke", "backing track", "off vocal", "カラオケ"]),
+        ("cover", &["cover", "tribute", "カバー", "커버", "翻唱", "歌ってみた", "弾いてみた"]),
+        ("demo", &["demo"]),
+        ("8d", &["8d"]),
+        ("extended", &["extended", "1 hour", "loop"]),
+    ];
+    // Hyphens part words here: "Sped-Up" is two.
+    let words = |text: &str| format!(" {} ", clean_text(&text.replace(['-', '_', '/', '|'], " ")).split_whitespace().collect::<Vec<_>>().join(" "));
+    let (title, but_for) = (words(title), words(but_for));
+    SAID.iter()
+        .filter(|(_, ways)| {
+            ways.iter().any(|w| {
+                let there = |text: &str| if w.is_ascii() { text.contains(&format!(" {w} ")) } else { text.contains(w) };
+                there(&title) && !there(&but_for)
+            })
+        })
+        .map(|(tag, _)| *tag)
+        .collect()
+}
+
+/// Whether both say to be the same version. A band called Live does not make its songs live ones.
+fn same_version(meta: &SpotifyTrackMeta, found: &YouTubeTrack) -> bool {
+    let artists = format!("{} {}", meta.artists.join(" "), found.author);
+    versions(&meta.name, &artists) == versions(&found.title, &artists)
+}
+
 /// What plays when nothing surely is the song: its title, or its artist with much the same length.
 /// "Seems Easy" lasts 4:46, and without the last part its artists' 2:15 "Astronomia" would do.
 fn could_be(meta: &SpotifyTrackMeta, found: &YouTubeTrack) -> bool {
-    let another_length = meta.duration_ms > 0
-        && found.duration_sec > 0
-        && (meta.duration_ms / 1000).abs_diff(found.duration_sec) > 15;
-    same_title(meta, found) || (same_artist(meta, found) && !another_length)
+    same_title(meta, found) || (same_artist(meta, found) && seconds_apart(meta, found).is_none_or(|s| s <= 15))
 }
 
 /// Whether one is written in Latin letters and the other is not: their names cannot be compared.
@@ -351,7 +453,7 @@ fn other_script(meta: &SpotifyTrackMeta, found: &YouTubeTrack) -> bool {
     latin(&meta.name) != latin(&found.title)
 }
 
-/// Whether half the words of the song's name, without its "(…)" and " - …", are in the video's title.
+/// Whether two thirds of the words of the song's name (both, if it has two), without its "(…)" and " - …", are in the video's title.
 fn same_title(meta: &SpotifyTrackMeta, found: &YouTubeTrack) -> bool {
     let bare = meta.name.split(" - ").next().unwrap_or_default().split(['(', '[']).next().unwrap_or_default();
     let mut name = clean_text(bare);
@@ -363,7 +465,7 @@ fn same_title(meta: &SpotifyTrackMeta, found: &YouTubeTrack) -> bool {
     let words: Vec<&str> = name.split_whitespace().collect();
     let shared = words.iter().filter(|w| there.contains(*w)).count();
     // A name of symbols alone ("÷") says nothing either way.
-    !words.is_empty() && (shared * 2 >= words.len() || title.contains(name.trim()))
+    !words.is_empty() && ((shared * 3 >= words.len() * 2 && (words.len() > 2 || shared == words.len())) || title.contains(name.trim()))
 }
 
 fn same_artist(meta: &SpotifyTrackMeta, found: &YouTubeTrack) -> bool {
@@ -437,7 +539,7 @@ fn match_best_track(meta: &SpotifyTrackMeta, results: &[YouTubeTrack]) -> Option
             // Check if artist name is in channel name
             let clean_author = clean_text(&yt_track.author);
             if clean_author.contains(&artist_meta.clean) {
-                score += 20;
+                score += 40;
             } else {
                 for word in &artist_meta.words {
                     if clean_author.contains(word.as_str()) {
@@ -447,26 +549,15 @@ fn match_best_track(meta: &SpotifyTrackMeta, results: &[YouTubeTrack]) -> Option
             }
         }
 
-        let is_official = clean_yt_title.contains("official") ||
-                          clean_yt_title.contains("audio") ||
-                          clean_yt_title.contains("lyric") ||
-                          clean_yt_title.contains("music video");
-        if is_official {
+        // The recording itself before somebody's video of it, which has the title as well, and often a scene before the song.
+        if yt_track.song {
+            score += 35;
+        } else if yt_words.contains("audio") || yt_words.contains("lyrics") || yt_words.contains("lyric") {
             score += 10;
         }
 
-        // Penalty for things that are likely covers or karaoke if not in original name
-        let is_cover = clean_yt_title.contains("cover") || clean_yt_title.contains("karaoke");
-        let orig_has_cover = clean_spotify_name.contains("cover") || clean_spotify_name.contains("karaoke");
-        if is_cover && !orig_has_cover {
-            score -= 30;
-        }
-
-        // Penalty for 1-hour or extended versions
-        let is_extended = clean_yt_title.contains("1 hour") || clean_yt_title.contains("extended") || clean_yt_title.contains("loop");
-        let orig_has_extended = clean_spotify_name.contains("extended") || clean_spotify_name.contains("loop");
-        if is_extended && !orig_has_extended {
-            score -= 30;
+        if !same_version(meta, yt_track) {
+            score -= 40;
         }
 
         // Duration matching
@@ -546,6 +637,7 @@ mod tests {
             author: author.into(),
             duration_sec: seconds,
             thumbnail_url: String::new(),
+            song: false,
         }
     }
 
@@ -591,6 +683,7 @@ mod tests {
     #[tokio::test]
     async fn without_youtube_music_all_of_youtube_is_searched() {
         let video = yt("video", "Two Feet & Toby Mai - Cities (Lyrics)", "Vibes", 197);
+        // Its artists are in the title: who uploaded it says nothing.
         assert_eq!(find(&cities(), &[], vec![video]).await, Ok(("video".into(), true)));
     }
 
@@ -615,7 +708,7 @@ mod tests {
         assert!(find(&song, &[], vec![other.clone()]).await.is_err());
         // Under another title, but it is this recording: 2026-12-30, checked by ear.
         let same = yt("bm4kn_B7bfc", "Always With Me", "Miguel Carvena", 283);
-        assert_eq!(find(&song, &[], vec![other, same]).await, Ok(("bm4kn_B7bfc".into(), true)));
+        assert_eq!(find(&song, &[], vec![other, same]).await, Ok(("bm4kn_B7bfc".into(), false)));
     }
 
     #[tokio::test]
@@ -643,10 +736,51 @@ mod tests {
         // The title in another script, or with what only one of the two adds.
         assert!(is_the_song(&meta("夜に駆ける", &["YOASOBI"], 261), &yt("1", "Racing into the Night", "YOASOBI", 261)));
         assert!(is_the_song(&meta("Heroes - 2017 Remaster", &["David Bowie"], 371), &yt("2", "Heroes", "David Bowie", 368)));
-        assert!(is_the_song(&meta("Cities", &["Two Feet"], 196), &yt("3", "Cities", "TwoFeetVEVO", 205)));
+        let vevo = yt("3", "Cities", "TwoFeetVEVO", 205);
+        assert!(likely(&meta("Cities", &["Two Feet"], 196), &vevo) && worth_keeping(&meta("Cities", &["Two Feet"], 196), &vevo));
         // An hour of it is not it, and an artist called "ON" is not in every word that has those letters.
-        assert!(!is_the_song(&meta("Cities", &["Two Feet"], 196), &yt("4", "Cities 1 hour", "Two Feet", 3600)));
+        assert!(!likely(&meta("Cities", &["Two Feet"], 196), &yt("4", "Cities 1 hour", "Two Feet", 3600)));
         assert!(!same_artist(&meta("X", &["ON"], 1), &yt("5", "Long song", "Someone", 1)));
+    }
+
+    #[test]
+    fn another_version_is_never_surely_the_song() {
+        let song = meta("Song", &["Band"], 200);
+        for (title, author, seconds) in [
+            ("Song (Live at Wembley)", "Band", 240),
+            ("Song (Sped-Up)", "Band", 165),
+            ("Song (Instrumental)", "Band", 200),
+            ("Song - Acoustic", "Band", 200),
+        ] {
+            let other = yt("x", title, author, seconds);
+            assert!(!is_the_song(&song, &other) && !likely(&song, &other), "{title}");
+        }
+        assert!(!likely(&meta("Song - Acoustic", &["Band"], 200), &yt("x", "Song", "Band", 215)));
+        assert!(!likely(&meta("Bad Blood", &["Band"], 200), &yt("x", "Bad Day", "Band", 230)));
+        // It may play, for want of a better one, and it is not kept.
+        let anothers = yt("x", "Song", "Somebody", 201);
+        assert!(likely(&song, &anothers) && !is_the_song(&song, &anothers) && !worth_keeping(&song, &anothers));
+
+        assert!(is_the_song(&meta("Song - Live", &["Band"], 200), &yt("x", "Song (Live at Wembley)", "Band", 201)));
+        assert!(is_the_song(&meta("Song - 2011 Remaster", &["Band"], 200), &yt("x", "Song", "Band", 201)));
+        assert!(is_the_song(&meta("Lightning Crashes", &["Live"], 325), &yt("x", "Live - Lightning Crashes", "LiveVEVO", 325)));
+        assert!(is_the_song(&meta("Live Forever", &["Oasis"], 276), &yt("x", "Oasis - Live Forever", "Oasis", 277)));
+        assert!(is_the_song(&meta("Discover", &["Band"], 200), &yt("x", "Discover", "Band", 200)));
+    }
+
+    #[test]
+    fn the_recording_goes_before_the_video_of_it() {
+        let wanted = meta("Song", &["Band"], 200);
+        let video = yt("video", "Band - Song (Official Music Video)", "Band", 203);
+        let song = YouTubeTrack { song: true, ..yt("song", "Song", "Band", 200) };
+        assert_eq!(match_best_track(&wanted, &[video, song]).unwrap().id, "song");
+    }
+
+    #[tokio::test]
+    async fn a_kept_video_of_another_version_is_let_go() {
+        let _guard = mock::lock_and_reset();
+        set_alternative_track::<MockEnv>("live-kept".into(), "L".into());
+        assert!(settle_match::<MockEnv>("live-kept", "L", &meta("Song", &["Band"], 200), &yt("L", "Song (Live)", "Band", 215)));
     }
 
     #[test]
