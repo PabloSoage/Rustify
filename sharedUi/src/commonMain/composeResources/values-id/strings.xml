@@ -1136,4 +1136,5 @@
     <string name="drop_library">Simpan folder di musik saya</string>
     <string name="drop_nothing">Tidak ada musik di situ.</string>
     <string name="drop_queued">Ditambahkan ke antrean: %1$s</string>
+    <string name="global_shortcut_usual">Tombol bawaan</string>
 </resources>

@@ -23,11 +23,11 @@ pub struct Started {
     pub by_system: bool,
 }
 
-/// The keys that are held. Dropping it lets go of them.
+/// The keys that are held, until [`HotKeys::release`] or the drop.
 pub struct HotKeys {
     pressed: Mutex<Receiver<String>>,
-    /// Closed on drop, which is what ends the thread.
-    _stop: Sender<()>,
+    /// Closed to end the thread, which is waited for.
+    holding: Mutex<Option<(Sender<()>, std::thread::JoinHandle<()>)>>,
 }
 
 type Wanted = Vec<(String, HotKey)>;
@@ -49,16 +49,25 @@ impl HotKeys {
         #[cfg(target_os = "linux")]
         if std::env::var_os("WAYLAND_DISPLAY").is_some() {
             let asked = keys.clone();
-            spawn(move || portal::run(&asked, &pressed, &stopped, &ready))?;
+            let thread = spawn(move || portal::run(&asked, &pressed, &stopped, &ready))?;
             // The user has a window of the desktop's to answer.
             answer.recv_timeout(Duration::from_secs(120)).map_err(|_| "the desktop did not answer".to_string())??;
             started.by_system = true;
-            return Ok((HotKeys { pressed: Mutex::new(heard), _stop: stop }, started));
+            return Ok((HotKeys { pressed: Mutex::new(heard), holding: Mutex::new(Some((stop, thread))) }, started));
         }
-        spawn(move || system::run(wanted, pressed, stopped, &ready))?;
+        let thread = spawn(move || system::run(wanted, pressed, stopped, &ready))?;
         let refused = answer.recv_timeout(Duration::from_secs(5)).map_err(|_| "the system did not answer".to_string())??;
         started.refused.extend(refused);
-        Ok((HotKeys { pressed: Mutex::new(heard), _stop: stop }, started))
+        Ok((HotKeys { pressed: Mutex::new(heard), holding: Mutex::new(Some((stop, thread))) }, started))
+    }
+
+    /// Lets go of the keys and answers when they are free: somebody may be waiting in [`HotKeys::poll`] still, and whoever
+    /// asked for the same keys then would be told that another program has them.
+    pub fn release(&self) {
+        if let Some((stop, thread)) = crate::locked(&self.holding).take() {
+            drop(stop);
+            let _ = thread.join();
+        }
     }
 
     /// The next action whose keys were pressed, waiting up to `timeout`.
@@ -67,8 +76,14 @@ impl HotKeys {
     }
 }
 
-fn spawn(work: impl FnOnce() + Send + 'static) -> Result<(), String> {
-    std::thread::Builder::new().name("rustify-hotkeys".into()).spawn(work).map(drop).map_err(|e| e.to_string())
+impl Drop for HotKeys {
+    fn drop(&mut self) {
+        self.release();
+    }
+}
+
+fn spawn(work: impl FnOnce() + Send + 'static) -> Result<std::thread::JoinHandle<()>, String> {
+    std::thread::Builder::new().name("rustify-hotkeys".into()).spawn(work).map_err(|e| e.to_string())
 }
 
 mod system {
@@ -113,6 +128,9 @@ mod system {
             Ok(())
         })
         .ok();
+        // The crate's own thread looks every 50 ms, and the X server has the keys until its connection closes.
+        #[cfg(target_os = "linux")]
+        std::thread::sleep(Duration::from_millis(150));
     }
 
     /// Windows gives the keys to the thread that asked, as messages it has to read.
@@ -401,8 +419,12 @@ mod tests {
         let (other, second) = HotKeys::start(&one("previous", keys)).unwrap();
         assert_eq!(second.refused, ["previous"]);
         // The presses of all come through one place, so only one is ever held.
-        drop((held, other));
-        std::thread::sleep(Duration::from_millis(600));
+        drop(other);
+        // While somebody waits for the next one, as the app does all the time.
+        let held = std::sync::Arc::new(held);
+        let waiting = held.clone();
+        std::thread::spawn(move || waiting.poll(Duration::from_secs(5)));
+        held.release();
         let (again, third) = HotKeys::start(&one("next", keys)).unwrap();
         assert_eq!(third, Started::default());
         // As the system says it: a real press needs somebody's session on the screen.

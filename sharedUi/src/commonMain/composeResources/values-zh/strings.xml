@@ -1168,4 +1168,5 @@
     <string name="drop_library">将文件夹加入我的音乐</string>
     <string name="drop_nothing">其中没有音乐。</string>
     <string name="drop_queued">已加入队列：%1$s</string>
+    <string name="global_shortcut_usual">恢复默认按键</string>
 </resources>

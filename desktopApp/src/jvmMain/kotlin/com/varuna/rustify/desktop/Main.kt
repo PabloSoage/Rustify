@@ -357,6 +357,7 @@ fun main(args: Array<String>) {
             icon = icon,
             state = windowState,
             visible = windowVisible,
+            onPreviewKeyEvent = shortcuts::handleFirst,
             onKeyEvent = shortcuts::handle,
         ) {
             // Narrower or shorter than this and the tablet layout gives way to the phone's.

@@ -608,10 +608,8 @@ pub extern "system" fn Java_com_varuna_rustify_engine_GlobalShortcuts_holdNative
         let raw = keys_json.mutf8_chars(env)?.to_string();
         let keys: std::collections::BTreeMap<String, String> = serde_json::from_str(&raw).unwrap_or_default();
         let held = locked(&HOTKEYS).take();
-        if held.is_some() {
-            drop(held);
-            // Its thread lets go of the keys at its next turn.
-            std::thread::sleep(std::time::Duration::from_millis(400));
+        if let Some(held) = held {
+            held.release();
         }
         if keys.is_empty() {
             serialize_result::<_, String>(Ok(crate::hotkeys::Started::default()))

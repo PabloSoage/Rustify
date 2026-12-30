@@ -1140,4 +1140,5 @@
     <string name="drop_library">Klasörü müziğimde tut</string>
     <string name="drop_nothing">Onda müzik yok.</string>
     <string name="drop_queued">Sıraya eklendi: %1$s</string>
+    <string name="global_shortcut_usual">Varsayılan tuşlar</string>
 </resources>

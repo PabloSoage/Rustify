@@ -1173,4 +1173,5 @@
     <string name="drop_library">Keep the folder in my music</string>
     <string name="drop_nothing">There is no music in that.</string>
     <string name="drop_queued">Added to the queue: %1$s</string>
+    <string name="global_shortcut_usual">The usual keys</string>
 </resources>

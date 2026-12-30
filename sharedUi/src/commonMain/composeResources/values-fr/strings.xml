@@ -1176,4 +1176,5 @@
     <string name="drop_library">Garder le dossier dans ma musique</string>
     <string name="drop_nothing">Il n'y a pas de musique là-dedans.</string>
     <string name="drop_queued">Ajoutés à la file : %1$s</string>
+    <string name="global_shortcut_usual">Les touches habituelles</string>
 </resources>

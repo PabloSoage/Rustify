@@ -2,7 +2,6 @@ package com.varuna.rustify.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -98,6 +97,8 @@ internal fun GlobalShortcutsSettings() {
             }
             val hears = listening == action
             val focus = remember { FocusRequester() }
+            // It is told of not having the focus before it gets it.
+            var focused by remember { mutableStateOf(false) }
             Text(
                 text = when {
                     hears -> stringResource(Res.string.global_shortcut_press)
@@ -108,7 +109,11 @@ internal fun GlobalShortcutsSettings() {
                 fontSize = 13.sp,
                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF2E2E2E))
                     .focusRequester(focus)
-                    .onFocusChanged { if (!it.isFocused && listening == action) done(null) }
+                    .onFocusChanged {
+                        val lost = focused && !it.isFocused
+                        focused = it.isFocused
+                        if (lost && listening == action) done(null)
+                    }
                     .onPreviewKeyEvent { event ->
                         if (listening != action) return@onPreviewKeyEvent false
                         if (event.type == KeyEventType.KeyDown) {
@@ -116,7 +121,6 @@ internal fun GlobalShortcutsSettings() {
                         }
                         true
                     }
-                    .focusable()
                     .clickable {
                         listening = action
                         scope.launch { GlobalShortcuts.rest() }
@@ -131,7 +135,7 @@ internal fun GlobalShortcutsSettings() {
         Action.entries.forEach { GlobalShortcuts.setKeys(prefs, it, it.usual) }
         changed++
         scope.launch { GlobalShortcuts.apply(prefs) }
-    }) { Text(stringResource(Res.string.playback_speed_reset), color = AccentColor) }
+    }) { Text(stringResource(Res.string.global_shortcut_usual), color = AccentColor) }
 }
 
 /** Keys as the core reads them, `Control+Alt+ArrowRight`, from a press and for a person. */
@@ -171,7 +175,7 @@ internal object ShortcutKeys {
             "ArrowLeft" -> "←"
             "ArrowUp" -> "↑"
             "ArrowDown" -> "↓"
-            "Space" -> "␣"
+            "Space" -> java.awt.event.KeyEvent.getKeyText(java.awt.event.KeyEvent.VK_SPACE)
             "Comma" -> ","
             "Period" -> "."
             "Minus" -> "-"

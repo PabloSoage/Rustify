@@ -1148,4 +1148,5 @@
     <string name="drop_library">Zachowaj folder w mojej muzyce</string>
     <string name="drop_nothing">Nie ma tam muzyki.</string>
     <string name="drop_queued">Dodano do kolejki: %1$s</string>
+    <string name="global_shortcut_usual">Zwykłe klawisze</string>
 </resources>
