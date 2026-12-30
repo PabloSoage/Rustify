@@ -1245,4 +1245,7 @@
     <string name="suitcase_none">Belum ada yang bisa dikemas</string>
     <string name="suitcase_short">Tidak ada lagi yang bisa dikemas</string>
     <string name="suitcase_refused">Beberapa lagu berturut-turut gagal diunduh. Akan dicoba lagi sebentar lagi.</string>
+    <string name="followed">Orang yang Anda ikuti di Spotify</string>
+    <string name="followed_hint">Yang sedang atau terakhir mereka putar, jika mereka membagikannya. Hanya ditanyakan selama bagian ini terbuka.</string>
+    <string name="followed_none">Tidak ada orang yang Anda ikuti yang membagikan musiknya</string>
 </resources>

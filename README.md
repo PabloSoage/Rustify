@@ -352,6 +352,7 @@ permission. If one of these fails on yours,
 - **Only the music (optional)** — Jumps over the spoken intros, scenes and credits of music videos, with
   SponsorBlock's marks. It is asked by four digits of a hash, and never told what you play.
 - **Alarm** — Wakes you with your music, little by little, and with the phone's own alarm sound if nothing can be played.
+- **People you follow on Spotify** (Friends) — What they play, or last played, if they share it. Asked for only while you look.
 - **Suitcase** (Home → Tools) — So many hours of music and so many podcast episodes, downloaded on Wi-Fi for a trip: it says first
   how much room they take, and keeps them until you unpack it.
 - **By itself** (Home → Tools) — A list, an album or a radio station that starts at an hour on the days you say, or when the car or a

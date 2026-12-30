@@ -87,7 +87,7 @@ const OPEN: &[&str] = &[
     "getArtistAbout", "getSpotifyPlaylist", "getSpotifyPlaylistTracks", "createSpotifyPlaylist",
     "updateSpotifyPlaylist", "addTracksToPlaylist", "removeTracksFromPlaylist", "followPlaylist",
     "unfollowPlaylist", "extendPlaylist", "getSpotifyTrack", "saveSpotifyTracks", "unsaveSpotifyTracks",
-    "getSpotifyTrackRadio", "getSpotifyTrackAnalysis", "getSpotifyLyrics", "getTrackCredits", "getSpotifyCanvas", "answer",
+    "getSpotifyTrackRadio", "getSpotifyTrackAnalysis", "getFollowedListening", "getSpotifyLyrics", "getTrackCredits", "getSpotifyCanvas", "answer",
     "searchYtMusic", "getYtmAlbum", "getYtmArtist", "getYtmPlaylist", "getYtmHome", "getYtmGenre",
     "searchYouTube", "resolveInnertubeAudio", "resolveInnertubeVideo", "setInnertubeClients",
     "forgetInnertubeVisitor", "registerTrackMetadata", "resolveYouTubeId", "setAlternativeTrack",

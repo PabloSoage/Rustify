@@ -1282,4 +1282,7 @@
     <string name="suitcase_none">There is nothing to pack yet</string>
     <string name="suitcase_short">There was nothing more to pack</string>
     <string name="suitcase_refused">Several songs in a row could not be downloaded. It tries again in a while.</string>
+    <string name="followed">People you follow on Spotify</string>
+    <string name="followed_hint">What they are playing, or last played, if they share it. It is only asked for while this is open.</string>
+    <string name="followed_none">Nobody you follow shares what they play</string>
 </resources>

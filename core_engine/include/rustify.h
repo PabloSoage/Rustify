@@ -61,6 +61,7 @@ extern "C" {
  *   getSpotifyTrack {id}               saveSpotifyTracks {ids}            unsaveSpotifyTracks {ids}
  *   getSpotifyTrackRadio {id}          getSpotifyLyrics {id}              getTrackCredits {id}
  *   getSpotifyTrackAnalysis {id}
+ *   getFollowedListening {}
  *   getSpotifyCanvas {uri}
  *
  * The Spotify writes (save*, unsave*, follow*, unfollow*, updateSpotifyPlaylist, addTracksToPlaylist,

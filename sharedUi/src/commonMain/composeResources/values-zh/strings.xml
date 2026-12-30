@@ -1277,4 +1277,7 @@
     <string name="suitcase_none">还没有可以装的内容</string>
     <string name="suitcase_short">没有更多可装的内容了</string>
     <string name="suitcase_refused">连续几首歌曲下载失败，稍后会重试。</string>
+    <string name="followed">你在 Spotify 上关注的人</string>
+    <string name="followed_hint">他们正在听或最近听过的歌曲（如果他们愿意分享）。仅在此处打开时才会查询。</string>
+    <string name="followed_none">你关注的人都没有分享正在听的内容</string>
 </resources>

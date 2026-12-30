@@ -1199,6 +1199,7 @@ fun RustifyApp(
                 )
                 is Screen.Friends -> com.varuna.rustify.ui.screens.FriendsScreen(
                     chat = currentScreen.chat,
+                    spotify = spotifyRepo.takeIf { it.hasSavedSession() },
                     player = audioPlayerService,
                     onChat = { navigationStack.add(Screen.Friends(it)) },
                     onSearch = { com.varuna.rustify.bridge.SearchFor.text = it; navigationStack.add(Screen.Search) },

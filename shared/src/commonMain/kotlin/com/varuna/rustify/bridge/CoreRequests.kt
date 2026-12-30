@@ -127,6 +127,14 @@ data class Episode(
     val show: FeedItem,
 )
 
+/** Somebody followed on Spotify, and the song they play or last played: since [at], from the list [from]. */
+@Serializable
+data class FollowedListening(
+    val userId: String, val name: String = "", val image: String = "", val at: Long = 0,
+    val trackId: String, val title: String = "", val artistId: String = "", val artist: String = "",
+    val albumId: String = "", val album: String = "", val cover: String = "", val from: String = "",
+)
+
 @Serializable
 data class PodcastShow(val item: FeedItem, val about: String = "", val episodes: List<Episode> = emptyList())
 
@@ -561,6 +569,9 @@ object CoreRequests {
 
     /** What Spotify says one of its songs is made of; null when it has not analysed it. Network, the first time. */
     suspend fun songTold(trackId: String): SongInsight? = decodeCheckedWire(ask("getSpotifyTrackAnalysis") { put("id", trackId) })
+
+    /** What the people followed on Spotify listen to, the latest first. Of the account signed in. */
+    suspend fun followedListening(): List<FollowedListening> = decodeCheckedWire(ask("getFollowedListening"))
 
     /** The same, listening to [path] (a file or a URL) when it had not been: seconds of CPU. Where the core has its engine. */
     suspend fun songListen(trackId: String, path: String): SongInsight? =

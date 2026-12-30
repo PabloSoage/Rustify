@@ -1279,4 +1279,7 @@
     <string name="suitcase_none">Todavía no hay nada que meter</string>
     <string name="suitcase_short">No había nada más que meter</string>
     <string name="suitcase_refused">No se han podido descargar varias canciones seguidas. Lo vuelve a intentar dentro de un rato.</string>
+    <string name="followed">Gente que sigues en Spotify</string>
+    <string name="followed_hint">Lo que están escuchando, o lo último que pusieron, si lo comparten. Solo se pregunta mientras esto está abierto.</string>
+    <string name="followed_none">Nadie a quien sigues comparte lo que escucha</string>
 </resources>

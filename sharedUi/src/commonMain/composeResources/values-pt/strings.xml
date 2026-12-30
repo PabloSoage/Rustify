@@ -1285,4 +1285,7 @@
     <string name="suitcase_none">Ainda não há nada para levar</string>
     <string name="suitcase_short">Não havia mais nada para levar</string>
     <string name="suitcase_refused">Não foi possível descarregar várias músicas seguidas. Volta a tentar daqui a pouco.</string>
+    <string name="followed">Pessoas que segues no Spotify</string>
+    <string name="followed_hint">O que estão a ouvir, ou a última coisa que ouviram, se o partilharem. Só se pergunta enquanto isto está aberto.</string>
+    <string name="followed_none">Ninguém que segues partilha o que ouve</string>
 </resources>

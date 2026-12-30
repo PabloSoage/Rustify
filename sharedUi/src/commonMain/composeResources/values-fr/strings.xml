@@ -1285,4 +1285,7 @@
     <string name="suitcase_none">Il n’y a encore rien à y mettre</string>
     <string name="suitcase_short">Il n’y avait rien de plus à y mettre</string>
     <string name="suitcase_refused">Plusieurs titres de suite n’ont pas pu être téléchargés. Nouvel essai dans un moment.</string>
+    <string name="followed">Les personnes que vous suivez sur Spotify</string>
+    <string name="followed_hint">Ce qu’elles écoutent, ou ont écouté en dernier, si elles le partagent. Demandé uniquement tant que ceci est ouvert.</string>
+    <string name="followed_none">Aucune personne que vous suivez ne partage ce qu’elle écoute</string>
 </resources>

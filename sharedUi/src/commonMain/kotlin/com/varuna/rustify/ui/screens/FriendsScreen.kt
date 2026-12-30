@@ -37,6 +37,7 @@ import com.varuna.rustify.bridge.ChatMessage
 import com.varuna.rustify.bridge.CoreRequests
 import com.varuna.rustify.bridge.Friend
 import com.varuna.rustify.bridge.FullTrack
+import com.varuna.rustify.bridge.SpotifyRepository
 import com.varuna.rustify.bridge.Standing
 import com.varuna.rustify.bridge.TasteBlend
 import com.varuna.rustify.bridge.TrackStubs
@@ -196,7 +197,7 @@ private fun Face(friend: Friend) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FriendsScreen(chat: String?, player: PlayerController, onChat: (String) -> Unit, onSearch: (String) -> Unit, onLink: (String) -> Unit, onBack: () -> Unit) {
+fun FriendsScreen(chat: String?, player: PlayerController, spotify: SpotifyRepository?, onChat: (String) -> Unit, onSearch: (String) -> Unit, onLink: (String) -> Unit, onBack: () -> Unit) {
     val ui by Friends.ui.collectAsState()
     val friend = chat?.let(ui::of)
     var about by remember(chat) { mutableStateOf(false) }
@@ -228,14 +229,14 @@ fun FriendsScreen(chat: String?, player: PlayerController, onChat: (String) -> U
             // Gone from another device while it was open.
             chat != null && ui.on && ui.friends.isNotEmpty() -> LaunchedEffect(Unit) { onBack() }
             chat != null -> Box(inside)
-            else -> FriendsList(ui, onChat, inside)
+            else -> FriendsList(ui, player, spotify, onChat, inside)
         }
     }
     if (about && friend != null) AboutFriend(friend, player, onSearch) { about = false }
 }
 
 @Composable
-private fun FriendsList(ui: Friends.Ui, onChat: (String) -> Unit, modifier: Modifier) {
+private fun FriendsList(ui: Friends.Ui, player: PlayerController, spotify: SpotifyRepository?, onChat: (String) -> Unit, modifier: Modifier) {
     val platform = LocalAppPlatform.current
     var link by rememberSaveable { mutableStateOf("") }
     val people = ui.friends.filter { it.standing != Standing.BLOCKED }
@@ -243,6 +244,7 @@ private fun FriendsList(ui: Friends.Ui, onChat: (String) -> Unit, modifier: Modi
     LazyColumn(modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 120.dp)) {
         if (!ui.on) {
             item { SettingsCard { FriendsSwitch() } }
+            if (spotify != null) item(key = "followed") { FollowedOnSpotify(player, spotify) }
             return@LazyColumn
         }
         if (ui.open == 0) item { Text(stringResource(Res.string.friends_connecting), color = Color(0xFFFFB74D), fontSize = 13.sp) }
@@ -264,6 +266,7 @@ private fun FriendsList(ui: Friends.Ui, onChat: (String) -> Unit, modifier: Modi
         }
         items(people.filter { it.standing != Standing.ASKING }, { it.id }) { FriendRow(it) { onChat(it.id) } }
         if (people.isEmpty()) item { Text(stringResource(Res.string.friends_none), color = Color.White, modifier = Modifier.padding(vertical = 8.dp)) }
+        if (spotify != null) item(key = "followed") { FollowedOnSpotify(player, spotify) }
         item(key = "me") { MyCard(ui) }
         item(key = "add") {
             SettingsCard {

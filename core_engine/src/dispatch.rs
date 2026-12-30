@@ -170,6 +170,7 @@ pub(crate) const METHODS: &[&str] = &[
     "unsaveSpotifyTracks",
     "getSpotifyTrackRadio",
     "getSpotifyTrackAnalysis",
+    "getFollowedListening",
     "getSpotifyLyrics",
     "getTrackCredits",
     "getSpotifyCanvas",
@@ -793,6 +794,8 @@ pub(crate) fn dispatch(method: &str, args: &Value) -> String {
         "getSpotifyTrackAnalysis" => {
             serialize_result(get_runtime().block_on(client().get_track_analysis(&text(args, "id"))))
         }
+        // spotify::following::Listening, the latest first. Of the account signed in.
+        "getFollowedListening" => serialize_result(get_runtime().block_on(client().get_followed_listening())),
         "getSpotifyLyrics" => {
             serialize_result(get_runtime().block_on(client().get_lyrics(&text(args, "id"))))
         }

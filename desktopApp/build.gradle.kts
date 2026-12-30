@@ -321,6 +321,7 @@ tasks.matching { it.name == "createRuntimeImage" }.configureEach {
     val jdk = File(compose.desktop.application.javaHome)
     val image = layout.buildDirectory.dir("compose/tmp/main/runtime")
     val java = if (hostOs == "windows") "bin/java.exe" else "bin/java"
+    val with = listOfNotNull(nativeAccess.takeIf { shippedJdk != null })
     // The JDK's classes compressed, 55 MB to 25 installed; the archive below holds the ones a start needs.
     (this as org.jetbrains.compose.desktop.application.tasks.AbstractJLinkTask).freeArgs.addAll("--compress", "zip-6")
     doLast {
@@ -331,7 +332,7 @@ tasks.matching { it.name == "createRuntimeImage" }.configureEach {
         jdk.resolve(java).copyTo(lent)
         try {
             lent.setExecutable(true)
-            val result = ProcessBuilder(listOfNotNull(lent.absolutePath, nativeAccess.takeIf { shippedJdk != null }, "-Xshare:dump"))
+            val result = ProcessBuilder(listOf(lent.absolutePath) + with + "-Xshare:dump")
                 .redirectErrorStream(true)
                 .redirectOutput(File(temporaryDir, "cds.log"))
                 .start().waitFor()

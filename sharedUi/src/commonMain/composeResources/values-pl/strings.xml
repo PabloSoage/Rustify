@@ -1257,4 +1257,7 @@
     <string name="suitcase_none">Nie ma jeszcze czego spakować</string>
     <string name="suitcase_short">Nie było już czego spakować</string>
     <string name="suitcase_refused">Kilku utworów z rzędu nie udało się pobrać. Za jakiś czas spróbuje ponownie.</string>
+    <string name="followed">Osoby, które obserwujesz w Spotify</string>
+    <string name="followed_hint">Czego słuchają lub słuchały ostatnio, jeśli to udostępniają. Pytamy tylko wtedy, gdy ta część jest otwarta.</string>
+    <string name="followed_none">Nikt z obserwowanych nie udostępnia, czego słucha</string>
 </resources>

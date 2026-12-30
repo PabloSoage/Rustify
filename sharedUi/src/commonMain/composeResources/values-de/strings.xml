@@ -1282,4 +1282,7 @@
     <string name="suitcase_none">Es gibt noch nichts einzupacken</string>
     <string name="suitcase_short">Mehr gab es nicht einzupacken</string>
     <string name="suitcase_refused">Mehrere Songs hintereinander konnten nicht geladen werden. Es wird gleich noch einmal versucht.</string>
+    <string name="followed">Leute, denen du auf Spotify folgst</string>
+    <string name="followed_hint">Was sie hören oder zuletzt gehört haben, wenn sie es teilen. Abgefragt wird nur, solange das hier offen ist.</string>
+    <string name="followed_none">Niemand, dem du folgst, teilt, was er hört</string>
 </resources>

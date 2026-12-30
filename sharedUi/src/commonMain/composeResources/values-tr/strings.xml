@@ -1249,4 +1249,7 @@
     <string name="suitcase_none">Henüz konacak bir şey yok</string>
     <string name="suitcase_short">Konacak başka bir şey yoktu</string>
     <string name="suitcase_refused">Art arda birkaç şarkı indirilemedi. Bir süre sonra yeniden denenecek.</string>
+    <string name="followed">Spotify’da takip ettiklerin</string>
+    <string name="followed_hint">Paylaşıyorlarsa şu an dinledikleri ya da en son dinledikleri. Yalnızca burası açıkken sorulur.</string>
+    <string name="followed_none">Takip ettiklerinden kimse dinlediklerini paylaşmıyor</string>
 </resources>

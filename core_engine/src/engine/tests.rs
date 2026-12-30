@@ -622,7 +622,8 @@ fn a_mix_starts_where_it_says_in_both_songs() {
         Event::Position { token: t, position_ms } if *t == token => Some(*position_ms),
         _ => None,
     });
-    assert!(at(1).max().unwrap() < 1_700, "{events:?}");
+    // A slow machine may get to the mix before any place of the first is told.
+    assert!(at(1).all(|ms| ms < 1_700), "{events:?}");
     assert!(at(2).min().unwrap() >= 800, "{events:?}");
     assert!(!events.iter().any(|e| matches!(e, Event::Error { .. })), "{events:?}");
 }

@@ -1278,4 +1278,7 @@
     <string name="suitcase_none">まだ入れるものがありません</string>
     <string name="suitcase_short">これ以上入れるものがありませんでした</string>
     <string name="suitcase_refused">続けて何曲かダウンロードできませんでした。しばらくしてからもう一度試します。</string>
+    <string name="followed">Spotifyでフォロー中の人</string>
+    <string name="followed_hint">共有している人が今聴いている曲、または最後に聴いた曲です。ここを開いている間だけ取得します。</string>
+    <string name="followed_none">フォロー中の人で、聴いている曲を共有している人はいません</string>
 </resources>

@@ -1285,4 +1285,7 @@
     <string name="suitcase_none">Non c’è ancora niente da metterci</string>
     <string name="suitcase_short">Non c’era altro da metterci</string>
     <string name="suitcase_refused">Non è stato possibile scaricare più brani di seguito. Riprova tra un po’.</string>
+    <string name="followed">Persone che segui su Spotify</string>
+    <string name="followed_hint">Quello che ascoltano, o l’ultima cosa che hanno ascoltato, se lo condividono. Si chiede solo mentre questo è aperto.</string>
+    <string name="followed_none">Nessuna delle persone che segui condivide ciò che ascolta</string>
 </resources>

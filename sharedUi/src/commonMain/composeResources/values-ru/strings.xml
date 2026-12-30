@@ -1289,4 +1289,7 @@
     <string name="suitcase_none">Пока нечего собирать</string>
     <string name="suitcase_short">Больше собирать было нечего</string>
     <string name="suitcase_refused">Несколько песен подряд не удалось скачать. Скоро будет новая попытка.</string>
+    <string name="followed">Те, на кого вы подписаны в Spotify</string>
+    <string name="followed_hint">Что они слушают или слушали последним, если делятся этим. Запрашивается, только пока это открыто.</string>
+    <string name="followed_none">Никто из тех, на кого вы подписаны, не делится тем, что слушает</string>
 </resources>
