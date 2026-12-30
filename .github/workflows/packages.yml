@@ -12,6 +12,10 @@ on:
     inputs:
       tag:
         description: Published version to take, as v6.3.0-beta (empty for the latest)
+      snap:
+        description: Send it to the Snap store too
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -110,11 +114,12 @@ jobs:
           name: snap
           path: ${{ steps.build.outputs.snap }}
           if-no-files-found: error
-      - if: github.event_name == 'release' && env.KEY != ''
+      - if: (github.event_name == 'release' || inputs.snap) && env.KEY != ''
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
           SNAP: ${{ steps.build.outputs.snap }}
-        run: sudo -E snapcraft upload "$SNAP" --release=stable
+        # Not with sudo, which does not pass the key on.
+        run: snapcraft upload "$SNAP" --release=stable
 
   arch:
     needs: recipes
