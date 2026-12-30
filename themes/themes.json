@@ -1,0 +1,11 @@
+[
+  {"name": "Dracula", "author": "Zeno Rocha", "accent": "#BD93F9", "background": "#282A36", "card": "#343746"},
+  {"name": "Nord", "author": "Sven Greb", "accent": "#88C0D0", "background": "#2E3440", "card": "#3B4252"},
+  {"name": "Gruvbox", "author": "Pavel Pertsev", "accent": "#FABD2F", "background": "#282828", "card": "#3C3836"},
+  {"name": "Catppuccin Mocha", "author": "Catppuccin", "accent": "#CBA6F7", "background": "#1E1E2E", "card": "#313244"},
+  {"name": "Tokyo Night", "author": "enkia", "accent": "#7AA2F7", "background": "#1A1B26", "card": "#292E42"},
+  {"name": "Rosé Pine", "author": "Rosé Pine", "accent": "#EBBCBA", "background": "#191724", "card": "#26233A"},
+  {"name": "Solarized Dark", "author": "Ethan Schoonover", "accent": "#2AA198", "background": "#002B36", "card": "#073642"},
+  {"name": "Everforest", "author": "sainnhe", "accent": "#A7C080", "background": "#2D353B", "card": "#343F44"},
+  {"name": "Kanagawa", "author": "rebelot", "accent": "#7E9CD8", "background": "#1F1F28", "card": "#2A2A37"}
+]
