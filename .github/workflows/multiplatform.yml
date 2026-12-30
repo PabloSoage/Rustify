@@ -39,8 +39,13 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       # cpal's ALSA backend links libasound; keyring's Secret Service backend links libdbus.
       - run: sudo apt-get update && sudo apt-get install -y libasound2-dev libdbus-1-dev pkg-config
-      - run: cargo test --all-targets --features mock-env,engine,c-api,media-controls,secure-store
-      - run: cargo clippy --all-targets --features mock-env,desktop-audio,c-api,media-controls,secure-store -- -D warnings
+      - run: cargo test --all-targets --features mock-env,engine,c-api,media-controls,secure-store,hotkeys
+      - run: cargo clippy --all-targets --features mock-env,desktop-audio,c-api,media-controls,secure-store,hotkeys -- -D warnings
+      # The global shortcuts, on a real X server and against a portal made in the test.
+      - run: |
+          sudo apt-get install -y xvfb xdotool dbus
+          xvfb-run -a cargo test --lib --features mock-env,engine,c-api,media-controls,secure-store,hotkeys keys_are_taken -- --include-ignored
+          dbus-run-session -- cargo test --lib --features mock-env,engine,c-api,media-controls,secure-store,hotkeys portal -- --include-ignored
 
   # rustify-server (docs serie-4.x/28): the core behind an HTTP API, for a NAS or a headless server.
   server:

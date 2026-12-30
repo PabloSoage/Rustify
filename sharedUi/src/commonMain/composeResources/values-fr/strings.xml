@@ -1154,4 +1154,26 @@
     <string name="sound_scene_echo">Écho</string>
     <string name="look_size">Taille de l'interface</string>
     <string name="look_size_desc">Aussi avec Ctrl et +, − ou 0 (⌘ sur un Mac).</string>
+    <string name="global_shortcuts">Raccourcis globaux</string>
+    <string name="global_shortcuts_desc">Ils fonctionnent même si Rustify est caché ou derrière une autre fenêtre. Cliquez sur l'un d'eux pour changer ses touches.</string>
+    <string name="global_shortcuts_failed">Indisponibles sur cet ordinateur : %1$s</string>
+    <string name="global_shortcuts_system">Ce bureau vous demande quelles touches utiliser ; elles se changent dans ses propres réglages.</string>
+    <string name="global_shortcut_taken">Utilisé par un autre programme</string>
+    <string name="global_shortcut_press">Appuyez sur les touches…</string>
+    <string name="global_shortcut_none">Aucune</string>
+    <string name="global_shortcut_play">Lecture ou pause</string>
+    <string name="global_shortcut_louder">Augmenter le volume</string>
+    <string name="global_shortcut_quieter">Baisser le volume</string>
+    <string name="global_shortcut_like">Aimer la chanson</string>
+    <string name="start_with_system">Démarrer avec l'ordinateur</string>
+    <string name="start_with_system_desc">Rustify s'ouvre à l'ouverture de session.</string>
+    <string name="start_hidden">Dans la zone de notification</string>
+    <string name="start_hidden_desc">Il démarre sans fenêtre ; l'icône l'ouvre.</string>
+    <string name="taskbar_progress">Progression sur l'icône</string>
+    <string name="taskbar_progress_desc">Où en est la chanson, dans la barre des tâches ou le Dock.</string>
+    <string name="drop_play">Lire</string>
+    <string name="drop_queue">Ajouter à la file</string>
+    <string name="drop_library">Garder le dossier dans ma musique</string>
+    <string name="drop_nothing">Il n'y a pas de musique là-dedans.</string>
+    <string name="drop_queued">Ajoutés à la file : %1$s</string>
 </resources>

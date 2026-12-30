@@ -1114,4 +1114,26 @@
     <string name="sound_scene_echo">Gema</string>
     <string name="look_size">Ukuran antarmuka</string>
     <string name="look_size_desc">Juga dengan Ctrl dan +, −, atau 0 (⌘ di Mac).</string>
+    <string name="global_shortcuts">Pintasan global</string>
+    <string name="global_shortcuts_desc">Berfungsi saat Rustify tersembunyi atau di belakang jendela lain. Klik salah satu untuk mengganti tombolnya.</string>
+    <string name="global_shortcuts_failed">Tidak tersedia di komputer ini: %1$s</string>
+    <string name="global_shortcuts_system">Desktop ini menanyakan tombol yang dipakai, dan menggantinya di pengaturannya sendiri.</string>
+    <string name="global_shortcut_taken">Dipakai program lain</string>
+    <string name="global_shortcut_press">Tekan tombolnya…</string>
+    <string name="global_shortcut_none">Tidak ada</string>
+    <string name="global_shortcut_play">Putar atau jeda</string>
+    <string name="global_shortcut_louder">Naikkan volume</string>
+    <string name="global_shortcut_quieter">Turunkan volume</string>
+    <string name="global_shortcut_like">Sukai lagu ini</string>
+    <string name="start_with_system">Mulai bersama komputer</string>
+    <string name="start_with_system_desc">Rustify terbuka saat Anda masuk.</string>
+    <string name="start_hidden">Di baki sistem</string>
+    <string name="start_hidden_desc">Mulai tanpa jendela; ikonnya membukanya.</string>
+    <string name="taskbar_progress">Kemajuan di ikon</string>
+    <string name="taskbar_progress_desc">Sejauh mana lagu berjalan, di bilah tugas atau Dock.</string>
+    <string name="drop_play">Putar</string>
+    <string name="drop_queue">Tambah ke antrean</string>
+    <string name="drop_library">Simpan folder di musik saya</string>
+    <string name="drop_nothing">Tidak ada musik di situ.</string>
+    <string name="drop_queued">Ditambahkan ke antrean: %1$s</string>
 </resources>

@@ -1158,4 +1158,26 @@
     <string name="sound_scene_echo">Эхо</string>
     <string name="look_size">Размер интерфейса</string>
     <string name="look_size_desc">Также Ctrl и +, − или 0 (⌘ на Mac).</string>
+    <string name="global_shortcuts">Глобальные сочетания клавиш</string>
+    <string name="global_shortcuts_desc">Работают, когда Rustify скрыт или за другим окном. Нажмите на сочетание, чтобы изменить клавиши.</string>
+    <string name="global_shortcuts_failed">Недоступно на этом компьютере: %1$s</string>
+    <string name="global_shortcuts_system">Эта среда сама спрашивает, какие клавиши использовать; они меняются в её настройках.</string>
+    <string name="global_shortcut_taken">Занято другой программой</string>
+    <string name="global_shortcut_press">Нажмите клавиши…</string>
+    <string name="global_shortcut_none">Нет</string>
+    <string name="global_shortcut_play">Воспроизведение или пауза</string>
+    <string name="global_shortcut_louder">Громче</string>
+    <string name="global_shortcut_quieter">Тише</string>
+    <string name="global_shortcut_like">Добавить песню в любимые</string>
+    <string name="start_with_system">Запускать вместе с компьютером</string>
+    <string name="start_with_system_desc">Rustify открывается при входе в систему.</string>
+    <string name="start_hidden">В трее</string>
+    <string name="start_hidden_desc">Запускается без окна; его открывает значок.</string>
+    <string name="taskbar_progress">Прогресс на значке</string>
+    <string name="taskbar_progress_desc">Сколько песни прошло, на панели задач или в Dock.</string>
+    <string name="drop_play">Воспроизвести</string>
+    <string name="drop_queue">Добавить в очередь</string>
+    <string name="drop_library">Добавить папку в мою музыку</string>
+    <string name="drop_nothing">Там нет музыки.</string>
+    <string name="drop_queued">Добавлено в очередь: %1$s</string>
 </resources>

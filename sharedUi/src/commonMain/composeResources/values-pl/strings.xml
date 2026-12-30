@@ -1126,4 +1126,26 @@
     <string name="sound_scene_echo">Echo</string>
     <string name="look_size">Rozmiar interfejsu</string>
     <string name="look_size_desc">Także Ctrl i +, − lub 0 (⌘ na Macu).</string>
+    <string name="global_shortcuts">Skróty globalne</string>
+    <string name="global_shortcuts_desc">Działają, gdy Rustify jest ukryty lub za innym oknem. Kliknij skrót, aby zmienić klawisze.</string>
+    <string name="global_shortcuts_failed">Niedostępne na tym komputerze: %1$s</string>
+    <string name="global_shortcuts_system">To środowisko pyta, jakich klawiszy użyć; zmienia się je w jego ustawieniach.</string>
+    <string name="global_shortcut_taken">Używa inny program</string>
+    <string name="global_shortcut_press">Naciśnij klawisze…</string>
+    <string name="global_shortcut_none">Brak</string>
+    <string name="global_shortcut_play">Odtwórz lub wstrzymaj</string>
+    <string name="global_shortcut_louder">Głośniej</string>
+    <string name="global_shortcut_quieter">Ciszej</string>
+    <string name="global_shortcut_like">Polub utwór</string>
+    <string name="start_with_system">Uruchamiaj z komputerem</string>
+    <string name="start_with_system_desc">Rustify otwiera się po zalogowaniu.</string>
+    <string name="start_hidden">W zasobniku</string>
+    <string name="start_hidden_desc">Startuje bez okna; otwiera je ikona.</string>
+    <string name="taskbar_progress">Postęp na ikonie</string>
+    <string name="taskbar_progress_desc">Jak daleko jest utwór, na pasku zadań lub w Docku.</string>
+    <string name="drop_play">Odtwórz</string>
+    <string name="drop_queue">Dodaj do kolejki</string>
+    <string name="drop_library">Zachowaj folder w mojej muzyce</string>
+    <string name="drop_nothing">Nie ma tam muzyki.</string>
+    <string name="drop_queued">Dodano do kolejki: %1$s</string>
 </resources>

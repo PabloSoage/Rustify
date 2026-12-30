@@ -1154,4 +1154,26 @@
     <string name="sound_scene_echo">Eco</string>
     <string name="look_size">Tamanho da interface</string>
     <string name="look_size_desc">Também com Ctrl e +, − ou 0 (⌘ num Mac).</string>
+    <string name="global_shortcuts">Atalhos globais</string>
+    <string name="global_shortcuts_desc">Funcionam com o Rustify escondido ou atrás de outra janela. Clica num para mudar as teclas.</string>
+    <string name="global_shortcuts_failed">Indisponíveis neste computador: %1$s</string>
+    <string name="global_shortcuts_system">Este ambiente de trabalho pergunta que teclas usar, e mudam-se nas suas definições.</string>
+    <string name="global_shortcut_taken">Usada por outro programa</string>
+    <string name="global_shortcut_press">Prime as teclas…</string>
+    <string name="global_shortcut_none">Nenhuma</string>
+    <string name="global_shortcut_play">Reproduzir ou pausar</string>
+    <string name="global_shortcut_louder">Aumentar o volume</string>
+    <string name="global_shortcut_quieter">Baixar o volume</string>
+    <string name="global_shortcut_like">Gostar da música</string>
+    <string name="start_with_system">Iniciar com o computador</string>
+    <string name="start_with_system_desc">O Rustify abre quando inicias sessão.</string>
+    <string name="start_hidden">Na área de notificação</string>
+    <string name="start_hidden_desc">Inicia sem janela; o ícone abre-a.</string>
+    <string name="taskbar_progress">Progresso no ícone</string>
+    <string name="taskbar_progress_desc">Em que ponto vai a música, na barra de tarefas ou na Dock.</string>
+    <string name="drop_play">Reproduzir</string>
+    <string name="drop_queue">Adicionar à fila</string>
+    <string name="drop_library">Guardar a pasta na minha música</string>
+    <string name="drop_nothing">Não há música aí.</string>
+    <string name="drop_queued">Adicionadas à fila: %1$s</string>
 </resources>

@@ -592,6 +592,59 @@ pub extern "system" fn Java_com_varuna_rustify_engine_SystemMediaControls_pollNa
     })
 }
 
+#[cfg(feature = "hotkeys")]
+static HOTKEYS: Mutex<Option<Arc<crate::hotkeys::HotKeys>>> = Mutex::new(None);
+
+/// JNI Bridge: takes `keys_json`, `{action: keys}`, instead of the ones held; `{}` lets go. Answers `hotkeys::Started`.
+/// Under Wayland it waits for the user to answer the desktop: off the main thread.
+#[cfg(feature = "hotkeys")]
+#[no_mangle]
+pub extern "system" fn Java_com_varuna_rustify_engine_GlobalShortcuts_holdNative<'local>(
+    mut env_unowned: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    keys_json: JString<'local>,
+) -> jstring {
+    jni_bridge!(env_unowned, |env| {
+        let raw = keys_json.mutf8_chars(env)?.to_string();
+        let keys: std::collections::BTreeMap<String, String> = serde_json::from_str(&raw).unwrap_or_default();
+        let held = locked(&HOTKEYS).take();
+        if held.is_some() {
+            drop(held);
+            // Its thread lets go of the keys at its next turn.
+            std::thread::sleep(std::time::Duration::from_millis(400));
+        }
+        if keys.is_empty() {
+            serialize_result::<_, String>(Ok(crate::hotkeys::Started::default()))
+        } else {
+            serialize_result(crate::hotkeys::HotKeys::start(&keys).map(|(held, started)| {
+                *locked(&HOTKEYS) = Some(Arc::new(held));
+                started
+            }))
+        }
+    })
+}
+
+/// JNI Bridge: the next action whose keys were pressed, or empty after `timeout_ms` or with none held.
+#[cfg(feature = "hotkeys")]
+#[no_mangle]
+pub extern "system" fn Java_com_varuna_rustify_engine_GlobalShortcuts_pollNative<'local>(
+    mut env_unowned: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    timeout_ms: jint,
+) -> jstring {
+    jni_bridge!(env_unowned, |_env| {
+        let wait = std::time::Duration::from_millis(timeout_ms.max(0) as u64);
+        let held = locked(&HOTKEYS).clone();
+        match held {
+            Some(held) => held.poll(wait).unwrap_or_default(),
+            None => {
+                std::thread::sleep(wait);
+                String::new()
+            }
+        }
+    })
+}
+
 /// JNI Bridge: unregisters from the system's media controls.
 #[cfg(feature = "media-controls")]
 #[no_mangle]
@@ -668,6 +721,7 @@ mod tests {
     fn every_function_kotlin_declares_is_here_and_the_other_way_round() {
         let rust = include_str!("jni_bridge.rs");
         let kotlin = [
+            ("engine_GlobalShortcuts", include_str!("../../shared/src/desktopMain/kotlin/com/varuna/rustify/engine/GlobalShortcuts.kt")),
             ("bridge_JniCore", include_str!("../../shared/src/jvmCommonMain/kotlin/com/varuna/rustify/bridge/JniCore.kt")),
             (
                 "engine_SystemMediaControls",

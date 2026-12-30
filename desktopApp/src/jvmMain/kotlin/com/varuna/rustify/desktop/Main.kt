@@ -31,6 +31,7 @@ import com.varuna.rustify.platform.defaultLanguage
 import com.varuna.rustify.ui.DesktopLinks
 import com.varuna.rustify.ui.DesktopSettings
 import com.varuna.rustify.ui.DesktopTray
+import com.varuna.rustify.ui.DropHere
 import com.varuna.rustify.ui.SingleInstance
 import com.varuna.rustify.ui.downloadToFolder
 import com.varuna.rustify.ui.UrlScheme
@@ -218,8 +219,9 @@ fun main(args: Array<String>) {
             size = savedWindow.size,
         )
         // Hidden, not closed, when closing keeps the music playing: the tray brings it back.
-        var windowVisible by remember { mutableStateOf(true) }
         val traySupported = remember { DesktopSettings.traySupported }
+        // Started with the system and told to wait in the tray, unless it was for a link.
+        var windowVisible by remember { mutableStateOf(!(traySupported && com.varuna.rustify.ui.StartWithSystem.HIDDEN in args && args.size == 1)) }
 
         // Closing waits, briefly, for the last listen to be stored and scrobbled and the Jam room to
         // be told: launched and then exited, all three were lost.
@@ -315,6 +317,28 @@ fun main(args: Array<String>) {
             key(language) { RustifyTheme { com.varuna.rustify.ui.FloatingPlayer.Show(controller, floatingIcon, DesktopLinks::raise) } }
         }
 
+        // The keys that work with the window hidden, if Settings has them on.
+        LaunchedEffect(ready) {
+            if (!ready) return@LaunchedEffect
+            launch { com.varuna.rustify.engine.GlobalShortcuts.apply(appPlatform.prefs()) }
+            com.varuna.rustify.engine.GlobalShortcuts.pressed.collect { action ->
+                val louder = { by: Float -> player.setVolume((player.ui.value.volume + by).coerceIn(0f, 1f)) }
+                when (action) {
+                    com.varuna.rustify.engine.GlobalShortcuts.Action.PLAY -> controller.togglePlayPause()
+                    com.varuna.rustify.engine.GlobalShortcuts.Action.NEXT -> controller.skipToNext()
+                    com.varuna.rustify.engine.GlobalShortcuts.Action.PREVIOUS -> controller.skipToPrevious()
+                    com.varuna.rustify.engine.GlobalShortcuts.Action.LOUDER -> louder(0.05f)
+                    com.varuna.rustify.engine.GlobalShortcuts.Action.QUIETER -> louder(-0.05f)
+                    com.varuna.rustify.engine.GlobalShortcuts.Action.LIKE -> controller.state.value.currentTrack?.let { track ->
+                        val saved = com.varuna.rustify.bridge.TrackFavorites
+                        // Only ever adds: pressed twice by mistake, nothing is lost.
+                        if (saved.canSave(track) && !saved.isSaved(AppDirs.data, track)) saved.toggle(AppDirs.data, track)
+                    }
+                    com.varuna.rustify.engine.GlobalShortcuts.Action.SHOW -> DesktopLinks.raise()
+                }
+            }
+        }
+
         // In the tray, or minimised, the music goes on and nobody sees the covers.
         LaunchedEffect(Unit) {
             snapshotFlow { windowVisible && !windowState.isMinimized }.collectLatest { seen ->
@@ -374,6 +398,11 @@ fun main(args: Array<String>) {
                     com.varuna.rustify.engine.WindowStyle.frame(handle, it.toArgb())
                 }
             }
+            LaunchedEffect(Unit) {
+                com.varuna.rustify.ui.TaskbarProgress.load(appPlatform.prefs())
+                launch { snapshotFlow { com.varuna.rustify.ui.TaskbarProgress.on }.collect { com.varuna.rustify.ui.TaskbarProgress.show(window, controller.state.value) } }
+                controller.state.collect { com.varuna.rustify.ui.TaskbarProgress.show(window, it) }
+            }
             LaunchedEffect(handle) {
                 MediaKeys.run(
                     player = player,
@@ -404,6 +433,7 @@ fun main(args: Array<String>) {
                                     intentFlow = DesktopLinks.intents,
                                 )
                             }
+                            if (repo != null) DropHere(repo, controller)
                             com.varuna.rustify.ui.Toasts(appPlatform.toasts, androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomCenter))
                         }
                     }

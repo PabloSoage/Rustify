@@ -1146,4 +1146,26 @@
     <string name="sound_scene_echo">回声</string>
     <string name="look_size">界面大小</string>
     <string name="look_size_desc">也可用 Ctrl 加 +、− 或 0（Mac 上为 ⌘）。</string>
+    <string name="global_shortcuts">全局快捷键</string>
+    <string name="global_shortcuts_desc">Rustify 隐藏或位于其他窗口后面时也有效。点击即可更改按键。</string>
+    <string name="global_shortcuts_failed">此电脑上不可用：%1$s</string>
+    <string name="global_shortcuts_system">使用哪些按键由桌面环境询问，并在其设置中更改。</string>
+    <string name="global_shortcut_taken">已被其他程序占用</string>
+    <string name="global_shortcut_press">请按下按键…</string>
+    <string name="global_shortcut_none">无</string>
+    <string name="global_shortcut_play">播放或暂停</string>
+    <string name="global_shortcut_louder">调高音量</string>
+    <string name="global_shortcut_quieter">调低音量</string>
+    <string name="global_shortcut_like">收藏歌曲</string>
+    <string name="start_with_system">随电脑启动</string>
+    <string name="start_with_system_desc">登录系统时打开 Rustify。</string>
+    <string name="start_hidden">放在托盘中</string>
+    <string name="start_hidden_desc">启动时不显示窗口，点击图标打开。</string>
+    <string name="taskbar_progress">图标上显示进度</string>
+    <string name="taskbar_progress_desc">在任务栏或 Dock 上显示歌曲播放进度。</string>
+    <string name="drop_play">播放</string>
+    <string name="drop_queue">加入队列</string>
+    <string name="drop_library">将文件夹加入我的音乐</string>
+    <string name="drop_nothing">其中没有音乐。</string>
+    <string name="drop_queued">已加入队列：%1$s</string>
 </resources>

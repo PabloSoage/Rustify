@@ -45,6 +45,12 @@ import com.varuna.rustify.ui.resources.Res
 import com.varuna.rustify.ui.resources.floating_player
 import com.varuna.rustify.ui.resources.floating_player_desc
 import com.varuna.rustify.ui.resources.desktop_close_to_tray
+import com.varuna.rustify.ui.resources.start_hidden_desc
+import com.varuna.rustify.ui.resources.start_hidden
+import com.varuna.rustify.ui.resources.start_with_system_desc
+import com.varuna.rustify.ui.resources.start_with_system
+import com.varuna.rustify.ui.resources.taskbar_progress_desc
+import com.varuna.rustify.ui.resources.taskbar_progress
 import com.varuna.rustify.ui.resources.desktop_close_to_tray_desc
 import com.varuna.rustify.ui.resources.desktop_close_to_tray_unavailable
 import com.varuna.rustify.ui.resources.desktop_mcp_copied
@@ -136,6 +142,16 @@ internal fun DesktopWindowSection() {
         } else {
             Hint(stringResource(Res.string.desktop_close_to_tray_unavailable))
         }
+        StartWithSystemSettings(supported)
+        if (TaskbarProgress.supported) {
+            Spacer(Modifier.height(12.dp))
+            SettingSwitchRow(
+                title = stringResource(Res.string.taskbar_progress),
+                desc = stringResource(Res.string.taskbar_progress_desc),
+                checked = TaskbarProgress.on,
+                onChange = { TaskbarProgress.set(prefs, it) },
+            )
+        }
         Spacer(Modifier.height(12.dp))
         SettingSwitchRow(
             title = stringResource(Res.string.floating_player),
@@ -156,7 +172,44 @@ internal fun DesktopWindowSection() {
         )
     }
     SettingsTitle(stringResource(Res.string.settings_shortcuts))
-    SettingsCard { Text(stringResource(Res.string.settings_shortcuts_desc), color = Color.LightGray, fontSize = 13.sp, lineHeight = 21.sp) }
+    SettingsCard {
+        Text(stringResource(Res.string.settings_shortcuts_desc), color = Color.LightGray, fontSize = 13.sp, lineHeight = 21.sp)
+        Spacer(Modifier.height(12.dp))
+        GlobalShortcutsSettings()
+    }
+}
+
+/** Only for an installed copy: a portable one leaves nothing behind, and a run from the build has no launcher. */
+@Composable
+private fun StartWithSystemSettings(tray: Boolean) {
+    val launcher = remember { UrlScheme.launcher().takeIf { !com.varuna.rustify.platform.AppDirs.portable } } ?: return
+    val system = remember { StartWithSystem.here() }
+    val scope = rememberCoroutineScope()
+    var now by remember { mutableStateOf<StartWithSystem.Now?>(null) }
+    fun change(on: Boolean, hidden: Boolean) {
+        scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            system.set(launcher.absolutePath, on, hidden)
+            now = system.now()
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(Unit) { now = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { system.now() } }
+    val known = now ?: return
+    Spacer(Modifier.height(12.dp))
+    SettingSwitchRow(
+        title = stringResource(Res.string.start_with_system),
+        desc = stringResource(Res.string.start_with_system_desc),
+        checked = known.on,
+        onChange = { change(it, known.hidden) },
+    )
+    if (known.on && tray) {
+        Spacer(Modifier.height(12.dp))
+        SettingSwitchRow(
+            title = stringResource(Res.string.start_hidden),
+            desc = stringResource(Res.string.start_hidden_desc),
+            checked = known.hidden,
+            onChange = { change(true, it) },
+        )
+    }
 }
 
 /** Advanced: Spotify's own web player as where its songs sound. Only Windows' webview has the DRM the page asks for. */

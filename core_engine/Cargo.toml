@@ -42,6 +42,8 @@ secure-store = ["dep:keyring"]
 # through DWM. Nothing on Linux and macOS, whose frames follow the system's theme.
 # And its Dynamic Lighting (src/lights.rs).
 window-style = ["dep:windows-sys", "dep:windows"]
+# Keys that work with the window hidden (src/hotkeys.rs).
+hotkeys = ["dep:global-hotkey", "dep:windows-sys", "dep:dbus"]
 
 [dependencies]
 # JNI bridge with Android
@@ -169,6 +171,7 @@ cpal = { version = "0.15", optional = true }
 # One API over SMTC, MPRIS and MPNowPlayingInfoCenter. libdbus on Linux, which keyring links anyway: the zbus
 # this version takes can be cut off the bus by one message (RUSTSEC-2026-0724).
 souvlaki = { version = "0.7", optional = true, default-features = false, features = ["use_dbus"] }
+global-hotkey = { version = "0.11", optional = true }
 keyring = { version = "3", optional = true, features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
 
 # --- Android only ---
@@ -195,9 +198,13 @@ rquickjs-sys = { version = "0.15.0", features = ["bindgen"] }
 [target.'cfg(windows)'.dependencies]
 # DwmSetWindowAttribute for the dark title bar (feature window-style). 0.59 is already in the lock
 # through keyring and cpal.
-windows-sys = { version = "0.59", optional = true, features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_System_Registry", "Win32_UI_Shell"] }
+windows-sys = { version = "0.59", optional = true, features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_System_Registry", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 # Dynamic Lighting is WinRT, which windows-sys does not have. The version cpal already brings.
 windows = { version = "0.54", optional = true, features = ["Devices_Enumeration", "Devices_Lights", "Foundation_Collections", "UI"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# The shortcuts' portal (feature hotkeys). The one souvlaki and keyring bring.
+dbus = { version = "0.9", optional = true }
 
 [target.'cfg(target_os = "ios")'.dependencies]
 rquickjs-sys = { version = "0.15.0", features = ["bindgen"] }

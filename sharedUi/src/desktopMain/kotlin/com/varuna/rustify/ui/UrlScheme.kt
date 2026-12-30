@@ -49,7 +49,7 @@ object UrlScheme {
      * What starts this Rustify: the AppImage file itself (its mount point changes every run), else
      * jpackage's launcher. `null` for a run from Gradle or the IDE, which is `java` and not ours.
      */
-    private fun launcher(): File? {
+    internal fun launcher(): File? {
         System.getenv("APPIMAGE")?.takeIf { it.isNotBlank() }?.let { return File(it).takeIf(File::isFile) }
         return System.getProperty("jpackage.app-path")?.takeIf { it.isNotBlank() }?.let(::File)?.takeIf(File::isFile)
     }
@@ -170,7 +170,7 @@ object UrlScheme {
     }
 
     /** Runs a tool and answers its exit code and output, or `null` when it is not there or hangs. */
-    private fun exec(vararg command: String): Pair<Int, String>? {
+    internal fun exec(vararg command: String): Pair<Int, String>? {
         val process = runCatching { ProcessBuilder(*command).redirectErrorStream(true).start() }.getOrNull() ?: return null
         return runCatching {
             process.outputStream.close()

@@ -1147,4 +1147,26 @@
     <string name="sound_scene_echo">エコー</string>
     <string name="look_size">画面の大きさ</string>
     <string name="look_size_desc">Ctrl と +、−、0 でも変えられます（Mac では ⌘）。</string>
+    <string name="global_shortcuts">グローバルショートカット</string>
+    <string name="global_shortcuts_desc">Rustify が隠れていても、ほかのウィンドウの後ろでも使えます。クリックするとキーを変更できます。</string>
+    <string name="global_shortcuts_failed">このコンピューターでは使えません：%1$s</string>
+    <string name="global_shortcuts_system">使うキーはデスクトップ側がたずねます。変更もデスクトップの設定で行います。</string>
+    <string name="global_shortcut_taken">ほかのプログラムが使用中</string>
+    <string name="global_shortcut_press">キーを押してください…</string>
+    <string name="global_shortcut_none">なし</string>
+    <string name="global_shortcut_play">再生／一時停止</string>
+    <string name="global_shortcut_louder">音量を上げる</string>
+    <string name="global_shortcut_quieter">音量を下げる</string>
+    <string name="global_shortcut_like">この曲をお気に入りに追加</string>
+    <string name="start_with_system">コンピューターの起動時に開く</string>
+    <string name="start_with_system_desc">サインインすると Rustify が開きます。</string>
+    <string name="start_hidden">トレイに入れておく</string>
+    <string name="start_hidden_desc">ウィンドウを出さずに起動し、アイコンから開きます。</string>
+    <string name="taskbar_progress">アイコンに進み具合を表示</string>
+    <string name="taskbar_progress_desc">曲の進み具合をタスクバーや Dock に表示します。</string>
+    <string name="drop_play">再生</string>
+    <string name="drop_queue">キューに追加</string>
+    <string name="drop_library">フォルダーを自分の音楽に入れる</string>
+    <string name="drop_nothing">その中に音楽はありません。</string>
+    <string name="drop_queued">キューに追加：%1$s 曲</string>
 </resources>

@@ -591,6 +591,13 @@ In the menu of Home, on every platform. What one cannot do says so.
   `RUSTIFY_PROXY` in the terminal.
 - **Keyboard shortcuts (desktop)** — Space to play or pause, the arrows for five seconds, and with Ctrl or ⌘
   the previous and next song and the volume.
+- **Global shortcuts (desktop)** — Play, skip, volume, like and show the window from any other program, with the keys you
+  choose. Off until you turn them on. On Windows, macOS and X11 Rustify takes the keys; under Wayland the desktop asks you
+  (KDE, GNOME 48 and Hyprland do).
+- **Drop it on the window (desktop)** — Files, folders, `.m3u` lists and links: play them, queue them, or keep the folder
+  in your music.
+- **Start with the computer (desktop)** — In the tray if you prefer. And the song's progress over the icon in the taskbar
+  or the Dock.
 - **Home Assistant** — Rustify as a device over your own MQTT broker: what plays, its cover, and the controls.
 - **Orders from other apps** — Tasker and MacroDroid on Android, Shortcuts and Siri on iOS, the command line on a computer.
 - **For streamers** — What plays, its cover and a page for OBS, as files in a folder.

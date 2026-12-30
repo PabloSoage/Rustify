@@ -1118,4 +1118,26 @@
     <string name="sound_scene_echo">Yankı</string>
     <string name="look_size">Arayüz boyutu</string>
     <string name="look_size_desc">Ctrl ile +, − veya 0 da olur (Mac'te ⌘).</string>
+    <string name="global_shortcuts">Genel kısayollar</string>
+    <string name="global_shortcuts_desc">Rustify gizliyken veya başka bir pencerenin arkasındayken de çalışır. Tuşlarını değiştirmek için birine tıklayın.</string>
+    <string name="global_shortcuts_failed">Bu bilgisayarda kullanılamıyor: %1$s</string>
+    <string name="global_shortcuts_system">Hangi tuşların kullanılacağını bu masaüstü sorar; kendi ayarlarından değiştirilir.</string>
+    <string name="global_shortcut_taken">Başka bir program kullanıyor</string>
+    <string name="global_shortcut_press">Tuşlara basın…</string>
+    <string name="global_shortcut_none">Yok</string>
+    <string name="global_shortcut_play">Oynat veya duraklat</string>
+    <string name="global_shortcut_louder">Sesi aç</string>
+    <string name="global_shortcut_quieter">Sesi kıs</string>
+    <string name="global_shortcut_like">Şarkıyı beğen</string>
+    <string name="start_with_system">Bilgisayarla birlikte başlat</string>
+    <string name="start_with_system_desc">Oturum açtığınızda Rustify açılır.</string>
+    <string name="start_hidden">Sistem tepsisinde</string>
+    <string name="start_hidden_desc">Penceresiz başlar; simge pencereyi açar.</string>
+    <string name="taskbar_progress">Simgede ilerleme</string>
+    <string name="taskbar_progress_desc">Şarkının neresinde olunduğu, görev çubuğunda veya Dock'ta.</string>
+    <string name="drop_play">Çal</string>
+    <string name="drop_queue">Sıraya ekle</string>
+    <string name="drop_library">Klasörü müziğimde tut</string>
+    <string name="drop_nothing">Onda müzik yok.</string>
+    <string name="drop_queued">Sıraya eklendi: %1$s</string>
 </resources>

@@ -30,6 +30,8 @@ pub mod dsp;
 pub mod engine;
 #[cfg(feature = "c-api")]
 pub mod ffi;
+#[cfg(feature = "hotkeys")]
+pub mod hotkeys;
 #[cfg(feature = "media-controls")]
 pub mod media_controls;
 #[cfg(feature = "window-style")]
