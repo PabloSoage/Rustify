@@ -152,7 +152,8 @@ jobs:
         # if they have another. dpkg keeps it by itself, rpm if it is told (one name before 4.20, another since).
         run: |
           echo "RUSTIFY_RUNTIME_JDK=${JAVA_HOME_25_X64:-$JAVA_HOME_25_ARM64}" >> "$GITHUB_ENV"
-          echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+          # 0 because it is the date Flatpak gives to all it installs.
+          echo "SOURCE_DATE_EPOCH=0" >> "$GITHUB_ENV"
           printf '%%clamp_mtime_to_source_date_epoch 1\n%%build_mtime_policy clamp_to_source_date_epoch\n' > ~/.rpmmacros
       - shell: bash
         run: ./gradlew -Prustify.desktop=true :desktopApp:createDistributable :desktopApp:packageDistributionForCurrentOS :terminalApp:terminalPackage --no-daemon

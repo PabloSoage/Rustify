@@ -83,6 +83,7 @@ jobs:
           # It has to be there still after a while, and not have fallen.
           code=0; timeout 40 dbus-run-session -- xvfb-run -a flatpak run io.github.pablosoage.Rustify > said.txt 2>&1 || code=$?
           { grep -v '^[[:space:]]*at ' said.txt || true; } | tail -30; [ "$code" = 124 ]
+          if grep -q 'shared class paths mismatch' said.txt; then echo "::warning::It starts without its archive of classes: the jars were not dated 0"; fi
           flatpak build-bundle repo Rustify-${{ matrix.arch }}.flatpak io.github.pablosoage.Rustify stable --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
