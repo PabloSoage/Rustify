@@ -757,4 +757,19 @@ Ctrl + ↑ ↓: ses düzeyi</string>
     <string name="kind_classical">Klasik</string>
     <string name="kind_acoustic">Akustik</string>
     <string name="kind_instrumental">Enstrümantal</string>
+    <string name="library_tab_recents">Son çalınanlar</string>
+    <string name="recents_songs">Şarkılar</string>
+    <string name="recents_talk">Podcast ve radyo</string>
+    <string name="recents_none">Dinledikleriniz burada görünecek.</string>
+    <string name="recents_forget">Bu listeden kaldır</string>
+    <string name="recents_clear">Listeyi temizle</string>
+    <string name="recents_playlist">Çalma listesi</string>
+    <string name="recents_album">Albüm</string>
+    <string name="recents_song">Şarkı</string>
+    <string name="recents_radio">Şarkı radyosu</string>
+    <string name="recents_station">İstasyon</string>
+    <string name="recents_episode">Bölüm</string>
+    <string name="code_scan">Taranacak kod</string>
+    <string name="code_scan_hint">Rustify’da aramadan okunur. Herhangi bir telefonun kamerası da açar.</string>
+    <string name="code_read">Kod tara</string>
 </resources>

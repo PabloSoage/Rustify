@@ -769,4 +769,19 @@ Strg + ↑ ↓: Lautstärke</string>
     <string name="kind_classical">Klassik</string>
     <string name="kind_acoustic">Akustisch</string>
     <string name="kind_instrumental">Instrumental</string>
+    <string name="library_tab_recents">Zuletzt</string>
+    <string name="recents_songs">Songs</string>
+    <string name="recents_talk">Podcasts und Radio</string>
+    <string name="recents_none">Hier erscheint, was du hörst.</string>
+    <string name="recents_forget">Aus dieser Liste entfernen</string>
+    <string name="recents_clear">Liste leeren</string>
+    <string name="recents_playlist">Playlist</string>
+    <string name="recents_album">Album</string>
+    <string name="recents_song">Song</string>
+    <string name="recents_radio">Songradio</string>
+    <string name="recents_station">Sender</string>
+    <string name="recents_episode">Folge</string>
+    <string name="code_scan">Code zum Scannen</string>
+    <string name="code_scan_hint">In Rustify liest man ihn über die Suche. Jede Handykamera öffnet ihn ebenfalls.</string>
+    <string name="code_read">Code scannen</string>
 </resources>

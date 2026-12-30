@@ -757,4 +757,19 @@ Ctrl + ↑ ↓: volume</string>
     <string name="kind_classical">Klasik</string>
     <string name="kind_acoustic">Akustik</string>
     <string name="kind_instrumental">Instrumental</string>
+    <string name="library_tab_recents">Terbaru</string>
+    <string name="recents_songs">Lagu</string>
+    <string name="recents_talk">Podcast dan radio</string>
+    <string name="recents_none">Yang Anda putar akan muncul di sini.</string>
+    <string name="recents_forget">Hapus dari daftar ini</string>
+    <string name="recents_clear">Kosongkan daftar</string>
+    <string name="recents_playlist">Playlist</string>
+    <string name="recents_album">Album</string>
+    <string name="recents_song">Lagu</string>
+    <string name="recents_radio">Radio lagu</string>
+    <string name="recents_station">Stasiun</string>
+    <string name="recents_episode">Episode</string>
+    <string name="code_scan">Kode untuk dipindai</string>
+    <string name="code_scan_hint">Di Rustify kode dibaca dari pencarian. Kamera ponsel mana pun juga bisa membukanya.</string>
+    <string name="code_read">Pindai kode</string>
 </resources>

@@ -1,6 +1,6 @@
 // core_engine/src/codes.rs
 //
-// QR codes read from a picture, wherever it came from: a phone's camera or a screenshot somebody sent.
+// QR codes: drawn, and read from a picture, wherever it came from: a phone's camera or a screenshot somebody sent.
 
 /// What the codes in a grey picture say. `luma` is its rows one after another, a byte per pixel.
 pub fn read(width: usize, height: usize, luma: &[u8]) -> Vec<String> {
@@ -11,13 +11,19 @@ pub fn read(width: usize, height: usize, luma: &[u8]) -> Vec<String> {
     picture.detect_grids().iter().filter_map(|code| code.decode().ok()).map(|(_, text)| text).collect()
 }
 
+/// `text` as a code, a row of ones and zeros a line. None when it is too long for one.
+pub fn drawn(text: &str) -> Vec<String> {
+    let Ok(qr) = qrcodegen::QrCode::encode_text(text, qrcodegen::QrCodeEcc::Medium) else { return Vec::new() };
+    (0..qr.size()).map(|y| (0..qr.size()).map(|x| if qr.get_module(x, y) { '1' } else { '0' }).collect()).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     /// Drawn as the app draws it, with its margin, `scale` pixels a square and dimmed as a screen seen by a camera.
     fn seen(text: &str, scale: usize) -> (usize, Vec<u8>) {
-        let drawn = crate::friends::drawn(text);
+        let drawn = super::drawn(text);
         let side = (drawn.len() + 8) * scale;
         let at = |i: usize| (i / scale).checked_sub(4).filter(|n| *n < drawn.len());
         let dark = |x, y| matches!((at(x), at(y)), (Some(x), Some(y)) if drawn[y].as_bytes()[x] == b'1');

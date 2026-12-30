@@ -947,12 +947,6 @@ pub async fn leave(forget: bool) -> Result<(), String> {
     Ok(())
 }
 
-/// A row of ones and zeros a line.
-pub fn drawn(text: &str) -> Vec<String> {
-    let Ok(qr) = qrcodegen::QrCode::encode_text(text, qrcodegen::QrCodeEcc::Medium) else { return Vec::new() };
-    (0..qr.size()).map(|y| (0..qr.size()).map(|x| if qr.get_module(x, y) { '1' } else { '0' }).collect()).collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

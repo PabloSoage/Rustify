@@ -89,6 +89,7 @@ enum class LibraryTab {
     ALBUMS,
     ARTISTS,
     TRACKS,
+    RECENTS,
     LOCAL,
     YTMUSIC
 }
@@ -133,6 +134,8 @@ fun LibraryScreen(
     /** Whether a Spotify account is connected; its tabs offer to connect one when not. */
     isSignedIn: Boolean = true,
     onSignIn: () -> Unit = {},
+    /** Opens, or plays, something of what was played lately. */
+    onOpenPlace: (com.varuna.rustify.bridge.ListenAgain.Shortcut) -> Unit = {},
     currentTrackId: String?
 ) {
     val darkBackground = PageBackground
@@ -262,6 +265,7 @@ fun LibraryScreen(
                     currentTrackId = currentTrackId,
                     searchQuery = globalSearchQuery
                 )
+                LibraryTab.RECENTS -> LibraryRecents(onOpenPlace, globalSearchQuery)
                 LibraryTab.LOCAL -> LibraryLocalMusic(
                     spotifyRepo = spotifyRepo,
                     onTrackClick = onTrackClick,
@@ -418,6 +422,7 @@ fun LibraryScreen(
                         LibraryTab.ALBUMS -> stringResource(Res.string.library_tab_albums)
                         LibraryTab.ARTISTS -> stringResource(Res.string.library_tab_artists)
                         LibraryTab.LOCAL -> stringResource(Res.string.library_tab_local_music)
+                        LibraryTab.RECENTS -> stringResource(Res.string.library_tab_recents)
                         LibraryTab.TRACKS -> stringResource(Res.string.library_tab_liked_tracks)
                         LibraryTab.YTMUSIC -> stringResource(Res.string.ytm_title)
                     }

@@ -767,4 +767,19 @@ Ctrl + ↑ ↓: volumen</string>
     <string name="kind_classical">Clásica</string>
     <string name="kind_acoustic">Acústicas</string>
     <string name="kind_instrumental">Instrumentales</string>
+    <string name="library_tab_recents">Recientes</string>
+    <string name="recents_songs">Canciones</string>
+    <string name="recents_talk">Pódcast y radio</string>
+    <string name="recents_none">Aquí aparecerá lo que escuches.</string>
+    <string name="recents_forget">Quitar de esta lista</string>
+    <string name="recents_clear">Vaciar la lista</string>
+    <string name="recents_playlist">Lista</string>
+    <string name="recents_album">Álbum</string>
+    <string name="recents_song">Canción</string>
+    <string name="recents_radio">Radio de una canción</string>
+    <string name="recents_station">Emisora</string>
+    <string name="recents_episode">Episodio</string>
+    <string name="code_scan">Código para escanear</string>
+    <string name="code_scan_hint">En Rustify se lee desde la búsqueda. También lo abre la cámara de cualquier móvil.</string>
+    <string name="code_read">Escanear un código</string>
 </resources>

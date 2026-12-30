@@ -757,4 +757,19 @@ Ctrl + ↑ ↓: głośność</string>
     <string name="kind_classical">Klasyczne</string>
     <string name="kind_acoustic">Akustyczne</string>
     <string name="kind_instrumental">Instrumentalne</string>
+    <string name="library_tab_recents">Ostatnie</string>
+    <string name="recents_songs">Utwory</string>
+    <string name="recents_talk">Podcasty i radio</string>
+    <string name="recents_none">Tu pojawi się to, czego słuchasz.</string>
+    <string name="recents_forget">Usuń z tej listy</string>
+    <string name="recents_clear">Wyczyść listę</string>
+    <string name="recents_playlist">Playlista</string>
+    <string name="recents_album">Album</string>
+    <string name="recents_song">Utwór</string>
+    <string name="recents_radio">Radio utworu</string>
+    <string name="recents_station">Stacja</string>
+    <string name="recents_episode">Odcinek</string>
+    <string name="code_scan">Kod do zeskanowania</string>
+    <string name="code_scan_hint">W Rustify odczytasz go z wyszukiwarki. Otworzy go też aparat każdego telefonu.</string>
+    <string name="code_read">Zeskanuj kod</string>
 </resources>

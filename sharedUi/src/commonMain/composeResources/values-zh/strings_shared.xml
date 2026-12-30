@@ -769,4 +769,19 @@ Ctrl + ↑ ↓：音量</string>
     <string name="kind_classical">古典</string>
     <string name="kind_acoustic">原声</string>
     <string name="kind_instrumental">纯音乐</string>
+    <string name="library_tab_recents">最近播放</string>
+    <string name="recents_songs">歌曲</string>
+    <string name="recents_talk">播客与电台</string>
+    <string name="recents_none">你播放过的内容会显示在这里。</string>
+    <string name="recents_forget">从此列表移除</string>
+    <string name="recents_clear">清空列表</string>
+    <string name="recents_playlist">歌单</string>
+    <string name="recents_album">专辑</string>
+    <string name="recents_song">歌曲</string>
+    <string name="recents_radio">歌曲电台</string>
+    <string name="recents_station">广播电台</string>
+    <string name="recents_episode">单集</string>
+    <string name="code_scan">可扫描的二维码</string>
+    <string name="code_scan_hint">在 Rustify 中可从搜索页扫描，任何手机的相机也能打开。</string>
+    <string name="code_read">扫描二维码</string>
 </resources>

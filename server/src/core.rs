@@ -99,7 +99,7 @@ const OPEN: &[&str] = &[
     "streamCacheMost",
     "castUrlFor", "castSession", "romanize", "furigana", "listenAgain", "spotifyRecentPlays", "topGenres", "backupKey",
     "backupSeal", "backupOpen", "devicesNewKey", "devicesJoin", "devicesPoll", "devicesPublish",
-    "devicesSend", "devicesLeave", "connectJoin", "connectPoll", "connectPublish", "connectSend", "connectLeave", "friendsNewKey", "friendsLink", "friendsReadLink", "codeRead", "matchCheck", "matchAgain", "friendsJoin",
+    "devicesSend", "devicesLeave", "connectJoin", "connectPoll", "connectPublish", "connectSend", "connectLeave", "friendsNewKey", "friendsLink", "friendsReadLink", "codeRead", "codeDraw", "matchCheck", "matchAgain", "friendsJoin",
     "friendsPoll", "friendsState", "friendsChat", "friendsDo", "friendsLeave", "homeJoin", "homeState", "homePoll", "homeLeave", "ytmTrack", "ytmRadio", "ytmSignIn", "ytmSignOut", "ytmLibrary",
     "ytmPlaylist", "ytmLike", "ytmCreatePlaylist", "ytmAddToPlaylist", "ytmSyncHistory", "nonMusic", "memories",
     "repeatedSongs", "smartPlaylist", "listeningCalendar", "listeningMoment", "listeningDay", "songStory", "guessGame", "tundle", "tundlePlay",

@@ -20,6 +20,7 @@ import com.varuna.rustify.ui.screens.RecordSides
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -44,6 +45,15 @@ internal object FollowedSongs {
                 val last = s.queue.isNotEmpty() && player.currentQueuePosition(s) == s.queue.lastIndex
                 player.queueContext?.id?.takeIf { last && s.isPlaying && s.durationMs > 60_000 && s.positionMs > s.durationMs - 15_000 }
             }.distinctUntilChanged().collect { if (it != null) RecentContexts.finish(platform.prefs(), it) }
+        }
+        // Where each song came from, once it has really been listened to and not just passed by.
+        com.varuna.rustify.bridge.RecentPlaces.load(platform.prefs())
+        scope.launch {
+            player.state.map { (it.currentTrack to player.queueContext).takeIf { _ -> it.isPlaying } }.distinctUntilChanged().collectLatest { playing ->
+                val song = playing?.first ?: return@collectLatest
+                kotlinx.coroutines.delay(5_000)
+                com.varuna.rustify.bridge.RecentPlaces.of(song, playing.second)?.takeIf { !com.varuna.rustify.engine.PrivateSession.on.value }?.let { com.varuna.rustify.bridge.RecentPlaces.note(platform.prefs(), it) }
+            }
         }
         // The playlists that make themselves, at their time or as soon as there is somebody to do it.
         scope.launch {

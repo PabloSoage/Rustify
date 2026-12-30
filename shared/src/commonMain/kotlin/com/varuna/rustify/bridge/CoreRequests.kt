@@ -551,6 +551,9 @@ object CoreRequests {
         put("isrc", track.isrc.orEmpty())
     })
 
+    /** [text] as a QR code, a row of ones and zeros a line; empty when it is too long for one. */
+    suspend fun codeDraw(text: String): List<String> = decodeCheckedWire(ask("codeDraw") { put("text", text) })
+
     /** What the QR codes in a grey picture say: [luma] is a byte per pixel, row after row. */
     @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
     suspend fun codeRead(width: Int, height: Int, luma: ByteArray): List<String> = decodeCheckedWire(ask("codeRead") {

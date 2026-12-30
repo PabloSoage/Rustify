@@ -378,6 +378,34 @@ fun RustifyApp(
     // Render screen based on current navigation stack state
     val currentScreen = navigationStack.lastOrNull() ?: Screen.Home
     val bottomNavScreens = listOf(Screen.Home, Screen.Search, Screen.Library)
+    val openLibrary = { tab: com.varuna.rustify.ui.screens.LibraryTab ->
+        librarySelectedTab = tab
+        navigationStack.removeAll { it in bottomNavScreens }
+        navigationStack.add(Screen.Library)
+    }
+    // Something of the home page's or of what was played lately: its page, or it sounds where it has none.
+    val openPlace: (com.varuna.rustify.bridge.ListenAgain.Shortcut) -> Unit = { s ->
+        val covers = listOfNotNull(s.imageUrl.ifBlank { null }?.let { com.varuna.rustify.bridge.SpotifyImage(it, 640, 640) })
+        when (s.kind) {
+            "track" -> audioPlayerService.loadPlaylist(listOf(with(com.varuna.rustify.bridge.TrackStubs) { of(s.id, s.name, s.subtitle).withCover(s.imageUrl) }), 0)
+            "station", "episode" -> audioPlayerService.loadPlaylist(listOf(com.varuna.rustify.bridge.FeedItem(s.id, s.name, s.subtitle, s.imageUrl).toFullTrack()), 0)
+            "liked" -> openLibrary(com.varuna.rustify.ui.screens.LibraryTab.TRACKS)
+            "folder" -> {
+                com.varuna.rustify.bridge.Shelves.inside = s.id
+                openLibrary(com.varuna.rustify.ui.screens.LibraryTab.PLAYLISTS)
+            }
+            else -> navigationStack.add(
+                when (s.kind) {
+                    "dj" -> Screen.Dj
+                    "radio" -> Screen.RadioDetail(s.id, s.name)
+                    "show" -> Screen.PodcastDetail(com.varuna.rustify.bridge.FeedItem(s.id, s.name, s.subtitle, s.imageUrl))
+                    "playlist" -> if (s.youtubeMusic) Screen.YtmPlaylistDetail(s.id, s.name) else Screen.PlaylistDetail(s.id, s.name, covers)
+                    "album" -> if (s.youtubeMusic) Screen.YtmAlbumDetail(s.id, s.name) else Screen.AlbumDetail(s.id, s.name, covers)
+                    else -> if (s.youtubeMusic) Screen.YtmArtistDetail(s.id, s.name) else Screen.ArtistDetail(s.id)
+                }
+            )
+        }
+    }
     val isBottomNavScreen = bottomNavScreens.contains(currentScreen)
     val isTravelScreen = currentScreen is Screen.Travel
 
@@ -636,11 +664,6 @@ fun RustifyApp(
                                 com.varuna.rustify.platform.Log.w("RustifyApp", "no mixes today", e)
                             }
                         }
-                        val openLibrary = { tab: com.varuna.rustify.ui.screens.LibraryTab ->
-                            librarySelectedTab = tab
-                            navigationStack.removeAll { it in bottomNavScreens }
-                            navigationStack.add(Screen.Library)
-                        }
                         // Without an account Home is built from the public catalogue and your history.
                         var publicSections by remember { mutableStateOf<List<BrowseSection>>(emptyList()) }
                         LaunchedEffect(isLoggedIn) {
@@ -735,31 +758,7 @@ fun RustifyApp(
                             again = listenAgain,
                             againActions = com.varuna.rustify.ui.screens.HomeAgainActions(
                                 onPlay = { songs, index -> audioPlayerService.loadPlaylist(songs.map { it.toFullTrack() }, index) },
-                                onOpen = { s ->
-                                    if (s.kind == "track") audioPlayerService.loadPlaylist(
-                                        listOf(with(com.varuna.rustify.bridge.TrackStubs) { of(s.id, s.name, s.subtitle).withCover(s.imageUrl) }), 0,
-                                    )
-                                    else if (s.kind == "folder") {
-                                        com.varuna.rustify.bridge.Shelves.inside = s.id
-                                        openLibrary(com.varuna.rustify.ui.screens.LibraryTab.PLAYLISTS)
-                                    }
-                                    else navigationStack.add(
-                                        when {
-                                            s.kind == "dj" -> Screen.Dj
-                                            s.kind == "show" -> Screen.PodcastDetail(com.varuna.rustify.bridge.FeedItem(s.id, s.name, s.subtitle, s.imageUrl))
-                                            s.kind == "playlist" && s.youtubeMusic -> Screen.YtmPlaylistDetail(s.id, s.name)
-                                            s.kind == "playlist" -> Screen.PlaylistDetail(
-                                                s.id, s.name, listOfNotNull(s.imageUrl.ifBlank { null }?.let { com.varuna.rustify.bridge.SpotifyImage(it, 640, 640) })
-                                            )
-                                            s.kind == "album" && s.youtubeMusic -> Screen.YtmAlbumDetail(s.id, s.name)
-                                            s.kind == "album" -> Screen.AlbumDetail(
-                                                s.id, s.name, listOfNotNull(s.imageUrl.ifBlank { null }?.let { com.varuna.rustify.bridge.SpotifyImage(it, 640, 640) })
-                                            )
-                                            s.youtubeMusic -> Screen.YtmArtistDetail(s.id, s.name)
-                                            else -> Screen.ArtistDetail(s.id)
-                                        }
-                                    )
-                                },
+                                onOpen = openPlace,
                                 onLiked = if (isLoggedIn) ({ openLibrary(com.varuna.rustify.ui.screens.LibraryTab.TRACKS) }) else null,
                                 onLocalMusic = if (spotifyRepo.localTracks.isNotEmpty()) ({ openLibrary(com.varuna.rustify.ui.screens.LibraryTab.LOCAL) }) else null,
                                 onPlayTracks = { audioPlayerService.loadPlaylist(it, 0) },
@@ -814,6 +813,7 @@ fun RustifyApp(
                             // empty stub and try to play it).
                             onOpenTrack = { id -> navigationStack.add(Screen.TrackDetail(id)) },
                             onWhatSong = { navigationStack.add(Screen.WhatSong()) },
+                            onLink = { navigateDeepLink(it, navigationStack, audioPlayerService, shell::resolveMapsLink) },
                             onStations = { navigationStack.add(Screen.Stations) },
                             onPodcasts = { navigationStack.add(Screen.Podcasts) },
                             onMinigames = { navigationStack.add(Screen.Minigames) },
@@ -841,6 +841,7 @@ fun RustifyApp(
                             spotifyRepo = spotifyRepo,
                             isSignedIn = isLoggedIn,
                             onSignIn = { showWebView = true },
+                            onOpenPlace = openPlace,
                             selectedTab = librarySelectedTab,
                             onTabSelected = { librarySelectedTab = it },
                             selectedGroup = librarySelectedGroup,

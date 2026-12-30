@@ -767,4 +767,19 @@ Ctrl + ↑ ↓：音量</string>
     <string name="kind_classical">クラシック</string>
     <string name="kind_acoustic">アコースティック</string>
     <string name="kind_instrumental">インストゥルメンタル</string>
+    <string name="library_tab_recents">最近</string>
+    <string name="recents_songs">曲</string>
+    <string name="recents_talk">ポッドキャストとラジオ</string>
+    <string name="recents_none">再生したものがここに表示されます。</string>
+    <string name="recents_forget">このリストから削除</string>
+    <string name="recents_clear">リストを空にする</string>
+    <string name="recents_playlist">プレイリスト</string>
+    <string name="recents_album">アルバム</string>
+    <string name="recents_song">曲</string>
+    <string name="recents_radio">曲のラジオ</string>
+    <string name="recents_station">放送局</string>
+    <string name="recents_episode">エピソード</string>
+    <string name="code_scan">スキャン用コード</string>
+    <string name="code_scan_hint">Rustifyでは検索から読み取れます。どのスマホのカメラでも開けます。</string>
+    <string name="code_read">コードをスキャン</string>
 </resources>

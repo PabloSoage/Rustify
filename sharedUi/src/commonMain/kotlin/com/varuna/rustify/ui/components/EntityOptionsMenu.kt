@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.TapAndPlay
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Waves
@@ -108,12 +109,15 @@ fun EntityOptionsMenuBottomSheet(
     var showPlaylistSelector by remember { mutableStateOf(false) }
     val tags = com.varuna.rustify.ui.LocalAppServices.current.rememberTagWriter()
     var showTag by remember { mutableStateOf(false) }
+    var showCode by remember { mutableStateOf(false) }
     var showFlow by remember { mutableStateOf(false) }
     var showTransitions by remember { mutableStateOf(false) }
 
     // Whether there is anything to offer "add all" for. The list itself is asked for at the moment of
     // adding, not here — see [loadAllTracks].
     val hasAddableTracks = remember(tracks) { tracks.any { it.id != null } }
+
+    val entityLink = "https://open.spotify.com/$entityType/$entityId"
 
     // Share label + link path derived from the entity type.
     val shareLabelRes = when (entityType) {
@@ -123,7 +127,9 @@ fun EntityOptionsMenuBottomSheet(
     }
 
     if (showTag && tags != null) {
-        com.varuna.rustify.ui.screens.TagDialog(tags, "https://open.spotify.com/$entityType/$entityId", entityName, onDismiss)
+        com.varuna.rustify.ui.screens.TagDialog(tags, entityLink, entityName, onDismiss)
+    } else if (showCode) {
+        CodeSheet(entityLink, entityName, "", coverUrl ?: tracks.firstOrNull()?.album?.images?.largest()?.url, onDismiss)
     } else if (showFlow) {
         FlowOrderSheet(entityName, load = { loadAllTracks?.invoke() ?: tracks }, onOrder = onOrder, onDismiss = onDismiss)
     } else if (showTransitions) {
@@ -162,6 +168,8 @@ fun EntityOptionsMenuBottomSheet(
                         onDismiss()
                     }
                 )
+
+                EntityMenuRow(icon = Icons.Default.QrCode, label = stringResource(Res.string.code_scan), onClick = { showCode = true })
 
                 if (tags != null) {
                     EntityMenuRow(icon = Icons.Default.TapAndPlay, label = stringResource(Res.string.tag_write), onClick = { showTag = true })

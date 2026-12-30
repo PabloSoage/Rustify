@@ -769,4 +769,19 @@ Ctrl + ↑ ↓: громкость</string>
     <string name="kind_classical">Классика</string>
     <string name="kind_acoustic">Акустические</string>
     <string name="kind_instrumental">Инструментальные</string>
+    <string name="library_tab_recents">Недавние</string>
+    <string name="recents_songs">Песни</string>
+    <string name="recents_talk">Подкасты и радио</string>
+    <string name="recents_none">Здесь появится то, что вы слушаете.</string>
+    <string name="recents_forget">Убрать из этого списка</string>
+    <string name="recents_clear">Очистить список</string>
+    <string name="recents_playlist">Плейлист</string>
+    <string name="recents_album">Альбом</string>
+    <string name="recents_song">Песня</string>
+    <string name="recents_radio">Радио по песне</string>
+    <string name="recents_station">Станция</string>
+    <string name="recents_episode">Выпуск</string>
+    <string name="code_scan">Код для сканирования</string>
+    <string name="code_scan_hint">В Rustify он читается из поиска. Его откроет и камера любого телефона.</string>
+    <string name="code_read">Сканировать код</string>
 </resources>

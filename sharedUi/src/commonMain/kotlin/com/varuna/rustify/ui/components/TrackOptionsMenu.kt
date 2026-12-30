@@ -14,6 +14,7 @@ import com.varuna.rustify.ui.formatFixedUs
 import com.varuna.rustify.ui.download
 import com.varuna.rustify.ui.toast
 import com.varuna.rustify.bridge.TrackRef
+import com.varuna.rustify.util.canonicalUrl
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -50,6 +51,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Snooze
 import androidx.compose.material.icons.filled.ThumbDown
+import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.filled.Schedule
@@ -112,6 +114,16 @@ fun TrackOptionsMenuBottomSheet(
     var showPlaylistSelector by remember { mutableStateOf(false) }
     var showLyricsOffsetDialog by remember { mutableStateOf(false) }
     var showCredits by remember { mutableStateOf(false) }
+    var showCode by remember { mutableStateOf(false) }
+    val songLink = when (val ref = TrackRef.parse(track.id)) {
+        is TrackRef.Spotify -> com.varuna.rustify.util.LinkTarget.SpotifyTrack(ref.id).canonicalUrl
+        is TrackRef.Ytm -> com.varuna.rustify.util.LinkTarget.YtmTrack(ref.videoId).canonicalUrl
+        else -> null
+    }
+    if (showCode && songLink != null) {
+        CodeSheet(songLink, track.name, track.artists.joinToString(", ") { it.name }, track.album?.images?.largest()?.url, onDismiss)
+        return
+    }
 
     val prefs = platform.prefs("rustify_settings")
     val downloadUriStr = prefs.getString("download_directory")
@@ -453,6 +465,10 @@ fun TrackOptionsMenuBottomSheet(
                         }
                     )
                 }
+
+                if (songLink != null) MenuOptionItem(
+                    icon = Icons.Default.QrCode, label = stringResource(Res.string.code_scan), onClick = { showCode = true },
+                )
 
                 if (!isLocalTrack && !isStream) {
                     if (isYtmTrack) {

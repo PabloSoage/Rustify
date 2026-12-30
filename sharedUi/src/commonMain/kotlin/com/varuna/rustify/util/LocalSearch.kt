@@ -116,6 +116,7 @@ object LocalSearch {
     const val ALBUMS = "library.albums"
     const val ARTISTS = "library.artists"
     const val TRACKS = "library.tracks"
+    const val RECENTS = "library.recents"
     const val LOCAL = "library.local"
     const val LOCAL_PLAYLISTS = "library.local.playlists"
     const val LOCAL_FAVORITES = "library.local.favorites"

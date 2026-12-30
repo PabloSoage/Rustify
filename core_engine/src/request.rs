@@ -45,6 +45,7 @@ pub const METHODS: &[&str] = &[
     "friendsLink",
     "friendsReadLink",
     "codeRead",
+    "codeDraw",
     "matchCheck",
     "matchAgain",
     "friendsJoin",
@@ -884,7 +885,7 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
         // Friends (friends/mod.rs), over Nostr. The key is the person: whoever has it is them
         "friendsNewKey" => json!({ "key": friends::new_key() }).to_string(),
         // {config: {key, name, relays}} → {link, drawn}, connected or not
-        "friendsLink" => serialize_result(friends::link(&arg(args, "config")?).map(|link| json!({ "drawn": friends::drawn(&link), "link": link })).ok_or("not a key")),
+        "friendsLink" => serialize_result(friends::link(&arg(args, "config")?).map(|link| json!({ "drawn": crate::codes::drawn(&link), "link": link })).ok_or("not a key")),
         // {text} → {id, name, …} of whose link it is, or null
         // {width, height, luma} → [string]: what the QR codes in a grey picture say; `luma` is base64
         // {id, name, artists, durationMs} → whether the video kept for it was plainly another song, and is let go
@@ -914,6 +915,8 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
             let luma = base64::engine::general_purpose::STANDARD.decode(arg::<String>(args, "luma")?).map_err(|e| e.to_string())?;
             serialize_result::<_, String>(Ok(crate::codes::read(arg(args, "width")?, arg(args, "height")?, &luma)))
         }
+        // {text} → [a row of ones and zeros, …]
+        "codeDraw" => serialize_result::<_, String>(Ok(crate::codes::drawn(&arg::<String>(args, "text")?))),
         "friendsReadLink" => serialize_result::<_, String>(Ok(friends::read_link(&arg::<String>(args, "text")?))),
         "friendsJoin" => done(rt.block_on(friends::join(arg(args, "config")?))),
         // {timeoutMs} → [{type: relays | friends | chat | message | request, …}]

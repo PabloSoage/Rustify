@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -76,6 +77,7 @@ import com.varuna.rustify.bridge.TrackStubs
 import com.varuna.rustify.ui.components.SpotifyLikeButton
 import com.varuna.rustify.ui.components.SongMenu
 import com.varuna.rustify.util.LinkTarget
+import com.varuna.rustify.util.deepLinkToken
 import com.varuna.rustify.util.RecentSearches
 
 import kotlinx.coroutines.Job
@@ -102,6 +104,8 @@ fun SearchScreen(
     modifier: Modifier = Modifier,
     onGoToRadio: ((String, String) -> Unit)? = null,
     onWhatSong: () -> Unit = {},
+    /** Opens a link by its token ([com.varuna.rustify.util.deepLinkToken]). */
+    onLink: (String) -> Unit = {},
     onStations: () -> Unit = {},
     onPodcasts: () -> Unit = {},
     onMinigames: () -> Unit = {},
@@ -197,6 +201,13 @@ fun SearchScreen(
             .fillMaxSize()
             .background(darkBackground)
     ) {
+        // A song's or a list's code, or a friend's.
+        val scan = com.varuna.rustify.ui.rememberCodeReader(stringResource(Res.string.code_read)) { said ->
+            when (val link = LinkTarget.parse(said)) {
+                null -> com.varuna.rustify.friends.Friends.paste(said)
+                else -> true.also { onLink(link.deepLinkToken) }
+            }
+        }
         // Search Bar Area
         Column(
             modifier = Modifier
@@ -226,6 +237,9 @@ fun SearchScreen(
                         }
                     } else {
                         Row {
+                        IconButton(onClick = scan) {
+                            Icon(Icons.Default.QrCodeScanner, contentDescription = stringResource(Res.string.code_read), tint = Color.White)
+                        }
                         IconButton(onClick = onWhatSong) {
                             Icon(Icons.Default.Mic, contentDescription = stringResource(Res.string.what_song), tint = Color.White)
                         }
