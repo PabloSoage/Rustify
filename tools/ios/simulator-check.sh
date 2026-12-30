@@ -82,7 +82,8 @@ xcrun simctl location "$device" set 43.3709,-8.3959
   cd iosApp
   TEST_RUNNER_CHECK_DIR="$out" xcodebuild test-without-building -project Rustify.xcodeproj -scheme Rustify \
     -destination "platform=iOS Simulator,id=$device" -derivedDataPath build/test \
-    -resultBundlePath "$out/walkthrough.xcresult" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO | tail -40
+    -resultBundlePath "$out/walkthrough.xcresult" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO \
+    | tee "$out/walkthrough.log" | awk '/ error: /{print} {last[NR % 40] = $0} END {for (i = NR + 1; i <= NR + 40; i++) if (i % 40 in last) print last[i % 40]}'
 )
 
 # What the screen cannot tell: that the audio came over the network, further than its first bytes (the

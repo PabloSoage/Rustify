@@ -115,7 +115,7 @@ final class WalkthroughTests: XCTestCase {
 
     /// The file simulator-check.sh left in the app's Documents, which local music holds by default.
     private func localMusic() {
-        guard tap("Library") else { return }
+        guard openLibrary() else { return }
         record("library")
         guard tap("Local Music") else { return }
         step("local-music", shows: "Walkthrough Ñandú", timeout: 30)
@@ -232,7 +232,7 @@ final class WalkthroughTests: XCTestCase {
 
     /// The voice taken out of the local song: the model is downloaded, run here, and the player moves to the copy.
     private func karaoke() {
-        guard tap("Library"), tap("Local Music"), scrollTo(element("Harbour Lights")), tap("Harbour Lights") else { return }
+        guard openLibrary(), tap("Local Music"), scrollTo(element("Harbour Lights")), tap("Harbour Lights") else { return }
         step("karaoke-playing", shows: "Pause", timeout: 20)
         // The song's name is in the list and, below it, in the mini player, which opens the player.
         let named = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "Harbour Lights"))
@@ -398,6 +398,14 @@ final class WalkthroughTests: XCTestCase {
         }
         target.tap()
         return true
+    }
+
+    /// The simulator loses a tap now and then: seen in CI, the search still there and the tab never changed.
+    private func openLibrary() -> Bool {
+        guard tap("Library") else { return false }
+        if element("Local Music").waitForExistence(timeout: 8) { return true }
+        record("library-tap-again")
+        return tap("Library")
     }
 
     private func step(_ name: String, shows text: String, timeout: TimeInterval = 20) {
