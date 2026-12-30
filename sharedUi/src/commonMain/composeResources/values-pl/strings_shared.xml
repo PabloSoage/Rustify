@@ -440,6 +440,12 @@ Ctrl + ↑ ↓: głośność</string>
     <string name="queue_to_last">Przenieś na koniec</string>
     <string name="queue_played">Już odtworzone</string>
     <string name="queue_played_empty">Z tej kolejki nic jeszcze nie odtworzono</string>
+    <string name="notes_translate">Przetłumacz</string>
+    <string name="notes_translate_to">Przetłumacz: %1$s</string>
+    <string name="notes_original">Pokaż oryginał</string>
+    <string name="notes_language">Inny język</string>
+    <string name="notes_translating">Tłumaczenie…</string>
+    <string name="notes_failed">Nie udało się przetłumaczyć: %1$s</string>
     <string name="queue_removed">Usunięto: %1$s</string>
     <string name="undo">Cofnij</string>
     <string name="lyrics_mine">Twój</string>

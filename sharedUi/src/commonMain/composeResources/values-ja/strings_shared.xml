@@ -450,6 +450,12 @@ Ctrl + ↑ ↓：音量</string>
     <string name="queue_to_last">最後に移動</string>
     <string name="queue_played">再生済み</string>
     <string name="queue_played_empty">このキューではまだ何も再生していません</string>
+    <string name="notes_translate">翻訳</string>
+    <string name="notes_translate_to">翻訳：%1$s</string>
+    <string name="notes_original">原文を表示</string>
+    <string name="notes_language">ほかの言語</string>
+    <string name="notes_translating">翻訳中…</string>
+    <string name="notes_failed">翻訳できませんでした：%1$s</string>
     <string name="queue_removed">削除しました：%1$s</string>
     <string name="undo">元に戻す</string>
     <string name="lyrics_mine">自分の歌詞</string>

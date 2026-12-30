@@ -4,7 +4,6 @@ package com.varuna.rustify
 
 import kotlinx.coroutines.flow.receiveAsFlow
 import com.varuna.rustify.ui.theme.AppBackground
-import android.annotation.SuppressLint
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
@@ -179,21 +178,8 @@ class MainActivity : ComponentActivity() {
      */
     private fun extractAnyLink(text: String): String? = LinkTarget.parse(text)?.deepLinkToken
 
-    @SuppressLint("AppBundleLocaleChanges")
-    override fun attachBaseContext(newBase: android.content.Context) {
-        val prefs = newBase.getSharedPreferences("rustify_settings", MODE_PRIVATE)
-        val appLang = prefs.getString("app_language", "system") ?: "system"
-        if (appLang != "system" && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            val locale = java.util.Locale.forLanguageTag(appLang)
-            java.util.Locale.setDefault(locale)
-            val config = Configuration(newBase.resources.configuration)
-            config.setLocale(locale)
-            val newContext = newBase.createConfigurationContext(config)
-            super.attachBaseContext(newContext)
-        } else {
-            super.attachBaseContext(newBase)
-        }
-    }
+    override fun attachBaseContext(newBase: android.content.Context) =
+        super.attachBaseContext(com.varuna.rustify.util.AppLanguage.wrap(newBase))
 
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -423,7 +409,7 @@ class MainActivity : ComponentActivity() {
             // again on every configuration change, so a language changed in the system's settings
             // while the app runs is followed.
             val locale = remember(appLanguage, currentConfig) {
-                if (appLanguage == "system") android.content.res.Resources.getSystem().configuration.locales[0]
+                if (appLanguage == "system") com.varuna.rustify.util.AppLanguage.ofTheSystem(context)
                 else java.util.Locale.forLanguageTag(appLanguage)
             }
             val localizedContext = remember(context, locale, currentConfig) {

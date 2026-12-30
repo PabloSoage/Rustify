@@ -440,6 +440,12 @@ Ctrl + ↑ ↓: ses düzeyi</string>
     <string name="queue_to_last">Sona taşı</string>
     <string name="queue_played">Çalınanlar</string>
     <string name="queue_played_empty">Bu kuyruktan henüz bir şey çalınmadı</string>
+    <string name="notes_translate">Çevir</string>
+    <string name="notes_translate_to">Çevir: %1$s</string>
+    <string name="notes_original">Orijinali göster</string>
+    <string name="notes_language">Başka bir dil</string>
+    <string name="notes_translating">Çevriliyor…</string>
+    <string name="notes_failed">Çevrilemedi: %1$s</string>
     <string name="queue_removed">Kaldırıldı: %1$s</string>
     <string name="undo">Geri al</string>
     <string name="lyrics_mine">Seninki</string>

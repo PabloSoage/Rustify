@@ -452,6 +452,12 @@ Ctrl + ↑ ↓：音量</string>
     <string name="queue_to_last">移到末尾</string>
     <string name="queue_played">已播放</string>
     <string name="queue_played_empty">此队列还没有播放过歌曲</string>
+    <string name="notes_translate">翻译</string>
+    <string name="notes_translate_to">翻译：%1$s</string>
+    <string name="notes_original">显示原文</string>
+    <string name="notes_language">其他语言</string>
+    <string name="notes_translating">正在翻译…</string>
+    <string name="notes_failed">无法翻译：%1$s</string>
     <string name="queue_removed">已移除：%1$s</string>
     <string name="undo">撤销</string>
     <string name="lyrics_mine">你的歌词</string>

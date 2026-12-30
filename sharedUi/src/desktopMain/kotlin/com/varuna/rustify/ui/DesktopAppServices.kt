@@ -83,8 +83,8 @@ class DesktopAppServices(
     // ML Kit is Android's: here the model the DJ asks translates, with the whole song as context.
     private val translator = ModelLyricsTranslator(client = { chat.client() })
 
-    override suspend fun translateLyrics(key: String, lines: List<String>, from: Int, onProgress: (LyricsTranslation) -> Unit): LyricsTranslation =
-        translator.translate(key, lines, translationTarget(), from, onProgress)
+    override suspend fun translateLyrics(key: String, lines: List<String>, from: Int, into: String, onProgress: (LyricsTranslation) -> Unit): LyricsTranslation =
+        translator.translate(key, lines, into, from, onProgress)
 
     override fun translationTarget(): String = Locale.getDefault().language
 

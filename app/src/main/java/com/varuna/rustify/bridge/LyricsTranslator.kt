@@ -173,7 +173,8 @@ object LyricsTranslator {
                 } finally {
                     translators.forEach { it.close() }
                 }
-                inContext(source, target, lines, firsts.values.toList()) { got ->
+                // Gemini Nano is asked for a song, which release notes are not.
+                if (!key.startsWith(com.varuna.rustify.ui.components.NOTES_KEY)) inContext(source, target, lines, firsts.values.toList()) { got ->
                     got.forEach { (i, t) -> done[lines[i]] = t }
                     publish()
                 }

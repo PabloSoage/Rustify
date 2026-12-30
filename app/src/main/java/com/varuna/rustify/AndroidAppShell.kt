@@ -29,6 +29,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.varuna.rustify.util.AppLanguage
 import com.varuna.rustify.player.AudioPlayerService
 import com.varuna.rustify.player.shownState
 import com.varuna.rustify.ui.AppShell
@@ -171,12 +172,9 @@ class AndroidAppShell(context: Context) : AppShell {
 
     // The core answers Spotify's titles in this language; AppCompat recreates the activity in it.
     override fun applyLanguage(code: String) {
-        val langCode = if (code == "system") android.content.res.Resources.getSystem().configuration.locales[0].language else code
+        val langCode = if (code == AppLanguage.SYSTEM) AppLanguage.ofTheSystem(app).language else code
         com.varuna.rustify.bridge.NativeEngine.setLanguageNative(langCode)
-        androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(
-            if (code == "system") androidx.core.os.LocaleListCompat.getEmptyLocaleList()
-            else androidx.core.os.LocaleListCompat.forLanguageTags(code)
-        )
+        AppLanguage.tell(app, code)
     }
 
     @Composable

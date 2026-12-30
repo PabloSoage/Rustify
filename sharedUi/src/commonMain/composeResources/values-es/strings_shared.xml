@@ -450,6 +450,12 @@ Ctrl + ↑ ↓: volumen</string>
     <string name="queue_to_last">Mover al final</string>
     <string name="queue_played">Ya han sonado</string>
     <string name="queue_played_empty">Todavía no ha sonado nada de esta cola</string>
+    <string name="notes_translate">Traducir</string>
+    <string name="notes_translate_to">Traducir: %1$s</string>
+    <string name="notes_original">Ver el original</string>
+    <string name="notes_language">Otro idioma</string>
+    <string name="notes_translating">Traduciendo…</string>
+    <string name="notes_failed">No se pudo traducir: %1$s</string>
     <string name="queue_removed">Quitada: %1$s</string>
     <string name="undo">Deshacer</string>
     <string name="lyrics_mine">Tuya</string>

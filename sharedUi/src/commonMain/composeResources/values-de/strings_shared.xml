@@ -452,6 +452,12 @@ Strg + ↑ ↓: Lautstärke</string>
     <string name="queue_to_last">Ans Ende verschieben</string>
     <string name="queue_played">Bereits gespielt</string>
     <string name="queue_played_empty">Aus dieser Warteschlange wurde noch nichts gespielt</string>
+    <string name="notes_translate">Übersetzen</string>
+    <string name="notes_translate_to">Übersetzen: %1$s</string>
+    <string name="notes_original">Original anzeigen</string>
+    <string name="notes_language">Andere Sprache</string>
+    <string name="notes_translating">Wird übersetzt…</string>
+    <string name="notes_failed">Übersetzung fehlgeschlagen: %1$s</string>
     <string name="queue_removed">Entfernt: %1$s</string>
     <string name="undo">Rückgängig</string>
     <string name="lyrics_mine">Deine</string>

@@ -68,13 +68,15 @@ interface AppServices {
     val audioSettings: com.varuna.rustify.player.AudioSettings
 
     /**
-     * Translates lyrics [lines] into the system's language (Android: ML Kit, on the device).
+     * Translates lyrics [lines], or any others, into the language [into] (Android: ML Kit, on the device).
      * Those from the one numbered [from], which is being sung, come first. [onProgress] gets partial outcomes (a model downloading, the lines done so far). Without
      * [Feature.TRANSLATION] it answers [LyricsTranslation.Failed] with [LyricsTranslation.UNAVAILABLE].
      */
-    suspend fun translateLyrics(key: String, lines: List<String>, from: Int, onProgress: (LyricsTranslation) -> Unit): LyricsTranslation
+    suspend fun translateLyrics(
+        key: String, lines: List<String>, from: Int, into: String = translationTarget(), onProgress: (LyricsTranslation) -> Unit,
+    ): LyricsTranslation
 
-    /** The language [translateLyrics] translates into, as a language code. */
+    /** The language [translateLyrics] translates into when not told another, as a language code. */
     fun translationTarget(): String
 
     /** A YouTube recording's video and, when separate, its audio stream; null when there is none. */

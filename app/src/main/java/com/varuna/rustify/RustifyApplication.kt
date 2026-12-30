@@ -19,8 +19,11 @@ import kotlinx.coroutines.launch
  * activity came too late then: the default one, without the disk cache, had already been made.
  */
 class RustifyApplication : Application(), coil3.SingletonImageLoader.Factory {
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(com.varuna.rustify.util.AppLanguage.wrap(base))
+
     override fun onCreate() {
         super.onCreate()
+        com.varuna.rustify.util.AppLanguage.tell(this)
         val prefs = AndroidAppPlatform(this).prefs()
         com.varuna.rustify.bridge.DavMusic.prefs = prefs
         // Before anything is asked of the network, by whichever door the app was opened.

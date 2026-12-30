@@ -456,11 +456,10 @@ internal fun DesktopUpdateDialog(
         },
         text = {
             Column {
-                Text(
-                    text = DesktopUpdate.plainNotes(info.body).ifBlank { info.tag },
-                    color = Color(0xFFDDDDDD),
-                    fontSize = 13.sp,
-                    modifier = Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState()),
+                com.varuna.rustify.ui.components.ReleaseNotes(
+                    remember(info) { DesktopUpdate.plainNotes(info.body).ifBlank { info.tag } },
+                    // The computer's: Settings' language replaces the JVM's default, not this.
+                    remember { System.getProperty("user.language").orEmpty() },
                 )
                 info.asset?.let { asset ->
                     Spacer(Modifier.height(12.dp))

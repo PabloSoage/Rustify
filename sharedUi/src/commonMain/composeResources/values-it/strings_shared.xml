@@ -452,6 +452,12 @@ Ctrl + ↑ ↓: volume</string>
     <string name="queue_to_last">Sposta alla fine</string>
     <string name="queue_played">Già riprodotti</string>
     <string name="queue_played_empty">Di questa coda non è ancora stato riprodotto nulla</string>
+    <string name="notes_translate">Traduci</string>
+    <string name="notes_translate_to">Traduci: %1$s</string>
+    <string name="notes_original">Mostra l’originale</string>
+    <string name="notes_language">Un’altra lingua</string>
+    <string name="notes_translating">Traduzione…</string>
+    <string name="notes_failed">Impossibile tradurre: %1$s</string>
     <string name="queue_removed">Rimossa: %1$s</string>
     <string name="undo">Annulla</string>
     <string name="lyrics_mine">Tuo</string>

@@ -138,8 +138,8 @@ class IosAppServices(
     private val chat = com.varuna.rustify.dj.DjServiceChatModel(platform, device = "this phone")
     private val translator = ModelLyricsTranslator(client = { chat.client() })
 
-    override suspend fun translateLyrics(key: String, lines: List<String>, from: Int, onProgress: (LyricsTranslation) -> Unit): LyricsTranslation =
-        translator.translate(key, lines, translationTarget(), from, onProgress)
+    override suspend fun translateLyrics(key: String, lines: List<String>, from: Int, into: String, onProgress: (LyricsTranslation) -> Unit): LyricsTranslation =
+        translator.translate(key, lines, into, from, onProgress)
 
     override fun translationTarget(): String = IosLocale.languageCode
 

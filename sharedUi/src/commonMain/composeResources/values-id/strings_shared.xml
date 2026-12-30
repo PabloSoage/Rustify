@@ -440,6 +440,12 @@ Ctrl + ↑ ↓: volume</string>
     <string name="queue_to_last">Pindahkan ke akhir</string>
     <string name="queue_played">Sudah diputar</string>
     <string name="queue_played_empty">Belum ada yang diputar dari antrean ini</string>
+    <string name="notes_translate">Terjemahkan</string>
+    <string name="notes_translate_to">Terjemahkan: %1$s</string>
+    <string name="notes_original">Tampilkan aslinya</string>
+    <string name="notes_language">Bahasa lain</string>
+    <string name="notes_translating">Menerjemahkan…</string>
+    <string name="notes_failed">Tidak dapat menerjemahkan: %1$s</string>
     <string name="queue_removed">Dihapus: %1$s</string>
     <string name="undo">Urungkan</string>
     <string name="lyrics_mine">Milikmu</string>

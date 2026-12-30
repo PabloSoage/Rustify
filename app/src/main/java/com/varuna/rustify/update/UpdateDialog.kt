@@ -12,9 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -117,13 +115,9 @@ fun UpdateAvailableDialog(info: AppUpdate.UpdateInfo, onDismiss: () -> Unit) {
 
                 // Changelog (scrollable). GitHub markdown shown as lightly-cleaned plain text.
                 Box(modifier = Modifier.weight(1f, fill = false)) {
-                    Text(
-                        text = cleanMarkdown(info.body).ifBlank { info.tag },
-                        color = Color(0xFFDDDDDD),
-                        fontSize = 13.sp,
-                        modifier = Modifier
-                            .heightIn(max = 300.dp)
-                            .verticalScroll(rememberScrollState())
+                    com.varuna.rustify.ui.components.ReleaseNotes(
+                        remember(info) { cleanMarkdown(info.body).ifBlank { info.tag } },
+                        remember { com.varuna.rustify.util.AppLanguage.ofTheSystem(context).language },
                     )
                 }
 

@@ -452,6 +452,12 @@ Ctrl + ↑ ↓: громкость</string>
     <string name="queue_to_last">Переместить в конец</string>
     <string name="queue_played">Уже сыграно</string>
     <string name="queue_played_empty">Из этой очереди ещё ничего не играло</string>
+    <string name="notes_translate">Перевести</string>
+    <string name="notes_translate_to">Перевести: %1$s</string>
+    <string name="notes_original">Показать оригинал</string>
+    <string name="notes_language">Другой язык</string>
+    <string name="notes_translating">Перевод…</string>
+    <string name="notes_failed">Не удалось перевести: %1$s</string>
     <string name="queue_removed">Удалено: %1$s</string>
     <string name="undo">Отменить</string>
     <string name="lyrics_mine">Ваш текст</string>

@@ -151,8 +151,8 @@ class AndroidAppServices(context: Context) : AppServices {
 
     override val audioSettings = com.varuna.rustify.player.AndroidAudioSettings(app)
 
-    override suspend fun translateLyrics(key: String, lines: List<String>, from: Int, onProgress: (LyricsTranslation) -> Unit): LyricsTranslation =
-        LyricsTranslator.translate(key, lines, from = from, onProgress = onProgress)
+    override suspend fun translateLyrics(key: String, lines: List<String>, from: Int, into: String, onProgress: (LyricsTranslation) -> Unit): LyricsTranslation =
+        LyricsTranslator.translate(key, lines, into, from, onProgress)
 
     override fun translationTarget(): String = LyricsTranslator.targetLanguage()
 

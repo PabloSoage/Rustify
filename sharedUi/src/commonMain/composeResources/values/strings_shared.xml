@@ -452,6 +452,12 @@ Ctrl + ↑ ↓: volume</string>
     <string name="queue_to_last">Move to the end</string>
     <string name="queue_played">Already played</string>
     <string name="queue_played_empty">Nothing has played in this queue yet</string>
+    <string name="notes_translate">Translate</string>
+    <string name="notes_translate_to">Translate: %1$s</string>
+    <string name="notes_original">Show the original</string>
+    <string name="notes_language">Another language</string>
+    <string name="notes_translating">Translating…</string>
+    <string name="notes_failed">Could not translate: %1$s</string>
     <string name="queue_removed">Removed: %1$s</string>
     <string name="undo">Undo</string>
     <string name="lyrics_mine">Yours</string>

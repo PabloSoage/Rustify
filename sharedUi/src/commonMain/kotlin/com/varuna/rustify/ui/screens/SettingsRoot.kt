@@ -424,7 +424,7 @@ fun EngineSettings(slot: SettingsSlot, web: Boolean = false) {
 }
 
 /** Each language by its own name, which its speakers find whatever language the app is in. */
-private val LANGUAGES = listOf(
+internal val LANGUAGES = listOf(
     "en" to "English",
     "es" to "Español",
     "pt" to "Português (Brasil)",
