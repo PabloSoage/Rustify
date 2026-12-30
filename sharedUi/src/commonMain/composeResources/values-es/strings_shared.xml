@@ -444,6 +444,12 @@ Ctrl + ↑ ↓: volumen</string>
     <string name="mood_nightcore">Nightcore</string>
     <string name="mood_hall">Sala de conciertos</string>
     <string name="playback_reverb_value">Reverberación: %1$d</string>
+    <string name="queue_clear">Vaciar lo siguiente</string>
+    <string name="queue_cleared">Ya no hay nada a continuación</string>
+    <string name="queue_to_first">Poner la siguiente</string>
+    <string name="queue_to_last">Mover al final</string>
+    <string name="queue_played">Ya han sonado</string>
+    <string name="queue_played_empty">Todavía no ha sonado nada de esta cola</string>
     <string name="queue_removed">Quitada: %1$s</string>
     <string name="undo">Deshacer</string>
     <string name="lyrics_mine">Tuya</string>

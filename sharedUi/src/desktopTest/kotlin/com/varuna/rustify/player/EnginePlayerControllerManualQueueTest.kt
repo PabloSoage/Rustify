@@ -163,4 +163,24 @@ class EnginePlayerControllerManualQueueTest {
         controller.enqueue(track("m2"))
         assertEquals(listOf("x", "m2", "auto1", "auto2"), controller.state.value.queue.map { it.id })
     }
+
+    @Test
+    fun clearingLeavesTheSongPlayingAndCanBeTakenBack() {
+        val controller = createController(CoroutineScope(Dispatchers.Unconfined + SupervisorJob()))
+        fun ids() = controller.state.value.queue.map { it.id }
+        controller.loadPlaylist(listOf("a", "b", "c", "d").map(::track), initialIndex = 1)
+
+        controller.clearUpcoming()
+        assertEquals(listOf<String?>("a", "b"), ids())
+        assertEquals("b", controller.state.value.currentTrack?.id)
+
+        controller.enqueue(track("e"))
+        controller.replaceAutoQueueAfterCurrent(listOf("e", "c", "d").map(::track))
+        assertEquals(listOf<String?>("a", "b", "e", "c", "d"), ids())
+
+        controller.moveQueueItem(4, 2)
+        controller.moveQueueItem(3, 4)
+        assertEquals(listOf<String?>("a", "b", "d", "c", "e"), ids())
+        assertEquals("b", controller.state.value.currentTrack?.id)
+    }
 }

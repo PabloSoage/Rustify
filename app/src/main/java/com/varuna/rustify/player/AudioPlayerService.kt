@@ -3291,7 +3291,12 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
      * (not a manual user queue).
      */
     override fun replaceAutoQueueAfterCurrent(tracks: List<FullTrack>) {
-        if (tracks.isEmpty()) return
+        if (tracks.isNotEmpty()) afterCurrent(tracks)
+    }
+
+    override fun clearUpcoming() = afterCurrent(emptyList())
+
+    private fun afterCurrent(tracks: List<FullTrack>) {
         val st = _state.value
         val current = st.currentTrack
         val currentIdx = currentIndexIn(st)

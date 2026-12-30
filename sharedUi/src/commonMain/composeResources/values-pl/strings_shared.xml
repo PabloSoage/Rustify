@@ -434,6 +434,12 @@ Ctrl + ↑ ↓: głośność</string>
     <string name="mood_nightcore">Nightcore</string>
     <string name="mood_hall">Sala koncertowa</string>
     <string name="playback_reverb_value">Pogłos: %1$d</string>
+    <string name="queue_clear">Wyczyść następne</string>
+    <string name="queue_cleared">Nic już nie czeka</string>
+    <string name="queue_to_first">Odtwórz jako następne</string>
+    <string name="queue_to_last">Przenieś na koniec</string>
+    <string name="queue_played">Już odtworzone</string>
+    <string name="queue_played_empty">Z tej kolejki nic jeszcze nie odtworzono</string>
     <string name="queue_removed">Usunięto: %1$s</string>
     <string name="undo">Cofnij</string>
     <string name="lyrics_mine">Twój</string>

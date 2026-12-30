@@ -446,6 +446,12 @@ Strg + ↑ ↓: Lautstärke</string>
     <string name="mood_nightcore">Nightcore</string>
     <string name="mood_hall">Konzertsaal</string>
     <string name="playback_reverb_value">Hall: %1$d</string>
+    <string name="queue_clear">Nächste Titel leeren</string>
+    <string name="queue_cleared">Als Nächstes kommt nichts mehr</string>
+    <string name="queue_to_first">Als Nächstes abspielen</string>
+    <string name="queue_to_last">Ans Ende verschieben</string>
+    <string name="queue_played">Bereits gespielt</string>
+    <string name="queue_played_empty">Aus dieser Warteschlange wurde noch nichts gespielt</string>
     <string name="queue_removed">Entfernt: %1$s</string>
     <string name="undo">Rückgängig</string>
     <string name="lyrics_mine">Deine</string>

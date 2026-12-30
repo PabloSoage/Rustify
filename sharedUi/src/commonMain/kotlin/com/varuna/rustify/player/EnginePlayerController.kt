@@ -421,6 +421,14 @@ class EnginePlayerController(
 
     // The DJ's blocks are the whole of what follows the song playing (the phone's, without its
     // separate queue of songs added by hand, which the desktop does not keep apart yet).
+    override fun clearUpcoming() {
+        val ui = player.ui.value
+        if (ui.index !in ui.queue.indices || ui.index == ui.queue.lastIndex) return
+        player.editQueue(ui.queue.take(ui.index + 1), ui.index)
+        manual.clear()
+        forgetShuffle()
+    }
+
     override fun replaceAutoQueueAfterCurrent(tracks: List<FullTrack>) {
         if (tracks.isEmpty()) return
         val ui = player.ui.value

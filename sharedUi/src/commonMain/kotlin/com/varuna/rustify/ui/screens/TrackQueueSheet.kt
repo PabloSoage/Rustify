@@ -25,6 +25,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.VerticalAlignBottom
+import androidx.compose.material.icons.filled.VerticalAlignTop
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.DragHandle
@@ -70,7 +74,10 @@ import coil3.compose.AsyncImage
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.player.SavedQueues
 import com.varuna.rustify.player.PlayerController
+import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.ui.AppPlatform
+import com.varuna.rustify.ui.components.AppMenu
+import com.varuna.rustify.ui.components.AppMenuItem
 import com.varuna.rustify.ui.LocalAppPlatform
 import com.varuna.rustify.ui.LocalAppServices
 import kotlinx.coroutines.launch
@@ -248,8 +255,19 @@ fun QueueBottomSheet(
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            val queue = playerState.queue
+            // Real position, not the first id match — a repeated song would otherwise make "Next Up"
+            // list tracks that already played.
+            val currentIdx = audioPlayerService.currentQueuePosition(playerState)
+            val nextUpTracks = if (currentIdx != -1) queue.drop(currentIdx + 1) else queue
+            val nextUpStartIndex = if (currentIdx != -1) currentIdx + 1 else 0
+
             // Next Up Section
             val flow = rememberFlowOrder(audioPlayerService)
+            var showPlayed by remember { mutableStateOf(false) }
+            // A swipe is easily one too many: a few seconds to take it back. The same for all of them at once.
+            var removed by remember { mutableStateOf<String?>(null) }
+            var cleared by remember { mutableStateOf<List<FullTrack>?>(null) }
             val scope = rememberCoroutineScope()
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -261,11 +279,39 @@ fun QueueBottomSheet(
                 if (LocalAppPlatform.current.kind != AppPlatform.Kind.WEB) TextButton(onClick = { scope.launch { flow() } }) {
                     Text(stringResource(Res.string.queue_flow), color = AccentColor, fontSize = 13.sp)
                 }
+                Box {
+                    var open by remember { mutableStateOf(false) }
+                    IconButton(onClick = { open = true }) {
+                        Icon(Icons.Default.MoreVert, contentDescription = stringResource(Res.string.cd_more_options), tint = Color.White)
+                    }
+                    AppMenu(open, { open = false }) {
+                        AppMenuItem(stringResource(Res.string.queue_played), Icons.Default.History) { open = false; showPlayed = true }
+                        if (currentIdx != -1 && nextUpTracks.isNotEmpty()) AppMenuItem(stringResource(Res.string.queue_clear), Icons.Default.Delete) {
+                            open = false
+                            audioPlayerService.clearUpcoming()
+                            removed = null
+                            cleared = nextUpTracks
+                        }
+                    }
+                }
             }
+            if (showPlayed) PlayedDialog(
+                played = queue.take(currentIdx.coerceAtLeast(0)),
+                play = { index -> queue[index].id?.let { audioPlayerService.playSpecificTrackInQueue(it, queueIndex = index) }; showPlayed = false },
+                onDismiss = { showPlayed = false },
+            )
 
-            // A swipe is easily one too many: a few seconds to take it back.
-            var removed by remember { mutableStateOf<String?>(null) }
+            LaunchedEffect(cleared) { if (cleared != null) { kotlinx.coroutines.delay(10_000); cleared = null } }
             LaunchedEffect(removed) { if (removed != null) { kotlinx.coroutines.delay(6_000); removed = null } }
+            cleared?.let { were ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(Res.string.queue_cleared), color = Color.LightGray, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    // What came after the clearing stays, ahead of what is brought back.
+                    TextButton(onClick = { audioPlayerService.replaceAutoQueueAfterCurrent(nextUpTracks + were); cleared = null }) {
+                        Text(stringResource(Res.string.undo), color = AccentColor)
+                    }
+                }
+            }
             removed?.let { name ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(Res.string.queue_removed, name), color = Color.LightGray, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
@@ -274,13 +320,6 @@ fun QueueBottomSheet(
                     }
                 }
             }
-
-            val queue = playerState.queue
-            // Real position, not the first id match — a repeated song would otherwise make "Next Up"
-            // list tracks that already played.
-            val currentIdx = audioPlayerService.currentQueuePosition(playerState)
-            val nextUpTracks = if (currentIdx != -1) queue.drop(currentIdx + 1) else queue
-            val nextUpStartIndex = if (currentIdx != -1) currentIdx + 1 else 0
 
             if (nextUpTracks.isEmpty()) {
                 Box(
@@ -428,17 +467,29 @@ fun QueueBottomSheet(
                                             Text(track.name, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             Text(track.artists.joinToString(", ") { it.name }, color = Color.LightGray, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         }
-                                        // A remote cannot swipe: on a television the row has a button for it.
-                                        if (com.varuna.rustify.ui.LocalAppPlatform.current.isTelevision) {
-                                            IconButton(onClick = {
+                                        // What a drag is long for, and a remote cannot do at all.
+                                        Box {
+                                            var open by remember { mutableStateOf(false) }
+                                            // Where this row is now, if that place still holds its song.
+                                            fun here(act: (Int) -> Unit) {
+                                                open = false
                                                 val at = liveOrder.indexOfFirst { it.first == rowKey }
                                                 val index = if (at >= 0) liveStart + at else -1
-                                                if (index in liveQueue.indices && liveQueue[index].id == track.id) {
-                                                    audioPlayerService.removeFromQueue(index)
-                                    removed = track.name
+                                                if (index in liveQueue.indices && liveQueue[index].id == track.id) act(index)
+                                            }
+                                            IconButton(onClick = { open = true }) {
+                                                Icon(Icons.Default.MoreVert, contentDescription = stringResource(Res.string.cd_more_options), tint = Color.Gray)
+                                            }
+                                            AppMenu(open, { open = false }) {
+                                                AppMenuItem(stringResource(Res.string.queue_to_first), Icons.Default.VerticalAlignTop) {
+                                                    here { audioPlayerService.moveQueueItem(it, liveStart) }
                                                 }
-                                            }) {
-                                                Icon(Icons.Default.Delete, contentDescription = stringResource(Res.string.settings_remove), tint = Color.Gray)
+                                                AppMenuItem(stringResource(Res.string.queue_to_last), Icons.Default.VerticalAlignBottom) {
+                                                    here { audioPlayerService.moveQueueItem(it, liveQueue.lastIndex) }
+                                                }
+                                                AppMenuItem(stringResource(Res.string.settings_remove), Icons.Default.Delete) {
+                                                    here { audioPlayerService.removeFromQueue(it); removed = track.name }
+                                                }
                                             }
                                         }
                                     }
@@ -450,4 +501,26 @@ fun QueueBottomSheet(
             }
         }
     }
+}
+
+/** What this queue has played, the last first; touching one plays it again from there. */
+@Composable
+private fun PlayedDialog(played: List<FullTrack>, play: (Int) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.queue_played)) },
+        text = {
+            if (played.isEmpty()) Text(stringResource(Res.string.queue_played_empty), color = Color.Gray)
+            else LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                items(played.size) { i ->
+                    val index = played.lastIndex - i
+                    Column(Modifier.fillMaxWidth().clickable { play(index) }.padding(vertical = 8.dp)) {
+                        Text(played[index].name, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(played[index].artists.joinToString(", ") { it.name }, color = Color.Gray, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.ok)) } },
+    )
 }

@@ -529,6 +529,7 @@ class Tui(
             "r" -> radio()
             "R" -> { page.asked = false; page.loaded = null; ask(page) }
             "x", "Delete" -> if (place == Place.QUEUE && page.selected != null) player.removeFromQueue(queueIndex())
+            "X" -> if (place == Place.QUEUE) player.clearUpcoming()
             "u" -> if (place == Place.QUEUE) player.undoRemoval()
             else -> Place.entries.firstOrNull { it.key.toString() == k.name }?.let { place = it }
         }

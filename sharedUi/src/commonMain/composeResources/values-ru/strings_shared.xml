@@ -446,6 +446,12 @@ Ctrl + ↑ ↓: громкость</string>
     <string name="mood_nightcore">Nightcore</string>
     <string name="mood_hall">Концертный зал</string>
     <string name="playback_reverb_value">Реверберация: %1$d</string>
+    <string name="queue_clear">Очистить следующие</string>
+    <string name="queue_cleared">Дальше ничего нет</string>
+    <string name="queue_to_first">Играть следующей</string>
+    <string name="queue_to_last">Переместить в конец</string>
+    <string name="queue_played">Уже сыграно</string>
+    <string name="queue_played_empty">Из этой очереди ещё ничего не играло</string>
     <string name="queue_removed">Удалено: %1$s</string>
     <string name="undo">Отменить</string>
     <string name="lyrics_mine">Ваш текст</string>

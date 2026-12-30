@@ -103,6 +103,9 @@ interface PlayerController {
     fun moveQueueItem(fromIndex: Int, toIndex: Int)
     fun removeFromQueue(index: Int)
 
+    /** Nothing after the song playing. [replaceAutoQueueAfterCurrent] with what was there brings it back. */
+    fun clearUpcoming()
+
     /** The last song taken out of the queue, back where it was; nothing when the queue is another one by now. */
     fun undoRemoval()
     fun removeCachedStreamUrl(trackId: String)

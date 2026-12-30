@@ -434,6 +434,12 @@ Ctrl + ↑ ↓: ses düzeyi</string>
     <string name="mood_nightcore">Nightcore</string>
     <string name="mood_hall">Konser salonu</string>
     <string name="playback_reverb_value">Yankı: %1$d</string>
+    <string name="queue_clear">Sıradakileri temizle</string>
+    <string name="queue_cleared">Sırada başka bir şey yok</string>
+    <string name="queue_to_first">Sıradaki olarak çal</string>
+    <string name="queue_to_last">Sona taşı</string>
+    <string name="queue_played">Çalınanlar</string>
+    <string name="queue_played_empty">Bu kuyruktan henüz bir şey çalınmadı</string>
     <string name="queue_removed">Kaldırıldı: %1$s</string>
     <string name="undo">Geri al</string>
     <string name="lyrics_mine">Seninki</string>
