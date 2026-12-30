@@ -634,11 +634,13 @@ fun AlbumScreen(
         }
     }
 
+    LaunchedEffect(albumDetails) { com.varuna.rustify.player.PageNames.tell(com.varuna.rustify.player.ContextRef.Album(albumId), albumDetails?.name, albumDetails?.images) }
     if (showEntityMenu) {
         EntityOptionsMenuBottomSheet(
             entityType = "album",
             entityId = albumId,
             entityName = albumName.ifBlank { albumDetails?.name.orEmpty() },
+            coverUrl = albumDetails?.images?.firstOrNull()?.url,
             primaryArtistId = albumDetails?.artists?.firstOrNull()?.id,
             tracks = tracks,
             onDismiss = { showEntityMenu = false },

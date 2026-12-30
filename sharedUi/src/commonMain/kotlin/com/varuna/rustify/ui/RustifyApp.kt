@@ -909,11 +909,7 @@ fun RustifyApp(
                         onTrackClick = { tracks, index ->
                             audioPlayerService.loadPlaylist(
                                 tracks, index,
-                                context = com.varuna.rustify.player.PlaybackContext(
-                                    id = com.varuna.rustify.player.ContextRef.Playlist(currentScreen.id).wire,
-                                    label = currentScreen.name,
-                                    imageUrl = currentScreen.images.firstOrNull()?.url.orEmpty()
-                                )
+                                context = com.varuna.rustify.player.PageNames.context(com.varuna.rustify.player.ContextRef.Playlist(currentScreen.id), currentScreen.name, currentScreen.images)
                             )
                         },
                         onAddToQueue = { track -> audioPlayerService.enqueue(track) },
@@ -930,11 +926,7 @@ fun RustifyApp(
                         onShufflePlay = {
                             audioPlayerService.shufflePlay(
                                 it,
-                                context = com.varuna.rustify.player.PlaybackContext(
-                                    id = com.varuna.rustify.player.ContextRef.Playlist(currentScreen.id).wire,
-                                    label = currentScreen.name,
-                                    imageUrl = currentScreen.images.firstOrNull()?.url.orEmpty()
-                                )
+                                context = com.varuna.rustify.player.PageNames.context(com.varuna.rustify.player.ContextRef.Playlist(currentScreen.id), currentScreen.name, currentScreen.images)
                             )
                             val list = currentScreen.id
                             if (com.varuna.rustify.bridge.ListWays.of(list).sprinkled && !com.varuna.rustify.bridge.PlaylistRef.isLocal(list)) {
@@ -954,11 +946,7 @@ fun RustifyApp(
                         onTrackClick = { tracks, index ->
                             audioPlayerService.loadPlaylist(
                                 tracks, index,
-                                context = com.varuna.rustify.player.PlaybackContext(
-                                    id = com.varuna.rustify.player.ContextRef.Album(currentScreen.id).wire,
-                                    label = currentScreen.name,
-                                    imageUrl = currentScreen.images.firstOrNull()?.url.orEmpty()
-                                )
+                                context = com.varuna.rustify.player.PageNames.context(com.varuna.rustify.player.ContextRef.Album(currentScreen.id), currentScreen.name, currentScreen.images)
                             )
                         },
                         onAddToQueue = { track -> audioPlayerService.enqueue(track) },

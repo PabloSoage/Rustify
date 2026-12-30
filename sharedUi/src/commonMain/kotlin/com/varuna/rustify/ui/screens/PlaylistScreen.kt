@@ -899,12 +899,14 @@ fun PlaylistScreen(
         )
     }
 
+    LaunchedEffect(playlistDetails) { com.varuna.rustify.player.PageNames.tell(com.varuna.rustify.player.ContextRef.Playlist(playlistId), playlistDetails?.name, playlistDetails?.images) }
     val shownName = localPlaylist?.name ?: playlistName.ifBlank { playlistDetails?.name.orEmpty() }
     if (showEntityMenu) {
         EntityOptionsMenuBottomSheet(
             entityType = "playlist",
             entityId = playlistId,
             entityName = playlistName.ifBlank { playlistDetails?.name.orEmpty() },
+            coverUrl = playlistDetails?.images?.firstOrNull()?.url,
             primaryArtistId = null,
             tracks = tracks,
             onDismiss = { showEntityMenu = false },

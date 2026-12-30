@@ -26,7 +26,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.varuna.rustify.bridge.ListenAgain
 import com.varuna.rustify.bridge.RecentPlace
+import com.varuna.rustify.bridge.LibraryLook
 import com.varuna.rustify.bridge.RecentPlaces
+import com.varuna.rustify.bridge.Shelves
 import com.varuna.rustify.ui.LocalAppPlatform
 import com.varuna.rustify.ui.components.ListSheet
 import com.varuna.rustify.ui.relativeTimeSpan
@@ -50,7 +52,8 @@ internal fun LibraryRecents(onOpen: (ListenAgain.Shortcut) -> Unit, searchQuery:
     LaunchedEffect(Unit) { RecentPlaces.load(prefs) }
     var sort by rememberSaveable { mutableStateOf<Sort?>(null) }
     var asked by remember { mutableStateOf<RecentPlace?>(null) }
-    val all = RecentPlaces.list
+    // One without a name was kept before its page had said it: it gets it the next time it plays.
+    val all = remember(RecentPlaces.list) { RecentPlaces.list.filter { it.what.name.isNotBlank() } }
     val there = remember(all) { Sort.entries.filter { s -> all.any { it.what.kind in s.kinds } } }
     val ofSort = remember(all, sort) { all.filter { sort?.kinds?.contains(it.what.kind) != false } }
     val found = rememberFound(LocalSearch.RECENTS, ofSort, searchQuery, { it.key }) { listOf(it.what.name, it.what.subtitle) }
@@ -66,7 +69,7 @@ internal fun LibraryRecents(onOpen: (ListenAgain.Shortcut) -> Unit, searchQuery:
                 place.key, what.name, detailOf(place), what.imageUrl, icon = if (what.kind == "liked") Icons.Default.Favorite else null,
                 pinned = isPinned(what.kind, what.id), onMore = { asked = place },
             ) { onOpen(what) }
-        }, com.varuna.rustify.bridge.Shelves.shape.look, androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp), null)
+        }, Shelves.shape.look, androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp), null)
     }
     asked?.let { place ->
         ListSheet(place.what.name, { asked = null }) {
@@ -92,4 +95,4 @@ private fun detailOf(place: RecentPlace): String = listOf(
         }
     ),
     place.what.subtitle, relativeTimeSpan(place.at),
-).filter { it.isNotBlank() }.joinToString(" · ")
+).filter { it.isNotBlank() }.let { if (Shelves.shape.look == LibraryLook.COMPACT) it.takeLast(1) else it }.joinToString(" · ")
