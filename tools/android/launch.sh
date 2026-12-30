@@ -3,13 +3,18 @@
 set -uo pipefail
 app=com.varuna.rustify
 bin=$ANDROID_HOME/cmdline-tools/latest/bin
-mkdir -p launch
+# The two tools do not agree on where the devices are unless they are told.
+export ANDROID_AVD_HOME=$PWD/build/avd
+mkdir -p launch "$ANDROID_AVD_HOME"
 [ -n "${TAGS:-}" ] || TAGS=$(gh release view --json tagName --jq .tagName)
 
 yes | "$bin/sdkmanager" --licenses >/dev/null 2>&1
 "$bin/sdkmanager" --install emulator platform-tools "$IMAGE" >/dev/null || exit 1
 echo no | "$bin/avdmanager" create avd -n launch -k "$IMAGE" -d pixel_5 --force || exit 1
 "$ANDROID_HOME/emulator/emulator" -avd launch -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 >launch/emulator.txt 2>&1 &
+emulator=$!
+sleep 15
+kill -0 $emulator || { cat launch/emulator.txt; exit 1; }
 adb=$ANDROID_HOME/platform-tools/adb
 timeout 600 "$adb" wait-for-device || exit 1
 for _ in $(seq 120); do [ "$("$adb" shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 5; done
