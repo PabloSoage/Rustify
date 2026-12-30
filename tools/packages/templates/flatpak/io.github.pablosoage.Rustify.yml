@@ -2,6 +2,7 @@ id: io.github.pablosoage.Rustify
 # GNOME's for WebKitGTK, which the sign-in window is made of.
 runtime: org.gnome.Platform
 runtime-version: '49'
+branch: stable
 sdk: org.gnome.Sdk
 command: rustify
 finish-args:
