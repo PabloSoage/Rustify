@@ -94,6 +94,7 @@ import com.varuna.rustify.ui.resources.my_devices_together
 import com.varuna.rustify.ui.resources.my_devices_together_on
 import com.varuna.rustify.ui.resources.my_devices_together_stop
 import com.varuna.rustify.ui.resources.my_devices_waiting
+import com.varuna.rustify.ui.theme.tone
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -221,7 +222,7 @@ private fun DeviceCard(d: DeviceStatus, ui: MyDevices.Ui) {
         value = currentTimeMillis()
     }
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF242424)), shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = tone(0x24)), shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
     ) {
         Column(Modifier.padding(14.dp)) {
@@ -291,7 +292,7 @@ fun PlayingElsewhereNotice() {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
-            .background(Color(0xFF2A2A2A), RoundedCornerShape(10.dp))
+            .background(tone(0x2A), RoundedCornerShape(10.dp))
             .clickable { open = true }.padding(start = 14.dp),
     ) {
         Icon(Icons.Default.Devices, contentDescription = null, tint = Green, modifier = Modifier.size(18.dp))

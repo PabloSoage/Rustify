@@ -93,12 +93,13 @@ import com.varuna.rustify.ui.resources.update_version_transition
 import com.varuna.rustify.ui.resources.without_card
 import com.varuna.rustify.ui.resources.without_card_desc
 import com.varuna.rustify.ui.screens.SettingSwitchRow
+import com.varuna.rustify.ui.theme.tone
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 private val Green get() = AccentColor
-private val CardColor = Color(0xFF1E1E1E)
+private val CardColor: Color get() = tone(0x1E)
 
 /** The desktop's own settings, where the window (desktopApp's Main.kt) reads them. */
 object DesktopSettings {

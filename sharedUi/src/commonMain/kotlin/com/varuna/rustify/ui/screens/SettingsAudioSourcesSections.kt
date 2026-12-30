@@ -155,6 +155,7 @@ import com.varuna.rustify.ui.resources.settings_subsonic_password
 import com.varuna.rustify.ui.resources.settings_subsonic_server
 import com.varuna.rustify.ui.resources.settings_subsonic_test
 import com.varuna.rustify.ui.resources.settings_subsonic_user
+import com.varuna.rustify.ui.theme.tone
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -378,7 +379,7 @@ private fun ReorderableBackendList(
                 Row(
                     modifier = Modifier.fillMaxWidth().height(56.dp)
                         .graphicsLayer { translationY = if (isDragging) dragOffset else 0f }
-                        .background(if (isDragging) Color(0xFF2A2A2A) else Color.Transparent)
+                        .background(if (isDragging) tone(0x2A) else Color.Transparent)
                         .pointerInput(entry.id) {
                             detectDragGesturesAfterLongPress(
                                 onDragStart = { draggingIndex = currentIndex; dragOffset = 0f },

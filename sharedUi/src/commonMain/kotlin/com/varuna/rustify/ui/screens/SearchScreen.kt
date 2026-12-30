@@ -2,6 +2,7 @@ package com.varuna.rustify.ui.screens
 
 import androidx.compose.ui.focus.onFocusChanged
 import com.varuna.rustify.ui.components.rowClickable
+import com.varuna.rustify.ui.theme.tone
 import com.varuna.rustify.util.Recent
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
@@ -251,8 +252,8 @@ fun SearchScreen(
                     }
                 },
                 colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color(0xFF242424),
-                    unfocusedContainerColor = Color(0xFF242424),
+                    focusedContainerColor = tone(0x24),
+                    unfocusedContainerColor = tone(0x24),
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
                     cursorColor = spotifyGreen
@@ -285,7 +286,7 @@ fun SearchScreen(
                     }
                     
                     Surface(
-                        color = if (isSelected) spotifyGreen else Color(0xFF2A2A2A),
+                        color = if (isSelected) spotifyGreen else tone(0x2A),
                         shape = RoundedCornerShape(50),
                         modifier = Modifier.clickable { activeFilter = filter }
                     ) {

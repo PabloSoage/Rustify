@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import com.varuna.rustify.ui.theme.tone
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,7 +50,7 @@ fun ArtistAboutSection(about: ArtistAbout) {
             modifier = Modifier.padding(vertical = 8.dp)
         )
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF1E1E1E)).padding(16.dp)
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(tone(0x1E)).padding(16.dp)
         ) {
             about.monthlyListeners?.let {
                 Text(

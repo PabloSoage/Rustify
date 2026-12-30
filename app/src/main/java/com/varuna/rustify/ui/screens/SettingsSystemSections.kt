@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.varuna.rustify.player.WebEngine
+import com.varuna.rustify.ui.theme.tone
 import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.core.content.edit
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -295,7 +296,7 @@ internal fun LoggingSection(context: Context, onViewLogs: () -> Unit) {
             if (it) LogCapture.start() else LogCapture.stop()
         }
         Spacer(Modifier.height(12.dp))
-        Button(onClick = onViewLogs, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)), modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = onViewLogs, colors = ButtonDefaults.buttonColors(containerColor = tone(0x2A)), modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.settings_view_logs), color = Color.White)
         }
         com.varuna.rustify.ui.screens.ReportProblemButton()

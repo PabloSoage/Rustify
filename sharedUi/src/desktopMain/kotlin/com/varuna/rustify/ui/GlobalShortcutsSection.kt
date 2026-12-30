@@ -41,6 +41,7 @@ import com.varuna.rustify.engine.GlobalShortcuts.Action
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.ui.screens.SettingSwitchRow
 import com.varuna.rustify.ui.theme.AccentColor
+import com.varuna.rustify.ui.theme.tone
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -107,7 +108,7 @@ internal fun GlobalShortcutsSettings() {
                 },
                 color = if (hears) AccentColor else Color.White,
                 fontSize = 13.sp,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF2E2E2E))
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(tone(0x2E))
                     .focusRequester(focus)
                     .onFocusChanged {
                         val lost = focused && !it.isFocused

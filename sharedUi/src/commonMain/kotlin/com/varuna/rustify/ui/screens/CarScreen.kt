@@ -35,6 +35,7 @@ import com.varuna.rustify.player.shownState
 import com.varuna.rustify.ui.*
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.ui.theme.AccentColor
+import com.varuna.rustify.ui.theme.tone
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -78,7 +79,7 @@ internal fun CarScreen(host: ShellHost, onLeave: () -> Unit) {
 
         @Composable
         fun Song(modifier: Modifier) = Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            AsyncImage(song?.effectiveCoverUrl(), null, Modifier.weight(1f, fill = false).aspectRatio(1f).clip(RoundedCornerShape(20.dp)).background(Color(0xFF222222)), contentScale = ContentScale.Crop)
+            AsyncImage(song?.effectiveCoverUrl(), null, Modifier.weight(1f, fill = false).aspectRatio(1f).clip(RoundedCornerShape(20.dp)).background(tone(0x22)), contentScale = ContentScale.Crop)
             Text(said.ifEmpty { song?.name.orEmpty() }, Modifier.padding(top = 12.dp), color = Color.White, fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             Text(song?.artists.orEmpty().joinToString(", ") { it.name }, color = Color.LightGray, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -94,7 +95,7 @@ internal fun CarScreen(host: ShellHost, onLeave: () -> Unit) {
                 Big(if (saved) Icons.Default.Favorite else Icons.Default.FavoriteBorder, stringResource(Res.string.car_like), button * 0.7f, tint = if (saved) AccentColor else Color.White) {
                     scope.launch { TrackFavorites.toggle(platform.filesDir, song) }
                 }
-                if (ears != null) Big(Icons.Default.Mic, stringResource(Res.string.car_say), button * 0.7f, if (listening) Color(0xFFE57373) else Color(0xFF2A2A2A)) {
+                if (ears != null) Big(Icons.Default.Mic, stringResource(Res.string.car_say), button * 0.7f, if (listening) Color(0xFFE57373) else tone(0x2A)) {
                     if (listening) { ears.stop(); listening = false } else {
                         val before = state.isPlaying
                         // It would hear the song and not the driver.
@@ -114,7 +115,7 @@ internal fun CarScreen(host: ShellHost, onLeave: () -> Unit) {
             if (lists.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
                 lists.distinct().take(12).forEach { name ->
                     Text(
-                        name, Modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFF2A2A2A)).clickable { scope.launch { play(host, name) } }.padding(horizontal = 22.dp, vertical = 20.dp),
+                        name, Modifier.clip(RoundedCornerShape(18.dp)).background(tone(0x2A)).clickable { scope.launch { play(host, name) } }.padding(horizontal = 22.dp, vertical = 20.dp),
                         color = Color.White, fontSize = 18.sp, maxLines = 1,
                     )
                 }
@@ -145,7 +146,7 @@ private suspend fun play(host: ShellHost, name: String) {
 }
 
 @Composable
-private fun Big(icon: ImageVector, name: String, size: Dp, back: Color = Color(0xFF2A2A2A), tint: Color = Color.White, onClick: () -> Unit) =
+private fun Big(icon: ImageVector, name: String, size: Dp, back: Color = tone(0x2A), tint: Color = Color.White, onClick: () -> Unit) =
     Box(Modifier.size(size).clip(CircleShape).background(back).clickable(onClickLabel = name, onClick = onClick), Alignment.Center) {
         Icon(icon, name, Modifier.size(size * 0.55f), tint = tint)
     }

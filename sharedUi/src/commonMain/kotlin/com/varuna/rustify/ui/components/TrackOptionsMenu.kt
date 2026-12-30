@@ -2,6 +2,7 @@
 package com.varuna.rustify.ui.components
 
 import com.varuna.rustify.bridge.effectiveCoverUrl
+import com.varuna.rustify.ui.theme.tone
 import com.varuna.rustify.util.Pictures
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Image
@@ -138,7 +139,7 @@ fun TrackOptionsMenuBottomSheet(
         }
         AlertDialog(
             onDismissRequest = { showLyricsOffsetDialog = false },
-            containerColor = Color(0xFF1E1E1E),
+            containerColor = tone(0x1E),
             title = { Text(stringResource(Res.string.lyrics_offset_title), color = Color.White) },
             text = {
                 Column {
@@ -183,7 +184,7 @@ fun TrackOptionsMenuBottomSheet(
         ModalBottomSheet(
             onDismissRequest = onDismiss,
             sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = Color(0xFF1E1E1E),
+            containerColor = tone(0x1E),
             contentColor = Color.White
         ) {
             Column(

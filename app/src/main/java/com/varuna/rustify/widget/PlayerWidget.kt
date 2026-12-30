@@ -44,6 +44,7 @@ import coil3.toBitmap
 import com.varuna.rustify.MainActivity
 import com.varuna.rustify.R
 import com.varuna.rustify.player.AudioPlayerService
+import com.varuna.rustify.ui.theme.tone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -83,7 +84,7 @@ class PlayerWidget : GlanceAppWidget() {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = GlanceModifier.fillMaxSize()
-                    .background(Color(0xFF1E1E1E))
+                    .background(tone(0x1E))
                     .cornerRadius(16.dp)
                     .padding(8.dp)
                     .clickable(actionStartActivity<MainActivity>())
@@ -96,7 +97,7 @@ class PlayerWidget : GlanceAppWidget() {
                         modifier = GlanceModifier.size(48.dp).cornerRadius(8.dp)
                     )
                 } else {
-                    Box(GlanceModifier.size(48.dp).background(Color(0xFF2A2A2A)).cornerRadius(8.dp)) {}
+                    Box(GlanceModifier.size(48.dp).background(tone(0x2A)).cornerRadius(8.dp)) {}
                 }
                 Spacer(GlanceModifier.width(10.dp))
                 Column(modifier = GlanceModifier.defaultWeight()) {

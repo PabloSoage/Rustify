@@ -1170,4 +1170,11 @@
     <string name="lyrics_give_what">LRCLIB adalah pustaka lirik gratis yang dibaca banyak pemutar. “%1$s” oleh %2$s akan publik, tanpa namamu, dan tidak bisa ditarik dari sini. Perangkat ini bekerja beberapa detik.</string>
     <string name="lyrics_give_yes">Terbitkan</string>
     <string name="lyrics_give_done">Diterbitkan. Terima kasih!</string>
+    <string name="look_theme">Tema</string>
+    <string name="look_theme_others">Tema dari orang lain</string>
+    <string name="look_theme_open">Buka file</string>
+    <string name="look_theme_save">Simpan sebagai file</string>
+    <string name="look_theme_send">Kirim milikmu</string>
+    <string name="look_theme_bad">File itu bukan tema, atau teksnya tak terbaca pada warna tersebut</string>
+    <string name="look_theme_none">Tema tidak dapat diambil</string>
 </resources>

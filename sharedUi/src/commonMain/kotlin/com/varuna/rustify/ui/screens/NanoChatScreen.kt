@@ -65,6 +65,7 @@ import com.varuna.rustify.dj.ChatTurn
 import com.varuna.rustify.dj.DjEngine
 import com.varuna.rustify.ui.appString
 import com.varuna.rustify.ui.resources.*
+import com.varuna.rustify.ui.theme.tone
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.TimeSource
@@ -295,7 +296,7 @@ fun NanoChatScreen(
                     maxLines = 4,
                     colors = TextFieldDefaults.colors(
                         focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                        focusedContainerColor = Color(0xFF242424), unfocusedContainerColor = Color(0xFF242424),
+                        focusedContainerColor = tone(0x24), unfocusedContainerColor = tone(0x24),
                         cursorColor = green
                     )
                 )
@@ -315,7 +316,7 @@ private fun Bubble(m: ChatMessage, green: Color, onPlay: (FullTrack) -> Unit, on
             Modifier
                 .widthIn(max = 320.dp)
                 .clip(RoundedCornerShape(14.dp))
-                .background(if (m.fromUser) Color(0xFF1F3A2A) else Color(0xFF242424))
+                .background(if (m.fromUser) Color(0xFF1F3A2A) else tone(0x24))
                 .padding(12.dp)
         ) {
             m.image?.let {

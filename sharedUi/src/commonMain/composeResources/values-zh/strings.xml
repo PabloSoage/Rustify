@@ -1202,4 +1202,11 @@
     <string name="lyrics_give_what">LRCLIB 是许多播放器使用的免费歌词库。%2$s 的“%1$s”将公开，不含您的名字，且无法从此处撤回。本设备需要计算几秒钟。</string>
     <string name="lyrics_give_yes">发布</string>
     <string name="lyrics_give_done">已发布，谢谢！</string>
+    <string name="look_theme">主题</string>
+    <string name="look_theme_others">他人的主题</string>
+    <string name="look_theme_open">打开文件</string>
+    <string name="look_theme_save">保存为文件</string>
+    <string name="look_theme_send">提交你的</string>
+    <string name="look_theme_bad">该文件不是主题，或文字在这些颜色上无法阅读</string>
+    <string name="look_theme_none">无法获取主题</string>
 </resources>

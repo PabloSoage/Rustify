@@ -38,6 +38,7 @@ import com.varuna.rustify.ui.resources.metrics_genres_desc
 import com.varuna.rustify.ui.resources.metrics_genres_failed
 import com.varuna.rustify.ui.resources.metrics_genres_none
 import com.varuna.rustify.ui.resources.metrics_genres_pending
+import com.varuna.rustify.ui.theme.tone
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.stringResource
 
@@ -77,7 +78,7 @@ fun GenresCard(artists: List<TopRow>) {
     }
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
+        colors = CardDefaults.cardColors(containerColor = tone(0x1E)),
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -110,7 +111,7 @@ fun GenresCard(artists: List<TopRow>) {
                     )
                     Text("${genre.percent.toInt().coerceAtLeast(1)}%", color = Color.LightGray, fontSize = 13.sp)
                 }
-                Box(Modifier.fillMaxWidth().padding(top = 3.dp).height(5.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFF333333))) {
+                Box(Modifier.fillMaxWidth().padding(top = 3.dp).height(5.dp).clip(RoundedCornerShape(3.dp)).background(tone(0x33))) {
                     Box(Modifier.fillMaxWidth((genre.percent / most).toFloat().coerceIn(0.02f, 1f)).height(5.dp).background(GREEN))
                 }
             }

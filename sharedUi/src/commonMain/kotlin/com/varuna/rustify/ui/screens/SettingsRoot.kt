@@ -2,6 +2,7 @@
 package com.varuna.rustify.ui.screens
 
 import com.varuna.rustify.ui.resources.settings_between_songs
+import com.varuna.rustify.ui.theme.tone
 import org.jetbrains.compose.resources.StringResource
 import com.varuna.rustify.util.LocalSearch
 import com.varuna.rustify.ui.AppPlatform.Kind
@@ -235,7 +236,7 @@ private fun ColumnScope.SettingsMenu(shell: AppShell, query: String, onQuery: (S
         },
         colors = TextFieldDefaults.colors(
             focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-            focusedContainerColor = Color(0xFF242424), unfocusedContainerColor = Color(0xFF242424),
+            focusedContainerColor = tone(0x24), unfocusedContainerColor = tone(0x24),
             focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, cursorColor = AccentColor,
         ),
     )

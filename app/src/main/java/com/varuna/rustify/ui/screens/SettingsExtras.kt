@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
 import com.varuna.rustify.R
 import com.varuna.rustify.bridge.YtMusicRepository
+import com.varuna.rustify.ui.theme.tone
 
 // SettingsExtras.kt -- extraido de SettingsScreen.kt en la 3.5.
 //
@@ -103,7 +104,7 @@ internal fun AndroidAutoPreviewSection(context: Context) {
                 ) {
                     // Cover art (as it would appear in the car); falls back to a ▸/♪ icon.
                     Box(
-                        modifier = Modifier.size(40.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF2A2A2A)),
+                        modifier = Modifier.size(40.dp).clip(RoundedCornerShape(6.dp)).background(tone(0x2A)),
                         contentAlignment = Alignment.Center
                     ) {
                         if (!art.isNullOrBlank()) {
@@ -157,7 +158,7 @@ internal fun TravelMapSection(context: Context) {
             modifier = Modifier.fillMaxWidth(),
             colors = TextFieldDefaults.colors(
                 focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                focusedContainerColor = Color(0xFF2C2C2E), unfocusedContainerColor = Color(0xFF2C2C2E),
+                focusedContainerColor = tone(0x2C), unfocusedContainerColor = tone(0x2C),
                 focusedIndicatorColor = green, focusedLabelColor = green, cursorColor = green
             )
         )
@@ -189,7 +190,7 @@ internal fun TravelMapSection(context: Context) {
             modifier = Modifier.fillMaxWidth(),
             colors = TextFieldDefaults.colors(
                 focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                focusedContainerColor = Color(0xFF2C2C2E), unfocusedContainerColor = Color(0xFF2C2C2E),
+                focusedContainerColor = tone(0x2C), unfocusedContainerColor = tone(0x2C),
                 focusedIndicatorColor = green, focusedLabelColor = green, cursorColor = green
             )
         )

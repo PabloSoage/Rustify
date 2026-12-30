@@ -43,6 +43,7 @@ import com.varuna.rustify.ui.resources.ytm_plays_failed
 import com.varuna.rustify.ui.resources.ytm_plays_title
 import com.varuna.rustify.metrics.AccountPlays
 import com.varuna.rustify.metrics.YtmPlays
+import com.varuna.rustify.ui.theme.tone
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -105,7 +106,7 @@ private fun <S> PlaysCard(
     }
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
+        colors = CardDefaults.cardColors(containerColor = tone(0x1E)),
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {

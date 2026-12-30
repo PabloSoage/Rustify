@@ -18,11 +18,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.varuna.rustify.ui.theme.AccentColor
+import com.varuna.rustify.ui.theme.tone
 
 /** Two or three ways of one thing, side by side in one pill. */
 @Composable
 fun Choice(options: List<String>, chosen: Int, modifier: Modifier = Modifier, onChoose: (Int) -> Unit) {
-    Row(modifier.clip(CircleShape).background(Color(0xFF242424)).padding(4.dp)) {
+    Row(modifier.clip(CircleShape).background(tone(0x24)).padding(4.dp)) {
         options.forEachIndexed { i, name ->
             val on = i == chosen
             val back by animateColorAsState(if (on) AccentColor else Color.Transparent)

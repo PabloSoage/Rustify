@@ -34,6 +34,7 @@ import com.varuna.rustify.ui.components.TrackRowItem
 import com.varuna.rustify.ui.formatMinSec
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.ui.theme.AccentColor
+import com.varuna.rustify.ui.theme.tone
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
@@ -56,7 +57,7 @@ internal fun SongWaySheet(track: FullTrack, player: PlayerController, onDismiss:
     val at = if (here) state.positionMs else 0L
     fun set(new: SongWay) = notes.change(id) { it.copy(way = new.takeIf { w -> w != SongWay() }) }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Color(0xFF1E1E1E), contentColor = Color.White) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = tone(0x1E), contentColor = Color.White) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(track.name, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 2)
             Hint(stringResource(Res.string.way_desc))
@@ -117,7 +118,7 @@ internal fun VersionsSheet(track: FullTrack, repo: SpotifyRepository, player: Pl
             emptyList()
         }
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Color(0xFF1E1E1E), contentColor = Color.White) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = tone(0x1E), contentColor = Color.White) {
         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
             Text(stringResource(Res.string.versions_of, SongVersions.plain(track.name)), Modifier.padding(horizontal = 16.dp), fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 2)
             val all = found

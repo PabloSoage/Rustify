@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import com.varuna.rustify.ui.theme.tone
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -419,7 +420,7 @@ private fun TopRowItem(index: Int, row: TopRow, maxPlays: Int) {
             LinearProgressIndicator(
                 progress = { row.plays.toFloat() / maxPlays },
                 modifier = Modifier.fillMaxWidth().height(3.dp),
-                color = ChartGreen, trackColor = Color(0xFF2A2A2A)
+                color = ChartGreen, trackColor = tone(0x2A)
             )
         }
         Column(horizontalAlignment = Alignment.End) {
@@ -432,7 +433,7 @@ private fun TopRowItem(index: Int, row: TopRow, maxPlays: Int) {
 @Composable
 private fun Cover(url: String, name: String, circle: Boolean) {
     val shape = if (circle) CircleShape else RoundedCornerShape(4.dp)
-    Box(Modifier.size(40.dp).clip(shape).background(Color(0xFF2A2A2A)), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(40.dp).clip(shape).background(tone(0x2A)), contentAlignment = Alignment.Center) {
         if (url.isNotBlank()) {
             AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         } else {

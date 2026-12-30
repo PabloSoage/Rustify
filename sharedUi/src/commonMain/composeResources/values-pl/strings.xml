@@ -1182,4 +1182,11 @@
     <string name="lyrics_give_what">LRCLIB to wolna biblioteka tekstów, z której korzysta wiele odtwarzaczy. „%1$s” (%2$s) będzie publiczny, bez twojego imienia, i nie można go stąd wycofać. Zajmie to urządzeniu kilka sekund.</string>
     <string name="lyrics_give_yes">Opublikuj</string>
     <string name="lyrics_give_done">Opublikowano. Dziękujemy!</string>
+    <string name="look_theme">Motyw</string>
+    <string name="look_theme_others">Motywy innych</string>
+    <string name="look_theme_open">Otwórz plik</string>
+    <string name="look_theme_save">Zapisz do pliku</string>
+    <string name="look_theme_send">Wyślij swój</string>
+    <string name="look_theme_bad">Ten plik nie jest motywem albo tekst byłby na tych kolorach nieczytelny</string>
+    <string name="look_theme_none">Nie udało się pobrać motywów</string>
 </resources>

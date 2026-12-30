@@ -4,6 +4,7 @@ package com.varuna.rustify.ui.screens
 
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
+import com.varuna.rustify.ui.theme.tone
 import com.varuna.rustify.ui.toast
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -177,8 +178,8 @@ fun LogViewerScreen(
                 colors = TextFieldDefaults.colors(
                     focusedTextColor = Color.White,
                     unfocusedTextColor = Color.White,
-                    focusedContainerColor = Color(0xFF1E1E1E),
-                    unfocusedContainerColor = Color(0xFF1E1E1E)
+                    focusedContainerColor = tone(0x1E),
+                    unfocusedContainerColor = tone(0x1E)
                 )
             )
 

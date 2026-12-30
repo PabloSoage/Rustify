@@ -21,12 +21,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.varuna.rustify.ui.resources.*
+import com.varuna.rustify.ui.theme.tone
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
 internal val ChartGreen get() = AccentColor
-private val ChartCard = Color(0xFF1E1E1E)
+private val ChartCard: Color get() = tone(0x1E)
 internal val ChartBackground get() = AppBackground
 
 @Composable
@@ -65,7 +66,7 @@ internal fun RadialHourClock(values: List<Float>, label: String, color: Color, m
                     val inner = size.minDimension * 0.20f
                     val outer = size.minDimension * 0.46f
                     // guide ring
-                    drawCircle(color = Color(0xFF333333), radius = outer, center = Offset(cx, cy), style = Stroke(width = 1f))
+                    drawCircle(color = tone(0x33), radius = outer, center = Offset(cx, cy), style = Stroke(width = 1f))
                     for (h in 0 until 24) {
                         val frac = (values.getOrElse(h) { 0f } / maxV).coerceIn(0f, 1f)
                         val len = inner + (outer - inner) * frac

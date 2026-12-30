@@ -63,6 +63,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import com.varuna.rustify.ui.theme.tone
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -378,8 +379,8 @@ fun LibraryScreen(
                         }
                     },
                     colors = TextFieldDefaults.colors(
-                        focusedContainerColor = Color(0xFF242424),
-                        unfocusedContainerColor = Color(0xFF242424),
+                        focusedContainerColor = tone(0x24),
+                        unfocusedContainerColor = tone(0x24),
                         focusedIndicatorColor = Color.Transparent,
                         unfocusedIndicatorColor = Color.Transparent,
                         cursorColor = AccentColor

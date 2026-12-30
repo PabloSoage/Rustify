@@ -1214,4 +1214,11 @@
     <string name="lyrics_give_what">LRCLIB — свободная библиотека текстов, которую читают многие плееры. «%1$s» (%2$s) станет общедоступным, без вашего имени, и отозвать его отсюда нельзя. Устройству нужно несколько секунд вычислений.</string>
     <string name="lyrics_give_yes">Опубликовать</string>
     <string name="lyrics_give_done">Опубликовано. Спасибо!</string>
+    <string name="look_theme">Тема</string>
+    <string name="look_theme_others">Темы других</string>
+    <string name="look_theme_open">Открыть файл</string>
+    <string name="look_theme_save">Сохранить в файл</string>
+    <string name="look_theme_send">Отправить свою</string>
+    <string name="look_theme_bad">Этот файл не тема, или текст на таких цветах не прочитать</string>
+    <string name="look_theme_none">Не удалось получить темы</string>
 </resources>

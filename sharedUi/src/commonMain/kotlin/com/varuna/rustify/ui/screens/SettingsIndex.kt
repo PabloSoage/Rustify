@@ -17,6 +17,7 @@ private val DISK = setOf(Kind.ANDROID, Kind.DESKTOP)
 internal val SETTINGS_INDEX = listOf(
     Indexed(Res.string.settings_language, SettingsSlot.LOOK, ALL),
     Indexed(Res.string.appearance, SettingsSlot.LOOK, ALL),
+    Indexed(Res.string.look_theme, SettingsSlot.LOOK, ALL),
     Indexed(Res.string.look_size, SettingsSlot.LOOK, setOf(Kind.DESKTOP)),
     Indexed(Res.string.floating_player, SettingsSlot.LOOK, setOf(Kind.DESKTOP)),
     Indexed(Res.string.without_card, SettingsSlot.LOOK, setOf(Kind.DESKTOP)),

@@ -1210,4 +1210,11 @@
     <string name="lyrics_give_what">O LRCLIB é uma biblioteca livre de letras lida por muitos leitores. “%1$s” de %2$s ficará pública, sem o seu nome, e não pode ser retirada daqui. Exige alguns segundos de trabalho deste dispositivo.</string>
     <string name="lyrics_give_yes">Publicar</string>
     <string name="lyrics_give_done">Publicada. Obrigado!</string>
+    <string name="look_theme">Tema</string>
+    <string name="look_theme_others">Temas de outros</string>
+    <string name="look_theme_open">Abrir um ficheiro</string>
+    <string name="look_theme_save">Guardar num ficheiro</string>
+    <string name="look_theme_send">Enviar o seu</string>
+    <string name="look_theme_bad">Esse ficheiro não é um tema, ou o texto não se leria com essas cores</string>
+    <string name="look_theme_none">Não foi possível obter os temas</string>
 </resources>

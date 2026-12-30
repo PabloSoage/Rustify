@@ -75,6 +75,7 @@ import com.varuna.rustify.ui.ShellHost
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.tone
 import com.varuna.rustify.ui.toast
 import com.varuna.rustify.util.LocalSearch
 import kotlinx.coroutines.launch
@@ -181,7 +182,7 @@ private fun CommandPalette(shell: AppShell, host: ShellHost, onDismiss: () -> Un
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
-            Modifier.padding(16.dp).widthIn(max = 620.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0xFF1C1C1C))
+            Modifier.padding(16.dp).widthIn(max = 620.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(tone(0x1C))
                 .onPreviewKeyEvent {
                     if (it.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     when (it.key) {

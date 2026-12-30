@@ -44,6 +44,7 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.LaunchedEffect
 import com.varuna.rustify.player.shownState
+import com.varuna.rustify.ui.theme.tone
 import org.jetbrains.compose.resources.stringResource
 import com.varuna.rustify.ui.resources.*
 import androidx.compose.runtime.getValue
@@ -179,7 +180,7 @@ fun MatchEditorScreen(
                     singleLine = true,
                     colors = TextFieldDefaults.colors(
                         focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                        focusedContainerColor = Color(0xFF1E1E1E), unfocusedContainerColor = Color(0xFF1E1E1E),
+                        focusedContainerColor = tone(0x1E), unfocusedContainerColor = tone(0x1E),
                         focusedLabelColor = green, focusedIndicatorColor = green
                     )
                 )
@@ -213,7 +214,7 @@ fun MatchEditorScreen(
                     AsyncImage(
                         model = ft?.album?.images?.firstOrNull()?.url,
                         contentDescription = null,
-                        modifier = Modifier.size(46.dp).background(Color(0xFF222222), RoundedCornerShape(6.dp))
+                        modifier = Modifier.size(46.dp).background(tone(0x22), RoundedCornerShape(6.dp))
                     )
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
@@ -335,7 +336,7 @@ private fun SongPickerDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF1E1E1E),
+        containerColor = tone(0x1E),
         title = { Text(stringResource(Res.string.match_editor_find_song), color = Color.White) },
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
@@ -361,7 +362,7 @@ private fun SongPickerDialog(
                             AsyncImage(
                                 model = t.album?.images?.firstOrNull()?.url,
                                 contentDescription = null,
-                                modifier = Modifier.size(42.dp).background(Color(0xFF222222), RoundedCornerShape(6.dp))
+                                modifier = Modifier.size(42.dp).background(tone(0x22), RoundedCornerShape(6.dp))
                             )
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {

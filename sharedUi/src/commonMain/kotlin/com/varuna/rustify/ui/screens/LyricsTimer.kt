@@ -133,7 +133,7 @@ internal fun LyricsTimer(track: FullTrack, lyrics: LyricsResult?, player: Player
 
     Dialog(onDismissRequest = { if (timing != null) timing = null else onDismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
         Column(
-            Modifier.fillMaxSize().background(Color(0xFF121212)).safeDrawingPadding().imePadding().padding(16.dp),
+            Modifier.fillMaxSize().background(com.varuna.rustify.ui.theme.AppBackground).safeDrawingPadding().imePadding().padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

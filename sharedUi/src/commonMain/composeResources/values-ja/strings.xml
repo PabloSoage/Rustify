@@ -1203,4 +1203,11 @@
     <string name="lyrics_give_what">LRCLIBは多くのプレーヤーが使う無料の歌詞ライブラリです。%2$sの「%1$s」があなたの名前なしで公開され、ここからは取り消せません。この端末で数秒の計算が必要です。</string>
     <string name="lyrics_give_yes">公開</string>
     <string name="lyrics_give_done">公開しました。ありがとうございます！</string>
+    <string name="look_theme">テーマ</string>
+    <string name="look_theme_others">みんなのテーマ</string>
+    <string name="look_theme_open">ファイルを開く</string>
+    <string name="look_theme_save">ファイルに保存</string>
+    <string name="look_theme_send">自分のを送る</string>
+    <string name="look_theme_bad">そのファイルはテーマではないか、その色では文字が読めません</string>
+    <string name="look_theme_none">テーマを取得できませんでした</string>
 </resources>

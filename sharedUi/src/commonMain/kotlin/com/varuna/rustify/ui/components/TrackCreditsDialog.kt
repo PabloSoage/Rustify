@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.varuna.rustify.ui.theme.tone
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -59,7 +60,7 @@ fun TrackCreditsDialog(
     val green = AccentColor
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF282828),
+        containerColor = tone(0x28),
         title = { Text(stringResource(Res.string.track_menu_credits), color = Color.White) },
         text = {
             val c = credits

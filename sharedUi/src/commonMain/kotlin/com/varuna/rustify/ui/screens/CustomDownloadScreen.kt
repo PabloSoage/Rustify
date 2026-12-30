@@ -9,6 +9,7 @@ import com.varuna.rustify.ui.LocalAppPlatform
 import com.varuna.rustify.ui.formatMinSec
 import com.varuna.rustify.ui.rememberPickFolder
 import com.varuna.rustify.ui.resources.*
+import com.varuna.rustify.ui.theme.tone
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -65,7 +66,7 @@ import kotlinx.coroutines.launch
 
 private val GREENC get() = AccentColor
 private val BGC get() = AppBackground
-private val CARDC = Color(0xFF1E1E1E)
+private val CARDC: Color get() = tone(0x1E)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -236,7 +237,7 @@ private fun FormatRow(f: CustomFormat, downloadingId: String?, progress: Int, on
                 LinearProgressIndicator(
                     progress = { progress / 100f },
                     modifier = Modifier.fillMaxWidth().height(3.dp),
-                    color = GREENC, trackColor = Color(0xFF2A2A2A)
+                    color = GREENC, trackColor = tone(0x2A)
                 )
             }
         }

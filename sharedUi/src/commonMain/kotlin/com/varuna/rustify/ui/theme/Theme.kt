@@ -25,7 +25,7 @@ fun RustifyTheme(
     remember(prefs) { Look.load(prefs, services.systemAccent()) }
     val accent = AccentColor
     val background = AppBackground
-    val colorScheme = remember(accent, background) {
+    val colorScheme = remember(accent, background, Look.theme) {
         darkColorScheme(
             primary = accent,
             secondary = accent,
@@ -43,12 +43,12 @@ fun RustifyTheme(
             secondaryContainer = accent.copy(alpha = 0.32f).compositeOver(background),
             onSecondaryContainer = LightText,
             // Menus, sheets and dialogs.
-            surfaceContainerLow = Color(0xFF1E1E1E),
+            surfaceContainerLow = tone(0x1E),
             surfaceContainer = DarkSurface,
-            surfaceContainerHigh = Color(0xFF232323),
-            surfaceContainerHighest = Color(0xFF2E2E2E),
+            surfaceContainerHigh = tone(0x23),
+            surfaceContainerHighest = tone(0x2E),
             outline = Color(0xFF5A5A5A),
-            outlineVariant = Color(0xFF3A3A3A),
+            outlineVariant = tone(0x3A),
         )
     }
 

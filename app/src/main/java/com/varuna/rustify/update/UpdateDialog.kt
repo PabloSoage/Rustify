@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.varuna.rustify.R
+import com.varuna.rustify.ui.theme.tone
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -79,7 +80,7 @@ fun UpdateAvailableDialog(info: AppUpdate.UpdateInfo, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = { if (!downloading) onDismiss() }) {
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = Color(0xFF1E1E1E),
+            color = tone(0x1E),
             modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp)
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
@@ -135,7 +136,7 @@ fun UpdateAvailableDialog(info: AppUpdate.UpdateInfo, onDismiss: () -> Unit) {
                                 progress = { s.progress },
                                 modifier = Modifier.fillMaxWidth(),
                                 color = AccentColor,
-                                trackColor = Color(0xFF333333)
+                                trackColor = tone(0x33)
                             )
                             Spacer(Modifier.height(6.dp))
                             Text(
@@ -163,7 +164,7 @@ fun UpdateAvailableDialog(info: AppUpdate.UpdateInfo, onDismiss: () -> Unit) {
                             Button(
                                 onClick = { AppUpdate.installWith(context, s.file, inst) },
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)),
+                                colors = ButtonDefaults.buttonColors(containerColor = tone(0x2A)),
                                 shape = RoundedCornerShape(10.dp)
                             ) {
                                 Text(inst.label, color = Color.White, modifier = Modifier.fillMaxWidth())

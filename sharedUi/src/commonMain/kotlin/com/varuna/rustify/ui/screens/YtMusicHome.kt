@@ -68,6 +68,7 @@ import com.varuna.rustify.bridge.YtmHomeShelf
 import com.varuna.rustify.bridge.YtmMood
 import com.varuna.rustify.bridge.YtmTrack
 import com.varuna.rustify.ui.resources.*
+import com.varuna.rustify.ui.theme.tone
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -78,7 +79,7 @@ import org.jetbrains.compose.resources.stringResource
 // While nothing has arrived, grey placeholders of the same shapes stand in for a spinner.
 
 private val Green get() = AccentColor
-private val Placeholder = Color(0xFF2A2A2A)
+private val Placeholder: Color get() = tone(0x2A)
 private const val ROWS_PER_PAGE = 4
 private val ListRowHeight = 60.dp
 
@@ -177,7 +178,7 @@ private fun MoodChip(mood: YtmMood, onClick: () -> Unit) {
     Row(
         Modifier
             .clip(RoundedCornerShape(8.dp))
-            .background(Color(0xFF242424))
+            .background(tone(0x24))
             .clickable(onClick = onClick)
             .height(34.dp),
         verticalAlignment = Alignment.CenterVertically

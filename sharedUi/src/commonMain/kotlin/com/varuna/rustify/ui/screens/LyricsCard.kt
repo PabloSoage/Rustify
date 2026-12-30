@@ -50,6 +50,7 @@ import com.varuna.rustify.ui.LocalAppPlatform
 import com.varuna.rustify.ui.rememberShareImage
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.ui.shareFile
+import com.varuna.rustify.ui.theme.tone
 import com.varuna.rustify.ui.toPngBytes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -88,7 +89,7 @@ fun LyricsCardDialog(track: FullTrack, lines: List<String>, startAt: Int, onDism
     val layer = rememberGraphicsLayer()
     Dialog(onDismissRequest = onDismiss) {
         Column(
-            Modifier.widthIn(max = 420.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF1E1E1E)).padding(16.dp),
+            Modifier.widthIn(max = 420.dp).clip(RoundedCornerShape(16.dp)).background(tone(0x1E)).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(

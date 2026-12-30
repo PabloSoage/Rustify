@@ -15,6 +15,7 @@ import com.varuna.rustify.ui.resources.Res
 import com.varuna.rustify.ui.resources.desktop_logs_desc
 import com.varuna.rustify.ui.resources.settings_diagnostics
 import com.varuna.rustify.ui.resources.settings_view_logs
+import com.varuna.rustify.ui.theme.tone
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -29,7 +30,7 @@ fun DiagnosticsSection(onViewLogs: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         Button(
             onClick = onViewLogs,
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)),
+            colors = ButtonDefaults.buttonColors(containerColor = tone(0x2A)),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(stringResource(Res.string.settings_view_logs), color = Color.White)

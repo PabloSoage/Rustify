@@ -1174,4 +1174,11 @@
     <string name="lyrics_give_what">LRCLIB, birçok oynatıcının okuduğu özgür bir şarkı sözü kütüphanesidir. %2$s adlı sanatçının “%1$s” şarkısı adın olmadan herkese açık olur ve buradan geri alınamaz. Bu cihaz birkaç saniye çalışır.</string>
     <string name="lyrics_give_yes">Yayınla</string>
     <string name="lyrics_give_done">Yayınlandı. Teşekkürler!</string>
+    <string name="look_theme">Tema</string>
+    <string name="look_theme_others">Başkalarının temaları</string>
+    <string name="look_theme_open">Dosya aç</string>
+    <string name="look_theme_save">Dosyaya kaydet</string>
+    <string name="look_theme_send">Seninkini gönder</string>
+    <string name="look_theme_bad">Bu dosya bir tema değil ya da yazılar bu renklerde okunmaz</string>
+    <string name="look_theme_none">Temalar alınamadı</string>
 </resources>

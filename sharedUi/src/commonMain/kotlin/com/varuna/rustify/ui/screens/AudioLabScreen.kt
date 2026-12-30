@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import com.varuna.rustify.bridge.NativeEngine
 import com.varuna.rustify.ui.SpectrogramImage
 import com.varuna.rustify.ui.resources.*
+import com.varuna.rustify.ui.theme.tone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -237,7 +238,7 @@ fun AudioLabScreen(onBack: () -> Unit) {
             }
 
             // CPU and path.
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF1E1E1E)).padding(12.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(tone(0x1E)).padding(12.dp)) {
                 Text(stringResource(Res.string.audio_lab_cpu), color = Color.White, fontSize = 15.sp)
                 Text(
                     if (features.isEmpty()) stringResource(Res.string.audio_lab_no_arm) else features.joinToString("  "),
@@ -290,7 +291,7 @@ fun AudioLabScreen(onBack: () -> Unit) {
                 @Suppress("UNUSED_EXPRESSION") tick
                 val w = wave
                 val mid = size.height / 2
-                drawLine(Color(0xFF333333), Offset(0f, mid), Offset(size.width, mid))
+                drawLine(tone(0x33), Offset(0f, mid), Offset(size.width, mid))
                 if (w.size > 1) {
                     val path = Path()
                     w.forEachIndexed { i, s ->
@@ -343,7 +344,7 @@ fun AudioLabScreen(onBack: () -> Unit) {
             }
 
             // Key, from the chroma of the last seconds.
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF1E1E1E)).padding(12.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(tone(0x1E)).padding(12.dp)) {
                 val notes = stringResource(Res.string.audio_lab_notes).split(' ')
                 val keyKernelName = matKernels.firstOrNull { it.first == matBest }?.second.orEmpty()
                 Text(stringResource(Res.string.audio_lab_key_title), color = Color.White, fontSize = 15.sp)
@@ -405,7 +406,7 @@ fun AudioLabScreen(onBack: () -> Unit) {
                     }
                 },
                 enabled = !benching,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E1E1E)),
+                colors = ButtonDefaults.buttonColors(containerColor = tone(0x1E)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(stringResource(if (benching) Res.string.audio_lab_measuring else Res.string.audio_lab_measure), color = Color.White)

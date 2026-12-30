@@ -3,6 +3,7 @@ package com.varuna.rustify.ui.screens
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.ui.formatCount
+import com.varuna.rustify.ui.theme.tone
 import com.varuna.rustify.ui.toast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -251,7 +252,7 @@ fun ArtistScreen(
                         item {
                             Button(
                                 onClick = { onViewAllSongs(artistDetails?.name ?: "") },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)),
+                                colors = ButtonDefaults.buttonColors(containerColor = tone(0x2A)),
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
                             ) {
                                 Text(stringResource(Res.string.artist_all_songs), color = Color.White)

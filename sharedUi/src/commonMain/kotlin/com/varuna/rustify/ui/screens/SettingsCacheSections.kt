@@ -69,6 +69,7 @@ import com.varuna.rustify.ui.resources.settings_import_success
 import com.varuna.rustify.ui.resources.settings_local_data
 import com.varuna.rustify.ui.resources.settings_no_mappings_export
 import com.varuna.rustify.ui.resources.settings_youtube_mappings
+import com.varuna.rustify.ui.theme.tone
 import com.varuna.rustify.ui.toast
 import com.varuna.rustify.ui.writeTextAtomically
 import kotlinx.coroutines.Dispatchers
@@ -253,7 +254,7 @@ fun CacheStorageSection() {
                             }
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)),
+                    colors = ButtonDefaults.buttonColors(containerColor = tone(0x2A)),
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(stringResource(Res.string.settings_cleanup_audio), color = Color.White)
@@ -270,7 +271,7 @@ fun CacheStorageSection() {
                         }
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)),
+                colors = ButtonDefaults.buttonColors(containerColor = tone(0x2A)),
                 modifier = Modifier.weight(1f)
             ) {
                 Text(stringResource(Res.string.settings_cleanup_images), color = Color.White)
@@ -307,12 +308,12 @@ fun LocalDataSection() {
                         }
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)),
+                colors = ButtonDefaults.buttonColors(containerColor = tone(0x2A)),
                 modifier = Modifier.weight(1f)
             ) { Text(stringResource(Res.string.settings_export), color = Color.White, fontSize = 12.sp) }
             Button(
                 onClick = importLocalLauncher,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)),
+                colors = ButtonDefaults.buttonColors(containerColor = tone(0x2A)),
                 modifier = Modifier.weight(1f)
             ) { Text(stringResource(Res.string.settings_import), color = Color.White, fontSize = 12.sp) }
         }
@@ -357,14 +358,14 @@ fun AdvancedDataSection(onNavigateMatchEditor: (() -> Unit)? = null) {
                         }
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)),
+                colors = ButtonDefaults.buttonColors(containerColor = tone(0x2A)),
                 modifier = Modifier.weight(1f)
             ) {
                 Text(stringResource(Res.string.settings_export), color = Color.White, fontSize = 12.sp)
             }
             Button(
                 onClick = importLauncher,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)),
+                colors = ButtonDefaults.buttonColors(containerColor = tone(0x2A)),
                 modifier = Modifier.weight(1f)
             ) {
                 Text(stringResource(Res.string.settings_import), color = Color.White, fontSize = 12.sp)

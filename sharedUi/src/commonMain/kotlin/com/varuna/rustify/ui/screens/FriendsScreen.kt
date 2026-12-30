@@ -52,6 +52,7 @@ import com.varuna.rustify.ui.components.AppMenuItem
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.tone
 import com.varuna.rustify.util.LinkTarget
 import com.varuna.rustify.util.deepLinkToken
 import kotlinx.coroutines.launch
@@ -157,7 +158,7 @@ internal fun SendToFriend(thing: Friends.ToSend, onDismiss: () -> Unit) {
     val ui by Friends.ui.collectAsState()
     var words by remember { mutableStateOf("") }
     val friends = ui.friends.filter { it.standing == Standing.FRIEND }
-    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Color(0xFF1E1E1E)) {
+    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = tone(0x1E)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).verticalScroll(rememberScrollState())) {
             Text(stringResource(Res.string.friends_send), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
             Text(thing.name, color = Quiet, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -409,7 +410,7 @@ private fun Chat(friend: Friend, player: PlayerController, onSearch: (String) ->
 
     Column(modifier.imePadding()) {
         SentThings.songOf(friend.now)?.let { song ->
-            Row(Modifier.fillMaxWidth().background(Color(0xFF1C1C1C)).padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().background(tone(0x1C)).padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(Res.string.friends_plays_now), color = AccentColor, fontSize = 12.sp)
                 Box(Modifier.weight(1f)) { SongCard(song, player, onSearch) }
             }
@@ -471,7 +472,7 @@ private fun Bubble(m: ChatMessage, answered: ChatMessage?, player: PlayerControl
     Column(Modifier.fillMaxWidth(), horizontalAlignment = if (m.mine) Alignment.End else Alignment.Start) {
         Column(
             Modifier.widthIn(max = 420.dp).fillMaxWidth(0.82f).wrapContentWidth(if (m.mine) Alignment.End else Alignment.Start)
-                .clip(RoundedCornerShape(16.dp)).background(if (m.mine) Color(0xFF24402E) else Color(0xFF242424))
+                .clip(RoundedCornerShape(16.dp)).background(if (m.mine) Color(0xFF24402E) else tone(0x24))
                 .clickable { open = !open }.padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
             answered?.let { Text("› " + inOneLine(it), color = Quiet, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
@@ -493,7 +494,7 @@ private fun Bubble(m: ChatMessage, answered: ChatMessage?, player: PlayerControl
         if (open) Row(verticalAlignment = Alignment.CenterVertically) {
             if (onReply != null) {
                 REACTIONS.forEach { r ->
-                    Text(r, fontSize = 20.sp, modifier = Modifier.clip(CircleShape).background(if (m.myReaction == r) Color(0xFF3A3A3A) else Color.Transparent)
+                    Text(r, fontSize = 20.sp, modifier = Modifier.clip(CircleShape).background(if (m.myReaction == r) tone(0x3A) else Color.Transparent)
                         .clickable { open = false; onReact(if (m.myReaction == r) "" else r) }.padding(6.dp))
                 }
                 IconButton({ open = false; onReply() }) { Icon(Icons.AutoMirrored.Filled.Reply, stringResource(Res.string.friends_reply), tint = Color.White, modifier = Modifier.size(20.dp)) }
@@ -517,7 +518,7 @@ private fun SongCard(song: FullTrack, player: PlayerController, onSearch: (Strin
         }.padding(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(44.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF333333)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(44.dp).clip(RoundedCornerShape(6.dp)).background(tone(0x33)), contentAlignment = Alignment.Center) {
             val cover = song.effectiveCoverUrl()
             if (cover != null) AsyncImage(cover, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             else Icon(if (known) Icons.Default.MusicNote else Icons.Default.Search, null, tint = Quiet)
@@ -542,7 +543,7 @@ private fun AboutFriend(friend: Friend, player: PlayerController, onSearch: (Str
     var leaving by remember { mutableStateOf<Boolean?>(null) }
     val taste = (friend.top?.get("taste") as? JsonPrimitive)?.contentOrNull
     val blend by produceState<TasteBlend?>(null, taste) { value = taste?.let { runCatching { CoreRequests.tasteBlend(it) }.getOrNull() } }
-    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Color(0xFF1E1E1E)) {
+    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = tone(0x1E)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).verticalScroll(rememberScrollState())) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Face(friend)

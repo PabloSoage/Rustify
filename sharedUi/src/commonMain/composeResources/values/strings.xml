@@ -1207,4 +1207,11 @@
     <string name="lyrics_give_what">LRCLIB is a free library of lyrics that many players read. “%1$s” by %2$s would be public, without your name, and cannot be taken back from here. It takes a few seconds of work from this device.</string>
     <string name="lyrics_give_yes">Publish</string>
     <string name="lyrics_give_done">Published. Thank you!</string>
+    <string name="look_theme">Theme</string>
+    <string name="look_theme_others">Themes by others</string>
+    <string name="look_theme_open">Open a file</string>
+    <string name="look_theme_save">Save as a file</string>
+    <string name="look_theme_send">Send yours</string>
+    <string name="look_theme_bad">That file is not a theme, or its text could not be read on those colours</string>
+    <string name="look_theme_none">The themes could not be fetched</string>
 </resources>

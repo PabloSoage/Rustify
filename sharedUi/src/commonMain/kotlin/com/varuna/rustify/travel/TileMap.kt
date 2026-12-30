@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.varuna.rustify.platform.httpClient
 import com.varuna.rustify.ui.LocalAppPlatform
+import com.varuna.rustify.ui.theme.tone
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -107,7 +108,7 @@ fun TileMap(
 
     Box(
         modifier
-            .background(if (dark) Color(0xFF1B1B1D) else Color(0xFFE8E4DC))
+            .background(if (dark) tone(0x1B) else Color(0xFFE8E4DC))
             .pointerInput(tiles) {
                 detectTransformGestures { centroid, pan, zoomChange, _ ->
                     userMove()

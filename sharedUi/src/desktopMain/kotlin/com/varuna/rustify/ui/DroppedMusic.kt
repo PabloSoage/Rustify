@@ -44,6 +44,7 @@ import com.varuna.rustify.platform.Log
 import com.varuna.rustify.player.PlayerController
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.ui.theme.AccentColor
+import com.varuna.rustify.ui.theme.tone
 import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.Transferable
 import java.io.File
@@ -139,8 +140,8 @@ fun BoxScope.DropHere(repo: SpotifyRepository, player: PlayerController) {
             Box(
                 Modifier.weight(1f).fillMaxHeight().dragAndDropTarget({ true }, target(place))
                     .clip(RoundedCornerShape(24.dp))
-                    .background(if (here) AccentColor.copy(alpha = 0.25f) else Color(0xFF1E1E1E))
-                    .border(2.dp, if (here) AccentColor else Color(0xFF3A3A3A), RoundedCornerShape(24.dp)),
+                    .background(if (here) AccentColor.copy(alpha = 0.25f) else tone(0x1E))
+                    .border(2.dp, if (here) AccentColor else tone(0x3A), RoundedCornerShape(24.dp)),
                 contentAlignment = Alignment.Center,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {

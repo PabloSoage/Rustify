@@ -622,7 +622,8 @@ In the menu of Home, on every platform. What one cannot do says so.
   and adaptive marquee scrolling.
 - **Spotify Canvas** — Short looping muted videos behind the cover art and controls; tap to hide the
   UI and watch full-screen. The protobuf is decoded by hand in Rust, with no extra dependency.
-- **Your colours** — The accent of your choice, the cover's or the system's, and a black background.
+- **Your colours** — The accent of your choice, the cover's or the system's, a black background, or a whole theme: some come with the app, others are sent
+  by people ([how to add yours](themes/README.md)), and any can be opened from or saved to a small file.
 - **Your size (desktop)** — Everything from 80 to 150 %, in Settings or with Ctrl and +, − or 0. The mouse wheel over the volume turns it up and down.
 - **Lyrics word by word** — Filled in as they are sung, on the whole screen, with a tap to jump to a line. They stay for
   when there is no connection, a song can be found by a line of it, and you can write and time your own.

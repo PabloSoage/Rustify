@@ -33,6 +33,17 @@ import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.ui.theme.Look
 import com.varuna.rustify.ui.theme.RustifySwitch
 import kotlin.math.roundToInt
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.semantics.Role
+import com.varuna.rustify.ui.rememberOpenTextFile
+import com.varuna.rustify.ui.rememberSaveTextFile
+import com.varuna.rustify.ui.theme.ColourTheme
+import com.varuna.rustify.ui.theme.tone
+import com.varuna.rustify.ui.toast
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /** How big everything is. Applied when the slider is let go: while it moves, it would move from under the pointer. */
@@ -54,6 +65,7 @@ internal fun SizeSettings() {
 internal fun AppearanceSettings() {
     val prefs = LocalAppPlatform.current.prefs()
     val system = LocalAppServices.current.systemAccent()
+    ThemeSettings()
     Text(stringResource(Res.string.look_colour), color = Color.White)
     FlowRow(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Look.COLOURS.forEach { colour ->
@@ -72,5 +84,64 @@ internal fun AppearanceSettings() {
     Row(Modifier.fillMaxWidth().clickable { Look.setBlack(prefs, !Look.black) }.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(Res.string.look_black), color = Color.White, modifier = Modifier.weight(1f))
         Switch(checked = Look.black, onCheckedChange = { Look.setBlack(prefs, it) }, colors = RustifySwitch.colors())
+    }
+}
+
+/** Whole palettes: the app's own, a file, and the ones people have sent. */
+@Composable
+private fun ThemeSettings() {
+    val platform = LocalAppPlatform.current
+    val prefs = platform.prefs()
+    val system = LocalAppServices.current.systemAccent()
+    val scope = rememberCoroutineScope()
+    var others by remember { mutableStateOf<List<ColourTheme>>(emptyList()) }
+    var asking by remember { mutableStateOf(false) }
+    fun wear(theme: ColourTheme?) = Look.wear(prefs, theme, system)
+    val open = rememberOpenTextFile(listOf("*/*")) { picked ->
+        val text = picked?.getOrNull()?.text ?: return@rememberOpenTextFile
+        ColourTheme.parse(text)?.let { wear(it) } ?: platform.toast(Res.string.look_theme_bad)
+    }
+    val save = rememberSaveTextFile("application/json") { done -> if (done != null) platform.toast(if (done.isSuccess) Res.string.m3u_exported else Res.string.m3u_export_failed) }
+
+    Text(stringResource(Res.string.look_theme), color = Color.White)
+    FlowRow(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ThemeChip("Rustify", ColourTheme("Rustify", "", Look.GREEN, Color(0xFF121212), Color(0xFF1E1E1E)), Look.theme == null) { wear(null) }
+        // One from a file is shown while it is worn.
+        (ColourTheme.OWN + others + listOfNotNull(Look.theme)).distinctBy { it.toJson() }.forEach { theme ->
+            ThemeChip(theme.name, theme, Look.theme == theme) { wear(theme) }
+        }
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        TextButton(enabled = !asking, onClick = {
+            asking = true
+            scope.launch {
+                try {
+                    ColourTheme.others()?.let { others = it } ?: platform.toast(Res.string.look_theme_none)
+                } finally {
+                    asking = false
+                }
+            }
+        }) { Text(stringResource(Res.string.look_theme_others)) }
+        TextButton(onClick = open) { Text(stringResource(Res.string.look_theme_open)) }
+        TextButton(onClick = {
+            val name = Look.theme?.name ?: "Rustify"
+            save("${name.filter { it.isLetterOrDigit() || it in " -_" }.ifBlank { "theme" }}.json") { ColourTheme.now(name).toJson() }
+        }) { Text(stringResource(Res.string.look_theme_save)) }
+        TextButton(onClick = { platform.openUrl(ColourTheme.HOME) }) { Text(stringResource(Res.string.look_theme_send)) }
+    }
+}
+
+@Composable
+private fun ThemeChip(name: String, theme: ColourTheme, chosen: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.clip(RoundedCornerShape(16.dp)).background(theme.background)
+            .border(if (chosen) 2.dp else 1.dp, if (chosen) theme.accent else tone(0x3A), RoundedCornerShape(16.dp))
+            .selectable(chosen, role = Role.RadioButton, onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(22.dp).clip(CircleShape).background(theme.card), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(12.dp).clip(CircleShape).background(theme.accent))
+        }
+        Text(name, color = Color.White, fontSize = 13.sp, modifier = Modifier.padding(start = 8.dp))
     }
 }

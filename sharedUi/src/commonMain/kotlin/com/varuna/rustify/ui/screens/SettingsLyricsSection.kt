@@ -43,6 +43,7 @@ import com.varuna.rustify.ui.LocalAppServices
 import com.varuna.rustify.ui.resources.Res
 import com.varuna.rustify.ui.resources.settings_lyrics_providers
 import com.varuna.rustify.ui.resources.settings_lyrics_providers_hint
+import com.varuna.rustify.ui.theme.tone
 import org.jetbrains.compose.resources.stringResource
 
 // Audio's lyrics providers: their order and which are on, over the process's LyricsChain, so what is
@@ -84,7 +85,7 @@ private fun ReorderableLyricsList(
                 Row(
                     modifier = Modifier.fillMaxWidth().height(56.dp)
                         .graphicsLayer { translationY = if (isDragging) dragOffset else 0f }
-                        .background(if (isDragging) Color(0xFF2A2A2A) else Color.Transparent)
+                        .background(if (isDragging) tone(0x2A) else Color.Transparent)
                         .pointerInput(entry.id) {
                             detectDragGesturesAfterLongPress(
                                 onDragStart = { draggingIndex = currentIndex; dragOffset = 0f },

@@ -60,6 +60,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import com.varuna.rustify.ui.theme.tone
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -126,7 +127,7 @@ fun HomeScreen(
     youtube: HomeYouTube? = null,
 ) {
     val darkBackground = AppBackground
-    val gradientColor = Color(0xFF2E2E2E)
+    val gradientColor = tone(0x2E)
 
     Box(modifier = modifier.fillMaxSize().background(darkBackground)) {
         // Aesthetic Top Gradient Background
@@ -478,7 +479,7 @@ private fun ConnectCard(title: String, body: String, action: String, onClick: ()
         modifier = Modifier
             .fillMaxWidth()
             .padding(16.dp)
-            .background(Color(0xFF1E1E1E), androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+            .background(tone(0x1E), androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
             .padding(20.dp)
     ) {
         Text(title, color = Color.White, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
@@ -497,7 +498,7 @@ private fun OfflineNotice(showingCached: Boolean, detail: String, onRetry: () ->
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
-            .background(Color(0xFF2A2A2A), androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+            .background(tone(0x2A), androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -616,7 +617,7 @@ fun ContinueListeningRow(
                             modifier = Modifier
                                 .size(140.dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(Color(0xFF2A2A2A))
+                                .background(tone(0x2A))
                         )
                         if (resumingId == session.id) {
                             Box(

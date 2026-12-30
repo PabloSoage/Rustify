@@ -3,6 +3,7 @@ package com.varuna.rustify.ui.screens
 import com.varuna.rustify.bridge.LocalAlbums
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
+import com.varuna.rustify.ui.theme.tone
 import com.varuna.rustify.ui.toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -220,7 +221,7 @@ fun AlbumScreen(
 
     val spotifyGreen = AccentColor
     val darkBackground = AppBackground
-    val gradientColor = Color(0xFF2E2E2E)
+    val gradientColor = tone(0x2E)
 
     Scaffold(
         containerColor = darkBackground,

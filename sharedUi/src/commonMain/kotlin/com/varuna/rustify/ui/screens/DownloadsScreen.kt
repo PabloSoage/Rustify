@@ -1,6 +1,7 @@
 package com.varuna.rustify.ui.screens
 
 import androidx.compose.material.icons.filled.Refresh
+import com.varuna.rustify.ui.theme.tone
 import com.varuna.rustify.util.RecentDownloads
 import com.varuna.rustify.bridge.effectiveCoverUrl
 import com.varuna.rustify.bridge.FullTrack
@@ -144,7 +145,7 @@ private fun DownloadRow(task: DownloadTask, modifier: Modifier, onRetry: (() -> 
         modifier.fillMaxWidth().clickable(enabled = task.track != null, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(56.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFF282828)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(56.dp).clip(RoundedCornerShape(4.dp)).background(tone(0x28)), contentAlignment = Alignment.Center) {
             val cover = task.track?.effectiveCoverUrl()
             if (cover != null) AsyncImage(cover, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             Box(if (cover == null) Modifier else Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
@@ -204,7 +205,7 @@ private fun DownloadRow(task: DownloadTask, modifier: Modifier, onRetry: (() -> 
                     progress = { if (task.status == DownloadStatus.DOWNLOADING) task.progress / 100f else 0f },
                     modifier = Modifier.fillMaxWidth().height(4.dp),
                     color = AccentColor,
-                    trackColor = Color(0xFF333333),
+                    trackColor = tone(0x33),
                 )
             }
         }
