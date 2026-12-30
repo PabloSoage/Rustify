@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Installs each release in TAGS (the last one if empty) on an emulator of IMAGE and opens it. Fails if one closes by itself.
+# Installs each release in TAGS (the last one if empty; "here" is the package in here/) on an emulator of IMAGE and opens it. Fails if one closes by itself.
 set -uo pipefail
-app=com.varuna.rustify
 bin=$ANDROID_HOME/cmdline-tools/latest/bin
 # The two tools do not agree on where the devices are unless they are told.
 export ANDROID_AVD_HOME=$PWD/build/avd
@@ -35,18 +34,25 @@ look() {
     fi
 }
 for tag in $TAGS; do
-    rm -rf apk && gh release download "$tag" -p '*android-x86_64.apk' -D apk || exit 1
+    rm -rf apk
+    app=com.varuna.rustify
+    if [ "$tag" = here ]; then
+        app=$app.bench
+        cp -r here apk || exit 1
+    else
+        gh release download "$tag" -p '*android-x86_64.apk' -D apk || exit 1
+    fi
     "$adb" uninstall $app >/dev/null 2>&1
     "$adb" logcat -b all -c
     "$adb" install -r apk/*.apk || { bad=1; continue; }
-    "$adb" shell am start -W -n $app/.MainActivity
+    "$adb" shell am start -W -n $app/com.varuna.rustify.MainActivity
     look "$tag-first" 45
     "$adb" shell am force-stop $app
-    "$adb" shell am start -W -n $app/.MainActivity
+    "$adb" shell am start -W -n $app/com.varuna.rustify.MainActivity
     look "$tag-again" 30
     # Without an interface, as a headset's button starts it.
     "$adb" shell am force-stop $app
-    "$adb" shell am start -W -n $app/.MainActivity >/dev/null
+    "$adb" shell am start -W -n $app/com.varuna.rustify.MainActivity >/dev/null
     "$adb" shell input keyevent KEYCODE_HOME
     "$adb" shell cmd media_session dispatch play >/dev/null 2>&1 || "$adb" shell input keyevent KEYCODE_MEDIA_PLAY
     look "$tag-behind" 20
