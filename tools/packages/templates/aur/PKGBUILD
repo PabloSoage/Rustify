@@ -22,8 +22,8 @@ sha256sums_aarch64=('{{sha256 linux-aarch64-portable.tar.gz}}')
 package() {
   install -d "$pkgdir/opt" "$pkgdir/usr/bin"
   cp -a Rustify "$pkgdir/opt/rustify"
-  # The mark of the copy that keeps its data in its own folder.
-  rm "$pkgdir/opt/rustify/portable"
+  # Not the copy that keeps its data beside it, and pacman is who renews it.
+  mv "$pkgdir/opt/rustify/portable" "$pkgdir/opt/rustify/store"
   chown -R root:root "$pkgdir/opt/rustify"
   ln -s /opt/rustify/bin/Rustify "$pkgdir/usr/bin/rustify"
   install -Dm644 rustify.desktop "$pkgdir/usr/share/applications/rustify.desktop"

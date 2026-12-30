@@ -1,6 +1,7 @@
 // sharedUi/src/desktopMain/kotlin/com/varuna/rustify/ui/DesktopSettingsSections.kt
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.platform.AppDirs
 import com.varuna.rustify.ui.screens.SettingsCard
 import com.varuna.rustify.ui.screens.SettingsTitle
 import com.varuna.rustify.ui.screens.Hint
@@ -364,7 +365,7 @@ internal fun DesktopStartupUpdateCheck(host: ShellHost, onQuit: () -> Unit = {})
                 null -> {}
             }
         }
-        if (platform.appVersion.isBlank()) return@LaunchedEffect
+        if (platform.appVersion.isBlank() || AppDirs.fromStore) return@LaunchedEffect
         if (!platform.prefs().getBoolean(DesktopSettings.CHECK_UPDATES_ON_START, true)) return@LaunchedEffect
         pending = runCatching { DesktopUpdate.check(platform.appVersion) }
             .onFailure { Log.w("DesktopUpdate", "the check on launch failed: ${it.message}") }

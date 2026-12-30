@@ -20,6 +20,9 @@ apps:
   rustify:
     command: rustify/bin/Rustify
     desktop: rustify.desktop
+    # Java asks the system for the home folder, whose hidden files a snap may not touch: it closed as it opened.
+    environment:
+      JAVA_TOOL_OPTIONS: -Djava.util.prefs.userRoot=$SNAP_USER_DATA
     extensions: [gnome]
     plugs: [network, network-bind, audio-playback, audio-record, home, opengl, password-manager-service]
     slots: [mpris]
@@ -42,5 +45,5 @@ parts:
       from=.; [ -d Rustify ] && from=Rustify
       mkdir -p "$CRAFT_PART_INSTALL/rustify"
       cp -a "$from/." "$CRAFT_PART_INSTALL/rustify/"
-      rm -f "$CRAFT_PART_INSTALL/rustify/portable"
+      mv "$CRAFT_PART_INSTALL/rustify/portable" "$CRAFT_PART_INSTALL/rustify/store"
       cp "$CRAFT_PROJECT_DIR/rustify.desktop" "$CRAFT_PART_INSTALL/"

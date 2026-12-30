@@ -72,7 +72,7 @@ jobs:
           flatpak-builder --user --install-deps-from=flathub --force-clean --disable-rofiles-fuse --repo=repo --install built io.github.pablosoage.Rustify.yml
           # It has to be there still after a while, and not have fallen.
           code=0; timeout 40 dbus-run-session -- xvfb-run -a flatpak run io.github.pablosoage.Rustify > said.txt 2>&1 || code=$?
-          tail -20 said.txt; [ "$code" = 124 ]
+          { grep -v '^[[:space:]]*at ' said.txt || true; } | tail -30; [ "$code" = 124 ]
           flatpak build-bundle repo Rustify.flatpak io.github.pablosoage.Rustify --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -104,7 +104,7 @@ jobs:
           sudo loginctl enable-linger "$USER"
           export XDG_RUNTIME_DIR="/run/user/$(id -u)" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id -u)/bus"
           code=0; systemd-run --user --pipe --wait --collect xvfb-run -a timeout 60 snap run rustify > said.txt 2>&1 || code=$?
-          tail -20 said.txt; [ "$code" = 124 ]
+          { grep -v '^[[:space:]]*at ' said.txt || true; } | tail -30; [ "$code" = 124 ]
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: snap

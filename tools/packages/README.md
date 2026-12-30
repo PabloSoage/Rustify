@@ -14,3 +14,6 @@ runs it on every release, builds and opens each package, and publishes only wher
 | Nix | `nix`, `/flake.nix` | nothing: `nix run github:PabloSoage/Rustify` |
 
 They all carry the packages of the release, not a build of their own.
+
+In the folder of the app the recipes turn the file `portable` into `store`: with it the app keeps its data where the system says and does
+not offer the package of the release.

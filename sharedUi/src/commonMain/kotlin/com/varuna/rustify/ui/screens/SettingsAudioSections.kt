@@ -433,8 +433,6 @@ fun BlocklistSection() {
     SettingsCard {
         SettingName(stringResource(Res.string.settings_blocklist))
         Hint(stringResource(Res.string.settings_blocklist_desc))
-        SettingSwitchRow(stringResource(Res.string.no_explicit), stringResource(Res.string.no_explicit_desc), lists.noExplicit) { bl.setNoExplicit(prefs, it) }
-        AiArtistsChoice()
         val now = com.varuna.rustify.platform.currentTimeMillis()
         lists.resting.filter { it.until > now }.forEach { t ->
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -456,7 +454,7 @@ fun BlocklistSection() {
                 androidx.compose.material3.TextButton(onClick = { bl.asBefore(prefs, a) }) { Text(stringResource(Res.string.settings_blocklist_unblock), color = AccentColor) }
             }
         }
-        if (lists.tracks.isEmpty() && lists.artists.isEmpty() && lists.resting.isEmpty() && lists.fewer.isEmpty()) {
+        if (lists.tracks.isEmpty() && lists.artists.isEmpty() && lists.resting.none { it.until > now } && lists.fewer.none { it.until > now }) {
             Hint(stringResource(Res.string.settings_blocklist_empty), Modifier.padding(top = 8.dp))
         }
         lists.artists.forEach { a ->
@@ -480,6 +478,8 @@ fun BlocklistSection() {
                 }
             }
         }
+        SettingSwitchRow(stringResource(Res.string.no_explicit), stringResource(Res.string.no_explicit_desc), lists.noExplicit) { bl.setNoExplicit(prefs, it) }
+        AiArtistsChoice()
     }
 }
 

@@ -25,12 +25,19 @@ object AppDirs {
     /** The portable root, when this is a portable copy; `null` for an installed one. */
     val portableRoot: File? by lazy {
         System.getenv("RUSTIFY_PORTABLE_DIR")?.takeIf { it.isNotBlank() }?.let { return@lazy File(it) }
-        // jpackage's launcher: Rustify/Rustify.exe on Windows, Rustify/bin/Rustify on Linux,
-        // Rustify.app/Contents/MacOS/Rustify on macOS. The marker sits at the folder's top.
-        val launcher = System.getProperty("jpackage.app-path")?.let(::File) ?: return@lazy null
-        generateSequence(launcher.parentFile) { it.parentFile }
-            .take(3)
-            .firstOrNull { File(it, "portable").isFile }
+        folderWith("portable")
+    }
+
+    /** A file named `store` in its place: the AUR, Nix, Flatpak or Snap put this copy here and will renew it (`tools/packages`). */
+    val fromStore: Boolean by lazy { folderWith("store") != null }
+
+    /**
+     * The app's folder, if [marker] is at its top. jpackage's launcher is Rustify/Rustify.exe on Windows,
+     * Rustify/bin/Rustify on Linux and Rustify.app/Contents/MacOS/Rustify on macOS.
+     */
+    private fun folderWith(marker: String): File? {
+        val launcher = System.getProperty("jpackage.app-path")?.let(::File) ?: return null
+        return generateSequence(launcher.parentFile) { it.parentFile }.take(3).firstOrNull { File(it, marker).isFile }
     }
 
     val portable: Boolean get() = portableRoot != null

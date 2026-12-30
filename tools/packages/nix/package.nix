@@ -21,7 +21,7 @@ stdenv.mkDerivation {
     runHook preInstall
     mkdir -p $out/opt $out/bin
     cp -a . $out/opt/rustify
-    rm -f $out/opt/rustify/portable
+    mv $out/opt/rustify/portable $out/opt/rustify/store
     install -Dm644 lib/Rustify.png $out/share/icons/hicolor/256x256/apps/rustify.png
     install -Dm644 ${../templates/linux/rustify.desktop} $out/share/applications/rustify.desktop
     runHook postInstall

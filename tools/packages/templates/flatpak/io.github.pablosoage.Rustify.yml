@@ -23,7 +23,7 @@ modules:
       strip: false
       no-debuginfo: true
     build-commands:
-      - mkdir -p /app/bin && cp -a Rustify /app/rustify && rm -f /app/rustify/portable
+      - mkdir -p /app/bin && cp -a Rustify /app/rustify && mv /app/rustify/portable /app/rustify/store
       - ln -s /app/rustify/bin/Rustify /app/bin/rustify
       - install -Dm644 io.github.pablosoage.Rustify.desktop -t /app/share/applications
       - install -Dm644 io.github.pablosoage.Rustify.metainfo.xml -t /app/share/metainfo
