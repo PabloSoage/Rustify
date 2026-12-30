@@ -1,12 +1,12 @@
 {
-  "version": "6.2.1",
-  "tag": "v6.2.1-beta",
+  "version": "6.3.0",
+  "tag": "v6.3.0-beta",
   "x86_64-linux": {
-    "url": "https://github.com/PabloSoage/Rustify/releases/download/v6.2.1-beta/rustify-6.2.1-beta-linux-x86_64-portable.tar.gz",
-    "sha256": "9eadbd61b2b7928023a9319832f474fa867056633afb660665be6c4f54c9f871"
+    "url": "https://github.com/PabloSoage/Rustify/releases/download/v6.3.0-beta/rustify-6.3.0-beta-linux-x86_64-portable.tar.gz",
+    "sha256": "5bc0bdc3b8c9c3fdb0ed230c08031f759b0435bb62eb9955ea9e49d109d424d3"
   },
   "aarch64-linux": {
-    "url": "https://github.com/PabloSoage/Rustify/releases/download/v6.2.1-beta/rustify-6.2.1-beta-linux-aarch64-portable.tar.gz",
-    "sha256": "162335014be258217c62bbe21ef67b35697a09f739063e7754c8d20baa168059"
+    "url": "https://github.com/PabloSoage/Rustify/releases/download/v6.3.0-beta/rustify-6.3.0-beta-linux-aarch64-portable.tar.gz",
+    "sha256": "d5e4141796f42e23e627033f77deafa707af7fe9ee6623ac11c1d5d61571cce4"
   }
 }
