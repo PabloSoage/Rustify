@@ -301,6 +301,11 @@ Ctrl + ↑ ↓：音量</string>
     <string name="what_song_history">認識した曲</string>
     <string name="what_song_forget">履歴から削除</string>
     <string name="appearance">外観</string>
+    <string name="look_style">スタイル</string>
+    <string name="look_css">自分の CSS</string>
+    <string name="look_css_desc">:root、.card、img、.bar を装飾できます。再生中の曲を背景にするには url(cover) と書きます。</string>
+    <string name="look_css_use">使う</string>
+    <string name="look_css_unknown">解釈できません: %1$s</string>
     <string name="look_colour">色</string>
     <string name="look_cover">ジャケットの色</string>
     <string name="look_system">システムの色</string>

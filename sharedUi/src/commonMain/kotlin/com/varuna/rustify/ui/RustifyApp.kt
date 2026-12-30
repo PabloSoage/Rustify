@@ -1,5 +1,10 @@
 package com.varuna.rustify.ui
 
+import androidx.compose.ui.draw.clip
+import com.varuna.rustify.bridge.effectiveCoverUrl
+import com.varuna.rustify.ui.theme.Look
+import com.varuna.rustify.ui.theme.rounded
+import com.varuna.rustify.ui.theme.PageBackground
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -442,7 +447,8 @@ fun RustifyApp(
     com.varuna.rustify.ui.screens.CrashPrompt()
     com.varuna.rustify.ui.screens.AppOverlays(shell, host)
 
-
+    Box(Modifier.fillMaxSize()) {
+    com.varuna.rustify.ui.theme.Backdrop(currentTrack?.effectiveCoverUrl())
     Scaffold(
         bottomBar = {
             if (isTravelScreen) return@Scaffold // Travel draws its own miniplayer over the map.
@@ -487,9 +493,12 @@ fun RustifyApp(
                     )
                 }
                 if (tabs) {
+                    val floating = Look.style.floating
                     NavigationBar(
-                        containerColor = AppBackground,
-                        contentColor = AccentColor
+                        modifier = if (floating) Modifier.navigationBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp).height(68.dp).clip(rounded(20.dp)) else Modifier,
+                        containerColor = if (floating) tone(0x2A) else PageBackground,
+                        contentColor = AccentColor,
+                        windowInsets = if (floating) WindowInsets(0, 0, 0, 0) else androidx.compose.material3.NavigationBarDefaults.windowInsets,
                     ) {
                         NavigationBarItem(
                             selected = currentScreen == Screen.Home,
@@ -580,7 +589,7 @@ fun RustifyApp(
                 }
             }
         },
-        containerColor = AppBackground,
+        containerColor = PageBackground,
         contentWindowInsets = if (isLandscape || isTravelScreen) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets
     ) { paddingValues ->
         val contentModifier = if (isLandscape) {
@@ -1236,7 +1245,7 @@ fun RustifyApp(
         if (isLandscape && isBottomNavScreen) {
             Row(modifier = contentModifier) {
                 NavigationRail(
-                    containerColor = AppBackground,
+                    containerColor = PageBackground,
                     contentColor = AccentColor,
                     modifier = Modifier.fillMaxHeight(),
                     windowInsets = WindowInsets(0, 0, 0, 0)
@@ -1310,6 +1319,7 @@ fun RustifyApp(
             }
         }
     }
+    }
 }
 
 /**
@@ -1358,7 +1368,7 @@ private fun ResumedNotice(audioPlayerService: com.varuna.rustify.player.PlayerCo
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 4.dp)
-            .background(tone(0x2A), androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+            .background(tone(0x2A), rounded(10.dp))
             .padding(horizontal = 14.dp, vertical = 2.dp)
     ) {
         Text(
@@ -1379,7 +1389,7 @@ private fun PrivateNotice() {
     val on by com.varuna.rustify.engine.PrivateSession.on.collectAsState()
     if (!on) return
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp).background(tone(0x2A), androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).padding(start = 14.dp, end = 4.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp).background(tone(0x2A), rounded(10.dp)).padding(start = 14.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Default.VisibilityOff, contentDescription = null, tint = AccentColor, modifier = Modifier.size(16.dp))

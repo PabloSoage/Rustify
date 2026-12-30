@@ -303,6 +303,11 @@ Ctrl + ↑ ↓：音量</string>
     <string name="what_song_history">已识别</string>
     <string name="what_song_forget">从历史中移除</string>
     <string name="appearance">外观</string>
+    <string name="look_style">风格</string>
+    <string name="look_css">自己的 CSS</string>
+    <string name="look_css_desc">可设置 :root、.card、img 和 .bar。用 url(cover) 可把正在播放的歌曲作为背景。</string>
+    <string name="look_css_use">使用</string>
+    <string name="look_css_unknown">无法识别：%1$s</string>
     <string name="look_colour">颜色</string>
     <string name="look_cover">跟随封面</string>
     <string name="look_system">跟随系统</string>

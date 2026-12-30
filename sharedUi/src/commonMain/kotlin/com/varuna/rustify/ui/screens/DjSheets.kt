@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/DjSheets.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.solid
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -158,7 +159,7 @@ internal fun MashupSheet(track: FullTrack, player: PlayerController, onDismiss: 
             other = null
         }
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = tone(0x1E), contentColor = Color.White) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = solid(0x1E), contentColor = Color.White) {
         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
             Text(stringResource(if (voiceOfThis) Res.string.mashup_voice_of else Res.string.mashup_music_of, track.name), Modifier.padding(horizontal = 16.dp), fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 2)
             Text(stringResource(if (voiceOfThis) Res.string.mashup_pick_music else Res.string.mashup_pick_voice), Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = Color.Gray, fontSize = 13.sp)

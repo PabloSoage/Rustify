@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -182,7 +183,7 @@ private fun CommandPalette(shell: AppShell, host: ShellHost, onDismiss: () -> Un
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
-            Modifier.padding(16.dp).widthIn(max = 620.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(tone(0x1C))
+            Modifier.padding(16.dp).widthIn(max = 620.dp).fillMaxWidth().clip(rounded(20.dp)).background(tone(0x1C))
                 .onPreviewKeyEvent {
                     if (it.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     when (it.key) {
@@ -210,7 +211,7 @@ private fun CommandPalette(shell: AppShell, host: ShellHost, onDismiss: () -> Un
             LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp).padding(bottom = 10.dp), list) {
                 itemsIndexed(found) { i, command ->
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 10.dp).clip(RoundedCornerShape(12.dp))
+                        Modifier.fillMaxWidth().padding(horizontal = 10.dp).clip(rounded(12.dp))
                             .background(if (i == chosen) Color.White.copy(alpha = 0.09f) else Color.Transparent)
                             .clickable { run(command) }.padding(horizontal = 14.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically,

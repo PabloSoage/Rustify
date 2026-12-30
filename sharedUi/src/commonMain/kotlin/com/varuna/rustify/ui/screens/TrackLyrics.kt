@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
 import com.varuna.rustify.ui.playPauseLabel
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
@@ -270,7 +271,7 @@ fun LyricsView(
         modifier = if (large) Modifier.fillMaxSize() else Modifier
             .fillMaxWidth()
             .heightIn(min = 200.dp, max = 350.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(rounded(16.dp))
             .background(Color.White.copy(alpha = 0.06f))
             .padding(horizontal = 20.dp, vertical = 16.dp)
     ) {
@@ -312,7 +313,7 @@ fun LyricsView(
                             readings = over?.getOrNull(index).orEmpty(),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .then(if (onSeek == null) Modifier else Modifier.clip(RoundedCornerShape(8.dp)).clickable { onSeek((line.timeMs - offsetMs).coerceAtLeast(0)) })
+                                .then(if (onSeek == null) Modifier else Modifier.clip(rounded(8.dp)).clickable { onSeek((line.timeMs - offsetMs).coerceAtLeast(0)) })
                                 .padding(top = if (isActive) 8.dp else 4.dp, bottom = if (!under?.getOrNull(index).isNullOrEmpty()) 0.dp else if (isActive) 8.dp else 4.dp)
                         )
                         under?.getOrNull(index)?.takeIf { it.isNotEmpty() }?.joinToString("\n")?.let { t ->

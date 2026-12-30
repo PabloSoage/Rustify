@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/PluginsSection.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.solid
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -94,7 +95,7 @@ internal fun PluginsSection(onChanged: () -> Unit) {
     looked?.let { plugin ->
         AlertDialog(
             onDismissRequest = { looked = null },
-            containerColor = tone(0x28),
+            containerColor = solid(0x28),
             title = { Text(plugin.manifest.name, color = Color.White) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

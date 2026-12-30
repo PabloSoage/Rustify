@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
+import com.varuna.rustify.ui.theme.PageBackground
 import androidx.compose.material.icons.filled.Refresh
 import com.varuna.rustify.ui.theme.tone
 import com.varuna.rustify.util.RecentDownloads
@@ -100,10 +102,10 @@ fun DownloadsScreen(
                         Icon(Icons.Default.AddLink, contentDescription = stringResource(Res.string.cd_title), tint = AccentColor)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = AppBackground)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = PageBackground)
             )
         },
-        containerColor = AppBackground,
+        containerColor = PageBackground,
         modifier = modifier
     ) { innerPadding ->
         if (tasks.isEmpty() && kept.isEmpty()) {
@@ -145,7 +147,7 @@ private fun DownloadRow(task: DownloadTask, modifier: Modifier, onRetry: (() -> 
         modifier.fillMaxWidth().clickable(enabled = task.track != null, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(56.dp).clip(RoundedCornerShape(4.dp)).background(tone(0x28)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(56.dp).clip(rounded(4.dp)).background(tone(0x28)), contentAlignment = Alignment.Center) {
             val cover = task.track?.effectiveCoverUrl()
             if (cover != null) AsyncImage(cover, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             Box(if (cover == null) Modifier else Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {

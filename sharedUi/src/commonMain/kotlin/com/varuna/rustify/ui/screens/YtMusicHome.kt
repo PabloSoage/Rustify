@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -140,7 +141,7 @@ internal fun YtmHomeFeed(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(home?.moods.orEmpty(), key = { it.id }) { m -> MoodChip(m) { openMood = m } }
-                    if (home == null) items(6) { PlaceholderBox(Modifier.width(88.dp).height(34.dp), RoundedCornerShape(8.dp)) }
+                    if (home == null) items(6) { PlaceholderBox(Modifier.width(88.dp).height(34.dp), rounded(8.dp)) }
                 }
                 IconButton(
                     enabled = !refreshing,
@@ -177,7 +178,7 @@ private fun MoodChip(mood: YtmMood, onClick: () -> Unit) {
     val accent = if (mood.color != 0L) Color(mood.color.toInt()) else Green
     Row(
         Modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(rounded(8.dp))
             .background(tone(0x24))
             .clickable(onClick = onClick)
             .height(34.dp),
@@ -286,10 +287,10 @@ private fun TrackPages(tracks: List<YtmTrack>, ranked: Boolean, currentTrackId: 
 @Composable
 private fun TrackRow(track: YtmTrack, rank: Int?, playing: Boolean, width: Dp, onClick: () -> Unit) {
     Row(
-        Modifier.width(width).height(ListRowHeight).clip(RoundedCornerShape(6.dp)).clickable(onClick = onClick).padding(horizontal = 8.dp),
+        Modifier.width(width).height(ListRowHeight).clip(rounded(6.dp)).clickable(onClick = onClick).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Cover(track.thumbnailUrl, Modifier.size(48.dp).clip(RoundedCornerShape(4.dp)), px = 144)
+        Cover(track.thumbnailUrl, Modifier.size(48.dp).clip(rounded(4.dp)), px = 144)
         if (rank != null) {
             Text(
                 "$rank",
@@ -317,7 +318,7 @@ private fun Card(
     onClick: () -> Unit
 ) {
     Column(Modifier.width(width).clickable(onClick = onClick)) {
-        Cover(image, Modifier.fillMaxWidth().aspectRatio(aspect).clip(RoundedCornerShape(8.dp)), px = 456)
+        Cover(image, Modifier.fillMaxWidth().aspectRatio(aspect).clip(rounded(8.dp)), px = 456)
         Spacer(Modifier.height(6.dp))
         Text(title, color = if (highlight) Green else Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (subtitle.isNotBlank()) {
@@ -337,7 +338,7 @@ private fun Cover(url: String, modifier: Modifier, px: Int) {
 }
 
 @Composable
-private fun PlaceholderBox(modifier: Modifier, shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(8.dp)) {
+private fun PlaceholderBox(modifier: Modifier, shape: androidx.compose.ui.graphics.Shape = rounded(8.dp)) {
     val pulse by rememberInfiniteTransition(label = "ghost").animateFloat(
         initialValue = 0.45f,
         targetValue = 0.9f,
@@ -351,15 +352,15 @@ private fun PlaceholderBox(modifier: Modifier, shape: androidx.compose.ui.graphi
 @Composable
 internal fun ShelfPlaceholder(listRows: Boolean) {
     Column(Modifier.padding(top = 18.dp)) {
-        PlaceholderBox(Modifier.padding(start = 16.dp, bottom = 12.dp).width(160.dp).height(20.dp), RoundedCornerShape(4.dp))
+        PlaceholderBox(Modifier.padding(start = 16.dp, bottom = 12.dp).width(160.dp).height(20.dp), rounded(4.dp))
         if (listRows) {
             repeat(ROWS_PER_PAGE) {
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PlaceholderBox(Modifier.size(48.dp), RoundedCornerShape(4.dp))
+                    PlaceholderBox(Modifier.size(48.dp), rounded(4.dp))
                     Column(Modifier.padding(start = 12.dp)) {
-                        PlaceholderBox(Modifier.width(180.dp).height(14.dp), RoundedCornerShape(3.dp))
+                        PlaceholderBox(Modifier.width(180.dp).height(14.dp), rounded(3.dp))
                         Spacer(Modifier.height(6.dp))
-                        PlaceholderBox(Modifier.width(110.dp).height(12.dp), RoundedCornerShape(3.dp))
+                        PlaceholderBox(Modifier.width(110.dp).height(12.dp), rounded(3.dp))
                     }
                 }
             }

@@ -1,6 +1,8 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/ReportProblem.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
+import com.varuna.rustify.ui.theme.solid
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -64,7 +66,7 @@ fun CrashPrompt() {
     var reporting by remember { mutableStateOf(false) }
     if (asking) AlertDialog(
         onDismissRequest = { asking = false; ProblemReport.forgetCrash(platform) },
-        containerColor = tone(0x1E),
+        containerColor = solid(0x1E),
         title = { Text(stringResource(Res.string.report_crash_title), color = Color.White) },
         text = { Text(stringResource(Res.string.report_crash_text), color = Color.LightGray) },
         confirmButton = {
@@ -98,7 +100,7 @@ fun ReportProblemDialog(onDismiss: () -> Unit) {
     )
     Dialog(onDismissRequest = onDismiss) {
         Column(
-            Modifier.widthIn(max = 560.dp).clip(RoundedCornerShape(16.dp)).background(tone(0x1E))
+            Modifier.widthIn(max = 560.dp).clip(rounded(16.dp)).background(tone(0x1E))
                 .verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -110,7 +112,7 @@ fun ReportProblemDialog(onDismiss: () -> Unit) {
             SettingSwitchRow(stringResource(Res.string.report_with_log), stringResource(Res.string.report_with_log_desc), withLog) { withLog = it }
             Text(stringResource(Res.string.report_preview), color = Color.Gray, fontSize = 12.sp)
             Box(
-                Modifier.fillMaxWidth().heightIn(max = 180.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black)
+                Modifier.fillMaxWidth().heightIn(max = 180.dp).clip(rounded(8.dp)).background(Color.Black)
                     .verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState()).padding(8.dp)
             ) { Text(report, color = Color.LightGray, fontSize = 10.sp, fontFamily = FontFamily.Monospace, softWrap = false) }
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {

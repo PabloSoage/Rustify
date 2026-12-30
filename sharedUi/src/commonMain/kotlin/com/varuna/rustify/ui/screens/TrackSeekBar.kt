@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -98,7 +99,7 @@ internal fun TrackSeekBar(positionMs: Long, durationMs: Long, insight: SongInsig
         if (facts.isNotEmpty()) {
             Text(
                 facts, color = if (chords) AccentColor else Color(0xFFB8B8B8), fontSize = 12.sp, fontWeight = FontWeight.Medium,
-                modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.07f))
+                modifier = Modifier.clip(rounded(10.dp)).background(Color.White.copy(alpha = 0.07f))
                     .noRippleClickable { chords = !chords }.padding(horizontal = 10.dp, vertical = 3.dp),
             )
         }

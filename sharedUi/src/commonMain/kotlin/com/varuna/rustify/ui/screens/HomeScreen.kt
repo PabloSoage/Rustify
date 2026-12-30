@@ -1,5 +1,8 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
+import com.varuna.rustify.ui.theme.PageBackground
+import com.varuna.rustify.ui.theme.pageTop
 import com.varuna.rustify.ui.components.AppMenuDivider
 import com.varuna.rustify.ui.components.AppMenuItem
 import com.varuna.rustify.ui.components.AppMenu
@@ -126,8 +129,8 @@ fun HomeScreen(
     /** Null with YouTube Music switched off in Settings. */
     youtube: HomeYouTube? = null,
 ) {
-    val darkBackground = AppBackground
-    val gradientColor = tone(0x2E)
+    val darkBackground = PageBackground
+    val gradientColor = pageTop()
 
     Box(modifier = modifier.fillMaxSize().background(darkBackground)) {
         // Aesthetic Top Gradient Background
@@ -267,7 +270,7 @@ fun HomeScreen(
                         androidx.compose.material3.Card(
                             onClick = { showRecap = true },
                             colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = AccentColor),
-                            shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                            shape = rounded(16.dp),
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
                         ) {
                             Text(
@@ -479,7 +482,7 @@ private fun ConnectCard(title: String, body: String, action: String, onClick: ()
         modifier = Modifier
             .fillMaxWidth()
             .padding(16.dp)
-            .background(tone(0x1E), androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+            .background(tone(0x1E), rounded(12.dp))
             .padding(20.dp)
     ) {
         Text(title, color = Color.White, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
@@ -498,7 +501,7 @@ private fun OfflineNotice(showingCached: Boolean, detail: String, onRetry: () ->
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
-            .background(tone(0x2A), androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+            .background(tone(0x2A), rounded(10.dp))
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -616,14 +619,14 @@ fun ContinueListeningRow(
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .size(140.dp)
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(rounded(8.dp))
                                 .background(tone(0x2A))
                         )
                         if (resumingId == session.id) {
                             Box(
                                 modifier = Modifier
                                     .size(140.dp)
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(rounded(8.dp))
                                     .background(Color(0x99000000))
                             )
                             CircularProgressIndicator(

@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.components
 
+import com.varuna.rustify.ui.theme.solid
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -60,7 +61,7 @@ fun TrackCreditsDialog(
     val green = AccentColor
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = tone(0x28),
+        containerColor = solid(0x28),
         title = { Text(stringResource(Res.string.track_menu_credits), color = Color.White) },
         text = {
             val c = credits

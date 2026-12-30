@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.components
 
+import com.varuna.rustify.ui.theme.solid
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -69,7 +70,7 @@ fun EditTagsDialog(trackId: String, onSaved: () -> Unit, onDismiss: () -> Unit) 
     }
     AlertDialog(
         onDismissRequest = { if (!saving) onDismiss() },
-        containerColor = tone(0x1E),
+        containerColor = solid(0x1E),
         title = { Text(stringResource(Res.string.tags_edit), color = Color.White) },
         text = {
             val t = tags

@@ -1,5 +1,8 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
+import com.varuna.rustify.ui.theme.PageBackground
+import com.varuna.rustify.ui.theme.solid
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.clickable
@@ -197,10 +200,10 @@ fun DjScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.settings_back), tint = Color.White)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = AppBackground)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = PageBackground)
             )
         },
-        containerColor = AppBackground
+        containerColor = PageBackground
     ) { padding ->
         Column(
             modifier = Modifier
@@ -212,7 +215,7 @@ fun DjScreen(
             Spacer(Modifier.height(8.dp))
             // Compact chip for the current mode (tap to change it in Settings).
             Card(
-                colors = CardDefaults.cardColors(containerColor = tone(0x1E)),
+                colors = CardDefaults.cardColors(containerColor = solid(0x1E)),
                 shape = RoundedCornerShape(50),
                 modifier = Modifier.clickable { onOpenSettings() }
             ) {
@@ -228,8 +231,8 @@ fun DjScreen(
             Spacer(Modifier.height(16.dp))
             // ── Card: ask the DJ (request + mic + actions) ────────────────────────────────────
             Card(
-                colors = CardDefaults.cardColors(containerColor = tone(0x1E)),
-                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = solid(0x1E)),
+                shape = rounded(16.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(Modifier.padding(16.dp)) {
@@ -324,7 +327,7 @@ fun DjScreen(
             } else {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF14261A)),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = rounded(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(Modifier.padding(16.dp)) {
@@ -363,8 +366,8 @@ fun DjScreen(
             intro?.let { line ->
                 Spacer(Modifier.height(16.dp))
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = tone(0x1E)),
-                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = solid(0x1E)),
+                    shape = rounded(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -393,8 +396,8 @@ fun DjScreen(
                 )
                 Spacer(Modifier.height(8.dp))
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = tone(0x1E)),
-                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = solid(0x1E)),
+                    shape = rounded(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(Modifier.padding(vertical = 6.dp)) {

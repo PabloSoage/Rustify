@@ -1,6 +1,8 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/components/AppMenu.kt
 package com.varuna.rustify.ui.components
 
+import com.varuna.rustify.ui.theme.rounded
+import com.varuna.rustify.ui.theme.solid
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,7 +24,7 @@ import com.varuna.rustify.ui.theme.AccentColor
 /** The menu a button opens, the same everywhere. */
 @Composable
 fun AppMenu(open: Boolean, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    DropdownMenu(open, onClose, containerColor = tone(0x28), shape = RoundedCornerShape(18.dp), content = content)
+    DropdownMenu(open, onClose, containerColor = solid(0x28), shape = rounded(18.dp), content = content)
 }
 
 /** One thing to do or, with [chosen], one of several to choose. [badge] counts what is waiting there. */

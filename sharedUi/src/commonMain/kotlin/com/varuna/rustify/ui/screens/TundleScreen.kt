@@ -1,6 +1,8 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/TundleScreen.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
+import com.varuna.rustify.ui.theme.PageBackground
 import com.varuna.rustify.ui.components.Choice
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
@@ -85,14 +87,14 @@ private val Green get() = AccentColor
 /** The games: one song a day for everybody, and the ones of your own. */
 @Composable
 fun MinigamesScreen(onTundle: () -> Unit, onGuess: () -> Unit, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().background(AppBackground).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().background(PageBackground).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         GameHeader(stringResource(Res.string.minigames), onBack)
         listOf(
             Triple("Tundle", stringResource(Res.string.tundle_desc), onTundle),
             Triple(stringResource(Res.string.guess_title), stringResource(Res.string.guess_desc), onGuess),
         ).forEach { (name, what, open) ->
             Column(
-                Modifier.widthIn(max = 560.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                Modifier.widthIn(max = 560.dp).fillMaxWidth().clip(rounded(14.dp))
                     .background(Brush.linearGradient(listOf(Color(0xFF1B5E3A), tone(0x1E)))).clickable(onClick = open).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -175,7 +177,7 @@ fun TundleScreen(ytmRepo: YtMusicRepository, onPlay: (FullTrack) -> Unit, onBack
         }
     }
     Column(
-        Modifier.fillMaxSize().background(AppBackground).verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.fillMaxSize().background(PageBackground).verticalScroll(rememberScrollState()).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         val now = game
@@ -197,7 +199,7 @@ fun TundleScreen(ytmRepo: YtMusicRepository, onPlay: (FullTrack) -> Unit, onBack
                         Text(
                             if (tried) now.tries[i] ?: stringResource(Res.string.tundle_skipped) else "",
                             color = if (tried && now.tries[i] != null) Color(0xFFE57373) else Color.Gray, maxLines = 1, fontSize = 14.sp,
-                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                            modifier = Modifier.fillMaxWidth().clip(rounded(8.dp))
                                 .background(if (i == now.tries.size) tone(0x3A) else tone(0x1E)).padding(horizontal = 12.dp, vertical = 8.dp),
                         )
                     }
@@ -242,7 +244,7 @@ fun TundleScreen(ytmRepo: YtMusicRepository, onPlay: (FullTrack) -> Unit, onBack
 private fun Name(name: String, enabled: Boolean = true, onClick: () -> Unit) {
     Text(
         name, color = if (enabled) Color.White else Color.Gray, textDecoration = if (enabled) null else TextDecoration.LineThrough,
-        modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(tone(0x2A))
+        modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth().clip(rounded(10.dp)).background(tone(0x2A))
             .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 14.dp, vertical = 11.dp),
     )
 }
@@ -256,7 +258,7 @@ private fun TundleOver(game: Tundle, track: FullTrack?, onPlay: (FullTrack) -> U
     // The answer stays out of the card: whoever gets it may still be to play.
     AsyncImage(
         model = track?.effectiveCoverUrl(), contentDescription = null, contentScale = ContentScale.Crop,
-        modifier = Modifier.size(160.dp).clip(RoundedCornerShape(12.dp)).background(tone(0x2A)),
+        modifier = Modifier.size(160.dp).clip(rounded(12.dp)).background(tone(0x2A)),
     )
     Text("${game.title} — ${game.artist}", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
     if (track != null) TextButton(onClick = { onPlay(track) }) { Text(stringResource(Res.string.tundle_whole), color = Green) }
@@ -281,7 +283,7 @@ private fun TundleOver(game: Tundle, track: FullTrack?, onPlay: (FullTrack) -> U
                         Tundle.Mark.Skipped -> tone(0x1A)
                         Tundle.Mark.Wrong -> Color(0xFFE25555)
                     }
-                    Box(Modifier.size(width = 26.dp, height = (18 + i * 7).dp).clip(RoundedCornerShape(5.dp)).background(colour))
+                    Box(Modifier.size(width = 26.dp, height = (18 + i * 7).dp).clip(rounded(5.dp)).background(colour))
                 }
             }
             if (another == null) Text(stringResource(Res.string.tundle_streak, game.streak, game.longest), color = Color.White, fontSize = 15.sp)

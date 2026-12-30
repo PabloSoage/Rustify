@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -395,9 +396,9 @@ private fun RecapCard(card: RecapMusic.Card, r: Recap, active: Boolean) {
             Column(Modifier.widthIn(max = 520.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 when (card) {
                     RecapMusic.Card.MINUTES -> Minutes(r, active)
-                    RecapMusic.Card.TOP_TRACK -> r.topTrack?.let { TheOne(stringResource(Res.string.recap_top_track), it, picture, RoundedCornerShape(14.dp), active) }
+                    RecapMusic.Card.TOP_TRACK -> r.topTrack?.let { TheOne(stringResource(Res.string.recap_top_track), it, picture, rounded(14.dp), active) }
                     RecapMusic.Card.TOP_ARTIST -> r.topArtist?.let { TheOne(stringResource(Res.string.recap_top_artist), it, if (song == null) picture else picture * 0.85f, CircleShape, active) }
-                    RecapMusic.Card.TOP_TRACKS -> TopFive(stringResource(Res.string.recap_top_tracks), r.topTracks, row, RoundedCornerShape(8.dp), active)
+                    RecapMusic.Card.TOP_TRACKS -> TopFive(stringResource(Res.string.recap_top_tracks), r.topTracks, row, rounded(8.dp), active)
                     RecapMusic.Card.TOP_ARTISTS -> TopFive(stringResource(Res.string.recap_top_artists), r.topArtists, row, CircleShape, active)
                     RecapMusic.Card.TOP_ALBUMS -> Albums(r.topAlbums, if (song == null) picture else picture * 0.85f, active)
                     RecapMusic.Card.WHEN -> When(r, active)
@@ -418,10 +419,10 @@ private fun RecapCard(card: RecapMusic.Card, r: Recap, active: Boolean) {
 @Composable
 private fun Sounding(song: TopRow) {
     Row(
-        Modifier.clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.16f)).padding(8.dp),
+        Modifier.clip(rounded(14.dp)).background(Color.White.copy(alpha = 0.16f)).padding(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Picture(song.imageUrl, Modifier.size(42.dp), RoundedCornerShape(8.dp))
+        Picture(song.imageUrl, Modifier.size(42.dp), rounded(8.dp))
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f, fill = false)) {
             Text(song.name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -531,7 +532,7 @@ private fun Albums(rows: List<TopRow>, picture: Dp, active: Boolean) {
     val first = rows.firstOrNull() ?: return
     Entering(active, 0) { Heading(stringResource(Res.string.recap_top_albums)) }
     Spacer(Modifier.height(20.dp))
-    Entering(active, 1) { Picture(first.imageUrl, Modifier.size(picture * 0.85f), RoundedCornerShape(12.dp)) }
+    Entering(active, 1) { Picture(first.imageUrl, Modifier.size(picture * 0.85f), rounded(12.dp)) }
     Spacer(Modifier.height(12.dp))
     Entering(active, 2) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -545,7 +546,7 @@ private fun Albums(rows: List<TopRow>, picture: Dp, active: Boolean) {
             rows.drop(1).forEachIndexed { i, row ->
                 Entering(active, i + 3, Modifier.weight(1f, fill = false).widthIn(max = 110.dp)) {
                     Column {
-                        Picture(row.imageUrl, Modifier.fillMaxWidth().aspectRatio(1f), RoundedCornerShape(8.dp))
+                        Picture(row.imageUrl, Modifier.fillMaxWidth().aspectRatio(1f), rounded(8.dp))
                         Text(row.name, color = Color.White, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
                     }
                 }
@@ -608,7 +609,7 @@ private fun Summary(r: Recap, picture: Dp, active: Boolean) {
     Entering(active, 0) { Heading(stringResource(Res.string.recap_yours, r.year)) }
     Spacer(Modifier.height(16.dp))
     val face = r.topArtist?.imageUrl?.takeIf { it.isNotBlank() } ?: r.topTrack?.imageUrl.orEmpty()
-    Entering(active, 1) { Picture(face, Modifier.size(picture), RoundedCornerShape(12.dp)) }
+    Entering(active, 1) { Picture(face, Modifier.size(picture), rounded(12.dp)) }
     Spacer(Modifier.height(18.dp))
     Entering(active, 2) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {

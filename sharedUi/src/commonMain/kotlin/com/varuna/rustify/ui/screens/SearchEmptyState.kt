@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.material.icons.filled.Construction
 import androidx.compose.material.icons.filled.SportsEsports
@@ -154,7 +155,7 @@ private fun CategoryTile(cat: SearchCategory, onClick: (SearchCategory) -> Unit,
     Box(
         modifier = modifier
             .height(76.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(rounded(8.dp))
             .background(Brush.linearGradient(listOf(cat.color, cat.color.copy(alpha = 0.55f))))
             .clickable { onClick(cat) }
             .padding(12.dp)
@@ -173,7 +174,7 @@ private fun CategoryTile(cat: SearchCategory, onClick: (SearchCategory) -> Unit,
 @Composable
 private fun RecentRow(item: Recent, onClick: () -> Unit, onRemove: () -> Unit, modifier: Modifier) {
     val query = item.kind == Recent.Kind.QUERY
-    val shape = if (query || item.kind == Recent.Kind.ARTIST) CircleShape else RoundedCornerShape(6.dp)
+    val shape = if (query || item.kind == Recent.Kind.ARTIST) CircleShape else rounded(6.dp)
     Row(
         modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 16.dp, end = 4.dp, top = 5.dp, bottom = 5.dp),
         verticalAlignment = Alignment.CenterVertically,

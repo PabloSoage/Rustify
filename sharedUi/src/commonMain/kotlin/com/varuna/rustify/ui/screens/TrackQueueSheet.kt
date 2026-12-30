@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
+import com.varuna.rustify.ui.theme.solid
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.runtime.rememberUpdatedState
 import com.varuna.rustify.player.QueueRowKeys
@@ -92,7 +94,7 @@ fun QueueBottomSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = tone(0x1E),
+        containerColor = solid(0x1E),
         contentColor = Color.White
     ) {
         Column(
@@ -234,7 +236,7 @@ fun QueueBottomSheet(
                 ) {
                     val imgUrl = current.album?.images?.minByOrNull { it.width ?: 999 }?.url
                     Surface(
-                        modifier = Modifier.size(44.dp).clip(RoundedCornerShape(4.dp)),
+                        modifier = Modifier.size(44.dp).clip(rounded(4.dp)),
                         color = Color.DarkGray
                     ) {
                         if (!imgUrl.isNullOrEmpty()) {
@@ -451,7 +453,7 @@ fun QueueBottomSheet(
 
                                         val imgUrl = track.album?.images?.minByOrNull { it.width ?: 999 }?.url
                                         Surface(
-                                            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(4.dp)),
+                                            modifier = Modifier.size(40.dp).clip(rounded(4.dp)),
                                             color = Color.DarkGray
                                         ) {
                                             if (!imgUrl.isNullOrEmpty()) {

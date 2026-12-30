@@ -303,6 +303,11 @@ Ctrl + ↑ ↓: volume</string>
     <string name="what_song_history">Recognised</string>
     <string name="what_song_forget">Remove from the history</string>
     <string name="appearance">Appearance</string>
+    <string name="look_style">Style</string>
+    <string name="look_css">Your own CSS</string>
+    <string name="look_css_desc">Dress :root, .card, img and .bar. The song playing behind everything is url(cover).</string>
+    <string name="look_css_use">Use it</string>
+    <string name="look_css_unknown">not understood: %1$s</string>
     <string name="look_colour">Colour</string>
     <string name="look_cover">From the cover</string>
     <string name="look_system">The system’s</string>

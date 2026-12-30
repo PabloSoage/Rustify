@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/CarScreen.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -79,7 +80,7 @@ internal fun CarScreen(host: ShellHost, onLeave: () -> Unit) {
 
         @Composable
         fun Song(modifier: Modifier) = Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            AsyncImage(song?.effectiveCoverUrl(), null, Modifier.weight(1f, fill = false).aspectRatio(1f).clip(RoundedCornerShape(20.dp)).background(tone(0x22)), contentScale = ContentScale.Crop)
+            AsyncImage(song?.effectiveCoverUrl(), null, Modifier.weight(1f, fill = false).aspectRatio(1f).clip(rounded(20.dp)).background(tone(0x22)), contentScale = ContentScale.Crop)
             Text(said.ifEmpty { song?.name.orEmpty() }, Modifier.padding(top = 12.dp), color = Color.White, fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             Text(song?.artists.orEmpty().joinToString(", ") { it.name }, color = Color.LightGray, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -115,7 +116,7 @@ internal fun CarScreen(host: ShellHost, onLeave: () -> Unit) {
             if (lists.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
                 lists.distinct().take(12).forEach { name ->
                     Text(
-                        name, Modifier.clip(RoundedCornerShape(18.dp)).background(tone(0x2A)).clickable { scope.launch { play(host, name) } }.padding(horizontal = 22.dp, vertical = 20.dp),
+                        name, Modifier.clip(rounded(18.dp)).background(tone(0x2A)).clickable { scope.launch { play(host, name) } }.padding(horizontal = 22.dp, vertical = 20.dp),
                         color = Color.White, fontSize = 18.sp, maxLines = 1,
                     )
                 }

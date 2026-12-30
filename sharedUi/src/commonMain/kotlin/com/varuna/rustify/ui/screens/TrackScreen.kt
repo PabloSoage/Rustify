@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
+import com.varuna.rustify.ui.theme.PageBackground
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.bridge.TrackRef
@@ -242,7 +244,7 @@ fun TrackScreen(
     }
 
     val spotifyGreen = AccentColor
-    val darkBackground = AppBackground
+    val darkBackground = PageBackground
 
     val imgUrl = trackToShow?.effectiveCoverUrl()
 
@@ -559,7 +561,7 @@ fun TrackScreen(
                                     if (mediaTabs.size > 1) {
                                         Row(
                                             modifier = Modifier
-                                                .clip(RoundedCornerShape(20.dp))
+                                                .clip(rounded(20.dp))
                                                 .background(Color.White.copy(alpha = 0.10f))
                                                 .padding(2.dp)
                                         ) {
@@ -571,7 +573,7 @@ fun TrackScreen(
                                                     fontSize = 12.sp,
                                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                                                     modifier = Modifier
-                                                        .clip(RoundedCornerShape(18.dp))
+                                                        .clip(rounded(18.dp))
                                                         .background(if (selected) spotifyGreen else Color.Transparent)
                                                         .clickable { mediaTab = mode }
                                                         .padding(horizontal = 12.dp, vertical = 5.dp)

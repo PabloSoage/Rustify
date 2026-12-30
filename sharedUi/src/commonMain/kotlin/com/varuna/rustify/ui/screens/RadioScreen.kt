@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.PageBackground
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
@@ -88,7 +89,7 @@ fun RadioScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(AppBackground)
+            .background(PageBackground)
     ) {
         // Top bar: back + "Radio" / seed track name.
         Row(

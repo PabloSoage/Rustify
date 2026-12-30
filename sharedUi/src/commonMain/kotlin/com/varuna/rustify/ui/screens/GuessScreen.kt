@@ -1,6 +1,8 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/GuessScreen.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
+import com.varuna.rustify.ui.theme.PageBackground
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
@@ -105,7 +107,7 @@ fun GuessScreen(onBack: () -> Unit) {
     }
 
     Column(
-        Modifier.fillMaxSize().background(AppBackground).verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.fillMaxSize().background(PageBackground).verticalScroll(rememberScrollState()).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -130,7 +132,7 @@ fun GuessScreen(onBack: () -> Unit) {
                 Box(contentAlignment = Alignment.Center) {
                 AsyncImage(
                     model = if (chosen != null) round.choices[round.right].imageUrl.ifBlank { null } else null, contentDescription = null, contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(200.dp).clip(RoundedCornerShape(12.dp)).background(tone(0x2A)),
+                    modifier = Modifier.size(200.dp).clip(rounded(12.dp)).background(tone(0x2A)),
                 )
                 if (!sounds) CircularProgressIndicator(color = AccentColor)
                 }
@@ -142,7 +144,7 @@ fun GuessScreen(onBack: () -> Unit) {
                         else -> tone(0x2A)
                     }
                     Column(
-                        Modifier.widthIn(max = 480.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(colour)
+                        Modifier.widthIn(max = 480.dp).fillMaxWidth().clip(rounded(10.dp)).background(colour)
                             .clickable(enabled = sounds && chosen == null) {
                                 chosen = i
                                 if (i == round.right) right++

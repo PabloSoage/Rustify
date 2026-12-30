@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.ui.theme.rounded
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
@@ -108,7 +109,7 @@ internal fun GlobalShortcutsSettings() {
                 },
                 color = if (hears) AccentColor else Color.White,
                 fontSize = 13.sp,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(tone(0x2E))
+                modifier = Modifier.clip(rounded(8.dp)).background(tone(0x2E))
                     .focusRequester(focus)
                     .onFocusChanged {
                         val lost = focused && !it.isFocused

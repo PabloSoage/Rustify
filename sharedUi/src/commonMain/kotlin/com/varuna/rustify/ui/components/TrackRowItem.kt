@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.components
 
+import com.varuna.rustify.ui.theme.rounded
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.graphics.graphicsLayer
@@ -136,7 +137,7 @@ fun TrackRowItem(
         Surface(
             modifier = Modifier
                 .size(44.dp)
-                .clip(RoundedCornerShape(4.dp)),
+                .clip(rounded(4.dp)),
             color = Color.DarkGray
         ) {
             if (!trackImageUrl.isNullOrEmpty()) {
@@ -182,7 +183,7 @@ fun TrackRowItem(
                     Box(
                         modifier = Modifier
                             .padding(end = 6.dp)
-                            .background(Color.Gray.copy(alpha = 0.6f), RoundedCornerShape(2.dp))
+                            .background(Color.Gray.copy(alpha = 0.6f), rounded(2.dp))
                             .padding(horizontal = 4.dp, vertical = 1.dp)
                     ) {
                         Text(
@@ -224,7 +225,7 @@ fun TrackRowItem(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(rounded(20.dp))
                     .clickable(
                         indication = null,
                         interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }

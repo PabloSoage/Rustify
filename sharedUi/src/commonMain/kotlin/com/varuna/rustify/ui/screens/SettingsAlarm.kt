@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.solid
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -59,7 +60,7 @@ internal fun AlarmSettings() {
     if (picking) {
         val picker = rememberTimePickerState(alarm.at / 60, alarm.at % 60, is24Hour = true)
         AlertDialog(
-            onDismissRequest = { picking = false }, containerColor = tone(0x1E),
+            onDismissRequest = { picking = false }, containerColor = solid(0x1E),
             text = { TimeInput(picker) },
             confirmButton = { TextButton(onClick = { picking = false; set(alarm.copy(on = true, at = picker.hour * 60 + picker.minute)) }) { Text(stringResource(Res.string.ok)) } },
             dismissButton = { TextButton(onClick = { picking = false }) { Text(stringResource(Res.string.cancel)) } },

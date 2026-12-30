@@ -31,8 +31,8 @@ fun RustifyTheme(
             secondary = accent,
             tertiary = accent,
             background = background,
-            surface = DarkSurface,
-            surfaceVariant = DarkSurfaceVariant,
+            surface = solid(0x28),
+            surfaceVariant = solid(0x3E),
             onPrimary = OnAccent,
             onSecondary = OnAccent,
             onTertiary = OnAccent,
@@ -43,33 +43,35 @@ fun RustifyTheme(
             secondaryContainer = accent.copy(alpha = 0.32f).compositeOver(background),
             onSecondaryContainer = LightText,
             // Menus, sheets and dialogs.
-            surfaceContainerLow = tone(0x1E),
-            surfaceContainer = DarkSurface,
-            surfaceContainerHigh = tone(0x23),
-            surfaceContainerHighest = tone(0x2E),
+            surfaceContainerLow = solid(0x1E),
+            surfaceContainer = solid(0x28),
+            surfaceContainerHigh = solid(0x23),
+            surfaceContainerHighest = solid(0x2E),
             outline = Color(0xFF5A5A5A),
-            outlineVariant = tone(0x3A),
+            outlineVariant = solid(0x3A),
         )
     }
 
     val real = LocalDensity.current
-    val scaled = if (Look.size == 100 || LocalAppPlatform.current.kind != AppPlatform.Kind.DESKTOP) real
-        else remember(real, Look.size) { Density(real.density * Look.size / 100f, real.fontScale) }
+    val whole = if (Look.size == 100 || LocalAppPlatform.current.kind != AppPlatform.Kind.DESKTOP) 100 else Look.size
+    val style = Look.style
+    val scaled = if (whole == 100 && style.letter == 1f) real
+        else remember(real, whole, style.letter) { Density(real.density * whole / 100f, real.fontScale * style.letter) }
     CompositionLocalProvider(LocalDensity provides scaled) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = Typography,
-            shapes = SHAPES,
+            typography = remember(style.font) { typographyIn(style.font) },
+            shapes = remember(style.round) { shapesOf(style.round) },
             content = content
         )
     }
 }
 
 /** Menus and text fields, chips, and then the larger ones. */
-private val SHAPES = Shapes(
-    extraSmall = RoundedCornerShape(14.dp),
-    small = RoundedCornerShape(50),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(24.dp),
+private fun shapesOf(round: Float) = Shapes(
+    extraSmall = RoundedCornerShape(14.dp * round),
+    small = if (round == 0f) RoundedCornerShape(0.dp) else RoundedCornerShape(50),
+    medium = RoundedCornerShape(16.dp * round),
+    large = RoundedCornerShape(20.dp * round),
+    extraLarge = RoundedCornerShape(24.dp * round),
 )

@@ -3,6 +3,8 @@
 
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
+import com.varuna.rustify.ui.theme.PageBackground
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.clickable
@@ -84,7 +86,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 private val Green get() = AccentColor
-private val Dark get() = AppBackground
+private val Dark get() = PageBackground
 
 /** The country the device is set to, two letters, or empty when its language names none. */
 private fun homeCountry(): String =
@@ -139,7 +141,7 @@ private fun SearchBox(hint: String, onText: (String) -> Unit) {
         onText(typed.trim())
     }
     OutlinedTextField(
-        typed, { typed = it }, placeholder = { Text(hint) }, singleLine = true, shape = RoundedCornerShape(24.dp),
+        typed, { typed = it }, placeholder = { Text(hint) }, singleLine = true, shape = rounded(24.dp),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { onText(typed.trim()) }),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
     )

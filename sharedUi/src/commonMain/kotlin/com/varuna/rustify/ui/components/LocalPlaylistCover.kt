@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.components
 
+import com.varuna.rustify.ui.theme.rounded
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,7 +34,7 @@ import com.varuna.rustify.bridge.FullTrack
 fun LocalPlaylistCover(
     tracks: List<FullTrack>,
     modifier: Modifier = Modifier,
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(4.dp),
+    shape: androidx.compose.ui.graphics.Shape = rounded(4.dp),
     placeholderFontSize: TextUnit = 22.sp
 ) {
     val covers = remember(tracks) {

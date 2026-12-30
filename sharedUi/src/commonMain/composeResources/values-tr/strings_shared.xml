@@ -291,6 +291,11 @@ Ctrl + ↑ ↓: ses düzeyi</string>
     <string name="what_song_history">Tanınanlar</string>
     <string name="what_song_forget">Geçmişten kaldır</string>
     <string name="appearance">Görünüm</string>
+    <string name="look_style">Biçem</string>
+    <string name="look_css">Kendi CSS’in</string>
+    <string name="look_css_desc">:root, .card, img ve .bar öğelerini giydir. Her şeyin arkasında çalan şarkı url(cover) olur.</string>
+    <string name="look_css_use">Kullan</string>
+    <string name="look_css_unknown">anlaşılmadı: %1$s</string>
     <string name="look_colour">Renk</string>
     <string name="look_cover">Kapaktan</string>
     <string name="look_system">Sisteminki</string>

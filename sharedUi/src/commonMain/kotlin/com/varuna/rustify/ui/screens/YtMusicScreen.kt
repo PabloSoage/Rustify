@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -248,7 +249,7 @@ private fun PlaylistsSection(
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)), color = Color.DarkGray) {
+                    Surface(Modifier.size(56.dp).clip(rounded(8.dp)), color = Color.DarkGray) {
                         val covers = pl.items.mapNotNull { it.thumbnailUrl.takeIf { u -> u.isNotBlank() } }.distinct().take(4)
                         if (covers.isEmpty()) {
                             Box(Modifier.fillMaxSize(), Alignment.Center) {

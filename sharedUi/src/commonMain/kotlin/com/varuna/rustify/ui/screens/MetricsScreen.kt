@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -432,7 +433,7 @@ private fun TopRowItem(index: Int, row: TopRow, maxPlays: Int) {
 
 @Composable
 private fun Cover(url: String, name: String, circle: Boolean) {
-    val shape = if (circle) CircleShape else RoundedCornerShape(4.dp)
+    val shape = if (circle) CircleShape else rounded(4.dp)
     Box(Modifier.size(40.dp).clip(shape).background(tone(0x2A)), contentAlignment = Alignment.Center) {
         if (url.isNotBlank()) {
             AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())

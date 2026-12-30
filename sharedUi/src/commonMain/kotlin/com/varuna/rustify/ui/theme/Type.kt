@@ -15,20 +15,13 @@ val Typography = Typography(
         lineHeight = 24.sp,
         letterSpacing = 0.5.sp
     )
-    /* Other default text styles to override
-    titleLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        letterSpacing = 0.sp
-    ),
-    labelSmall = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.5.sp
-    )
-    */
 )
+
+/** All of them in one letter: a text that names no style takes [Typography.bodyLarge]'s. */
+internal fun typographyIn(font: FontFamily): Typography = if (font == FontFamily.Default) Typography else with(Typography) {
+    fun TextStyle.of() = copy(fontFamily = font)
+    Typography(
+        displayLarge.of(), displayMedium.of(), displaySmall.of(), headlineLarge.of(), headlineMedium.of(), headlineSmall.of(), titleLarge.of(), titleMedium.of(),
+        titleSmall.of(), bodyLarge.of(), bodyMedium.of(), bodySmall.of(), labelLarge.of(), labelMedium.of(), labelSmall.of(),
+    )
+}

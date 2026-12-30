@@ -303,6 +303,11 @@ Ctrl + ↑ ↓: volume</string>
     <string name="what_song_history">Riconosciute</string>
     <string name="what_song_forget">Rimuovi dalla cronologia</string>
     <string name="appearance">Aspetto</string>
+    <string name="look_style">Stile</string>
+    <string name="look_css">Il tuo CSS</string>
+    <string name="look_css_desc">Vesti :root, .card, img e .bar. Il brano in ascolto, dietro a tutto, è url(cover).</string>
+    <string name="look_css_use">Usa</string>
+    <string name="look_css_unknown">non compreso: %1$s</string>
     <string name="look_colour">Colore</string>
     <string name="look_cover">Dalla copertina</string>
     <string name="look_system">Del sistema</string>

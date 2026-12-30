@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/CodeReader.kt
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.ui.theme.rounded
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -82,7 +83,7 @@ fun rememberCodeReader(title: String, take: suspend (String) -> Boolean): () -> 
                     if (refused) Text(stringResource(Res.string.code_no_camera), color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.padding(32.dp))
                     else {
                         camera({ seen = it }, { refused = true }, Modifier.fillMaxSize())
-                        Box(Modifier.fillMaxWidth(0.7f).widthIn(max = 360.dp).aspectRatio(1f).border(3.dp, AccentColor, RoundedCornerShape(24.dp)))
+                        Box(Modifier.fillMaxWidth(0.7f).widthIn(max = 360.dp).aspectRatio(1f).border(3.dp, AccentColor, rounded(24.dp)))
                     }
                 }
                 Row(Modifier.padding(8.dp)) {

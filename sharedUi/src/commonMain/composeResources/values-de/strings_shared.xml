@@ -303,6 +303,11 @@ Strg + ↑ ↓: Lautstärke</string>
     <string name="what_song_history">Erkannt</string>
     <string name="what_song_forget">Aus dem Verlauf entfernen</string>
     <string name="appearance">Aussehen</string>
+    <string name="look_style">Stil</string>
+    <string name="look_css">Eigenes CSS</string>
+    <string name="look_css_desc">Gestalte :root, .card, img und .bar. Das laufende Lied hinter allem ist url(cover).</string>
+    <string name="look_css_use">Verwenden</string>
+    <string name="look_css_unknown">nicht verstanden: %1$s</string>
     <string name="look_colour">Farbe</string>
     <string name="look_cover">Vom Cover</string>
     <string name="look_system">Vom System</string>

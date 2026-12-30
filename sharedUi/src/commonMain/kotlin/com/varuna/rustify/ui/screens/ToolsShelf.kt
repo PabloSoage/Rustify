@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/ToolsShelf.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.solid
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -164,7 +165,7 @@ internal fun ColumnScope.ConcertsTool(host: ShellHost) {
     }
     usual?.let { (artist, set) ->
         AlertDialog(
-            onDismissRequest = { usual = null }, containerColor = tone(0x1E),
+            onDismissRequest = { usual = null }, containerColor = solid(0x1E),
             title = { Text(stringResource(Res.string.setlist_usual, artist.name)) },
             text = {
                 Column {

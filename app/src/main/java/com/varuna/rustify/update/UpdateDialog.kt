@@ -1,5 +1,6 @@
 package com.varuna.rustify.update
 
+import com.varuna.rustify.ui.theme.solid
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -78,7 +79,7 @@ fun UpdateAvailableDialog(info: AppUpdate.UpdateInfo, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = { if (!downloading) onDismiss() }) {
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = tone(0x1E),
+            color = solid(0x1E),
             modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp)
         ) {
             Column(modifier = Modifier.padding(20.dp)) {

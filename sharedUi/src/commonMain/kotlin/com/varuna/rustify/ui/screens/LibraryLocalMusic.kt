@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.ui.toast
 import androidx.compose.foundation.clickable
@@ -618,7 +619,7 @@ private fun LocalPlaylistCoverGrid(tracks: List<FullTrack>) {
             .toList()
     }
     Surface(
-        modifier = Modifier.size(56.dp).clip(RoundedCornerShape(4.dp)),
+        modifier = Modifier.size(56.dp).clip(rounded(4.dp)),
         color = Color.DarkGray
     ) {
         when (covers.size) {

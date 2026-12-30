@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/LyricsCard.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -89,7 +90,7 @@ fun LyricsCardDialog(track: FullTrack, lines: List<String>, startAt: Int, onDism
     val layer = rememberGraphicsLayer()
     Dialog(onDismissRequest = onDismiss) {
         Column(
-            Modifier.widthIn(max = 420.dp).clip(RoundedCornerShape(16.dp)).background(tone(0x1E)).padding(16.dp),
+            Modifier.widthIn(max = 420.dp).clip(rounded(16.dp)).background(tone(0x1E)).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(
@@ -143,7 +144,7 @@ private fun LyricsCard(track: FullTrack, lines: List<String>, colour: Color) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             AsyncImage(
                 model = track.effectiveCoverUrl(), contentDescription = null, contentScale = ContentScale.Crop,
-                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(4.dp)).background(Color.Black.copy(alpha = 0.3f)),
+                modifier = Modifier.size(44.dp).clip(rounded(4.dp)).background(Color.Black.copy(alpha = 0.3f)),
             )
             Column {
                 Text(track.name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)

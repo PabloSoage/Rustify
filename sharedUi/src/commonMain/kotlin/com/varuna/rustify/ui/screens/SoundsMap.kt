@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -202,7 +203,7 @@ private fun DrawnMap(map: SoundsMap, player: PlayerController, modifier: Modifie
 
     Column(modifier.fillMaxSize()) {
         Box(
-            Modifier.weight(1f).fillMaxWidth().padding(12.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF101010))
+            Modifier.weight(1f).fillMaxWidth().padding(12.dp).clip(rounded(18.dp)).background(Color(0xFF101010))
                 .onSizeChanged { scene.size = it }
                 .semantics { contentDescription = told }
                 .pointerInput(drawing) {
@@ -417,7 +418,7 @@ private fun Cover(scene: SoundsScene, i: Int, middle: Boolean, named: Boolean) {
     val appears = remember { Animatable(0f) }
     LaunchedEffect(Unit) { appears.animateTo(1f, tween(220)) }
     val out = remember { FloatArray(4) }
-    val shape = RoundedCornerShape(10.dp)
+    val shape = rounded(10.dp)
     Box(
         Modifier.size(COVER).graphicsLayer {
             scene.put(i, out)
@@ -484,7 +485,7 @@ private fun Regions(map: SoundsMap, names: List<String>, open: Int?, onOpen: (In
 private fun SongCard(one: MapSong, onClose: () -> Unit, onPlay: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            coil3.compose.AsyncImage(one.song.imageUrl, contentDescription = null, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)).background(tone(0x28)))
+            coil3.compose.AsyncImage(one.song.imageUrl, contentDescription = null, modifier = Modifier.size(48.dp).clip(rounded(6.dp)).background(tone(0x28)))
             Column(Modifier.weight(1f)) {
                 Text(one.song.trackName, color = Color.White, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val more = listOfNotNull(

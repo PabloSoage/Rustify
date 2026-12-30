@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.solid
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,7 +57,7 @@ internal fun GoesWithSheet(track: FullTrack, player: PlayerController, onDismiss
         player.enqueueAll(songs)
         platform.toast(Res.string.selection_queued, songs.size)
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = tone(0x1E), contentColor = Color.White) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = solid(0x1E), contentColor = Color.White) {
         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
             Text(stringResource(Res.string.goes_with, track.name), Modifier.padding(horizontal = 16.dp), fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 2)
             known?.let { Text(factsOf(it), Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = Color.Gray, fontSize = 13.sp) }

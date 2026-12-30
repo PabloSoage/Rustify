@@ -303,6 +303,11 @@ Ctrl + ↑ ↓ : volume</string>
     <string name="what_song_history">Reconnues</string>
     <string name="what_song_forget">Retirer de l’historique</string>
     <string name="appearance">Apparence</string>
+    <string name="look_style">Style</string>
+    <string name="look_css">Votre propre CSS</string>
+    <string name="look_css_desc">Habillez :root, .card, img et .bar. Le morceau en cours, derrière tout, est url(cover).</string>
+    <string name="look_css_use">Utiliser</string>
+    <string name="look_css_unknown">non compris : %1$s</string>
     <string name="look_colour">Couleur</string>
     <string name="look_cover">Celle de la pochette</string>
     <string name="look_system">Celle du système</string>

@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui.components
 
+import com.varuna.rustify.ui.theme.rounded
+import com.varuna.rustify.ui.theme.solid
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -171,7 +173,7 @@ fun PlaylistPicker(
         }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = tone(0x1E), contentColor = Color.White) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = solid(0x1E), contentColor = Color.White) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
             Text(
                 stringResource(Res.string.track_menu_add_playlist), Modifier.padding(bottom = 12.dp),
@@ -194,7 +196,7 @@ fun PlaylistPicker(
             LazyColumn(Modifier.fillMaxHeight(0.6f)) {
                 items(playlists.orEmpty()) { playlist ->
                     PickerRow(!adding, onClick = { addTo { playlist } }) {
-                        Surface(Modifier.size(40.dp).clip(RoundedCornerShape(4.dp)), color = Color.DarkGray) {
+                        Surface(Modifier.size(40.dp).clip(rounded(4.dp)), color = Color.DarkGray) {
                             if (playlist.cover.isNullOrEmpty()) Icon(Icons.AutoMirrored.Filled.QueueMusic, null, Modifier.padding(10.dp), tint = Color.Gray)
                             else AsyncImage(playlist.cover, contentDescription = null, contentScale = ContentScale.Crop)
                         }

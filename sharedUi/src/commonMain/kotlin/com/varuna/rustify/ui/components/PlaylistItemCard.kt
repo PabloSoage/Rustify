@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.components
 
+import com.varuna.rustify.ui.theme.rounded
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -44,7 +45,7 @@ fun PlaylistItemCard(
         Surface(
             modifier = Modifier
                 .size(140.dp)
-                .clip(if (isCircle) RoundedCornerShape(70.dp) else RoundedCornerShape(8.dp)),
+                .clip(if (isCircle) RoundedCornerShape(70.dp) else rounded(8.dp)),
             color = MaterialTheme.colorScheme.surfaceVariant
         ) {
             if (!imageUrl.isNullOrEmpty()) {

@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.components
 
+import com.varuna.rustify.ui.theme.solid
 import com.varuna.rustify.ui.theme.tone
 import com.varuna.rustify.ui.toast
 import androidx.compose.foundation.clickable
@@ -131,7 +132,7 @@ fun EntityOptionsMenuBottomSheet(
         // Main entity options sheet.
         ModalBottomSheet(
             onDismissRequest = onDismiss,
-            containerColor = tone(0x1E),
+            containerColor = solid(0x1E),
             contentColor = Color.White
         ) {
             Column(

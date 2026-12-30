@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
 import com.varuna.rustify.ui.playPauseLabel
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.bridge.TrackRef
@@ -442,7 +443,7 @@ fun TrackScreenControls(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 8.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(rounded(8.dp))
                     .background(Color(0xFFCC2200).copy(alpha = 0.85f))
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -522,7 +523,7 @@ fun TrackCoverSimple(
         modifier = Modifier
             .size(size)
             .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
-            .clip(RoundedCornerShape(12.dp)),
+            .clip(rounded(12.dp)),
         color = Color.DarkGray
     ) {
         if (!imgUrl.isNullOrEmpty()) {

@@ -291,6 +291,11 @@ Ctrl + ↑ ↓: volume</string>
     <string name="what_song_history">Dikenali</string>
     <string name="what_song_forget">Hapus dari riwayat</string>
     <string name="appearance">Tampilan</string>
+    <string name="look_style">Gaya</string>
+    <string name="look_css">CSS buatanmu</string>
+    <string name="look_css_desc">Atur :root, .card, img, dan .bar. Lagu yang diputar di balik semuanya adalah url(cover).</string>
+    <string name="look_css_use">Gunakan</string>
+    <string name="look_css_unknown">tidak dipahami: %1$s</string>
     <string name="look_colour">Warna</string>
     <string name="look_cover">Dari sampul</string>
     <string name="look_system">Milik sistem</string>

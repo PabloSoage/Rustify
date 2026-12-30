@@ -1,6 +1,7 @@
 // sharedUi/src/desktopMain/kotlin/com/varuna/rustify/ui/DesktopSettingsSections.kt
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.ui.theme.rounded
 import com.varuna.rustify.platform.AppDirs
 import com.varuna.rustify.ui.screens.SettingsCard
 import com.varuna.rustify.ui.screens.SettingsTitle
@@ -272,7 +273,7 @@ internal fun DesktopMcpSection() {
                     platform.toast(copiedMsg)
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = Green),
-                shape = RoundedCornerShape(10.dp),
+                shape = rounded(10.dp),
             ) {
                 Text(stringResource(Res.string.desktop_mcp_copy_config), color = Color.Black, fontWeight = FontWeight.Bold)
             }
@@ -315,7 +316,7 @@ internal fun DesktopUpdatesSection(onQuit: () -> Unit = {}) {
             onClick = check::start,
             enabled = !check.checking,
             colors = ButtonDefaults.buttonColors(containerColor = Green),
-            shape = RoundedCornerShape(10.dp),
+            shape = rounded(10.dp),
         ) {
             if (check.checking) {
                 CircularProgressIndicator(color = Color.Black, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
@@ -559,7 +560,7 @@ internal fun DesktopUpdateDialog(
                     }
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = Green),
-                shape = RoundedCornerShape(10.dp),
+                shape = rounded(10.dp),
             ) {
                 val label = when {
                     info.file == null -> Res.string.update_open_github

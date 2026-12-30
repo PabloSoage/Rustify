@@ -1,6 +1,9 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/FriendsScreen.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
+import com.varuna.rustify.ui.theme.PageBackground
+import com.varuna.rustify.ui.theme.solid
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -159,7 +162,7 @@ internal fun SendToFriend(thing: Friends.ToSend, onDismiss: () -> Unit) {
     val ui by Friends.ui.collectAsState()
     var words by remember { mutableStateOf("") }
     val friends = ui.friends.filter { it.standing == Standing.FRIEND }
-    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = tone(0x1E)) {
+    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = solid(0x1E)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).verticalScroll(rememberScrollState())) {
             Text(stringResource(Res.string.friends_send), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
             Text(thing.name, color = Quiet, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -203,7 +206,7 @@ fun FriendsScreen(chat: String?, player: PlayerController, spotify: SpotifyRepos
     var about by remember(chat) { mutableStateOf(false) }
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        containerColor = AppBackground,
+        containerColor = PageBackground,
         topBar = {
             TopAppBar(
                 windowInsets = WindowInsets(0, 0, 0, 0),
@@ -219,7 +222,7 @@ fun FriendsScreen(chat: String?, player: PlayerController, spotify: SpotifyRepos
                 actions = {
                     if (friend != null) IconButton({ about = true }) { Icon(Icons.Default.Info, stringResource(Res.string.friends_about), tint = Color.White) }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = AppBackground),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = PageBackground),
             )
         },
     ) { padding ->
@@ -301,7 +304,7 @@ private fun FriendRow(friend: Friend, onClick: () -> Unit) {
         else -> friend.last?.let { inOneLine(it) }.orEmpty()
     }
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(vertical = 8.dp),
+        Modifier.fillMaxWidth().clip(rounded(14.dp)).clickable(onClick = onClick).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Face(friend)
@@ -452,7 +455,7 @@ private fun Chat(friend: Friend, player: PlayerController, onSearch: (String) ->
                     }
                     OutlinedTextField(
                         words, { words = it.take(4_000) }, Modifier.weight(1f), maxLines = 5,
-                        placeholder = { Text(stringResource(Res.string.friends_write)) }, shape = RoundedCornerShape(24.dp),
+                        placeholder = { Text(stringResource(Res.string.friends_write)) }, shape = rounded(24.dp),
                     )
                     IconButton(::send, enabled = words.isNotBlank()) { Icon(Icons.AutoMirrored.Filled.Send, stringResource(Res.string.friends_send_message), tint = AccentColor) }
                 }
@@ -475,7 +478,7 @@ private fun Bubble(m: ChatMessage, answered: ChatMessage?, player: PlayerControl
     Column(Modifier.fillMaxWidth(), horizontalAlignment = if (m.mine) Alignment.End else Alignment.Start) {
         Column(
             Modifier.widthIn(max = 420.dp).fillMaxWidth(0.82f).wrapContentWidth(if (m.mine) Alignment.End else Alignment.Start)
-                .clip(RoundedCornerShape(16.dp)).background(if (m.mine) Color(0xFF24402E) else tone(0x24))
+                .clip(rounded(16.dp)).background(if (m.mine) Color(0xFF24402E) else tone(0x24))
                 .clickable { open = !open }.padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
             answered?.let { Text("› " + inOneLine(it), color = Quiet, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
@@ -516,12 +519,12 @@ private fun SongCard(song: FullTrack, player: PlayerController, onSearch: (Strin
     val known = !song.id.isNullOrEmpty()
     val artist = song.artists.firstOrNull()?.name.orEmpty()
     Row(
-        Modifier.clip(RoundedCornerShape(10.dp)).clickable {
+        Modifier.clip(rounded(10.dp)).clickable {
             if (known) player.loadPlaylist(listOf(song), 0) else onSearch("${song.name} $artist".trim())
         }.padding(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(44.dp).clip(RoundedCornerShape(6.dp)).background(tone(0x33)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(44.dp).clip(rounded(6.dp)).background(tone(0x33)), contentAlignment = Alignment.Center) {
             val cover = song.effectiveCoverUrl()
             if (cover != null) AsyncImage(cover, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             else Icon(if (known) Icons.Default.MusicNote else Icons.Default.Search, null, tint = Quiet)
@@ -546,7 +549,7 @@ private fun AboutFriend(friend: Friend, player: PlayerController, onSearch: (Str
     var leaving by remember { mutableStateOf<Boolean?>(null) }
     val taste = (friend.top?.get("taste") as? JsonPrimitive)?.contentOrNull
     val blend by produceState<TasteBlend?>(null, taste) { value = taste?.let { runCatching { CoreRequests.tasteBlend(it) }.getOrNull() } }
-    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = tone(0x1E)) {
+    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = solid(0x1E)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).verticalScroll(rememberScrollState())) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Face(friend)

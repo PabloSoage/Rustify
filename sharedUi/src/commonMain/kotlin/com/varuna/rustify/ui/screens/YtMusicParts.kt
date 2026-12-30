@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
+import com.varuna.rustify.ui.theme.PageBackground
 import androidx.compose.material.icons.filled.TableChart
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
@@ -74,7 +76,7 @@ import com.varuna.rustify.util.LinkTarget
 import com.varuna.rustify.util.canonicalUrl
 
 internal val YtmGreen get() = AccentColor
-internal val YtmDark get() = AppBackground
+internal val YtmDark get() = PageBackground
 
 /** Convert a list of YTM tracks to FullTracks (id = "ytm:videoId") for the player. */
 internal fun List<YtmTrack>.toFullTracks(): List<FullTrack> = map { it.toFullTrack() }
@@ -326,7 +328,7 @@ fun YtmResultRow(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val shape = if (isCircle) CircleShape else RoundedCornerShape(4.dp)
+        val shape = if (isCircle) CircleShape else rounded(4.dp)
         Surface(Modifier.size(56.dp).clip(shape), color = Color.DarkGray) {
             if (!imageUrl.isNullOrBlank()) {
                 AsyncImage(imageUrl, title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -363,7 +365,7 @@ internal fun YtmDetailHeader(
 ) {
     Column {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.Top) {
-            val shape = if (isCircle) CircleShape else RoundedCornerShape(12.dp)
+            val shape = if (isCircle) CircleShape else rounded(12.dp)
             Surface(Modifier.size(120.dp).clip(shape), color = Color.DarkGray) {
                 if (thumbnail.isNotBlank()) {
                     AsyncImage(thumbnail, title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)

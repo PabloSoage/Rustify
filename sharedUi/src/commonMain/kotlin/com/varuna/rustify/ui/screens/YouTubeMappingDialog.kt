@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -178,7 +179,7 @@ fun YouTubeMappingDialog(
                                 AsyncImage(
                                     model = yt.thumbnailUrl,
                                     contentDescription = null,
-                                    modifier = Modifier.size(60.dp, 45.dp).clip(RoundedCornerShape(4.dp)),
+                                    modifier = Modifier.size(60.dp, 45.dp).clip(rounded(4.dp)),
                                     contentScale = ContentScale.Crop
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))

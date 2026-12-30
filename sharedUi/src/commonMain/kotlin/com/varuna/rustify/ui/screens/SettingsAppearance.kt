@@ -1,5 +1,19 @@
 package com.varuna.rustify.ui.screens
 
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.AlertDialog
+import com.varuna.rustify.ui.theme.solid
+import com.varuna.rustify.ui.theme.StyleSheet
+import com.varuna.rustify.ui.theme.Style
+import com.varuna.rustify.ui.theme.rounded
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -65,6 +79,7 @@ internal fun SizeSettings() {
 internal fun AppearanceSettings() {
     val prefs = LocalAppPlatform.current.prefs()
     val system = LocalAppServices.current.systemAccent()
+    StyleSettings()
     ThemeSettings()
     Text(stringResource(Res.string.look_colour), color = Color.White)
     FlowRow(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -85,6 +100,49 @@ internal fun AppearanceSettings() {
         Text(stringResource(Res.string.look_black), color = Color.White, modifier = Modifier.weight(1f))
         Switch(checked = Look.black, onCheckedChange = { Look.setBlack(prefs, it) }, colors = RustifySwitch.colors())
     }
+}
+
+/** The shape of the app: its own styles, and one written as a style sheet. */
+@Composable
+private fun StyleSettings() {
+    val prefs = LocalAppPlatform.current.prefs()
+    val system = LocalAppServices.current.systemAccent()
+    var writing by remember { mutableStateOf(false) }
+    Text(stringResource(Res.string.look_style), color = Color.White)
+    FlowRow(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Style.OWN.forEach { style ->
+            FilterChip(Look.style.name == style.name, { Look.dress(prefs, style, system) }, { Text(style.name) })
+        }
+        FilterChip(Look.style.name == "CSS", { writing = true }, { Text(stringResource(Res.string.look_css)) })
+    }
+    if (writing) StyleSheetDialog({ writing = false }) { Look.write(prefs, it, system) }
+}
+
+@Composable
+private fun StyleSheetDialog(onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var text by remember { mutableStateOf(Look.css.ifBlank { StyleSheet.EXAMPLE }) }
+    val problems = remember(text) { StyleSheet.read(text).problems }
+    val open = rememberOpenTextFile(listOf("*/*")) { picked -> picked?.getOrNull()?.let { text = it.text } }
+    AlertDialog(
+        onDismissRequest = onDismiss, containerColor = solid(0x1E),
+        title = { Text(stringResource(Res.string.look_css), color = Color.White) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Hint(stringResource(Res.string.look_css_desc))
+                OutlinedTextField(
+                    text, { text = it }, Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 160.dp, max = 320.dp),
+                    textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp),
+                    keyboardOptions = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false),
+                )
+                problems.forEach {
+                    val why = if (it.text == StyleSheet.UNREADABLE) stringResource(Res.string.look_theme_bad) else stringResource(Res.string.look_css_unknown, it.text)
+                    Text("${it.line}: $why", color = Color(0xFFFFB74D), fontSize = 12.sp)
+                }
+            }
+        },
+        confirmButton = { TextButton({ onSave(text); onDismiss() }) { Text(stringResource(Res.string.look_css_use)) } },
+        dismissButton = { TextButton(open) { Text(stringResource(Res.string.look_theme_open)) } },
+    )
 }
 
 /** Whole palettes: the app's own, a file, and the ones people have sent. */
@@ -134,8 +192,8 @@ private fun ThemeSettings() {
 @Composable
 private fun ThemeChip(name: String, theme: ColourTheme, chosen: Boolean, onClick: () -> Unit) {
     Row(
-        Modifier.clip(RoundedCornerShape(16.dp)).background(theme.background)
-            .border(if (chosen) 2.dp else 1.dp, if (chosen) theme.accent else tone(0x3A), RoundedCornerShape(16.dp))
+        Modifier.clip(rounded(16.dp)).background(theme.background)
+            .border(if (chosen) 2.dp else 1.dp, if (chosen) theme.accent else tone(0x3A), rounded(16.dp))
             .selectable(chosen, role = Role.RadioButton, onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

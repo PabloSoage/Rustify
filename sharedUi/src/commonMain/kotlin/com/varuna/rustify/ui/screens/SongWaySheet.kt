@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/SongWaySheet.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.solid
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -58,7 +59,7 @@ internal fun SongWaySheet(track: FullTrack, player: PlayerController, onDismiss:
     val at = if (here) state.positionMs else 0L
     fun set(new: SongWay) = notes.change(id) { it.copy(way = new.takeIf { w -> w != SongWay() }) }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = tone(0x1E), contentColor = Color.White) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = solid(0x1E), contentColor = Color.White) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(track.name, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 2)
             Hint(stringResource(Res.string.way_desc))
@@ -120,7 +121,7 @@ internal fun VersionsSheet(track: FullTrack, repo: SpotifyRepository, player: Pl
             emptyList()
         }
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = tone(0x1E), contentColor = Color.White) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = solid(0x1E), contentColor = Color.White) {
         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
             Text(stringResource(Res.string.versions_of, SongVersions.plain(track.name)), Modifier.padding(horizontal = 16.dp), fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 2)
             compared?.let {

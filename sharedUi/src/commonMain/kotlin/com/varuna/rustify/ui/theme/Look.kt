@@ -13,7 +13,7 @@ val AccentColor: Color get() = Look.accent
 val AppBackground: Color get() = if (Look.black) Color.Black else Look.theme?.background ?: Color(0xFF121212)
 
 /** One of the greys the app is drawn with, by its level (`0x1E` is a card), in the colours of the theme when there is one. */
-fun tone(level: Int): Color = Look.theme?.tone(level) ?: Color(level, level, level)
+fun tone(level: Int): Color = if (Look.style.glass && level > 0x12) Color.White.copy(alpha = (level - 0x12) * 1.5f / 0xFF) else solid(level)
 
 /**
  * How the app looks (Settings, Appearance). [accent] and [black] are snapshot state: whatever drew
@@ -32,6 +32,8 @@ object Look {
     private const val KEY_BLACK = "look_black"
     private const val KEY_SIZE = "look_size"
     private const val KEY_THEME = "look_theme"
+    private const val KEY_STYLE = "look_style"
+    private const val KEY_CSS = "look_css"
 
     /** How big everything is, in percent, where the system has no setting of its own for it: on a computer. */
     val SIZES = 80..150
@@ -58,6 +60,24 @@ object Look {
     var theme by mutableStateOf<ColourTheme?>(null)
         private set
 
+    var style by mutableStateOf(Style.OWN.first())
+        private set
+    /** The style sheet written, kept while another style is on. */
+    var css by mutableStateOf("")
+        private set
+
+    fun dress(prefs: KeyValueStore, chosen: Style, system: Color?) {
+        prefs.putString(KEY_STYLE, chosen.name)
+        style = chosen
+        wear(prefs, chosen.colours, system)
+    }
+
+    fun write(prefs: KeyValueStore, sheet: String, system: Color?) {
+        css = sheet
+        prefs.putString(KEY_CSS, sheet)
+        dress(prefs, StyleSheet.read(sheet).style, system)
+    }
+
     fun wear(prefs: KeyValueStore, chosen: ColourTheme?, system: Color?) {
         prefs.putString(KEY_THEME, chosen?.toJson().orEmpty())
         theme = chosen
@@ -65,6 +85,9 @@ object Look {
     }
 
     fun load(prefs: KeyValueStore, system: Color?) {
+        css = prefs.getString(KEY_CSS).orEmpty()
+        val worn = prefs.getString(KEY_STYLE)
+        style = Style.OWN.firstOrNull { it.name == worn } ?: if (worn == null || css.isBlank()) Style.OWN.first() else StyleSheet.read(css).style
         theme = ColourTheme.parse(prefs.getString(KEY_THEME).orEmpty())
         black = prefs.getBoolean(KEY_BLACK, false)
         size = prefs.getInt(KEY_SIZE, 100).coerceIn(SIZES)

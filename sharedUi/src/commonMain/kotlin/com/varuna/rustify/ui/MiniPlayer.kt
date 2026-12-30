@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.ui.theme.rounded
 import com.varuna.rustify.ui.theme.tone
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.LayoutDirection
@@ -96,7 +97,7 @@ fun MiniPlayer(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(rounded(14.dp))
             .background(tone(0x2A))
             .swipeSong(hasPrevious, hasNext, onSkipPrevious, onSkipNext)
             .clickable { onClick() }
@@ -114,7 +115,7 @@ fun MiniPlayer(
             Surface(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(RoundedCornerShape(4.dp)),
+                    .clip(rounded(4.dp)),
                 color = Color.DarkGray
             ) {
                 if (!imgUrl.isNullOrEmpty()) {

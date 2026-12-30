@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/OnboardingScreen.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -113,7 +114,7 @@ fun OnboardingScreen(
 /** A service and its account: what connecting brings, or whose it is once connected. */
 @Composable
 private fun Service(name: String, brings: String, connectedAs: String?, busy: Boolean, problem: String?, onConnect: () -> Unit) {
-    Column(Modifier.fillMaxWidth().background(tone(0x1E), RoundedCornerShape(12.dp)).padding(20.dp)) {
+    Column(Modifier.fillMaxWidth().background(tone(0x1E), rounded(12.dp)).padding(20.dp)) {
         Text(name, color = Color.White, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
         Spacer(Modifier.height(6.dp))
         Text(brings, color = Color.LightGray, fontSize = 13.sp)

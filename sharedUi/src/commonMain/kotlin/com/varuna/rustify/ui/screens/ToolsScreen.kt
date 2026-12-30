@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/ToolsScreen.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.PageBackground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -60,7 +61,7 @@ enum class Tool(val title: StringResource, val what: StringResource, val icon: I
 @Composable
 fun ToolsScreen(tool: Tool?, host: ShellHost, bottomPadding: Dp) {
     // Its pages are turned as the others are scrolled.
-    if (tool == Tool.DISCOVER) return Column(Modifier.fillMaxSize().background(AppBackground)) {
+    if (tool == Tool.DISCOVER) return Column(Modifier.fillMaxSize().background(PageBackground)) {
         ToolBar(stringResource(tool.title), host.back)
         Box(Modifier.weight(1f)) { DiscoverTool(host, bottomPadding) }
     }
@@ -94,7 +95,7 @@ fun ToolsScreen(tool: Tool?, host: ShellHost, bottomPadding: Dp) {
 
 @Composable
 private fun ToolPage(title: String, bottomPadding: Dp, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().background(AppBackground)) {
+    Column(Modifier.fillMaxSize().background(PageBackground)) {
         ToolBar(title, onBack)
         CompositionLocalProvider(LocalHintsWhole provides true) {
             Column(

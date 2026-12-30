@@ -303,6 +303,11 @@ Ctrl + ↑ ↓: громкость</string>
     <string name="what_song_history">Распознанные</string>
     <string name="what_song_forget">Убрать из истории</string>
     <string name="appearance">Внешний вид</string>
+    <string name="look_style">Стиль</string>
+    <string name="look_css">Свой CSS</string>
+    <string name="look_css_desc">Оформите :root, .card, img и .bar. Играющая песня позади всего — url(cover).</string>
+    <string name="look_css_use">Применить</string>
+    <string name="look_css_unknown">непонятно: %1$s</string>
     <string name="look_colour">Цвет</string>
     <string name="look_cover">С обложки</string>
     <string name="look_system">Системный</string>

@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/SettingsRoot.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.PageBackground
 import com.varuna.rustify.ui.resources.settings_between_songs
 import com.varuna.rustify.ui.theme.tone
 import org.jetbrains.compose.resources.StringResource
@@ -188,10 +189,10 @@ fun SettingsScreen(shell: AppShell, host: ShellHost) {
                     }
                 },
                 actions = { if (open == null) shell.SettingsActions(host) },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = AppBackground)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = PageBackground)
             )
         },
-        containerColor = AppBackground
+        containerColor = PageBackground
     ) { padding ->
         AnimatedContent(
             open, Modifier.fillMaxSize().padding(padding), contentKey = { it?.slot },

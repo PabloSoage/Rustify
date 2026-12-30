@@ -1,6 +1,8 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/MyDevicesScreen.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
+import com.varuna.rustify.ui.theme.solid
 import com.varuna.rustify.ui.playPauseLabel
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
@@ -109,7 +111,7 @@ private val Green get() = AccentColor
 @Composable
 fun MyDevicesDialog(onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = RoundedCornerShape(16.dp), color = Color(0xFF161616)) {
+        Surface(shape = rounded(16.dp), color = Color(0xFF161616)) {
             Column(Modifier.fillMaxWidth().heightIn(max = 620.dp).padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -241,7 +243,7 @@ private fun DeviceCard(d: DeviceStatus, ui: MyDevices.Ui) {
         value = currentTimeMillis()
     }
     Card(
-        colors = CardDefaults.cardColors(containerColor = tone(0x24)), shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = solid(0x24)), shape = rounded(12.dp),
         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
     ) {
         Column(Modifier.padding(14.dp)) {
@@ -311,7 +313,7 @@ fun PlayingElsewhereNotice() {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
-            .background(tone(0x2A), RoundedCornerShape(10.dp))
+            .background(tone(0x2A), rounded(10.dp))
             .clickable { open = true }.padding(start = 14.dp),
     ) {
         Icon(Icons.Default.Devices, contentDescription = null, tint = Green, modifier = Modifier.size(18.dp))

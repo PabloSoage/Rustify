@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/CountriesMap.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,7 +41,7 @@ internal fun CountriesMap(countries: List<TopCountries.Country>) {
     var open by remember { mutableStateOf(false) }
     val name = stringResource(Res.string.metrics_countries_map)
     BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 10.dp).semantics { contentDescription = name }) {
-        World(countries, maxWidth, Modifier.fillMaxWidth().height(minOf(maxWidth * 0.62f, 420.dp)).clip(RoundedCornerShape(8.dp)), null, moves = false) { open = true }
+        World(countries, maxWidth, Modifier.fillMaxWidth().height(minOf(maxWidth * 0.62f, 420.dp)).clip(rounded(8.dp)), null, moves = false) { open = true }
         Credits(Modifier.align(Alignment.BottomEnd))
     }
     if (open) Dialog({ open = false }, DialogProperties(usePlatformDefaultWidth = false)) {
@@ -51,7 +52,7 @@ internal fun CountriesMap(countries: List<TopCountries.Country>) {
                 Icon(Icons.Default.Close, stringResource(Res.string.settings_close), tint = Color.White)
             }
             countries.firstOrNull { it.code == picked }?.let { country ->
-                Column(Modifier.align(Alignment.BottomCenter).padding(24.dp).widthIn(max = 480.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(tone(0x1E)).padding(16.dp)) {
+                Column(Modifier.align(Alignment.BottomCenter).padding(24.dp).widthIn(max = 480.dp).fillMaxWidth().clip(rounded(12.dp)).background(tone(0x1E)).padding(16.dp)) {
                     Row {
                         Text(countryName(country.code), color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                         Text("${country.plays}", color = Color.LightGray)
@@ -88,4 +89,4 @@ private fun World(countries: List<TopCountries.Country>, width: Dp, modifier: Mo
 
 @Composable
 private fun Credits(modifier: Modifier) =
-    Text("© OpenStreetMap", modifier.padding(4.dp).background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(3.dp)).padding(horizontal = 4.dp), color = Color.LightGray, fontSize = 9.sp)
+    Text("© OpenStreetMap", modifier.padding(4.dp).background(Color.Black.copy(alpha = 0.4f), rounded(3.dp)).padding(horizontal = 4.dp), color = Color.LightGray, fontSize = 9.sp)

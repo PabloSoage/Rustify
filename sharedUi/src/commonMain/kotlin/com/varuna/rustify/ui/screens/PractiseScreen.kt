@@ -1,6 +1,8 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/PractiseScreen.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
+import com.varuna.rustify.ui.theme.PageBackground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -195,7 +197,7 @@ internal fun Practising(player: PlayerController, insight: SongInsight?, onTuner
     LaunchedEffect(Unit) { keys.requestFocus() }
 
     BoxWithConstraints(
-        Modifier.fillMaxSize().background(AppBackground)
+        Modifier.fillMaxSize().background(PageBackground)
             .onKeyEvent { it.type == KeyEventType.KeyDown && pressed(it.key) }.focusRequester(keys).focusTarget(),
     ) {
         val wide = maxWidth > 840.dp
@@ -305,9 +307,9 @@ private fun Stand(bars: List<ChartBar>, notes: List<String>, now: Int, a: Long?,
         itemsIndexed(bars) { i, bar ->
             val looped = a != null && b != null && bar.startMs >= a - 60 && bar.startMs < b - 60
             Column(
-                Modifier.clip(RoundedCornerShape(8.dp))
+                Modifier.clip(rounded(8.dp))
                     .background(if (i == now) AccentColor.copy(alpha = 0.35f) else tone(0x1E))
-                    .border(1.dp, if (looped) AccentColor else Color.Transparent, RoundedCornerShape(8.dp))
+                    .border(1.dp, if (looped) AccentColor else Color.Transparent, rounded(8.dp))
                     .clickable { onBar(i) }.heightIn(min = 58.dp).padding(horizontal = 6.dp, vertical = 4.dp),
             ) {
                 Text(bar.part?.let { stringResource(it.title()) } ?: "${i + 1}", color = if (bar.part != null) AccentColor else Color.Gray, fontSize = 10.sp, maxLines = 1)

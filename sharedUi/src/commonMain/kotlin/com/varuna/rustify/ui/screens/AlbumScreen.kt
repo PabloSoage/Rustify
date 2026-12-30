@@ -1,5 +1,8 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
+import com.varuna.rustify.ui.theme.PageBackground
+import com.varuna.rustify.ui.theme.pageTop
 import com.varuna.rustify.bridge.LocalAlbums
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
@@ -220,8 +223,8 @@ fun AlbumScreen(
         ?: albumDetails?.images?.maxByOrNull { it.width ?: 0 }?.url
 
     val spotifyGreen = AccentColor
-    val darkBackground = AppBackground
-    val gradientColor = tone(0x2E)
+    val darkBackground = PageBackground
+    val gradientColor = pageTop()
 
     Scaffold(
         containerColor = darkBackground,
@@ -316,8 +319,8 @@ fun AlbumScreen(
                             Surface(
                                 modifier = Modifier
                                     .size(200.dp)
-                                    .shadow(16.dp, RoundedCornerShape(12.dp))
-                                    .clip(RoundedCornerShape(12.dp)),
+                                    .shadow(16.dp, rounded(12.dp))
+                                    .clip(rounded(12.dp)),
                                 color = MaterialTheme.colorScheme.surfaceVariant
                             ) {
                                 if (!primaryImageUrl.isNullOrEmpty()) {

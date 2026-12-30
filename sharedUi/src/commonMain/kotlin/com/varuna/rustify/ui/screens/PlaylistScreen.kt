@@ -1,5 +1,9 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
+import com.varuna.rustify.ui.theme.PageBackground
+import com.varuna.rustify.ui.theme.pageTop
+import com.varuna.rustify.ui.theme.solid
 import androidx.compose.material.icons.filled.TableChart
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
@@ -211,8 +215,8 @@ fun PlaylistScreen(
         ?: playlistDetails?.images?.maxByOrNull { it.width ?: 0 }?.url
 
     val spotifyGreen = AccentColor
-    val darkBackground = AppBackground
-    val gradientColor = tone(0x2E)
+    val darkBackground = PageBackground
+    val gradientColor = pageTop()
 
     Scaffold(
         containerColor = darkBackground,
@@ -331,16 +335,16 @@ fun PlaylistScreen(
                                     tracks = tracks,
                                     modifier = Modifier
                                         .size(200.dp)
-                                        .shadow(16.dp, RoundedCornerShape(12.dp)),
-                                    shape = RoundedCornerShape(12.dp),
+                                        .shadow(16.dp, rounded(12.dp)),
+                                    shape = rounded(12.dp),
                                     placeholderFontSize = 64.sp
                                 )
                             } else {
                                 Surface(
                                     modifier = Modifier
                                         .size(200.dp)
-                                        .shadow(16.dp, RoundedCornerShape(12.dp))
-                                        .clip(RoundedCornerShape(12.dp)),
+                                        .shadow(16.dp, rounded(12.dp))
+                                        .clip(rounded(12.dp)),
                                     color = MaterialTheme.colorScheme.surfaceVariant
                                 ) {
                                     if (!primaryImageUrl.isNullOrEmpty()) {
@@ -754,7 +758,7 @@ fun PlaylistScreen(
         var editDesc by remember(pl?.id) { mutableStateOf(pl?.description ?: "") }
         AlertDialog(
             onDismissRequest = { showEditDialog = false },
-            containerColor = tone(0x1E),
+            containerColor = solid(0x1E),
             title = { Text(stringResource(Res.string.playlist_edit_title), color = Color.White) },
             text = {
                 Column {
@@ -824,7 +828,7 @@ fun PlaylistScreen(
         var renameText by remember(playlistId, showRenameLocalDialog) { mutableStateOf(currentName) }
         AlertDialog(
             onDismissRequest = { showRenameLocalDialog = false },
-            containerColor = tone(0x1E),
+            containerColor = solid(0x1E),
             title = { Text(stringResource(Res.string.local_playlist_rename), color = Color.White) },
             text = {
                 androidx.compose.material3.OutlinedTextField(
@@ -921,7 +925,7 @@ internal fun FindInPlaylistField(
                     }
                 }
             },
-            shape = RoundedCornerShape(12.dp),
+            shape = rounded(12.dp),
             colors = androidx.compose.material3.TextFieldDefaults.colors(
                 focusedTextColor = Color.White, unfocusedTextColor = Color.White,
                 focusedContainerColor = tone(0x24), unfocusedContainerColor = tone(0x24),

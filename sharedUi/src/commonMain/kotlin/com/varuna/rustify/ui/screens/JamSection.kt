@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/JamSection.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.solid
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -61,7 +62,7 @@ internal fun JamDialog(onDismiss: () -> Unit) {
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = tone(0x1E),
+        containerColor = solid(0x1E),
         title = { Text(stringResource(Res.string.jam_title), color = Color.White) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {

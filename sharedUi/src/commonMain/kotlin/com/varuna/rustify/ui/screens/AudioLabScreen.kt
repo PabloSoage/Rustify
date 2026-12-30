@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
+import com.varuna.rustify.ui.theme.PageBackground
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.Canvas
@@ -213,7 +215,7 @@ fun AudioLabScreen(onBack: () -> Unit) {
     }
 
     Scaffold(
-        containerColor = AppBackground,
+        containerColor = PageBackground,
         contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
@@ -224,7 +226,7 @@ fun AudioLabScreen(onBack: () -> Unit) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.settings_back), tint = Color.White)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = AppBackground)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = PageBackground)
             )
         }
     ) { padding ->
@@ -238,7 +240,7 @@ fun AudioLabScreen(onBack: () -> Unit) {
             }
 
             // CPU and path.
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(tone(0x1E)).padding(12.dp)) {
+            Column(Modifier.fillMaxWidth().clip(rounded(12.dp)).background(tone(0x1E)).padding(12.dp)) {
                 Text(stringResource(Res.string.audio_lab_cpu), color = Color.White, fontSize = 15.sp)
                 Text(
                     if (features.isEmpty()) stringResource(Res.string.audio_lab_no_arm) else features.joinToString("  "),
@@ -287,7 +289,7 @@ fun AudioLabScreen(onBack: () -> Unit) {
 
             // Waveform.
             Text(stringResource(Res.string.audio_lab_waveform), color = Color.White, fontSize = 14.sp)
-            Canvas(Modifier.fillMaxWidth().height(110.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF0A0A0A))) {
+            Canvas(Modifier.fillMaxWidth().height(110.dp).clip(rounded(8.dp)).background(Color(0xFF0A0A0A))) {
                 @Suppress("UNUSED_EXPRESSION") tick
                 val w = wave
                 val mid = size.height / 2
@@ -309,7 +311,7 @@ fun AudioLabScreen(onBack: () -> Unit) {
 
             // Spectrum.
             Text(stringResource(Res.string.audio_lab_spectrum), color = Color.White, fontSize = 14.sp)
-            Canvas(Modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF0A0A0A))) {
+            Canvas(Modifier.fillMaxWidth().height(160.dp).clip(rounded(8.dp)).background(Color(0xFF0A0A0A))) {
                 val b = bands
                 val ph = peakHold
                 val barW = size.width / BANDS
@@ -333,7 +335,7 @@ fun AudioLabScreen(onBack: () -> Unit) {
                     selected = melMode, onClick = { melMode = true }, label = { Text(stringResource(Res.string.audio_lab_spec_mel)) }
                 )
             }
-            Canvas(Modifier.fillMaxWidth().height(140.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black)) {
+            Canvas(Modifier.fillMaxWidth().height(140.dp).clip(rounded(8.dp)).background(Color.Black)) {
                 @Suppress("UNUSED_EXPRESSION") tick
                 drawImage(
                     (if (melMode) melgram else spectrogram).asImageBitmap(),
@@ -344,7 +346,7 @@ fun AudioLabScreen(onBack: () -> Unit) {
             }
 
             // Key, from the chroma of the last seconds.
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(tone(0x1E)).padding(12.dp)) {
+            Column(Modifier.fillMaxWidth().clip(rounded(12.dp)).background(tone(0x1E)).padding(12.dp)) {
                 val notes = stringResource(Res.string.audio_lab_notes).split(' ')
                 val keyKernelName = matKernels.firstOrNull { it.first == matBest }?.second.orEmpty()
                 Text(stringResource(Res.string.audio_lab_key_title), color = Color.White, fontSize = 15.sp)

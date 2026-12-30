@@ -1,6 +1,8 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/ListeningCalendar.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
+import com.varuna.rustify.ui.theme.solid
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
@@ -65,7 +67,7 @@ fun ListeningCalendar(days: ListeningDays) {
     var picked by remember(minutes) { mutableIntStateOf(minutes.lastIndex) }
     val cell = 13.dp
     val cellPx = with(LocalDensity.current) { cell.toPx() }
-    Card(colors = CardDefaults.cardColors(containerColor = tone(0x1E)), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+    Card(colors = CardDefaults.cardColors(containerColor = solid(0x1E)), shape = rounded(12.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
             Canvas(
                 Modifier.horizontalScroll(scroll).width(cell * weeks).height(cell * 7).pointerInput(minutes) {

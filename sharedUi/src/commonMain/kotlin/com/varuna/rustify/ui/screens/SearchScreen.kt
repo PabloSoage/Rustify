@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
+import com.varuna.rustify.ui.theme.PageBackground
 import androidx.compose.ui.focus.onFocusChanged
 import com.varuna.rustify.ui.components.rowClickable
 import com.varuna.rustify.ui.theme.tone
@@ -106,7 +108,7 @@ fun SearchScreen(
     onTools: () -> Unit = {},
     currentTrackId: String?
 ) {
-    val darkBackground = AppBackground
+    val darkBackground = PageBackground
     val spotifyGreen = AccentColor
     val platform = com.varuna.rustify.ui.LocalAppPlatform.current
     val focusManager = LocalFocusManager.current
@@ -210,7 +212,7 @@ fun SearchScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .onFocusChanged { typing = it.isFocused }
-                    .clip(RoundedCornerShape(24.dp)),
+                    .clip(rounded(24.dp)),
                 placeholder = {
                     Text(stringResource(Res.string.search_placeholder), color = Color.Gray, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 },
@@ -543,7 +545,7 @@ fun SearchResultRow(
         Surface(
             modifier = Modifier
                 .size(56.dp)
-                .clip(if (isCircle) RoundedCornerShape(28.dp) else RoundedCornerShape(4.dp)),
+                .clip(if (isCircle) rounded(28.dp) else rounded(4.dp)),
             color = Color.DarkGray
         ) {
             if (!imageUrl.isNullOrEmpty()) {

@@ -1,6 +1,8 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/DiscoverTool.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
+import com.varuna.rustify.ui.theme.PageBackground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -108,13 +110,13 @@ internal fun DiscoverTool(host: ShellHost, bottomPadding: Dp) {
         val cover = song.album?.images.orEmpty().maxByOrNull { it.width ?: 0 }?.url.orEmpty()
         BoxWithConstraints(Modifier.fillMaxSize()) {
             if (cover.isNotEmpty()) SoftCover(cover, 0.6f, Modifier.fillMaxSize())
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, AppBackground))))
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, PageBackground))))
             val side = minOf(maxWidth - 64.dp, maxHeight * 0.45f, 420.dp)
             Column(
                 Modifier.fillMaxSize().padding(horizontal = 24.dp).padding(bottom = bottomPadding + 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
             ) {
-                AsyncImage(cover, null, Modifier.size(side).clip(RoundedCornerShape(12.dp)).background(tone(0x2A)), contentScale = ContentScale.Crop)
+                AsyncImage(cover, null, Modifier.size(side).clip(rounded(12.dp)).background(tone(0x2A)), contentScale = ContentScale.Crop)
                 Text(song.name, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
                     song.artists.joinToString(", ") { it.name }, color = Color.LightGray, maxLines = 1, overflow = TextOverflow.Ellipsis,

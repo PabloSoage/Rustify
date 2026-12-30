@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.solid
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -125,7 +126,7 @@ private fun RuleEditor(host: ShellHost, first: Rules.Rule, onDelete: () -> Unit,
     if (picking) {
         val picker = rememberTimePickerState(rule.at / 60, rule.at % 60, is24Hour = true)
         AlertDialog(
-            onDismissRequest = { picking = false }, containerColor = tone(0x1E),
+            onDismissRequest = { picking = false }, containerColor = solid(0x1E),
             text = { TimeInput(picker) },
             confirmButton = { TextButton({ picking = false; rule = rule.copy(at = picker.hour * 60 + picker.minute) }) { Text(stringResource(Res.string.ok)) } },
             dismissButton = { TextButton({ picking = false }) { Text(stringResource(Res.string.cancel)) } },
@@ -203,7 +204,7 @@ internal fun TagDialog(tags: TagWriter, link: String, name: String, onDismiss: (
         TagWriter.Outcome.FAILED -> Res.string.tag_failed
     }
     AlertDialog(
-        onDismissRequest = onDismiss, containerColor = tone(0x1E),
+        onDismissRequest = onDismiss, containerColor = solid(0x1E),
         title = { Text(name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = { Text(stringResource(said)) },
         confirmButton = { TextButton(onDismiss) { Text(stringResource(if (outcome == null) Res.string.cancel else Res.string.ok)) } },

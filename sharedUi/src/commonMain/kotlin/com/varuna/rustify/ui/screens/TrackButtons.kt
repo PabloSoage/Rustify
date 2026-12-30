@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.solid
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.player.shownState
 import com.varuna.rustify.engine.SceneKind
@@ -71,7 +72,7 @@ internal fun SleepTimerButton(audioPlayerService: PlayerController) {
     if (picking) {
         val picker = androidx.compose.material3.rememberTimePickerState(0, 0, is24Hour = true)
         AlertDialog(
-            onDismissRequest = { picking = false }, containerColor = tone(0x1E),
+            onDismissRequest = { picking = false }, containerColor = solid(0x1E),
             text = { androidx.compose.material3.TimeInput(picker) },
             confirmButton = {
                 TextButton(onClick = {
@@ -102,7 +103,7 @@ internal fun SleepTimerButton(audioPlayerService: PlayerController) {
         androidx.compose.material3.DropdownMenu(
             expanded = open,
             onDismissRequest = { open = false },
-            containerColor = tone(0x1E)
+            containerColor = solid(0x1E)
         ) {
             val options = listOf(15, 30, 45, 60).map { m -> stringResource(Res.string.sleep_timer_minutes, m) to m } +
                 listOf(stringResource(Res.string.sleep_timer_track_end) to PlayerController.SLEEP_MINUTES_TRACK_END)
@@ -239,7 +240,7 @@ internal fun SpeedButton(audioPlayerService: PlayerController) {
         val clear by com.varuna.rustify.player.ClearVoice.shows.collectAsState()
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { open = false },
-            containerColor = tone(0x1E),
+            containerColor = solid(0x1E),
             title = { Text(stringResource(Res.string.playback_speed), color = Color.White) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {

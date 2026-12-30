@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/Toasts.kt
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.ui.theme.rounded
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -45,7 +46,7 @@ fun Toasts(toasts: StateFlow<ToastMessage?>, modifier: Modifier = Modifier) {
             color = Color.White,
             modifier = Modifier
                 .widthIn(max = 520.dp)
-                .background(Color(0xE6323232), RoundedCornerShape(20.dp))
+                .background(Color(0xE6323232), rounded(20.dp))
                 .padding(horizontal = 18.dp, vertical = 10.dp),
         )
     }

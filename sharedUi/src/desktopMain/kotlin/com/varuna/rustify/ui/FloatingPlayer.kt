@@ -1,6 +1,7 @@
 // sharedUi/src/desktopMain/kotlin/com/varuna/rustify/ui/FloatingPlayer.kt
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.ui.theme.rounded
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -196,7 +197,7 @@ object FloatingPlayer {
         val seek = remember(track?.id) { MiniSeek() }
         val sung by remember(lines) { derivedStateOf { lines.indexOfLast { it.timeMs <= state.value.positionMs } } }
         val hearts = rememberHearts()
-        Column(Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).background(AppBackground)) {
+        Column(Modifier.fillMaxSize().clip(rounded(12.dp)).background(AppBackground)) {
             Row(Modifier.weight(1f)) {
                 // Edge to edge: the corner is the window's own.
                 AsyncImage(

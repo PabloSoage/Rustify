@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.solid
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -296,7 +297,7 @@ fun DriveSyncSection(spotifyRepository: SpotifyRepository?, ytmRepository: YtMus
             LaunchedEffect(Unit) { cats = withContext(Dispatchers.IO) { RustifyBackup.summarize(platform, auth.device) } }
             AlertDialog(
                 onDismissRequest = { showSyncDetails = false },
-                containerColor = tone(0x1E),
+                containerColor = solid(0x1E),
                 title = { Text(stringResource(Res.string.settings_drive_details), color = Color.White) },
                 text = {
                     Column {
@@ -342,7 +343,7 @@ private fun PassphraseDialog(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = tone(0x1E),
+        containerColor = solid(0x1E),
         title = { Text(stringResource(Res.string.drive_encrypt), color = Color.White) },
         text = {
             Column {

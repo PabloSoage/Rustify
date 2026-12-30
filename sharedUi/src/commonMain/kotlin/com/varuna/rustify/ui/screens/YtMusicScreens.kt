@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
 import com.varuna.rustify.ui.theme.tone
 import com.varuna.rustify.ui.toast
 import androidx.compose.foundation.layout.Box
@@ -140,7 +141,7 @@ fun YtMusicSearchScreen(
                 value = query,
                 onValueChange = { query = it; runSearch(it) },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                shape = RoundedCornerShape(24.dp),
+                shape = rounded(24.dp),
                 placeholder = { Text(stringResource(Res.string.ytm_search_placeholder), color = Color.Gray) },
                 leadingIcon = { Icon(Icons.Default.Search, null, tint = Color.White) },
                 trailingIcon = {

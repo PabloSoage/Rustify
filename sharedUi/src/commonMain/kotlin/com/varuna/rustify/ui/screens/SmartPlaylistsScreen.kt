@@ -3,6 +3,8 @@
 
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.PageBackground
+import com.varuna.rustify.ui.theme.solid
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.clickable
@@ -93,7 +95,7 @@ fun SmartPlaylistsScreen(
 
     Scaffold(
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
-        containerColor = AppBackground,
+        containerColor = PageBackground,
         topBar = {
             TopAppBar(
                 windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
@@ -108,7 +110,7 @@ fun SmartPlaylistsScreen(
                         Icon(Icons.Default.Add, contentDescription = newName, tint = Color.White)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = AppBackground),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = PageBackground),
             )
         },
     ) { padding ->
@@ -195,7 +197,7 @@ private fun SmartEditor(start: SmartPlaylist, taken: List<String>, onDismiss: ()
     )
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = tone(0x1E),
+        containerColor = solid(0x1E),
         title = { Text(stringResource(Res.string.smart_new), color = Color.White) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {

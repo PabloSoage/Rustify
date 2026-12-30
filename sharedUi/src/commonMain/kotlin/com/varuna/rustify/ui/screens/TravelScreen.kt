@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
+import com.varuna.rustify.ui.theme.solid
 import com.varuna.rustify.ui.components.AppMenuItem
 import com.varuna.rustify.ui.components.AppMenu
 import com.varuna.rustify.ui.theme.AccentColor
@@ -465,7 +467,7 @@ fun TravelScreen(
             Spacer(Modifier.height(4.dp))
             // Chip for the fixed origin (if any), with a button to return to the current location.
             originOverride?.let { o ->
-                Surface(color = scrimColor, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+                Surface(color = scrimColor, shape = rounded(10.dp), modifier = Modifier.fillMaxWidth()) {
                     Row(
                         Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -484,7 +486,7 @@ fun TravelScreen(
                 }
                 Spacer(Modifier.height(4.dp))
             }
-            Surface(color = scrimColor, shape = RoundedCornerShape(10.dp)) {
+            Surface(color = scrimColor, shape = rounded(10.dp)) {
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
@@ -500,7 +502,7 @@ fun TravelScreen(
                             }
                         }
                     },
-                    shape = RoundedCornerShape(10.dp),
+                    shape = rounded(10.dp),
                     colors = TextFieldDefaults.colors(
                         focusedTextColor = onMapTextColor, unfocusedTextColor = onMapTextColor,
                         focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
@@ -512,7 +514,7 @@ fun TravelScreen(
             }
             if (showSuggestions && suggestions.isNotEmpty()) {
                 Spacer(Modifier.height(4.dp))
-                Surface(color = scrimColor, shape = RoundedCornerShape(10.dp)) {
+                Surface(color = scrimColor, shape = rounded(10.dp)) {
                     // Height cap: with many suggestions the list grew unbounded and covered the map and
                     // the bottom card. It is now a bounded, scrollable list.
                     LazyColumn(Modifier.fillMaxWidth().heightIn(max = 260.dp)) {
@@ -565,7 +567,7 @@ fun TravelScreen(
             val cardSub = if (isDarkMap) Color(0xFFCCCCCC) else Color(0xFF555555)
             Surface(
                 color = cardScrim,
-                shape = RoundedCornerShape(20.dp),
+                shape = rounded(20.dp),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
@@ -780,7 +782,7 @@ fun TravelScreen(
             val promptText = if (isDarkMap) Color.White else Color.Black
             Surface(
                 color = promptScrim,
-                shape = RoundedCornerShape(16.dp),
+                shape = rounded(16.dp),
                 modifier = Modifier.align(Alignment.Center).padding(20.dp)
             ) {
                 Column(Modifier.padding(16.dp)) {
@@ -826,7 +828,7 @@ fun TravelScreen(
         status?.let {
             Surface(
                 color = Color(0xCCB00020),
-                shape = RoundedCornerShape(12.dp),
+                shape = rounded(12.dp),
                 modifier = Modifier.align(Alignment.Center).padding(16.dp)
             ) {
                 Text(it, color = Color.White, fontSize = 13.sp, modifier = Modifier.padding(10.dp))
@@ -844,7 +846,7 @@ fun TravelScreen(
                 }
             }
         }
-        ModalBottomSheet(onDismissRequest = { showPicker = false }, sheetState = sheetState, containerColor = tone(0x1C)) {
+        ModalBottomSheet(onDismissRequest = { showPicker = false }, sheetState = sheetState, containerColor = solid(0x1C)) {
             ManualPickerContent(
                 likedCache = likedCache,
                 manualTracks = manualTracks,
@@ -873,7 +875,7 @@ fun TravelScreen(
         // Re-sync when the preview dependencies change.
         LaunchedEffect(previewTracks) { reorderable.clear(); reorderable.addAll(previewTracks) }
 
-        ModalBottomSheet(onDismissRequest = { showPreview = false }, sheetState = sheetState, containerColor = tone(0x1C)) {
+        ModalBottomSheet(onDismissRequest = { showPreview = false }, sheetState = sheetState, containerColor = solid(0x1C)) {
             PreviewSheetContent(
                 tracks = reorderable,
                 onPlay = { onPlayTracks(reorderable.toList()); showPreview = false },

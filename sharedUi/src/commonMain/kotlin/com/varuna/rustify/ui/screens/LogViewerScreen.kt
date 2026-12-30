@@ -2,6 +2,7 @@
 
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.PageBackground
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.ui.theme.tone
@@ -151,10 +152,10 @@ fun LogViewerScreen(
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = AppBackground)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = PageBackground)
             )
         },
-        containerColor = AppBackground
+        containerColor = PageBackground
     ) { padding ->
         Column(modifier = modifier.fillMaxSize().padding(padding)) {
 

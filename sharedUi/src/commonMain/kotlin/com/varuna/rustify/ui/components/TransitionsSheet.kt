@@ -1,6 +1,8 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/components/TransitionsSheet.kt
 package com.varuna.rustify.ui.components
 
+import com.varuna.rustify.ui.theme.rounded
+import com.varuna.rustify.ui.theme.solid
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -80,7 +82,7 @@ fun TransitionsSheet(name: String, load: suspend () -> List<FullTrack>, onDismis
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         // The waves are dragged; the sheet is not to come along.
         sheetGesturesEnabled = editing == null,
-        containerColor = tone(0x1E), contentColor = Color.White,
+        containerColor = solid(0x1E), contentColor = Color.White,
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(Res.string.transitions), style = MaterialTheme.typography.titleMedium)
@@ -186,7 +188,7 @@ private fun Waves(hand: HandMix, from: SongInsight?, to: SongInsight?, onChange:
     val beats by rememberUpdatedState(from to to)
     val accent = AccentColor
     Canvas(
-        Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(8.dp)).background(tone(0x12)).pointerInput(Unit) {
+        Modifier.fillMaxWidth().height(150.dp).clip(rounded(8.dp)).background(tone(0x12)).pointerInput(Unit) {
             var first = true
             var place = 0f
             detectHorizontalDragGestures(

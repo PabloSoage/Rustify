@@ -2,6 +2,8 @@
 
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
+import com.varuna.rustify.ui.theme.PageBackground
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Podcasts
 import androidx.compose.material.icons.filled.Forum
@@ -132,7 +134,7 @@ fun LibraryScreen(
     onSignIn: () -> Unit = {},
     currentTrackId: String?
 ) {
-    val darkBackground = AppBackground
+    val darkBackground = PageBackground
     val spotifyGreen = AccentColor
     val platform = com.varuna.rustify.ui.LocalAppPlatform.current
     // Remembered: Android answers a new store each call, and the effect below is keyed on it.
@@ -328,7 +330,7 @@ fun LibraryScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 8.dp),
-                    shape = RoundedCornerShape(24.dp),
+                    shape = rounded(24.dp),
                     placeholder = { Text(stringResource(Res.string.search_placeholder), color = Color.Gray) },
                     leadingIcon = {
                         Icon(Icons.Default.Search, contentDescription = stringResource(Res.string.nav_search), tint = Color.White)

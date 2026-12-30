@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/SpotifyHashInspectorSection.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.ui.theme.tone
 import org.jetbrains.compose.resources.stringResource
@@ -213,9 +214,9 @@ private fun HashEntryRow(operationName: String, hash: String) {
             val displayHash = if (showFullHash) hash else hash.take(8) + "…"
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(4.dp))
+                    .clip(rounded(4.dp))
                     .background(tone(0x2A))
-                    .border(1.dp, AccentColor.copy(alpha = 0.5f), RoundedCornerShape(4.dp))
+                    .border(1.dp, AccentColor.copy(alpha = 0.5f), rounded(4.dp))
                     .padding(horizontal = 6.dp, vertical = 2.dp)
             ) {
                 Text(
@@ -229,9 +230,9 @@ private fun HashEntryRow(operationName: String, hash: String) {
         } else {
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(4.dp))
+                    .clip(rounded(4.dp))
                     .background(tone(0x2A))
-                    .border(1.dp, Color(0xFFEF5350).copy(alpha = 0.5f), RoundedCornerShape(4.dp))
+                    .border(1.dp, Color(0xFFEF5350).copy(alpha = 0.5f), rounded(4.dp))
                     .padding(horizontal = 6.dp, vertical = 2.dp)
             ) {
                 Text(

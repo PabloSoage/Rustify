@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.PageBackground
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.ui.formatCount
@@ -165,7 +166,7 @@ fun ArtistScreen(
     }
 
     val spotifyGreen = AccentColor
-    val darkBackground = AppBackground
+    val darkBackground = PageBackground
 
     Scaffold(
         containerColor = darkBackground,

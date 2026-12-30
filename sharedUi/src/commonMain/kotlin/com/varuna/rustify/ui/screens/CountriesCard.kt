@@ -1,6 +1,8 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/CountriesCard.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
+import com.varuna.rustify.ui.theme.solid
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,7 +42,7 @@ fun CountriesCard(artists: List<TopRow>) {
         // First what is known, at once.
         failed = !askInTurns { ask -> CoreRequests.topCountries(wanted, ask).also { found = it }.pending }
     }
-    Card(colors = CardDefaults.cardColors(containerColor = tone(0x1E)), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+    Card(colors = CardDefaults.cardColors(containerColor = solid(0x1E)), shape = rounded(12.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(Res.string.metrics_countries), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).padding(end = 8.dp))
@@ -59,7 +61,7 @@ fun CountriesCard(artists: List<TopRow>) {
                     Text("${country.plays}", color = Color.LightGray, fontSize = 13.sp)
                 }
                 Text(country.artists.joinToString(", "), color = Color.Gray, fontSize = 11.sp)
-                Box(Modifier.fillMaxWidth().padding(top = 3.dp).height(5.dp).clip(RoundedCornerShape(3.dp)).background(tone(0x33))) {
+                Box(Modifier.fillMaxWidth().padding(top = 3.dp).height(5.dp).clip(rounded(3.dp)).background(tone(0x33))) {
                     Box(Modifier.fillMaxWidth((country.plays.toFloat() / most).coerceIn(0.02f, 1f)).height(5.dp).background(AccentColor))
                 }
             }

@@ -291,6 +291,11 @@ Ctrl + ↑ ↓: głośność</string>
     <string name="what_song_history">Rozpoznane</string>
     <string name="what_song_forget">Usuń z historii</string>
     <string name="appearance">Wygląd</string>
+    <string name="look_style">Styl</string>
+    <string name="look_css">Własny CSS</string>
+    <string name="look_css_desc">Ubierz :root, .card, img i .bar. Grający utwór w tle to url(cover).</string>
+    <string name="look_css_use">Użyj</string>
+    <string name="look_css_unknown">niezrozumiałe: %1$s</string>
     <string name="look_colour">Kolor</string>
     <string name="look_cover">Z okładki</string>
     <string name="look_system">Systemowy</string>

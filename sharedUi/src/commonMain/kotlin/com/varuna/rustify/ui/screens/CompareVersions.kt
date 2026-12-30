@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/CompareVersions.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -103,7 +104,7 @@ internal fun CompareVersions(first: FullTrack, second: FullTrack, player: Player
         songs.forEachIndexed { i, song ->
             val on = now?.which == i
             Surface(
-                onClick = { if (!on) other() }, enabled = ready != null, color = tone(if (on) 0x33 else 0x26), contentColor = Color.White, shape = RoundedCornerShape(12.dp),
+                onClick = { if (!on) other() }, enabled = ready != null, color = tone(if (on) 0x33 else 0x26), contentColor = Color.White, shape = rounded(12.dp),
                 border = if (on) BorderStroke(2.dp, AccentColor) else null, modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(Modifier.padding(14.dp)) {

@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.ui.theme.rounded
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -139,9 +140,9 @@ fun BoxScope.DropHere(repo: SpotifyRepository, player: PlayerController) {
             val here = over == place
             Box(
                 Modifier.weight(1f).fillMaxHeight().dragAndDropTarget({ true }, target(place))
-                    .clip(RoundedCornerShape(24.dp))
+                    .clip(rounded(24.dp))
                     .background(if (here) AccentColor.copy(alpha = 0.25f) else tone(0x1E))
-                    .border(2.dp, if (here) AccentColor else tone(0x3A), RoundedCornerShape(24.dp)),
+                    .border(2.dp, if (here) AccentColor else tone(0x3A), rounded(24.dp)),
                 contentAlignment = Alignment.Center,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {

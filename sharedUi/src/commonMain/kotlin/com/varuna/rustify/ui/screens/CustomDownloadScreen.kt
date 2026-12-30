@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
+import com.varuna.rustify.ui.theme.PageBackground
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.audio.CustomDownloads
@@ -65,7 +67,7 @@ import coil3.compose.AsyncImage
 import kotlinx.coroutines.launch
 
 private val GREENC get() = AccentColor
-private val BGC get() = AppBackground
+private val BGC get() = PageBackground
 private val CARDC: Color get() = tone(0x1E)
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -186,7 +188,7 @@ fun CustomDownloadScreen(downloads: CustomDownloads, onBack: () -> Unit) {
                         if (!p.thumbnail.isNullOrBlank()) {
                             AsyncImage(
                                 model = p.thumbnail, contentDescription = null, contentScale = ContentScale.Crop,
-                                modifier = Modifier.size(64.dp).clip(RoundedCornerShape(6.dp)).background(CARDC)
+                                modifier = Modifier.size(64.dp).clip(rounded(6.dp)).background(CARDC)
                             )
                             Spacer(Modifier.width(12.dp))
                         }
@@ -224,7 +226,7 @@ private fun FormatRow(f: CustomFormat, downloadingId: String?, progress: Int, on
     val thisBusy = downloadingId == f.id
     Card(
         colors = CardDefaults.cardColors(containerColor = CARDC),
-        shape = RoundedCornerShape(10.dp),
+        shape = rounded(10.dp),
         modifier = Modifier.fillMaxWidth().clickable(enabled = !busy) { onClick() }
     ) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
@@ -261,7 +263,7 @@ fun CustomDownloadSection(downloads: CustomDownloads, onOpen: () -> Unit) {
         Spacer(Modifier.height(8.dp))
         androidx.compose.material3.TextButton(onClick = picker) { Text(stringResource(Res.string.cd_pick_folder), color = GREENC) }
         Spacer(Modifier.height(4.dp))
-        Button(onClick = onOpen, colors = ButtonDefaults.buttonColors(containerColor = GREENC), modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
+        Button(onClick = onOpen, colors = ButtonDefaults.buttonColors(containerColor = GREENC), modifier = Modifier.fillMaxWidth(), shape = rounded(12.dp)) {
             Text(stringResource(Res.string.cd_title), color = Color.Black, fontWeight = FontWeight.Bold)
         }
     }

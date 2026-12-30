@@ -1,5 +1,8 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
+import com.varuna.rustify.ui.theme.PageBackground
+import com.varuna.rustify.ui.theme.solid
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
@@ -152,10 +155,10 @@ fun MatchEditorScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Color.White)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = AppBackground)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = PageBackground)
             )
         },
-        containerColor = AppBackground
+        containerColor = PageBackground
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 12.dp)
@@ -214,7 +217,7 @@ fun MatchEditorScreen(
                     AsyncImage(
                         model = ft?.album?.images?.firstOrNull()?.url,
                         contentDescription = null,
-                        modifier = Modifier.size(46.dp).background(tone(0x22), RoundedCornerShape(6.dp))
+                        modifier = Modifier.size(46.dp).background(tone(0x22), rounded(6.dp))
                     )
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
@@ -336,7 +339,7 @@ private fun SongPickerDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = tone(0x1E),
+        containerColor = solid(0x1E),
         title = { Text(stringResource(Res.string.match_editor_find_song), color = Color.White) },
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
@@ -362,7 +365,7 @@ private fun SongPickerDialog(
                             AsyncImage(
                                 model = t.album?.images?.firstOrNull()?.url,
                                 contentDescription = null,
-                                modifier = Modifier.size(42.dp).background(tone(0x22), RoundedCornerShape(6.dp))
+                                modifier = Modifier.size(42.dp).background(tone(0x22), rounded(6.dp))
                             )
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {

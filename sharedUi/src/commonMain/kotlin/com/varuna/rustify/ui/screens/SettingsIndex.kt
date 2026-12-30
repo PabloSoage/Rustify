@@ -59,6 +59,7 @@ internal val SETTINGS_INDEX = listOf(
     Indexed(Res.string.settings_cache_storage, SettingsSlot.DOWNLOADS, ALL),
     Indexed(Res.string.settings_session, SettingsSlot.ACCOUNTS, ALL),
     Indexed(Res.string.ytm_account, SettingsSlot.ACCOUNTS, HERE),
+    Indexed(Res.string.look_style, SettingsSlot.LOOK, ALL),
     Indexed(Res.string.connect_title, SettingsSlot.DEVICES, ALL),
     Indexed(Res.string.my_devices, SettingsSlot.DEVICES, ALL),
     Indexed(Res.string.friends, SettingsSlot.DEVICES, ALL),

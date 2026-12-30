@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.components
 
+import com.varuna.rustify.ui.theme.rounded
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -50,7 +51,7 @@ fun ArtistAboutSection(about: ArtistAbout) {
             modifier = Modifier.padding(vertical = 8.dp)
         )
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(tone(0x1E)).padding(16.dp)
+            Modifier.fillMaxWidth().clip(rounded(12.dp)).background(tone(0x1E)).padding(16.dp)
         ) {
             about.monthlyListeners?.let {
                 Text(

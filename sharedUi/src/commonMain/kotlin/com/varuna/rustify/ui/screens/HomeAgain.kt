@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/HomeAgain.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -108,7 +109,7 @@ fun QuickAccess(shortcuts: List<ListenAgain.Shortcut>, actions: HomeAgainActions
 @Composable
 fun AskForSound(onClick: () -> Unit) {
     Row(
-        Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(tone(0x2A))
+        Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(rounded(24.dp)).background(tone(0x2A))
             .clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -121,7 +122,7 @@ fun AskForSound(onClick: () -> Unit) {
 @Composable
 private fun QuickTile(tile: Tile, modifier: Modifier) {
     Row(
-        modifier.height(56.dp).clip(RoundedCornerShape(6.dp)).background(tone(0x2A)).clickable(onClick = tile.open),
+        modifier.height(56.dp).clip(rounded(6.dp)).background(tone(0x2A)).clickable(onClick = tile.open),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (tile.icon != null) {
@@ -162,7 +163,7 @@ fun ListenAgainRow(songs: List<PlayEvent>, actions: HomeAgainActions) {
                         model = song.imageUrl.ifBlank { null },
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(120.dp).clip(RoundedCornerShape(8.dp)).background(tone(0x2A)),
+                        modifier = Modifier.size(120.dp).clip(rounded(8.dp)).background(tone(0x2A)),
                     )
                     Text(
                         song.trackName, color = Color.White, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -203,7 +204,7 @@ fun MixesRow(mixes: HomeMixes.Mixes, actions: HomeAgainActions) {
             itemsIndexed(shown) { _, (title, tracks) ->
                 Column(Modifier.width(150.dp).clickable { actions.onPlayTracks(tracks) }) {
                     val covers = tracks.distinctBy { it.artists.firstOrNull()?.name }.mapNotNull { it.album?.images?.firstOrNull()?.url?.ifBlank { null } }.distinct().take(4)
-                    Column(Modifier.size(150.dp).clip(RoundedCornerShape(8.dp)).background(tone(0x2A))) {
+                    Column(Modifier.size(150.dp).clip(rounded(8.dp)).background(tone(0x2A))) {
                         covers.chunked(2).take(2).forEach { pair ->
                             Row { pair.forEach { AsyncImage(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(75.dp)) } }
                         }

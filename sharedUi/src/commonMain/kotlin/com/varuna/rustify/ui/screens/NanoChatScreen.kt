@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
+import com.varuna.rustify.ui.theme.PageBackground
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.foundation.Image
@@ -220,7 +222,7 @@ fun NanoChatScreen(
     }
 
     Scaffold(
-        containerColor = AppBackground,
+        containerColor = PageBackground,
         contentWindowInsets = WindowInsets(0),
         topBar = {
             TopAppBar(
@@ -243,7 +245,7 @@ fun NanoChatScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = AppBackground)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = PageBackground)
             )
         }
     ) { padding ->
@@ -276,7 +278,7 @@ fun NanoChatScreen(
             image?.let { bmp ->
                 Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Image(bmp, null, contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)))
+                        modifier = Modifier.size(56.dp).clip(rounded(8.dp)))
                     IconButton(onClick = { image = null }) {
                         Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.nano_chat_remove_image), tint = Color.Gray)
                     }
@@ -315,20 +317,20 @@ private fun Bubble(m: ChatMessage, green: Color, onPlay: (FullTrack) -> Unit, on
         Column(
             Modifier
                 .widthIn(max = 320.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(rounded(14.dp))
                 .background(if (m.fromUser) Color(0xFF1F3A2A) else tone(0x24))
                 .padding(12.dp)
         ) {
             m.image?.let {
                 Image(it, null, contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(160.dp).clip(RoundedCornerShape(8.dp)))
+                    modifier = Modifier.size(160.dp).clip(rounded(8.dp)))
                 Spacer(Modifier.height(6.dp))
             }
             Text(if (m.fromUser) androidx.compose.ui.text.AnnotatedString(m.text) else simpleMarkdown(m.text.ifEmpty { "…" }), color = Color.White, fontSize = 15.sp)
             m.done?.let { Text(it, color = green, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp)) }
             m.tracks.forEach { t ->
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                    Modifier.fillMaxWidth().clip(rounded(8.dp))
                         .clickable { onPlay(t) }
                         .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically

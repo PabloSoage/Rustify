@@ -1,6 +1,7 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/TunerScreen.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.PageBackground
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -109,7 +110,7 @@ fun TunerScreen(player: PlayerController, onBack: () -> Unit) {
     }
     val right = tuned != null && abs(tuned.second) <= IN_TUNE
     Column(
-        Modifier.fillMaxSize().background(AppBackground).padding(16.dp),
+        Modifier.fillMaxSize().background(PageBackground).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

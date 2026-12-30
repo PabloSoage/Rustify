@@ -1,5 +1,7 @@
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
+import com.varuna.rustify.ui.theme.solid
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -125,7 +127,7 @@ private fun OneConnectDevice(connect: SpotifyConnect, ui: SpotifyConnect.Ui, dev
     val here by LocalPlayer.current.shownState()
     val playing = ui.view.playing?.takeIf { device.active }
     Card(
-        colors = CardDefaults.cardColors(containerColor = tone(0x24)), shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = solid(0x24)), shape = rounded(12.dp),
         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
     ) {
         Column(Modifier.padding(14.dp)) {

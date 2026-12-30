@@ -1,6 +1,8 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/screens/SettingsParts.kt
 package com.varuna.rustify.ui.screens
 
+import com.varuna.rustify.ui.theme.rounded
+import com.varuna.rustify.ui.theme.solid
 import androidx.compose.ui.draw.rotate
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -295,7 +297,7 @@ internal fun Modifier.settingsTarget(name: String): Modifier {
         light.animateTo(0.35f, tween(250))
         light.animateTo(0f, tween(1100))
     }
-    return bringIntoViewRequester(view).background(AccentColor.copy(alpha = light.value), RoundedCornerShape(8.dp))
+    return bringIntoViewRequester(view).background(AccentColor.copy(alpha = light.value), rounded(8.dp))
 }
 
 /** What the cards under it are about. */
@@ -315,7 +317,7 @@ fun SettingsCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
-        Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(tone(0x1C)).padding(16.dp),
+        Modifier.padding(top = 8.dp).fillMaxWidth().clip(rounded(18.dp)).background(tone(0x1C)).padding(16.dp),
         verticalArrangement, horizontalAlignment, content,
     )
 }
@@ -326,7 +328,7 @@ fun SettingsFold(title: String, open: Boolean = false, content: @Composable Colu
     val target = LocalSettingsTarget.current
     var shown by rememberSaveable(title) { mutableStateOf(open || target == title) }
     val turn by animateFloatAsState(if (shown) 180f else 0f)
-    Column(Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(tone(0x1C))) {
+    Column(Modifier.padding(top = 8.dp).fillMaxWidth().clip(rounded(18.dp)).background(tone(0x1C))) {
         Row(
             Modifier.fillMaxWidth().clickable { shown = !shown }.padding(16.dp).settingsTarget(title),
             verticalAlignment = Alignment.CenterVertically,
@@ -372,7 +374,7 @@ fun <T> SettingChoice(title: String, options: List<Pair<T, String>>, chosen: T, 
                 Text(options.firstOrNull { it.first == chosen }?.second.orEmpty(), color = AccentColor, fontSize = 14.sp)
                 Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = Color.Gray)
             }
-            DropdownMenu(open, { open = false }, containerColor = tone(0x28), shape = RoundedCornerShape(16.dp)) {
+            DropdownMenu(open, { open = false }, containerColor = solid(0x28), shape = rounded(16.dp)) {
                 options.forEach { (value, name) ->
                     DropdownMenuItem(
                         text = { Text(name, color = if (value == chosen) AccentColor else Color.White) },
@@ -389,11 +391,11 @@ fun <T> SettingChoice(title: String, options: List<Pair<T, String>>, chosen: T, 
 @Composable
 fun SettingLink(title: String, icon: ImageVector? = null, detail: String = "", onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 11.dp),
+        Modifier.fillMaxWidth().clip(rounded(12.dp)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(AccentColor.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(38.dp).clip(rounded(12.dp)).background(AccentColor.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
                 Icon(icon, contentDescription = null, tint = AccentColor, modifier = Modifier.size(21.dp))
             }
             Spacer(Modifier.width(14.dp))
@@ -409,7 +411,7 @@ fun SettingLink(title: String, icon: ImageVector? = null, detail: String = "", o
 /** Rows that open something else, together. */
 @Composable
 fun SettingLinks(content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(tone(0x1C)).padding(4.dp), content = content)
+    Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(rounded(18.dp)).background(tone(0x1C)).padding(4.dp), content = content)
 }
 
 // "Advanced" category: access to metrics, the match editor, the audio lab and the on-device chat.
