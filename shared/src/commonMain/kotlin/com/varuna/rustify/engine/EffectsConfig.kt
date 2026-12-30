@@ -82,7 +82,7 @@ data class EffectsConfig(
 
         /** Every key [fromSettings] reads: what to watch to send the effects again. */
         val SETTINGS_KEYS: List<String> = listOf(
-            KEY_EQ_ENABLED, KEY_EQ_PRESET, KEY_EQ_BANDS, KEY_AUTOEQ_PROFILES, KEY_NORMALIZE, KEY_LEVEL,
+            KEY_EQ_ENABLED, KEY_EQ_PRESET, KEY_EQ_BANDS, FineEqualizer.KEY_ON, FineEqualizer.KEY_POINTS, KEY_AUTOEQ_PROFILES, KEY_NORMALIZE, KEY_LEVEL,
             KEY_REPLAYGAIN_MODE, KEY_REPLAYGAIN_PREAMP, KEY_STEREO_CROSSFEED, KEY_STEREO_BALANCE,
             KEY_STEREO_MONO, KEY_STEREO_VOICE, KEY_EARS, KEY_IMPULSE, KEY_PAUSE_FADE, KEY_FADE_BETWEEN, KEY_SONG_JOIN, KEY_SPEED, KEY_PITCH,
             KEY_REVERB, KEY_SCENE, KEY_SKIP_SILENCE, KEY_VOICE, KEY_DRUMS, KEY_BASS, KEY_OTHERS,
@@ -118,7 +118,7 @@ data class EffectsConfig(
             return EffectsConfig(
                 eq = EqConfig(
                     enabled = settings.getBoolean(KEY_EQ_ENABLED, false),
-                    bands = StandardEqualizer.bands(levelsDb),
+                    bands = if (FineEqualizer.isOn(settings)) FineEqualizer.points(settings) else StandardEqualizer.bands(levelsDb),
                 ),
                 autoEq = AutoEqConfig(enabled = peq != null, peq = peq.orEmpty()),
                 level = LevelConfig(
@@ -287,6 +287,7 @@ enum class SceneKind(val wire: String) {
     @SerialName("phone") PHONE("phone"),
     @SerialName("lofi") LOFI("lofi"),
     @SerialName("echo") ECHO("echo"),
+    @SerialName("chorus") CHORUS("chorus"),
 
     /** The voice forward, for podcasts and books: chosen by programme (`player/ClearVoice`). */
     @SerialName("speech") SPEECH("speech");

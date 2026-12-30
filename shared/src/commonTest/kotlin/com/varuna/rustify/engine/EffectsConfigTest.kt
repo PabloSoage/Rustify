@@ -76,7 +76,7 @@ class EffectsConfigTest {
 
     @Test
     fun everyKeyReadIsOneToWatch() {
-        assertEquals(26, EffectsConfig.SETTINGS_KEYS.toSet().size)
+        assertEquals(28, EffectsConfig.SETTINGS_KEYS.toSet().size)
         assertTrue("playback_speed" in EffectsConfig.SETTINGS_KEYS)
     }
 }

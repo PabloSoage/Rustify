@@ -1120,6 +1120,7 @@
     <string name="sound_scene_phone">Telefon</string>
     <string name="sound_scene_lofi">Lo-fi</string>
     <string name="sound_scene_echo">Yankı</string>
+    <string name="sound_scene_chorus">Koro</string>
     <string name="look_size">Arayüz boyutu</string>
     <string name="look_size_desc">Ctrl ile +, − veya 0 da olur (Mac'te ⌘).</string>
     <string name="global_shortcuts">Genel kısayollar</string>

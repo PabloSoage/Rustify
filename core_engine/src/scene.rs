@@ -1,4 +1,5 @@
-//! Sound effects: the music as heard somewhere else. Under water, down a telephone, off a worn cassette, or with an echo.
+//! Sound effects: the music as heard somewhere else. Under water, down a telephone, off a worn cassette, with an echo, or
+//! as if several played it.
 //! And, for podcasts and books, the voice brought forward.
 //!
 //! Android plays through the same code (`JniCore.Scene`), so an effect sounds alike everywhere but the web, which has its own nodes.
@@ -16,6 +17,8 @@ pub enum SceneKind {
     Phone,
     Lofi,
     Echo,
+    /// Two more players on each side, never quite in time or in tune with the first.
+    Chorus,
     /// Speech that is understood on a bus: no rumble, its consonants up, and who whispers as loud as who shouts.
     Speech,
 }
@@ -62,6 +65,15 @@ impl Tape {
     }
 }
 
+/// Each voice of the chorus: seconds behind, how far it drifts from there, how often, and where in its turn it starts.
+const CHORUS: [[[f64; 4]; 2]; 2] = [
+    [[0.013, 0.0024, 0.43, 0.0], [0.021, 0.0031, 0.61, 0.35]],
+    [[0.015, 0.0027, 0.37, 0.5], [0.023, 0.0029, 0.71, 0.85]],
+];
+/// The longest that a voice of it is behind.
+const CHORUS_S: f64 = 0.03;
+const CHORUS_WET: f32 = 0.42;
+const CHORUS_DRY: f32 = 0.8;
 const ECHO_S: f64 = 0.36;
 const ECHO_FEEDS: f32 = 0.42;
 const ECHO_WET: f32 = 0.5;
@@ -92,7 +104,7 @@ struct Scene {
 impl Scene {
     fn new(kind: SceneKind, rate: u32) -> Self {
         let filters = match kind {
-            SceneKind::None | SceneKind::Echo => vec![],
+            SceneKind::None | SceneKind::Echo | SceneKind::Chorus => vec![],
             SceneKind::Underwater => vec![pass(false, 420.0, rate), pass(false, 600.0, rate)],
             SceneKind::Phone => vec![pass(true, 420.0, rate), pass(true, 300.0, rate), pass(false, 3_000.0, rate), pass(false, 3_400.0, rate)],
             SceneKind::Lofi => vec![pass(true, 90.0, rate), pass(false, 4_200.0, rate)],
@@ -105,6 +117,7 @@ impl Scene {
         let tape = match kind {
             SceneKind::Lofi => Some(2.0 * (WOW_S + FLUTTER_S)),
             SceneKind::Echo => Some(ECHO_S),
+            SceneKind::Chorus => Some(CHORUS_S),
             _ => None,
         };
         Scene {
@@ -168,6 +181,21 @@ impl Scene {
                 let gain = 10f32.powf((SPEECH_UP_DB - over * (1.0 - SPEECH_KEEPS)) / 20.0);
                 // A first syllable gets through before it is held back.
                 x.map(|v| (v * gain).clamp(-0.98, 0.98))
+            }
+            SceneKind::Chorus => {
+                let Some(tapes) = &mut self.tapes else { return dry };
+                for side in 0..2 {
+                    tapes[side].write(dry[side]);
+                    let voices: f32 = CHORUS[side]
+                        .iter()
+                        .map(|[behind, drift, hz, from]| {
+                            let turn = (2.0 * PI * (hz * t + from)).sin();
+                            tapes[side].read((behind + drift * turn) * self.rate)
+                        })
+                        .sum();
+                    x[side] = dry[side] * CHORUS_DRY + voices * CHORUS_WET;
+                }
+                x
             }
             SceneKind::Echo => {
                 if let Some([left, right]) = &mut self.tapes {
@@ -255,7 +283,7 @@ mod tests {
     use super::*;
 
     const RATE: u32 = 48_000;
-    const ALL: [SceneKind; 5] = [SceneKind::Underwater, SceneKind::Phone, SceneKind::Lofi, SceneKind::Echo, SceneKind::Speech];
+    const ALL: [SceneKind; 6] = [SceneKind::Chorus, SceneKind::Underwater, SceneKind::Phone, SceneKind::Lofi, SceneKind::Echo, SceneKind::Speech];
 
     fn on(kind: SceneKind) -> Scenes {
         let mut s = Scenes::new(RATE);
@@ -338,6 +366,21 @@ mod tests {
                 assert!(step(&y[..RATE as usize / 5]) < 0.13, "{from:?} to {to:?} clicks: {}", step(&y[..RATE as usize / 5]));
             }
         }
+    }
+
+    #[test]
+    fn a_chorus_spreads_a_note_and_the_two_sides_differ() {
+        let mut x: Vec<f32> = (0..RATE as usize * 4)
+            .flat_map(|i| [((2.0 * PI * 440.0 * i as f64 / f64::from(RATE)).sin() * 0.4) as f32; 2])
+            .collect();
+        on(SceneKind::Chorus).process(&mut x);
+        let late = &x[RATE as usize * 2..];
+        let apart = late.as_chunks::<2>().0.iter().map(|[l, r]| (l - r).abs()).fold(0f32, f32::max);
+        assert!(apart > 0.1, "one side is not the other: {apart}");
+        // The voices come and go against the note, so its loudness beats.
+        let loud: Vec<f32> = late.chunks(RATE as usize / 10).map(|c| c.iter().fold(0f32, |m, v| m.max(v.abs()))).collect();
+        let (most, least) = (loud.iter().fold(0f32, |m, v| m.max(*v)), loud.iter().fold(9f32, |m, v| m.min(*v)));
+        assert!(most > least * 1.3 && most < 0.7, "{least} to {most}");
     }
 
     #[test]

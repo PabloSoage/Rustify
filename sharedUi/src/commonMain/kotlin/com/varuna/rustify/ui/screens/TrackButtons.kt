@@ -273,6 +273,7 @@ internal fun SpeedButton(audioPlayerService: PlayerController) {
                             SceneKind.PHONE to Res.string.sound_scene_phone,
                             SceneKind.LOFI to Res.string.sound_scene_lofi,
                             SceneKind.ECHO to Res.string.sound_scene_echo,
+                            SceneKind.CHORUS to Res.string.sound_scene_chorus,
                         ).forEach { (kind, name) ->
                             androidx.compose.material3.FilterChip(
                                 selected = scene == kind,

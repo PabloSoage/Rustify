@@ -157,6 +157,18 @@ private fun scene(ctx: JsAny, kind: String): JsAny = js("""(function(){
         var even = ctx.createDynamicsCompressor();
         even.threshold.value = -26; even.ratio.value = 3; even.knee.value = 6; even.attack.value = 0.004; even.release.value = 0.18; add(even);
     }
+    if (kind === 'chorus') {
+        var split = ctx.createChannelSplitter(2), merge = ctx.createChannelMerger(2);
+        var both = gain(1); both.channelCount = 2; both.channelCountMode = 'explicit'; both.connect(split);
+        // The engine's `CHORUS`: seconds behind, how far it drifts, how often.
+        [[0, 0.013, 0.0024, 0.43], [0, 0.021, 0.0031, 0.61], [1, 0.015, -0.0027, 0.37], [1, 0.023, -0.0029, 0.71]].forEach(function (v) {
+            var line = ctx.createDelay(0.03), turn = ctx.createOscillator(), depth = ctx.createGain(), wet = ctx.createGain();
+            line.delayTime.value = v[1]; depth.gain.value = v[2]; turn.frequency.value = v[3]; wet.gain.value = 0.42;
+            turn.connect(depth); depth.connect(line.delayTime); turn.start();
+            split.connect(line, v[0]); line.connect(wet); wet.connect(merge, 0, v[0]);
+        });
+        merge.connect(output); gain(0.8);
+    }
     if (kind === 'echo') {
         var back = ctx.createDelay(1), feeds = ctx.createGain(), wet = ctx.createGain();
         back.delayTime.value = 0.36; feeds.gain.value = 0.42; wet.gain.value = 0.5;

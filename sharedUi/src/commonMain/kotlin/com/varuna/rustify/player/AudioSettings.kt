@@ -7,6 +7,7 @@ import com.varuna.rustify.bridge.RustifyJson
 import com.varuna.rustify.engine.EffectsConfig
 import com.varuna.rustify.engine.Hearing
 import com.varuna.rustify.engine.SongJoin
+import com.varuna.rustify.engine.FineEqualizer
 import com.varuna.rustify.engine.StandardEqualizer
 import com.varuna.rustify.engine.StereoConfig
 import com.varuna.rustify.platform.IO
@@ -105,6 +106,18 @@ open class AudioSettings(val prefs: KeyValueStore) {
         // The curve first: the preset's write is what the player reacts to.
         prefs.putString(EffectsConfig.KEY_EQ_BANDS, levels.joinToString(","))
         prefs.putInt(EffectsConfig.KEY_EQ_PRESET, -1)
+    }
+
+    /** The listener's own points in place of the bands ([com.varuna.rustify.engine.FineEqualizer]). */
+    fun eqFine(): Boolean = FineEqualizer.isOn(prefs)
+
+    open fun setEqFine(on: Boolean) = prefs.putBoolean(FineEqualizer.KEY_ON, on)
+
+    fun eqPoints(): List<com.varuna.rustify.engine.EqBand> = FineEqualizer.points(prefs)
+
+    fun setEqPoints(points: List<com.varuna.rustify.engine.EqBand>) {
+        prefs.putString(FineEqualizer.KEY_POINTS, FineEqualizer.written(points))
+        effectsChanged()
     }
 
     // ── AutoEq ──────────────────────────────────────────────────────────────────────────────────

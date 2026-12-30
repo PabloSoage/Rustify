@@ -1156,6 +1156,7 @@
     <string name="sound_scene_phone">Téléphone</string>
     <string name="sound_scene_lofi">Lo-fi</string>
     <string name="sound_scene_echo">Écho</string>
+    <string name="sound_scene_chorus">Chœur</string>
     <string name="look_size">Taille de l'interface</string>
     <string name="look_size_desc">Aussi avec Ctrl et +, − ou 0 (⌘ sur un Mac).</string>
     <string name="global_shortcuts">Raccourcis globaux</string>

@@ -66,9 +66,7 @@ impl EffectsConfig {
         self.pitch_semitones = finite_or(self.pitch_semitones, 0.0).clamp(-12.0, 12.0);
         self.eq.preamp_db = finite_or(self.eq.preamp_db, 0.0).clamp(-24.0, 24.0);
         for band in &mut self.eq.bands {
-            band.freq_hz = finite_or(band.freq_hz, 1000.0).clamp(10.0, 40_000.0);
-            band.gain_db = finite_or(band.gain_db, 0.0).clamp(-24.0, 24.0);
-            band.q = finite_or(band.q, DEFAULT_Q).clamp(0.05, 50.0);
+            band.keep_within();
         }
         for band in &mut self.auto_eq.bands {
             band.cutoff_hz = finite_or(band.cutoff_hz, 1000.0).clamp(10.0, 40_000.0);
@@ -104,27 +102,6 @@ pub struct EqConfig {
     pub enabled: bool,
     pub preamp_db: f32,
     pub bands: Vec<EqBand>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
-pub struct EqBand {
-    pub kind: FilterKind,
-    /// The centre of a peak, the corner of a shelf.
-    pub freq_hz: f32,
-    pub gain_db: f32,
-    pub q: f32,
-}
-
-impl Default for EqBand {
-    fn default() -> Self {
-        EqBand {
-            kind: FilterKind::Peak,
-            freq_hz: 1000.0,
-            gain_db: 0.0,
-            q: DEFAULT_Q,
-        }
-    }
 }
 
 impl From<autoeq::Kind> for FilterKind {

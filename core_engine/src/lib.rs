@@ -26,6 +26,7 @@ pub mod autoeq;
 mod dispatch;
 pub mod cores;
 pub mod dsp;
+pub mod equalizer;
 pub mod filters;
 pub mod limiter;
 pub mod scene;

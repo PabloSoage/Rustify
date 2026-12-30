@@ -1148,6 +1148,7 @@
     <string name="sound_scene_phone">电话</string>
     <string name="sound_scene_lofi">Lo-fi</string>
     <string name="sound_scene_echo">回声</string>
+    <string name="sound_scene_chorus">合唱</string>
     <string name="look_size">界面大小</string>
     <string name="look_size_desc">也可用 Ctrl 加 +、− 或 0（Mac 上为 ⌘）。</string>
     <string name="global_shortcuts">全局快捷键</string>

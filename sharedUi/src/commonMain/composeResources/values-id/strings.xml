@@ -1116,6 +1116,7 @@
     <string name="sound_scene_phone">Telepon</string>
     <string name="sound_scene_lofi">Lo-fi</string>
     <string name="sound_scene_echo">Gema</string>
+    <string name="sound_scene_chorus">Chorus</string>
     <string name="look_size">Ukuran antarmuka</string>
     <string name="look_size_desc">Juga dengan Ctrl dan +, −, atau 0 (⌘ di Mac).</string>
     <string name="global_shortcuts">Pintasan global</string>

@@ -1149,6 +1149,7 @@
     <string name="sound_scene_phone">電話</string>
     <string name="sound_scene_lofi">Lo-fi</string>
     <string name="sound_scene_echo">エコー</string>
+    <string name="sound_scene_chorus">コーラス</string>
     <string name="look_size">画面の大きさ</string>
     <string name="look_size_desc">Ctrl と +、−、0 でも変えられます（Mac では ⌘）。</string>
     <string name="global_shortcuts">グローバルショートカット</string>

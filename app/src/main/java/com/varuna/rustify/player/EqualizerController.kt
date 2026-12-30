@@ -86,7 +86,7 @@ object EqualizerController {
         val e = eq ?: return
         runCatching {
             val p = prefs(context)
-            e.enabled = p.getBoolean(KEY_ENABLED, false)
+            e.enabled = p.getBoolean(KEY_ENABLED, false) && !p.getBoolean(com.varuna.rustify.engine.FineEqualizer.KEY_ON, false)
             val preset = p.getInt(KEY_PRESET, 0)
             if (preset >= 0 && preset < e.numberOfPresets) {
                 e.usePreset(preset.toShort())

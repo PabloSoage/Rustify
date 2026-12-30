@@ -177,6 +177,18 @@ fun EqualizerSection() {
                 colors = RustifySwitch.colors()
             )
         }
+        if (enabled) {
+            var fine by remember { mutableStateOf(eq.eqFine()) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(false to Res.string.eq_simple, true to Res.string.eq_fine).forEach { (which, name) ->
+                    androidx.compose.material3.FilterChip(fine == which, { fine = which; eq.setEqFine(which) }, { Text(stringResource(name)) })
+                }
+            }
+            if (fine) {
+                FineEqualizerPoints(eq)
+                return@SettingsCard
+            }
+        }
         if (bands.isEmpty()) {
             Hint(stringResource(Res.string.settings_equalizer_unavailable))
             return@SettingsCard

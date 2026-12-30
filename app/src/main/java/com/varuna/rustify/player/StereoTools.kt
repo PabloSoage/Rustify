@@ -10,6 +10,7 @@ import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
 import com.varuna.rustify.engine.EarFilter
 import com.varuna.rustify.engine.Hearing
+import com.varuna.rustify.engine.FineEqualizer
 import com.varuna.rustify.engine.SceneKind
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -48,8 +49,10 @@ object StereoTools {
         val impulse: String = "",
         /** The music as heard somewhere else: the engine's own effects, through [JniCore.Scene]. */
         val scene: SceneKind = SceneKind.NONE,
+        /** The points of the fine equaliser while it is on, as the core reads them. */
+        val points: String = "",
     ) {
-        val active: Boolean get() = crossfeed || balance != 0 || mono || voiceReduction || reverb > 0f || ears != null || impulse.isNotEmpty() || scene != SceneKind.NONE
+        val active: Boolean get() = crossfeed || balance != 0 || mono || voiceReduction || reverb > 0f || ears != null || impulse.isNotEmpty() || scene != SceneKind.NONE || points.isNotEmpty()
     }
 
     @Volatile var settings = Settings()
@@ -66,13 +69,16 @@ object StereoTools {
             ears = Hearing.read(p.getString(com.varuna.rustify.engine.EffectsConfig.KEY_EARS, null)),
             impulse = p.getString(com.varuna.rustify.engine.EffectsConfig.KEY_IMPULSE, null).orEmpty(),
             scene = SceneKind.of(p.getString(com.varuna.rustify.engine.EffectsConfig.KEY_SCENE, null)),
+            points = if (p.getBoolean(com.varuna.rustify.engine.EffectsConfig.KEY_EQ_ENABLED, false) && p.getBoolean(FineEqualizer.KEY_ON, false)) {
+                p.getString(FineEqualizer.KEY_POINTS, null).orEmpty()
+            } else "",
         )
         return settings
     }
 
     fun save(context: Context, s: Settings) {
         // The room and the effect have their own place (speed and pitch), the ears and the impulse response theirs: they are not this screen's to change.
-        settings = s.copy(reverb = settings.reverb, ears = settings.ears, impulse = settings.impulse, scene = settings.scene)
+        settings = s.copy(reverb = settings.reverb, ears = settings.ears, impulse = settings.impulse, scene = settings.scene, points = settings.points)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putBoolean("stereo_crossfeed", s.crossfeed)
             .putInt("stereo_balance", s.balance.coerceIn(-100, 100))
@@ -146,6 +152,8 @@ object StereoTools {
         private var convolver: Pair<String, JniCore.Convolver>? = null
         private var scene: JniCore.Scene? = null
         private var limiter: JniCore.Limiter? = null
+        private var tuner: JniCore.Tuner? = null
+        private var tuned = ""
         private var applied = Settings()
         private var scratch = FloatArray(0)
 
@@ -170,6 +178,11 @@ object StereoTools {
             if (applied.impulse != convolver?.first.orEmpty()) {
                 convolver?.second?.end()
                 convolver = applied.impulse.takeIf { it.isNotEmpty() }?.let { it to JniCore.Convolver(it, format.sampleRate) }
+            }
+            if (applied.points.isNotEmpty() || tuner != null) {
+                val filters = tuner ?: JniCore.Tuner(format.sampleRate).also { tuner = it; tuned = "" }
+                if (tuned != applied.points) filters.set(applied.points.also { tuned = it })
+                filters.process(scratch, n)
             }
             convolver?.second?.process(scratch, n)
             process(scratch, format.sampleRate, applied, state, n)
@@ -206,6 +219,8 @@ object StereoTools {
             scene = null
             limiter?.end()
             limiter = null
+            tuner?.end()
+            tuner = null
         }
     }
 

@@ -27,10 +27,6 @@ use serde::{Deserialize, Serialize};
 use crate::autoeq;
 use crate::convolve::{self, Convolver};
 
-/// The Q of the desktop's standard five bands. Android's bands are the device's own; the reference
-/// implementation's (AOSP's bundled equaliser) are this wide.
-pub const DEFAULT_Q: f32 = 0.96;
-
 mod clicks;
 mod config;
 mod crossfade;
@@ -47,6 +43,7 @@ pub use crossfade::*;
 pub use eq::*;
 pub use level::*;
 pub use reverb::*;
+pub use crate::equalizer::*;
 pub use crate::filters::*;
 pub use crate::limiter::*;
 pub use crate::scene::*;

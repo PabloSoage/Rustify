@@ -20,7 +20,17 @@ class AndroidAudioSettings(context: Context) : AudioSettings(AndroidAppPlatform(
     override fun eqPreset() = EqualizerController.presetIndex(app)
     override fun eqPresets() = EqualizerController.presets()
     override fun eqBands() = EqualizerController.bands().map { EqBand(it.index, it.centerHz, it.minMb, it.maxMb, it.levelMb) }
-    override fun setEqEnabled(on: Boolean) = EqualizerController.setEnabled(app, on)
+    override fun setEqEnabled(on: Boolean) {
+        EqualizerController.setEnabled(app, on)
+        effectsChanged()
+    }
+
+    override fun setEqFine(on: Boolean) {
+        super.setEqFine(on)
+        // The phone's own steps aside for it, and comes back.
+        setEqEnabled(eqEnabled())
+    }
+
     override fun setEqPreset(index: Int) = EqualizerController.setPreset(app, index)
     override fun setEqBand(index: Int, levelMb: Int) = EqualizerController.setBand(app, index, levelMb)
 

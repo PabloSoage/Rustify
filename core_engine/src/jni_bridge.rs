@@ -136,6 +136,7 @@ impl<T> Held<T> {
 static CONVOLVERS: Held<crate::convolve::Convolver> = Held::new();
 /// The sound effects Android is playing through ([`crate::scene::Scenes`]).
 static SCENES: Held<crate::scene::Scenes> = Held::new();
+static TUNERS: Held<crate::equalizer::Tuner> = Held::new();
 static LIMITERS: Held<crate::limiter::Limiter> = Held::new();
 /// The songs Android is decoding to measure.
 static HEARINGS: Held<insight::Hearing> = Held::new();
@@ -283,6 +284,58 @@ pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_limiterEndNative<'
     id: jint,
 ) {
     LIMITERS.end(id);
+}
+
+/// JNI Bridge: the fine equaliser, for interleaved stereo at `sample_rate`; answers the id for the next three. Memory only.
+#[no_mangle]
+pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_tunerStartNative<'local>(
+    mut env_unowned: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    sample_rate: jint,
+) -> jint {
+    or_nothing(&mut env_unowned, |_| Ok(TUNERS.hold(crate::equalizer::Tuner::new(sample_rate.max(1) as u32))))
+}
+
+/// JNI Bridge: its points, a list of `EqBand` as JSON. CPU only.
+#[no_mangle]
+pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_tunerSetNative<'local>(
+    mut env_unowned: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    id: jint,
+    points: JString<'local>,
+) {
+    or_nothing(&mut env_unowned, |env| {
+        let points = points.try_to_string(env)?;
+        TUNERS.with(id, |t| t.set(&points));
+        Ok(())
+    })
+}
+
+/// JNI Bridge: the first `n` of `samples`, interleaved stereo, through it, in place. CPU only.
+#[no_mangle]
+pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_tunerNative<'local>(
+    mut env_unowned: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    id: jint,
+    samples: JFloatArray<'local>,
+    n: jint,
+) {
+    or_nothing(&mut env_unowned, |env| {
+        with_samples(env, &samples, Some(n), |env, block| match TUNERS.with(id, |t| t.process(block)) {
+            Some(()) => samples.set_region(env, 0, block),
+            None => Ok(()),
+        })
+    })
+}
+
+/// JNI Bridge: lets go of it.
+#[no_mangle]
+pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_tunerEndNative<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    id: jint,
+) {
+    TUNERS.end(id);
 }
 
 /// JNI Bridge: starts hearing a song; answers the id for the next two. Memory only.

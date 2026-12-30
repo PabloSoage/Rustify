@@ -1160,6 +1160,7 @@
     <string name="sound_scene_phone">Телефон</string>
     <string name="sound_scene_lofi">Lo-fi</string>
     <string name="sound_scene_echo">Эхо</string>
+    <string name="sound_scene_chorus">Хорус</string>
     <string name="look_size">Размер интерфейса</string>
     <string name="look_size_desc">Также Ctrl и +, − или 0 (⌘ на Mac).</string>
     <string name="global_shortcuts">Глобальные сочетания клавиш</string>

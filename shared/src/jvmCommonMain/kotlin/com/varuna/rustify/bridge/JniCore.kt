@@ -67,6 +67,11 @@ object JniCore {
     private external fun sceneNative(id: Int, kind: String, samples: FloatArray, n: Int)
     private external fun sceneEndNative(id: Int)
 
+    private external fun tunerStartNative(sampleRate: Int): Int
+    private external fun tunerSetNative(id: Int, points: String)
+    private external fun tunerNative(id: Int, samples: FloatArray, n: Int)
+    private external fun tunerEndNative(id: Int)
+
     private external fun limiterStartNative(sampleRate: Int): Int
     private external fun limiterNative(id: Int, samples: FloatArray, n: Int)
     private external fun limiterEndNative(id: Int)
@@ -116,6 +121,19 @@ object JniCore {
         fun process(kind: String, samples: FloatArray, n: Int) = sceneNative(id, kind, samples, n)
 
         fun end() = sceneEndNative(id)
+    }
+
+    /** The fine equaliser's points (`equalizer::Tuner`). [end] always, or the core keeps it. */
+    class Tuner(sampleRate: Int) {
+        private val id = tunerStartNative(sampleRate)
+
+        /** A list of `EqBand` as JSON. */
+        fun set(points: String) = tunerSetNative(id, points)
+
+        /** The first [n] of [samples], interleaved stereo, in place. */
+        fun process(samples: FloatArray, n: Int) = tunerNative(id, samples, n)
+
+        fun end() = tunerEndNative(id)
     }
 
     /** What would go past full scale, turned down instead of cut, at [sampleRate]. [end] always, or the core keeps it. */
