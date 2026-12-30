@@ -584,16 +584,24 @@ class QueuePlayer(
         // What another program plays is not here to be heard.
         if (url.startsWith("spotify:")) return
         earJob = scope.launch {
+            // What is already known does not wait for anybody to listen.
+            val known = if (preloaded != null && next != null) ear.mix(current, next) else null
+            if (preloaded != null && playing == currentToken && preloaded.first == preloadedToken) backend.send(EngineCommand.SetMix(preloaded.first, known))
             // Skipping through a list starts one of these per song: only a song left to play is listened to.
             delay(EAR_SETTLES_MS)
             ear.listen(current, url)
             if (preloaded == null || next == null) return@launch
             ear.listen(next, preloaded.second)
-            val mix = ear.mix(current, next) ?: return@launch
+            val mix = ear.mix(current, next)?.takeIf { it != known } ?: return@launch
             if (playing == currentToken && preloaded.first == preloadedToken) {
                 backend.send(EngineCommand.SetMix(preloaded.first, mix))
             }
         }
+    }
+
+    /** How the song playing goes into the next one was changed by hand. */
+    fun rejoin() {
+        if (preloadedToken != 0L && preloadedUrl.isNotEmpty()) hear(preloadedToken to preloadedUrl)
     }
 
     private var stopAtEnd = false

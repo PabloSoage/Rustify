@@ -1222,4 +1222,13 @@
     <string name="look_theme_bad">Этот файл не тема, или текст на таких цветах не прочитать</string>
     <string name="look_theme_none">Не удалось получить темы</string>
     <string name="lyrics_furigana">Чтение кандзи (фуригана)</string>
+    <string name="transitions">Переходы</string>
+    <string name="transitions_desc">Выберите переход, чтобы задать, где уходит первая песня, где входит следующая и сколько звучат обе. Ваш действует при любой настройке соединения.</string>
+    <string name="transitions_not_heard">Волны появятся, когда обе песни будут прослушаны на этом устройстве.</string>
+    <string name="transitions_out">Уходит на</string>
+    <string name="transitions_in">Входит с</string>
+    <string name="transitions_length">Обе звучат</string>
+    <string name="transitions_tempo">Подстроить темп под следующую</string>
+    <string name="transitions_listen">Послушать</string>
+    <string name="transitions_auto">Вернуть автоматический</string>
 </resources>

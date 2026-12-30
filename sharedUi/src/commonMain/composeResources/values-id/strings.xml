@@ -1178,4 +1178,13 @@
     <string name="look_theme_bad">File itu bukan tema, atau teksnya tak terbaca pada warna tersebut</string>
     <string name="look_theme_none">Tema tidak dapat diambil</string>
     <string name="lyrics_furigana">Cara baca kanji (furigana)</string>
+    <string name="transitions">Transisi</string>
+    <string name="transitions_desc">Pilih satu untuk mengatur di mana lagu pertama ditinggalkan, di mana berikutnya masuk, dan berapa lama keduanya terdengar. Milikmu dipakai apa pun setelan penyambungannya.</string>
+    <string name="transitions_not_heard">Gelombang digambar setelah kedua lagu didengarkan di perangkat ini.</string>
+    <string name="transitions_out">Keluar di</string>
+    <string name="transitions_in">Masuk di</string>
+    <string name="transitions_length">Keduanya terdengar</string>
+    <string name="transitions_tempo">Samakan tempo dengan lagu berikutnya</string>
+    <string name="transitions_listen">Dengarkan</string>
+    <string name="transitions_auto">Kembali ke otomatis</string>
 </resources>

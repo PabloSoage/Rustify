@@ -107,6 +107,9 @@ interface PlayerController {
     fun undoRemoval()
     fun removeCachedStreamUrl(trackId: String)
 
+    /** How one song goes into the next was changed by hand ([GivenMixes]). */
+    fun transitionsChanged() {}
+
     /**
      * Swaps the queue for [tracks] without interrupting the song playing, which must be
      * [keepPlayingId] and be in [tracks]; otherwise nothing changes (the user moved on while the list

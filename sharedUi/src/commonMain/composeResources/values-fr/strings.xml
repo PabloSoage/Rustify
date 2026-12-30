@@ -1218,4 +1218,13 @@
     <string name="look_theme_bad">Ce fichier n’est pas un thème, ou le texte serait illisible sur ces couleurs</string>
     <string name="look_theme_none">Impossible de récupérer les thèmes</string>
     <string name="lyrics_furigana">Lecture des kanji (furigana)</string>
+    <string name="transitions">Transitions</string>
+    <string name="transitions_desc">Choisissez-en une pour régler où l’on quitte la première, où entre la suivante et combien de temps les deux sonnent. La vôtre s’applique quel que soit le réglage d’enchaînement.</string>
+    <string name="transitions_not_heard">Les ondes apparaissent une fois les deux titres écoutés sur cet appareil.</string>
+    <string name="transitions_out">Sort à</string>
+    <string name="transitions_in">Entre à</string>
+    <string name="transitions_length">Les deux sonnent</string>
+    <string name="transitions_tempo">Caler sur le tempo de la suivante</string>
+    <string name="transitions_listen">Écouter</string>
+    <string name="transitions_auto">Revenir à l’automatique</string>
 </resources>

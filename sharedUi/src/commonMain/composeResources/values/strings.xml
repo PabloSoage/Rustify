@@ -1215,4 +1215,13 @@
     <string name="look_theme_bad">That file is not a theme, or its text could not be read on those colours</string>
     <string name="look_theme_none">The themes could not be fetched</string>
     <string name="lyrics_furigana">Kanji readings (furigana)</string>
+    <string name="transitions">Transitions</string>
+    <string name="transitions_desc">Choose one to set where the first song is left, where the next one comes in and how long both sound. Yours is used whatever the setting for joining songs.</string>
+    <string name="transitions_not_heard">The waves are drawn once both songs have been listened to on this device.</string>
+    <string name="transitions_out">Leaves at</string>
+    <string name="transitions_in">Comes in at</string>
+    <string name="transitions_length">Both sound for</string>
+    <string name="transitions_tempo">Match the tempo of the next song</string>
+    <string name="transitions_listen">Listen</string>
+    <string name="transitions_auto">Back to automatic</string>
 </resources>

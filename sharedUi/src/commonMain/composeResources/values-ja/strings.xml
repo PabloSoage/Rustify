@@ -1211,4 +1211,13 @@
     <string name="look_theme_bad">そのファイルはテーマではないか、その色では文字が読めません</string>
     <string name="look_theme_none">テーマを取得できませんでした</string>
     <string name="lyrics_furigana">ふりがな</string>
+    <string name="transitions">曲のつなぎ</string>
+    <string name="transitions_desc">曲を選んで、前の曲を抜ける位置、次の曲に入る位置、重なる長さを決めます。曲のつなぎ方の設定にかかわらず使われます。</string>
+    <string name="transitions_not_heard">両方の曲をこの端末で聴くと波形が表示されます。</string>
+    <string name="transitions_out">抜ける位置</string>
+    <string name="transitions_in">入る位置</string>
+    <string name="transitions_length">重なる長さ</string>
+    <string name="transitions_tempo">次の曲のテンポに合わせる</string>
+    <string name="transitions_listen">聴く</string>
+    <string name="transitions_auto">自動に戻す</string>
 </resources>

@@ -402,6 +402,8 @@ class EnginePlayerController(
 
     override fun removeCachedStreamUrl(trackId: String) = Unit
 
+    override fun transitionsChanged() = player.rejoin()
+
     override fun replaceQueuePreservingCurrent(tracks: List<FullTrack>, keepPlayingId: String?, playOrder: List<FullTrack>?) {
         if (tracks.isEmpty() || keepPlayingId == null || player.ui.value.current?.id != keepPlayingId) return
         val order = playOrder ?: tracks

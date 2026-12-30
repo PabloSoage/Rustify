@@ -1182,4 +1182,13 @@
     <string name="look_theme_bad">Bu dosya bir tema değil ya da yazılar bu renklerde okunmaz</string>
     <string name="look_theme_none">Temalar alınamadı</string>
     <string name="lyrics_furigana">Kanji okunuşları (furigana)</string>
+    <string name="transitions">Geçişler</string>
+    <string name="transitions_desc">Birini seçip ilk şarkının nereden bırakılacağını, sonrakinin nereden gireceğini ve ikisinin ne kadar birlikte çalacağını ayarla. Şarkı birleştirme ayarı ne olursa olsun seninki kullanılır.</string>
+    <string name="transitions_not_heard">İki şarkı da bu cihazda dinlenince dalgalar çizilir.</string>
+    <string name="transitions_out">Çıkış</string>
+    <string name="transitions_in">Giriş</string>
+    <string name="transitions_length">İkisi birlikte</string>
+    <string name="transitions_tempo">Sonrakinin temposuna uy</string>
+    <string name="transitions_listen">Dinle</string>
+    <string name="transitions_auto">Otomatiğe dön</string>
 </resources>

@@ -1190,4 +1190,13 @@
     <string name="look_theme_bad">Ten plik nie jest motywem albo tekst byłby na tych kolorach nieczytelny</string>
     <string name="look_theme_none">Nie udało się pobrać motywów</string>
     <string name="lyrics_furigana">Czytanie kanji (furigana)</string>
+    <string name="transitions">Przejścia</string>
+    <string name="transitions_desc">Wybierz jedno, by ustalić, gdzie kończy się pierwszy utwór, gdzie wchodzi następny i jak długo brzmią oba. Twoje działa niezależnie od ustawienia łączenia.</string>
+    <string name="transitions_not_heard">Fale pojawią się, gdy oba utwory zostaną wysłuchane na tym urządzeniu.</string>
+    <string name="transitions_out">Wychodzi w</string>
+    <string name="transitions_in">Wchodzi w</string>
+    <string name="transitions_length">Oba brzmią</string>
+    <string name="transitions_tempo">Dopasuj tempo do następnego</string>
+    <string name="transitions_listen">Posłuchaj</string>
+    <string name="transitions_auto">Wróć do automatycznego</string>
 </resources>

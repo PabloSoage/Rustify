@@ -1210,4 +1210,13 @@
     <string name="look_theme_bad">该文件不是主题，或文字在这些颜色上无法阅读</string>
     <string name="look_theme_none">无法获取主题</string>
     <string name="lyrics_furigana">汉字注音（振假名）</string>
+    <string name="transitions">过渡</string>
+    <string name="transitions_desc">选择一个，设定前一首在哪里退出、下一首从哪里进入以及重叠多久。无论歌曲衔接设置如何，都会使用您的设定。</string>
+    <string name="transitions_not_heard">两首歌都在本设备上听过后才会显示波形。</string>
+    <string name="transitions_out">退出于</string>
+    <string name="transitions_in">进入于</string>
+    <string name="transitions_length">重叠时长</string>
+    <string name="transitions_tempo">匹配下一首的速度</string>
+    <string name="transitions_listen">试听</string>
+    <string name="transitions_auto">恢复自动</string>
 </resources>

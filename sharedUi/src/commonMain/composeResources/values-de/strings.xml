@@ -1215,4 +1215,13 @@
     <string name="look_theme_bad">Diese Datei ist kein Design, oder Text wäre auf diesen Farben nicht lesbar</string>
     <string name="look_theme_none">Die Designs konnten nicht geladen werden</string>
     <string name="lyrics_furigana">Kanji-Lesungen (Furigana)</string>
+    <string name="transitions">Übergänge</string>
+    <string name="transitions_desc">Wähle einen, um festzulegen, wo der erste Titel endet, wo der nächste einsetzt und wie lange beide klingen. Deiner gilt unabhängig von der Einstellung für Übergänge.</string>
+    <string name="transitions_not_heard">Die Wellen erscheinen, sobald beide Titel auf diesem Gerät gehört wurden.</string>
+    <string name="transitions_out">Endet bei</string>
+    <string name="transitions_in">Beginnt bei</string>
+    <string name="transitions_length">Beide klingen</string>
+    <string name="transitions_tempo">An das Tempo des nächsten angleichen</string>
+    <string name="transitions_listen">Anhören</string>
+    <string name="transitions_auto">Zurück zu automatisch</string>
 </resources>

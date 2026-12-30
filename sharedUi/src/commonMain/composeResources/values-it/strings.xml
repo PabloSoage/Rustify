@@ -1218,4 +1218,13 @@
     <string name="look_theme_bad">Quel file non è un tema, o il testo non si leggerebbe su quei colori</string>
     <string name="look_theme_none">Impossibile scaricare i temi</string>
     <string name="lyrics_furigana">Lettura dei kanji (furigana)</string>
+    <string name="transitions">Transizioni</string>
+    <string name="transitions_desc">Scegline una per decidere dove esce il primo brano, dove entra il successivo e quanto suonano insieme. La tua vale qualunque sia l’impostazione.</string>
+    <string name="transitions_not_heard">Le onde appaiono quando entrambi i brani sono stati ascoltati su questo dispositivo.</string>
+    <string name="transitions_out">Esce a</string>
+    <string name="transitions_in">Entra a</string>
+    <string name="transitions_length">Suonano insieme</string>
+    <string name="transitions_tempo">Adegua il tempo al brano successivo</string>
+    <string name="transitions_listen">Ascolta</string>
+    <string name="transitions_auto">Torna all’automatica</string>
 </resources>

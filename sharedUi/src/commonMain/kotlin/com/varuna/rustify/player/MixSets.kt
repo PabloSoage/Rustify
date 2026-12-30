@@ -36,7 +36,7 @@ data class MixSet(@EncodeDefault val rustifySet: Int = 1, val name: String = "",
     }
 }
 
-/** The mixes that came with a set: they win over those worked out here. */
+/** The mixes that came with a set and the ones made by hand: they win over those worked out here, and over how songs are joined. */
 object GivenMixes {
     private const val FILE = "given_mixes.json"
     private const val MOST = 5_000
@@ -50,9 +50,21 @@ object GivenMixes {
 
     fun of(from: FullTrack, to: FullTrack): SongMix? = known?.get(key(from, to))
 
+    val any: Boolean get() = !known.isNullOrEmpty()
+
+    /** With null, back to the one worked out here. */
+    fun set(dir: AppFile, from: FullTrack, to: FullTrack, mix: SongMix?) {
+        val rest = load(dir) - key(from, to)
+        write(dir, if (mix == null) rest else rest + (key(from, to) to mix))
+    }
+
     fun keep(dir: AppFile, set: MixSet) {
         val new = set.songs.zipWithNext().zip(set.mixes).mapNotNull { (pair, mix) -> mix?.let { key(pair.first, pair.second) to it } }
-        val all = (load(dir) + new).entries.toList().takeLast(MOST).associate { it.key to it.value }
+        write(dir, load(dir) + new)
+    }
+
+    private fun write(dir: AppFile, mixes: Map<String, SongMix>) {
+        val all = mixes.entries.toList().takeLast(MOST).associate { it.key to it.value }
         known = all
         dir.child(FILE).writeTextAtomically(RustifyJson.encodeToString(all))
     }

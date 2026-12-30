@@ -635,6 +635,8 @@ In the menu of Home, on every platform. What one cannot do says so.
 - **Furigana** — How each kanji is read, over it, in the lyrics of a Japanese song. On the device, without a connection.
 - **A song by a verse** — Type a line you remember in the search: songs whose lyrics say it, with the line.
 - **Lyrics for everybody** — The ones you time by hand can be given to LRCLIB, with one confirmation and no account.
+- **Transitions by hand** — For any list: where one song is left, where the next comes in and how long both sound, over their waves and on the
+  beat, listening to it as you go.
 - **Lyrics cards** — Choose some lines and share them as a picture.
 - **Visualiser** — Moves with the song's own beat and takes the colours of its chords and cover.
 - **Undo** — A song taken out of the queue comes back with one tap.

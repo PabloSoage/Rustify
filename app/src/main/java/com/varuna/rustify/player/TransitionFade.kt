@@ -27,7 +27,7 @@ object TransitionFade {
         if (SongJoin.of(com.varuna.rustify.ui.AndroidAppPlatform(context).prefs()) == SongJoin.FADE) seconds(context) * 1000L else 0L
 
     /** Whether the end of a song needs the samples in the app: any join but the plain one. */
-    fun active(context: Context): Boolean = when (SongJoin.of(com.varuna.rustify.ui.AndroidAppPlatform(context).prefs())) {
+    fun active(context: Context): Boolean = GivenMixes.any || when (SongJoin.of(com.varuna.rustify.ui.AndroidAppPlatform(context).prefs())) {
         SongJoin.GAPLESS -> false
         SongJoin.FADE, SongJoin.OVERLAP -> seconds(context) > 0
         SongJoin.MIX -> true

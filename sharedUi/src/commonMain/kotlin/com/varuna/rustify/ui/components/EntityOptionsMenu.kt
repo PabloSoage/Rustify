@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Waves
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -102,6 +103,7 @@ fun EntityOptionsMenuBottomSheet(
     // Nested playlist selector state (mirrors TrackOptionsMenu flow).
     var showPlaylistSelector by remember { mutableStateOf(false) }
     var showFlow by remember { mutableStateOf(false) }
+    var showTransitions by remember { mutableStateOf(false) }
 
     // Whether there is anything to offer "add all" for. The list itself is asked for at the moment of
     // adding, not here — see [loadAllTracks].
@@ -116,6 +118,8 @@ fun EntityOptionsMenuBottomSheet(
 
     if (showFlow) {
         FlowOrderSheet(entityName, load = { loadAllTracks?.invoke() ?: tracks }, onOrder = onOrder, onDismiss = onDismiss)
+    } else if (showTransitions) {
+        TransitionsSheet(entityName, load = { loadAllTracks?.invoke() ?: tracks }, onDismiss = onDismiss)
     } else if (showPlaylistSelector) {
         PlaylistPicker(tracks, checkNotNull(SpotifyRepository.instance), onDismiss = { showPlaylistSelector = false }, all = loadAllTracks, onAdded = onDismiss)
     } else {
@@ -214,6 +218,14 @@ fun EntityOptionsMenuBottomSheet(
                         icon = Icons.Default.Waves,
                         label = stringResource(Res.string.flow_order),
                         onClick = { showFlow = true }
+                    )
+                }
+                // The page's own player joins songs its own way.
+                if (tracks.size > 1 && entityType != "artist" && platform.kind != com.varuna.rustify.ui.AppPlatform.Kind.WEB) {
+                    EntityMenuRow(
+                        icon = Icons.Default.Tune,
+                        label = stringResource(Res.string.transitions),
+                        onClick = { showTransitions = true }
                     )
                 }
 

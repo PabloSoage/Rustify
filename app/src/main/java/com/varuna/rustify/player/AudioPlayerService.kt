@@ -3331,6 +3331,9 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         streamUrls.remove(trackId)
     }
 
+    // The joiner asks for itself; what it needs is the end of the song in the app and not in the audio chip.
+    override fun transitionsChanged() = applyAudioOffload()
+
     // -------------------------------------------------------------------
     // Playback state persistence (atomic, debounced, complete)
     // -------------------------------------------------------------------

@@ -1212,4 +1212,13 @@
     <string name="look_theme_bad">Ese fichero no es un tema, o el texto no se leería con esos colores</string>
     <string name="look_theme_none">No se han podido traer los temas</string>
     <string name="lyrics_furigana">Lectura de los kanji (furigana)</string>
+    <string name="transitions">Transiciones</string>
+    <string name="transitions_desc">Elige una para decidir dónde sale la primera canción, dónde entra la siguiente y cuánto suenan las dos. La tuya se usa sea cual sea el ajuste de unir canciones.</string>
+    <string name="transitions_not_heard">Las ondas se dibujan cuando las dos canciones se hayan escuchado en este dispositivo.</string>
+    <string name="transitions_out">Sale en</string>
+    <string name="transitions_in">Entra en</string>
+    <string name="transitions_length">Suenan las dos</string>
+    <string name="transitions_tempo">Igualar el tempo de la siguiente</string>
+    <string name="transitions_listen">Escuchar</string>
+    <string name="transitions_auto">Volver a la automática</string>
 </resources>
