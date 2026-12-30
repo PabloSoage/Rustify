@@ -1181,4 +1181,5 @@
     <string name="look_theme_send">Seninkini gönder</string>
     <string name="look_theme_bad">Bu dosya bir tema değil ya da yazılar bu renklerde okunmaz</string>
     <string name="look_theme_none">Temalar alınamadı</string>
+    <string name="lyrics_furigana">Kanji okunuşları (furigana)</string>
 </resources>

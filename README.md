@@ -632,6 +632,7 @@ In the menu of Home, on every platform. What one cannot do says so.
   needs some fifteen seconds for a song; a phone, longer, and the song goes on playing meanwhile. The copy is kept, so
   the second time is at once. It uses some 600 MB of memory while it works, so phones with 2 GB are told that they
   cannot.
+- **Furigana** — How each kanji is read, over it, in the lyrics of a Japanese song. On the device, without a connection.
 - **A song by a verse** — Type a line you remember in the search: songs whose lyrics say it, with the line.
 - **Lyrics for everybody** — The ones you time by hand can be given to LRCLIB, with one confirmation and no account.
 - **Lyrics cards** — Choose some lines and share them as a picture.

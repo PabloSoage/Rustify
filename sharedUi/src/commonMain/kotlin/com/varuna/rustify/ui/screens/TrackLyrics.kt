@@ -59,6 +59,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -231,6 +233,15 @@ fun LyricsView(
                 ?.takeIf { lines -> lines.any { it != null } }
         }
     }
+    // The kanji's own reading, over them (6.3).
+    var furiganaOn by remember { mutableStateOf(prefs.getBoolean("lyrics_furigana", false)) }
+    var furigana by remember(sourceLines) { mutableStateOf<List<List<com.varuna.rustify.bridge.KanjiSaid>>?>(null) }
+    LaunchedEffect(sourceLines) {
+        if (sourceLines.any { line -> line.any { it.code in 0x3041..0x30FA } }) {
+            furigana = runCatching { com.varuna.rustify.bridge.CoreRequests.furigana(sourceLines) }.getOrNull()?.takeIf { lines -> lines.any { it.isNotEmpty() } }
+        }
+    }
+    val over = furigana?.takeIf { furiganaOn }
     // What goes under each line: how it is said, then what it means.
     val under: List<List<String>>? = listOfNotNull(romanized?.takeIf { romanizeOn }, translated)
         .takeIf { it.isNotEmpty() }
@@ -298,6 +309,7 @@ fun LyricsView(
                             positionMs = currentPositionMs + offsetMs,
                             playing = playing,
                             large = large,
+                            readings = over?.getOrNull(index).orEmpty(),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .then(if (onSeek == null) Modifier else Modifier.clip(RoundedCornerShape(8.dp)).clickable { onSeek((line.timeMs - offsetMs).coerceAtLeast(0)) })
@@ -318,21 +330,35 @@ fun LyricsView(
             }
             lyricsResult.plain != null -> {
                 val scrollState = rememberScrollState()
+                // Where each line's kanji are once the lines, and what goes under them, are one text.
+                val readings = mutableListOf<com.varuna.rustify.bridge.KanjiSaid>()
+                val whole = buildString {
+                    lyricsResult.plain.orEmpty().lines().forEachIndexed { i, l ->
+                        if (i > 0) append('\n')
+                        over?.getOrNull(i)?.mapTo(readings) { it.copy(at = it.at + length) }
+                        append(l)
+                        under?.getOrNull(i).orEmpty().joinToString("\n").let { if (it.isNotBlank()) append("\n(").append(it).append(')') }
+                    }
+                }
+                val measurer = rememberTextMeasurer()
+                var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
                 Text(
-                    text = if (under != null) {
-                        lyricsResult.plain.orEmpty().lines().mapIndexed { i, l ->
-                            val t = under.getOrNull(i).orEmpty().joinToString("\n")
-                            if (t.isBlank()) l else "$l\n($t)"
-                        }.joinToString("\n")
-                    } else lyricsResult.plain.orEmpty(),
+                    text = whole,
+                    onTextLayout = { layout = it },
+                    style = if (readings.isEmpty()) LocalTextStyle.current else LocalTextStyle.current.copy(lineHeightStyle = ROOM_ABOVE),
                     color = Color.LightGray,
                     fontSize = if (large) 20.sp else 14.sp,
-                    lineHeight = if (large) 32.sp else 22.sp,
+                    lineHeight = (if (large) 32.sp else 22.sp) * (if (readings.isEmpty()) 1f else 1.25f),
                     textAlign = TextAlign.Center,
                     modifier = Modifier
                         .fillMaxWidth()
                         .verticalScroll(scrollState)
                         .padding(horizontal = 28.dp)
+                        .drawWithContent {
+                            drawContent()
+                            // A layout of the text before this one would put them over other words.
+                            layout?.takeIf { readings.isNotEmpty() && it.layoutInput.text.text == whole }?.let { drawFurigana(it, readings, measurer, Color.LightGray) }
+                        }
                 )
             }
             else -> {
@@ -386,6 +412,17 @@ fun LyricsView(
                 Text("Aa", color = if (romanizeOn) spotifyGreen else Color.White.copy(alpha = 0.7f), fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
         }
+        if (furigana != null && !isLoading) {
+            val label = stringResource(Res.string.lyrics_furigana)
+            androidx.compose.material3.TextButton(
+                onClick = { furiganaOn = !furiganaOn; prefs.putBoolean("lyrics_furigana", furiganaOn) },
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                modifier = Modifier.align(Alignment.TopStart).padding(top = 36.dp).size(32.dp)
+                    .semantics { contentDescription = label }
+            ) {
+                Text("あ", color = if (furiganaOn) spotifyGreen else Color.White.copy(alpha = 0.7f), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            }
+        }
         if (sourceLines.isNotEmpty() && !isLoading) {
             val notNeeded = translation is LyricsTranslation.NotNeeded
             val failed = translation is LyricsTranslation.Failed
@@ -415,24 +452,29 @@ fun LyricsView(
 
 /** One synced line: bright when it is being sung, and filling in word by word when the source times them. */
 @Composable
-internal fun SyncedLine(line: LyricLine, isActive: Boolean, positionMs: Long, playing: Boolean, large: Boolean, modifier: Modifier) {
+internal fun SyncedLine(line: LyricLine, isActive: Boolean, positionMs: Long, playing: Boolean, large: Boolean, modifier: Modifier, readings: List<com.varuna.rustify.bridge.KanjiSaid> = emptyList()) {
+    val measurer = rememberTextMeasurer()
     val timed = isActive && line.words.isNotEmpty()
     val position = if (timed) rememberSmoothPosition(positionMs, playing) else null
     var layout by remember(line) { mutableStateOf<TextLayoutResult?>(null) }
     val dim = Color.Gray.copy(alpha = 0.5f)
+    val size = if (large) (if (isActive) 30.sp else 24.sp) else if (isActive) 18.sp else 15.sp
+    val colour = if (timed) Color.White.copy(alpha = 0.45f) else if (isActive) Color.White else dim
     Text(
         text = line.text.ifBlank { "♪" },
-        color = if (timed) Color.White.copy(alpha = 0.45f) else if (isActive) Color.White else dim,
-        fontSize = if (large) (if (isActive) 30.sp else 24.sp) else if (isActive) 18.sp else 15.sp,
-        lineHeight = if (large) 38.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
+        color = colour,
+        fontSize = size,
+        style = if (readings.isEmpty()) LocalTextStyle.current else LocalTextStyle.current.copy(lineHeightStyle = ROOM_ABOVE),
+        lineHeight = if (readings.isNotEmpty()) size * WITH_READING else if (large) 38.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
         fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
         textAlign = TextAlign.Center,
-        onTextLayout = { if (timed) layout = it },
+        onTextLayout = { if (timed || readings.isNotEmpty()) layout = it },
         // The padding of [modifier] is outside the text, so the text's own coordinates are the drawing's.
-        modifier = if (position == null) modifier else modifier.drawWithContent {
+        modifier = if (position == null && readings.isEmpty()) modifier else modifier.drawWithContent {
             drawContent()
             val text = layout ?: return@drawWithContent
-            val sung = line.sungUntil(position.value)
+            if (readings.isNotEmpty()) drawFurigana(text, readings, measurer, if (isActive) Color.White else dim)
+            val sung = line.sungUntil((position ?: return@drawWithContent).value)
             if (sung > 0f) clipPath(sungPath(text, sung)) { drawText(text, color = Color.White) }
         },
     )

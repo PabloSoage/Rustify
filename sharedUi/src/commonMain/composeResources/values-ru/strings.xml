@@ -1221,4 +1221,5 @@
     <string name="look_theme_send">Отправить свою</string>
     <string name="look_theme_bad">Этот файл не тема, или текст на таких цветах не прочитать</string>
     <string name="look_theme_none">Не удалось получить темы</string>
+    <string name="lyrics_furigana">Чтение кандзи (фуригана)</string>
 </resources>

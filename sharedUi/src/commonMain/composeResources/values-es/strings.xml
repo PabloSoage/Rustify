@@ -1211,4 +1211,5 @@
     <string name="look_theme_send">Enviar el tuyo</string>
     <string name="look_theme_bad">Ese fichero no es un tema, o el texto no se leería con esos colores</string>
     <string name="look_theme_none">No se han podido traer los temas</string>
+    <string name="lyrics_furigana">Lectura de los kanji (furigana)</string>
 </resources>

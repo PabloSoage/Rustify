@@ -1189,4 +1189,5 @@
     <string name="look_theme_send">Wyślij swój</string>
     <string name="look_theme_bad">Ten plik nie jest motywem albo tekst byłby na tych kolorach nieczytelny</string>
     <string name="look_theme_none">Nie udało się pobrać motywów</string>
+    <string name="lyrics_furigana">Czytanie kanji (furigana)</string>
 </resources>

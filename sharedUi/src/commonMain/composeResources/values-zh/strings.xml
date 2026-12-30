@@ -1209,4 +1209,5 @@
     <string name="look_theme_send">提交你的</string>
     <string name="look_theme_bad">该文件不是主题，或文字在这些颜色上无法阅读</string>
     <string name="look_theme_none">无法获取主题</string>
+    <string name="lyrics_furigana">汉字注音（振假名）</string>
 </resources>

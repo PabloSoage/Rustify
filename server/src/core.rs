@@ -95,7 +95,7 @@ const OPEN: &[&str] = &[
     "reorderAddons", "resolveViaAddon", "jamNewCode", "jamJoin", "jamPoll", "jamPublishState", "jamSend",
     "jamKick", "jamLeave", "registerLocalStream", "forgetLocalStream", "streamCacheSize", "clearStreamCache",
     "streamCacheMost",
-    "castUrlFor", "castSession", "romanize", "listenAgain", "spotifyRecentPlays", "topGenres", "backupKey",
+    "castUrlFor", "castSession", "romanize", "furigana", "listenAgain", "spotifyRecentPlays", "topGenres", "backupKey",
     "backupSeal", "backupOpen", "devicesNewKey", "devicesJoin", "devicesPoll", "devicesPublish",
     "devicesSend", "devicesLeave", "friendsNewKey", "friendsLink", "friendsReadLink", "codeRead", "matchCheck", "matchAgain", "friendsJoin",
     "friendsPoll", "friendsState", "friendsChat", "friendsDo", "friendsLeave", "homeJoin", "homeState", "homePoll", "homeLeave", "ytmTrack", "ytmRadio", "ytmSignIn", "ytmSignOut", "ytmLibrary",

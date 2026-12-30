@@ -83,7 +83,7 @@ extern "C" {
  *   engineStart {}  engineSend {command}  enginePoll {timeoutMs}  engineStop {}  engineOutputDevice {}  engineTap {n}
  *   decodeToWav {src, dst}
  *   secretGet {key}  secretSet {key, value}  secretRemove {key}
- *   romanize {lines: [string]}         listenAgain {zone, songs, shortcuts}
+ *   romanize {lines: [string]}  furigana {lines: [string]}         listenAgain {zone, songs, shortcuts}
  *   spotifyRecentPlays {}  topGenres {artists: [{name, plays}], ask}
  *   backupKey {passphrase, copy}  backupSeal {key, text}  backupOpen {key, text}
  *   devicesNewKey {}  devicesJoin {config}  devicesPoll {timeoutMs}  devicesPublish {status}

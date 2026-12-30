@@ -1177,4 +1177,5 @@
     <string name="look_theme_send">Kirim milikmu</string>
     <string name="look_theme_bad">File itu bukan tema, atau teksnya tak terbaca pada warna tersebut</string>
     <string name="look_theme_none">Tema tidak dapat diambil</string>
+    <string name="lyrics_furigana">Cara baca kanji (furigana)</string>
 </resources>

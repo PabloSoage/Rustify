@@ -255,6 +255,9 @@ object CoreRequests {
     private fun strings(values: List<String>) = JsonArray(values.map(::JsonPrimitive))
     private fun key(key: BackupKey) = RustifyJson.encodeToJsonElement(BackupKey.serializer(), key)
 
+    /** How the kanji of each line are said; empty for every line of a song that is not Japanese. */
+    suspend fun furigana(lines: List<String>): List<List<KanjiSaid>> = decodeCheckedWire(ask("furigana") { put("lines", strings(lines)) })
+
     /** Each line in Latin letters, or null where it already is (or in a script the core does not read). */
     suspend fun romanize(lines: List<String>): List<String?> =
         (RustifyJson.parseToJsonElement(ask("romanize") { put("lines", strings(lines)) }) as? JsonArray)

@@ -21,6 +21,7 @@ pub const METHODS: &[&str] = &[
     "giveMemoryBack",
     "setProxy",
     "romanize",
+    "furigana",
     "listenAgain",
     "spotifyRecentPlays",
     "topGenres",
@@ -619,6 +620,8 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
         },
         // {lines: [string]} → [string|null]
         "romanize" => serialize_result::<_, String>(Ok(romanize::lines(&arg::<Vec<String>>(args, "lines")?))),
+        // {lines: [string]} → [[{at, len, say}]]
+        "furigana" => serialize_result::<_, String>(Ok(romanize::readings(&arg::<Vec<String>>(args, "lines")?))),
         // {zone, songs, shortcuts} → {songs: [event], shortcuts: [{kind,id,name,subtitle,imageUrl}]}
         "listenAgain" => {
             let zone = arg(args, "zone").unwrap_or_default();

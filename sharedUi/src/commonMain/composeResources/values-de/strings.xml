@@ -1214,4 +1214,5 @@
     <string name="look_theme_send">Deins einsenden</string>
     <string name="look_theme_bad">Diese Datei ist kein Design, oder Text wäre auf diesen Farben nicht lesbar</string>
     <string name="look_theme_none">Die Designs konnten nicht geladen werden</string>
+    <string name="lyrics_furigana">Kanji-Lesungen (Furigana)</string>
 </resources>

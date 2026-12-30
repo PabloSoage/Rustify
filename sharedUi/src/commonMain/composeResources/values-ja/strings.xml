@@ -1210,4 +1210,5 @@
     <string name="look_theme_send">自分のを送る</string>
     <string name="look_theme_bad">そのファイルはテーマではないか、その色では文字が読めません</string>
     <string name="look_theme_none">テーマを取得できませんでした</string>
+    <string name="lyrics_furigana">ふりがな</string>
 </resources>
