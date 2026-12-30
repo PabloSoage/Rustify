@@ -138,12 +138,17 @@ jobs:
           # The other runners have Temurin in the image; ARM has to download it, and Adoptium's API
           # answered 403 for a whole evening (2026-12-24).
           distribution: ${{ matrix.os == 'ubuntu-24.04-arm' && 'corretto' || 'temurin' }}
-          java-version: '21'
+          java-version: |
+            25
+            21
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
       - if: runner.os == 'Linux'
         # The sign-in window (desktopApp/login) builds against the system's webview: WebKitGTK 4.1.
-        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libdbus-1-dev pkg-config rpm libwebkit2gtk-4.1-dev libgtk-3-dev
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libdbus-1-dev pkg-config rpm libwebkit2gtk-4.1-dev libgtk-3-dev xvfb
       # bash on every runner: PowerShell splits `-Prustify.desktop=true` at the dot.
+      - if: runner.os != 'Windows'
+        # The Java inside the package (desktopApp/build.gradle.kts, shippedJdk); 21 is what builds.
+        run: echo "RUSTIFY_RUNTIME_JDK=${JAVA_HOME_25_X64:-$JAVA_HOME_25_ARM64}" >> "$GITHUB_ENV"
       - shell: bash
         run: ./gradlew -Prustify.desktop=true :desktopApp:createDistributable :desktopApp:packageDistributionForCurrentOS :terminalApp:terminalPackage --no-daemon
       - shell: bash

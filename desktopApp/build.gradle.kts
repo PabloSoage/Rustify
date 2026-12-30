@@ -199,8 +199,20 @@ val copyRustCoreDesktop = tasks.register<Copy>("copyRustCoreDesktop") {
     into(coreResources.map { it.dir("$hostOs-$hostArch") })
 }
 
+// The Java that goes in the package, when it is not the one that builds: 25 on Linux and macOS, whose archive of the app's
+// classes still holds after the folder moves (tools/desktop/class-archive.sh). Windows stays on 21: with no screen (a remote
+// session left open) 25 and 27 cannot make a window, and there the archive writes itself.
+val shippedJdk: String? = System.getenv("RUSTIFY_RUNTIME_JDK")?.ifBlank { null }
+
+// Newer Javas warn when a library loads native code nobody allowed. An archive is only used with the options it was written with.
+val nativeAccess = "--enable-native-access=ALL-UNNAMED"
+
 compose.desktop {
     application {
+        shippedJdk?.let {
+            javaHome = it
+            jvmArgs(nativeAccess)
+        }
         mainClass = "com.varuna.rustify.desktop.MainKt"
         // Java's own choice for a PC is a server's: a heap that starts at 1/64 of the machine's memory
         // and a collector with a thread per core. Measured on a 32-thread PC with 64 GB (docs 37): 990 MB
@@ -319,7 +331,7 @@ tasks.matching { it.name == "createRuntimeImage" }.configureEach {
         jdk.resolve(java).copyTo(lent)
         try {
             lent.setExecutable(true)
-            val result = ProcessBuilder(lent.absolutePath, "-Xshare:dump")
+            val result = ProcessBuilder(listOfNotNull(lent.absolutePath, nativeAccess.takeIf { shippedJdk != null }, "-Xshare:dump"))
                 .redirectErrorStream(true)
                 .redirectOutput(File(temporaryDir, "cds.log"))
                 .start().waitFor()
@@ -343,6 +355,18 @@ if (hostOs == "windows") {
                 "-File", patchLauncher.absolutePath, launcher.get().asFile.absolutePath
             ).inheritIO().start().waitFor()
             check(result == 0) { "Failed to enable UTF-8 in the Windows launcher" }
+        }
+    }
+}
+
+if (shippedJdk != null) {
+    val writeArchive = rootProject.file("tools/desktop/class-archive.sh")
+    val folder = layout.buildDirectory.dir("compose/binaries/main/app")
+    tasks.matching { it.name == "createDistributable" }.configureEach {
+        inputs.file(writeArchive)
+        doLast {
+            val result = ProcessBuilder("bash", writeArchive.absolutePath, folder.get().asFile.absolutePath).inheritIO().start().waitFor()
+            check(result == 0) { "Could not write the archive of the app's classes" }
         }
     }
 }

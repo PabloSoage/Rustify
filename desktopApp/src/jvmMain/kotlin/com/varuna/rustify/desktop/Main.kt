@@ -247,6 +247,13 @@ fun main(args: Array<String>) {
         // The screens wait for the core's start-up: restoring the Spotify session before the client
         // knows its cache folder would work, and then forget what it learned.
         var ready by remember { mutableStateOf(false) }
+        // Opened to be watched starting, and closed again (tools/desktop/class-archive.sh).
+        System.getProperty("rustify.archive")?.toLongOrNull()?.let { seconds ->
+            LaunchedEffect(seconds) {
+                delay(seconds * 1000)
+                exitApplication()
+            }
+        }
         LaunchedEffect(Unit) {
             // The same start-up the Android app does, with the desktop's folders.
             NativeEngine.initCacheDir(AppDirs.data.absolutePath)

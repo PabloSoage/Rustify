@@ -35,4 +35,13 @@ for dmg in "$bin"/dmg/*.dmg; do
   find "$mount" -type f -size +100k | has_both "$dmg"
   hdiutil detach "$mount" > /dev/null || true
 done
+# And that what comes out of a package still uses the archive of classes, where there is one.
+if [ -n "${RUSTIFY_RUNTIME_JDK:-}" ]; then
+  tools/desktop/class-archive.sh --check "$bin/app"
+  for deb in "$bin"/deb/*.deb; do
+    [ -e "$deb" ] || continue
+    out="$(mktemp -d)"; dpkg-deb -x "$deb" "$out"; mv "$out"/opt/rustify "$out/Rustify"
+    tools/desktop/class-archive.sh --check "$out"
+  done
+fi
 exit 0
