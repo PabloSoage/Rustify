@@ -113,3 +113,5 @@ actual fun AppFile.resolvedPath(): String? = path
 actual fun AppFile.fileUri(): String = "file://$path"
 
 actual fun appFileOfUri(uri: String): AppFile? = uri.takeIf { it.startsWith("file://") }?.let { AppFile(it.removePrefix("file://")) }
+
+actual fun AppFile.freeBytes(): Long? = null

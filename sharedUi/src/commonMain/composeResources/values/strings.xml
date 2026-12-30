@@ -1266,4 +1266,20 @@
     <string name="devices_home">On getting home, the music goes on at</string>
     <string name="devices_home_none">Nowhere else</string>
     <string name="devices_home_desc">When this device, playing, joins the network where that one is and is open. To know it, both ask Cloudflare for the address of the network they are in; between them they say only a code.</string>
+    <string name="suitcase">Suitcase</string>
+    <string name="suitcase_what">Hours of music and a few episodes, downloaded for a trip</string>
+    <string name="suitcase_hint">It downloads on an unmetered network while Rustify is open, and goes on where it was the next time. What is packed stays until you unpack it.</string>
+    <string name="suitcase_music">Music</string>
+    <string name="suitcase_from">From</string>
+    <string name="suitcase_mine">What I play most</string>
+    <string name="suitcase_episodes">New episodes of your podcasts</string>
+    <string name="suitcase_space">It takes about %1$s. There is %2$s free.</string>
+    <string name="suitcase_full">There is not enough room on this device</string>
+    <string name="suitcase_pack">Pack it</string>
+    <string name="suitcase_unpack">Unpack it</string>
+    <string name="suitcase_unpack_ask">Everything in it is deleted from this device (%1$s).</string>
+    <string name="suitcase_has">%1$s of %2$s · %3$s</string>
+    <string name="suitcase_none">There is nothing to pack yet</string>
+    <string name="suitcase_short">There was nothing more to pack</string>
+    <string name="suitcase_refused">Several songs in a row could not be downloaded. It tries again in a while.</string>
 </resources>

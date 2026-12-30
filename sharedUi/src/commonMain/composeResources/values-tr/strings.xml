@@ -1233,4 +1233,20 @@
     <string name="devices_home">Eve gelince müzik şurada sürer</string>
     <string name="devices_home_none">Başka yerde değil</string>
     <string name="devices_home_desc">Bu cihaz çalarken ötekinin açık olduğu ağa girince. Bunu bilmek için ikisi de Cloudflare’a ağlarının adresini sorar; birbirlerine yalnızca bir kod söylerler.</string>
+    <string name="suitcase">Bavul</string>
+    <string name="suitcase_what">Yolculuk için indirilmiş saatlerce müzik ve birkaç bölüm</string>
+    <string name="suitcase_hint">Rustify açıkken kotasız ağda indirir, bir dahaki sefere kaldığı yerden sürdürür. İçindekiler siz boşaltana kadar kalır.</string>
+    <string name="suitcase_music">Müzik</string>
+    <string name="suitcase_from">Kaynak</string>
+    <string name="suitcase_mine">En çok dinlediklerim</string>
+    <string name="suitcase_episodes">Podcastlerinizin yeni bölümleri</string>
+    <string name="suitcase_space">Yaklaşık %1$s yer kaplar. %2$s boş.</string>
+    <string name="suitcase_full">Bu cihazda yeterli yer yok</string>
+    <string name="suitcase_pack">Hazırla</string>
+    <string name="suitcase_unpack">Boşalt</string>
+    <string name="suitcase_unpack_ask">İçindeki her şey bu cihazdan silinir (%1$s).</string>
+    <string name="suitcase_has">%1$s / %2$s · %3$s</string>
+    <string name="suitcase_none">Henüz konacak bir şey yok</string>
+    <string name="suitcase_short">Konacak başka bir şey yoktu</string>
+    <string name="suitcase_refused">Art arda birkaç şarkı indirilemedi. Bir süre sonra yeniden denenecek.</string>
 </resources>

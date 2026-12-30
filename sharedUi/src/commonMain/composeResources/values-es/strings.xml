@@ -1263,4 +1263,20 @@
     <string name="devices_home">Al llegar a casa, la música sigue en</string>
     <string name="devices_home_none">Ningún otro</string>
     <string name="devices_home_desc">Cuando este aparato, sonando, entra en la red donde está ese otro abierto. Para saberlo, los dos preguntan a Cloudflare la dirección de su red; entre ellos solo se dicen un código.</string>
+    <string name="suitcase">Maleta</string>
+    <string name="suitcase_what">Horas de música y unos episodios, descargados para un viaje</string>
+    <string name="suitcase_hint">Descarga con una red sin límite de datos mientras Rustify está abierto, y la próxima vez sigue por donde iba. Lo que hay dentro se queda hasta que la deshagas.</string>
+    <string name="suitcase_music">Música</string>
+    <string name="suitcase_from">Sacada de</string>
+    <string name="suitcase_mine">Lo que más pongo</string>
+    <string name="suitcase_episodes">Episodios nuevos de tus pódcast</string>
+    <string name="suitcase_space">Ocupa unos %1$s. Hay %2$s libres.</string>
+    <string name="suitcase_full">No queda sitio suficiente en este dispositivo</string>
+    <string name="suitcase_pack">Hacer la maleta</string>
+    <string name="suitcase_unpack">Deshacer la maleta</string>
+    <string name="suitcase_unpack_ask">Se borra de este dispositivo todo lo que lleva (%1$s).</string>
+    <string name="suitcase_has">%1$s de %2$s · %3$s</string>
+    <string name="suitcase_none">Todavía no hay nada que meter</string>
+    <string name="suitcase_short">No había nada más que meter</string>
+    <string name="suitcase_refused">No se han podido descargar varias canciones seguidas. Lo vuelve a intentar dentro de un rato.</string>
 </resources>

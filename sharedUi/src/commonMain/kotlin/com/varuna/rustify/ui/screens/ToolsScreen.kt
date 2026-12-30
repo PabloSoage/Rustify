@@ -25,6 +25,7 @@ import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.TrackRef
 import com.varuna.rustify.player.PlayerController
 import com.varuna.rustify.ui.AppPlatform
+import com.varuna.rustify.ui.LocalAppPlatform
 import com.varuna.rustify.ui.LocalAppServices
 import com.varuna.rustify.ui.ShellHost
 import com.varuna.rustify.ui.appFileAt
@@ -41,6 +42,7 @@ enum class Tool(val title: StringResource, val what: StringResource, val icon: I
     DISCOVER(Res.string.discover, Res.string.discover_what, Icons.Default.SwipeUp),
     RADIO(Res.string.own_radio, Res.string.own_radio_what, Icons.Default.Radio),
     RULES(Res.string.rules, Res.string.rules_what, Icons.Default.Schedule),
+    SUITCASE(Res.string.suitcase, Res.string.suitcase_what, Icons.Default.Luggage),
     CADENCE(Res.string.cadence, Res.string.cadence_what, Icons.AutoMirrored.Filled.DirectionsRun),
     NOISE(Res.string.noise, Res.string.noise_what, Icons.Default.Waves),
     HEARING(Res.string.hearing, Res.string.hearing_what, Icons.Default.Hearing),
@@ -66,12 +68,14 @@ fun ToolsScreen(tool: Tool?, host: ShellHost, bottomPadding: Dp) {
         when (tool) {
             null -> SettingLinks {
                 SettingLink(stringResource(Res.string.car), Icons.Default.DirectionsCar, stringResource(Res.string.car_what)) { Overlays.car = true }
+                val packs = LocalAppPlatform.current.kind != AppPlatform.Kind.WEB
                 val rules = LocalAppServices.current.hasRules()
-                Tool.entries.filter { it != Tool.RULES || rules }.forEach { SettingLink(stringResource(it.title), it.icon, stringResource(it.what)) { host.navigate(Screen.Tools(it)) } }
+                Tool.entries.filter { (it != Tool.RULES || rules) && (it != Tool.SUITCASE || packs) }.forEach { SettingLink(stringResource(it.title), it.icon, stringResource(it.what)) { host.navigate(Screen.Tools(it)) } }
             }
             Tool.DISCOVER -> Unit
             Tool.RADIO -> OwnRadioTool(host)
             Tool.RULES -> RulesTool(host)
+            Tool.SUITCASE -> SuitcaseTool(host)
             Tool.CADENCE -> CadenceTool(host.player)
             Tool.TWINS -> TwinsTool(host.player)
             Tool.NOISE -> NoiseTool(host.player)

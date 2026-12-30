@@ -1269,4 +1269,20 @@
     <string name="devices_home">En rentrant, la musique continue sur</string>
     <string name="devices_home_none">Aucun autre</string>
     <string name="devices_home_desc">Quand cet appareil, en lecture, rejoint le réseau où l’autre est ouvert. Pour le savoir, les deux demandent à Cloudflare l’adresse de leur réseau ; entre eux, ils n’échangent qu’un code.</string>
+    <string name="suitcase">Valise</string>
+    <string name="suitcase_what">Des heures de musique et quelques épisodes, téléchargés pour un voyage</string>
+    <string name="suitcase_hint">Télécharge sur un réseau non limité tant que Rustify est ouvert, et reprend là où il en était la fois suivante. Ce qui est dedans y reste jusqu’à ce que vous la défassiez.</string>
+    <string name="suitcase_music">Musique</string>
+    <string name="suitcase_from">Tirée de</string>
+    <string name="suitcase_mine">Ce que j’écoute le plus</string>
+    <string name="suitcase_episodes">Nouveaux épisodes de vos podcasts</string>
+    <string name="suitcase_space">Il faut environ %1$s. Il reste %2$s.</string>
+    <string name="suitcase_full">Il n’y a pas assez de place sur cet appareil</string>
+    <string name="suitcase_pack">La préparer</string>
+    <string name="suitcase_unpack">La défaire</string>
+    <string name="suitcase_unpack_ask">Tout ce qu’elle contient est supprimé de cet appareil (%1$s).</string>
+    <string name="suitcase_has">%1$s sur %2$s · %3$s</string>
+    <string name="suitcase_none">Il n’y a encore rien à y mettre</string>
+    <string name="suitcase_short">Il n’y avait rien de plus à y mettre</string>
+    <string name="suitcase_refused">Plusieurs titres de suite n’ont pas pu être téléchargés. Nouvel essai dans un moment.</string>
 </resources>

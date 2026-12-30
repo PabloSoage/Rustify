@@ -1229,4 +1229,20 @@
     <string name="devices_home">Setiba di rumah, musik berlanjut di</string>
     <string name="devices_home_none">Tidak di mana pun</string>
     <string name="devices_home_desc">Saat perangkat ini, sambil memutar, masuk ke jaringan tempat perangkat itu terbuka. Untuk mengetahuinya, keduanya menanyakan alamat jaringannya ke Cloudflare; di antara mereka hanya ada kode.</string>
+    <string name="suitcase">Koper</string>
+    <string name="suitcase_what">Berjam-jam musik dan beberapa episode, diunduh untuk perjalanan</string>
+    <string name="suitcase_hint">Mengunduh lewat jaringan tanpa batas kuota selama Rustify terbuka, dan melanjutkan dari tempat terakhir lain kali. Isinya tetap ada sampai Anda membongkarnya.</string>
+    <string name="suitcase_music">Musik</string>
+    <string name="suitcase_from">Dari</string>
+    <string name="suitcase_mine">Yang paling sering saya putar</string>
+    <string name="suitcase_episodes">Episode baru dari podcast Anda</string>
+    <string name="suitcase_space">Perlu sekitar %1$s. Tersisa %2$s.</string>
+    <string name="suitcase_full">Ruang di perangkat ini tidak cukup</string>
+    <string name="suitcase_pack">Kemas</string>
+    <string name="suitcase_unpack">Bongkar</string>
+    <string name="suitcase_unpack_ask">Semua isinya dihapus dari perangkat ini (%1$s).</string>
+    <string name="suitcase_has">%1$s dari %2$s · %3$s</string>
+    <string name="suitcase_none">Belum ada yang bisa dikemas</string>
+    <string name="suitcase_short">Tidak ada lagi yang bisa dikemas</string>
+    <string name="suitcase_refused">Beberapa lagu berturut-turut gagal diunduh. Akan dicoba lagi sebentar lagi.</string>
 </resources>

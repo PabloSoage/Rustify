@@ -1262,4 +1262,20 @@
     <string name="devices_home">帰宅したら音楽の続きを再生する機器</string>
     <string name="devices_home_none">ほかでは再生しない</string>
     <string name="devices_home_desc">再生中のこの機器が、開いている相手の機器と同じネットワークに入ったとき。判定のため両方が Cloudflare に自分のネットワークのアドレスを尋ね、互いにはコードだけを伝えます。</string>
+    <string name="suitcase">スーツケース</string>
+    <string name="suitcase_what">旅行のために、何時間分もの音楽とエピソードをダウンロード</string>
+    <string name="suitcase_hint">Rustifyを開いている間、従量制でないネットワークでダウンロードし、次回は続きから再開します。中身は荷ほどきするまで残ります。</string>
+    <string name="suitcase_music">音楽</string>
+    <string name="suitcase_from">選ぶ元</string>
+    <string name="suitcase_mine">よく聴く曲</string>
+    <string name="suitcase_episodes">フォロー中のポッドキャストの新しいエピソード</string>
+    <string name="suitcase_space">約%1$s使います。空きは%2$sです。</string>
+    <string name="suitcase_full">この端末の空き容量が足りません</string>
+    <string name="suitcase_pack">荷造りする</string>
+    <string name="suitcase_unpack">荷ほどきする</string>
+    <string name="suitcase_unpack_ask">中身はすべてこの端末から削除されます（%1$s）。</string>
+    <string name="suitcase_has">%2$s中%1$s · %3$s</string>
+    <string name="suitcase_none">まだ入れるものがありません</string>
+    <string name="suitcase_short">これ以上入れるものがありませんでした</string>
+    <string name="suitcase_refused">続けて何曲かダウンロードできませんでした。しばらくしてからもう一度試します。</string>
 </resources>

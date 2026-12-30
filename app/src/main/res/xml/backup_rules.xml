@@ -9,6 +9,8 @@
     <exclude domain="sharedpref" path="rustify_secrets.xml" />
     <exclude domain="root" path="app_webview/" />
     <exclude domain="file" path="offline/" />
+    <exclude domain="file" path="suitcase/" />
+    <exclude domain="file" path="episodes/" />
     <exclude domain="file" path="singing/" />
     <exclude domain="file" path="covers/" />
     <exclude domain="file" path="mbgl-offline.db" />

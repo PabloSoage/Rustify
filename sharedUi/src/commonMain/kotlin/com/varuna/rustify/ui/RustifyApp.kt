@@ -178,6 +178,7 @@ fun RustifyApp(
     var listenAgain by remember { mutableStateOf(com.varuna.rustify.bridge.ListenAgain()) }
     LaunchedEffect(Unit) { services.resumeDownloads() }
     LaunchedEffect(Unit) { com.varuna.rustify.bridge.SmartDownloads.start(platform, ytmRepo, services.lyrics) }
+    LaunchedEffect(Unit) { com.varuna.rustify.bridge.Suitcase.start(platform, services.lyrics) }
     LaunchedEffect(Unit) {
         com.varuna.rustify.bridge.YtmAccountSession.start(
             platform = platform,

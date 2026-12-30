@@ -53,3 +53,5 @@ actual fun AppFile.fileUri(): String = absoluteFile.toPath().toUri().toString()
 
 actual fun appFileOfUri(uri: String): AppFile? =
     if (uri.startsWith("file:")) runCatching { File(URI(uri)) }.getOrNull() else null
+
+actual fun AppFile.freeBytes(): Long? = usableSpace.takeIf { it > 0 }

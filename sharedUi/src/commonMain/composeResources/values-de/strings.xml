@@ -1266,4 +1266,20 @@
     <string name="devices_home">Zu Hause angekommen, spielt die Musik weiter auf</string>
     <string name="devices_home_none">Keinem anderen</string>
     <string name="devices_home_desc">Wenn dieses Gerät beim Abspielen in das Netz kommt, in dem das andere geöffnet ist. Dafür fragen beide Cloudflare nach der Adresse ihres Netzes; untereinander sagen sie sich nur einen Code.</string>
+    <string name="suitcase">Koffer</string>
+    <string name="suitcase_what">Stunden voller Musik und ein paar Folgen, für eine Reise heruntergeladen</string>
+    <string name="suitcase_hint">Lädt über ein Netz ohne Datenlimit, solange Rustify offen ist, und macht beim nächsten Mal dort weiter. Was drin ist, bleibt, bis du auspackst.</string>
+    <string name="suitcase_music">Musik</string>
+    <string name="suitcase_from">Aus</string>
+    <string name="suitcase_mine">Was ich am meisten höre</string>
+    <string name="suitcase_episodes">Neue Folgen deiner Podcasts</string>
+    <string name="suitcase_space">Braucht etwa %1$s. Frei sind %2$s.</string>
+    <string name="suitcase_full">Auf diesem Gerät ist nicht genug Platz</string>
+    <string name="suitcase_pack">Packen</string>
+    <string name="suitcase_unpack">Auspacken</string>
+    <string name="suitcase_unpack_ask">Alles darin wird von diesem Gerät gelöscht (%1$s).</string>
+    <string name="suitcase_has">%1$s von %2$s · %3$s</string>
+    <string name="suitcase_none">Es gibt noch nichts einzupacken</string>
+    <string name="suitcase_short">Mehr gab es nicht einzupacken</string>
+    <string name="suitcase_refused">Mehrere Songs hintereinander konnten nicht geladen werden. Es wird gleich noch einmal versucht.</string>
 </resources>

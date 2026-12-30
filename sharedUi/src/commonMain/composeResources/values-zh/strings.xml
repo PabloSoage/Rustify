@@ -1261,4 +1261,20 @@
     <string name="devices_home">到家后音乐继续播放于</string>
     <string name="devices_home_none">不切换</string>
     <string name="devices_home_desc">当此设备在播放时进入另一台已打开设备所在的网络。为此两台设备都会向 Cloudflare 查询所在网络的地址，彼此之间只交换一个代码。</string>
+    <string name="suitcase">行李箱</string>
+    <string name="suitcase_what">为旅途下载数小时的音乐和几期节目</string>
+    <string name="suitcase_hint">在 Rustify 打开时通过不限流量的网络下载，下次从中断处继续。装进去的内容会一直保留，直到你取出。</string>
+    <string name="suitcase_music">音乐</string>
+    <string name="suitcase_from">来自</string>
+    <string name="suitcase_mine">我最常听的</string>
+    <string name="suitcase_episodes">你关注的播客的新节目</string>
+    <string name="suitcase_space">大约占用 %1$s，剩余 %2$s。</string>
+    <string name="suitcase_full">此设备空间不足</string>
+    <string name="suitcase_pack">装箱</string>
+    <string name="suitcase_unpack">取出</string>
+    <string name="suitcase_unpack_ask">其中的所有内容都会从此设备删除（%1$s）。</string>
+    <string name="suitcase_has">%1$s / %2$s · %3$s</string>
+    <string name="suitcase_none">还没有可以装的内容</string>
+    <string name="suitcase_short">没有更多可装的内容了</string>
+    <string name="suitcase_refused">连续几首歌曲下载失败，稍后会重试。</string>
 </resources>
