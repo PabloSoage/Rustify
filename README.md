@@ -165,6 +165,13 @@ desktop and iOS builds are **not signed** with a paid certificate, so the system
 | **iOS** 16+ | `-ios-unsigned.ipa` | Install with [AltStore](https://altstore.io) or [SideStore](https://sidestore.io), which sign it with your own Apple ID. |
 | **Web** | `rustify-server-<version>-linux-<arch>.tar.gz` (x86_64, aarch64, armv7) | See below. |
 
+### With F-Droid
+
+Rustify has a repository of its own for [F-Droid](https://f-droid.org) and the apps like it. [Add it from the phone](https://fdroid.link/#https://pablosoage.github.io/Rustify/fdroid/repo?fingerprint=4ACD522A2A58F64B00D5CA0A835284150726D52B0D4170A3E476561A298E647A), or
+type `https://pablosoage.github.io/Rustify/fdroid/repo` under *Settings → Repositories*, and new versions arrive with the rest
+of your apps. It is the same APK as here, with the same signature, so it installs over the one you have. The fingerprint of its
+key is `4ACD522A2A58F64B00D5CA0A835284150726D52B0D4170A3E476561A298E647A`.
+
 ### In the terminal (`rustify-tui`)
 
 The desktop's player drawn on a terminal, for a server, a Raspberry Pi with speakers or whoever lives in tmux: home,
