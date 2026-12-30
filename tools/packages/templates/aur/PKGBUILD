@@ -1,0 +1,32 @@
+# Maintainer: PabloSoage (github.com/PabloSoage)
+pkgname=rustify-bin
+pkgver={{version}}
+pkgrel=1
+pkgdesc='Music player over your Spotify library, with the audio from a backend you choose'
+arch=('x86_64' 'aarch64')
+url='https://github.com/PabloSoage/Rustify'
+license=('GPL-3.0-only')
+depends=('alsa-lib' 'dbus' 'fontconfig' 'freetype2' 'gtk3' 'libglvnd' 'libx11' 'libxext' 'libxi' 'libxrender' 'libxtst' 'webkit2gtk-4.1')
+optdepends=('yt-dlp: another way of finding the audio')
+provides=('rustify')
+conflicts=('rustify')
+# Stripped, the Java inside would no longer match its archive of classes.
+options=('!strip' '!debug')
+source=('rustify.desktop' 'LICENSE::https://raw.githubusercontent.com/PabloSoage/Rustify/{{tag}}/LICENSE')
+source_x86_64=("$url/releases/download/{{tag}}/{{file linux-x86_64-portable.tar.gz}}")
+source_aarch64=("$url/releases/download/{{tag}}/{{file linux-aarch64-portable.tar.gz}}")
+sha256sums=('{{sha256of linux/rustify.desktop}}' '{{license}}')
+sha256sums_x86_64=('{{sha256 linux-x86_64-portable.tar.gz}}')
+sha256sums_aarch64=('{{sha256 linux-aarch64-portable.tar.gz}}')
+
+package() {
+  install -d "$pkgdir/opt" "$pkgdir/usr/bin"
+  cp -a Rustify "$pkgdir/opt/rustify"
+  # The mark of the copy that keeps its data in its own folder.
+  rm "$pkgdir/opt/rustify/portable"
+  chown -R root:root "$pkgdir/opt/rustify"
+  ln -s /opt/rustify/bin/Rustify "$pkgdir/usr/bin/rustify"
+  install -Dm644 rustify.desktop "$pkgdir/usr/share/applications/rustify.desktop"
+  install -Dm644 Rustify/lib/Rustify.png "$pkgdir/usr/share/icons/hicolor/256x256/apps/rustify.png"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

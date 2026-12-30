@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.pablosoage.Rustify</id>
+  <name>Rustify</name>
+  <summary>Music player over your own library</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <developer id="io.github.pablosoage"><name>Pablo Soage</name></developer>
+  <description>
+    <p>Rustify plays your playlists, albums and liked songs, the music on your own disk or server, radio stations and podcasts.</p>
+    <ul>
+      <li>Lyrics that follow the song, karaoke, an equalizer and an audio lab</li>
+      <li>Statistics of what you listen to, kept on your device</li>
+      <li>Listening together, and passing the music from one device to another</li>
+    </ul>
+    <p>It is not made by, or connected with, any of the services it can talk to.</p>
+  </description>
+  <launchable type="desktop-id">io.github.pablosoage.Rustify.desktop</launchable>
+  <url type="homepage">https://pablosoage.github.io/Rustify/</url>
+  <url type="bugtracker">https://github.com/PabloSoage/Rustify/issues</url>
+  <url type="vcs-browser">https://github.com/PabloSoage/Rustify</url>
+  <screenshots>
+    <screenshot type="default"><image>https://raw.githubusercontent.com/PabloSoage/Rustify/{{tag}}/assets/screenshots/album.webp</image></screenshot>
+    <screenshot><image>https://raw.githubusercontent.com/PabloSoage/Rustify/{{tag}}/assets/screenshots/audio-lab.webp</image></screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <releases><release version="{{version}}" date="{{date}}"/></releases>
+</component>

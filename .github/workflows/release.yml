@@ -88,7 +88,12 @@ jobs:
       # bash on every runner: PowerShell splits `-Prustify.desktop=true` at the dot.
       - if: runner.os != 'Windows'
         # The Java inside the package (desktopApp/build.gradle.kts, shippedJdk); 21 is what builds.
-        run: echo "RUSTIFY_RUNTIME_JDK=${JAVA_HOME_25_X64:-$JAVA_HOME_25_ARM64}" >> "$GITHUB_ENV"
+        # One date for every file of the packages: class-archive.sh gives it to the jars, and Java turns the archive down
+        # if they have another. dpkg keeps it by itself, rpm if it is told (one name before 4.20, another since).
+        run: |
+          echo "RUSTIFY_RUNTIME_JDK=${JAVA_HOME_25_X64:-$JAVA_HOME_25_ARM64}" >> "$GITHUB_ENV"
+          echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+          printf '%%clamp_mtime_to_source_date_epoch 1\n%%build_mtime_policy clamp_to_source_date_epoch\n' > ~/.rpmmacros
       - shell: bash
         run: ./gradlew -Prustify.desktop=true :desktopApp:createDistributable :desktopApp:packageDistributionForCurrentOS :terminalApp:terminalPackage --no-daemon
       - name: Check that the packages carry the core

@@ -41,6 +41,9 @@ fi
 grep -vF "$option" "$app/Rustify.cfg" > "$home/cfg"
 cat "$home/cfg" > "$app/Rustify.cfg"
 rm -f "$archive"
+# Java compares the jars' dates with the ones written down, and jpackage dates again what it copies into a package.
+[ -z "${SOURCE_DATE_EPOCH:-}" ] || python3 -c 'import os, sys
+for jar in sys.argv[2:]: os.utime(jar, (int(sys.argv[1]),) * 2)' "$SOURCE_DATE_EPOCH" "$app"/*.jar
 open "-Drustify.archive=20 -XX:ArchiveClassesAtExit=$archive" || exit 1
 [ -s "$archive" ] || { echo "No archive was written" >&2; tail -40 "$home/said.txt" >&2; exit 1; }
 printf '\n%s\n' "$option" >> "$app/Rustify.cfg"

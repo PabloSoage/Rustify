@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
+PackageIdentifier: PabloSoage.Rustify
+PackageVersion: {{version}}
+PackageLocale: en-US
+Publisher: Pablo Soage Rodas
+PublisherUrl: https://github.com/PabloSoage
+PublisherSupportUrl: https://github.com/PabloSoage/Rustify/issues
+PackageName: Rustify
+PackageUrl: https://pablosoage.github.io/Rustify/
+License: GPL-3.0-only
+LicenseUrl: https://github.com/PabloSoage/Rustify/blob/{{tag}}/LICENSE
+ShortDescription: Music player over your own library
+Tags: [music, player, lyrics, karaoke, podcasts, radio]
+ReleaseNotesUrl: https://github.com/PabloSoage/Rustify/releases/tag/{{tag}}
+ManifestType: defaultLocale
+ManifestVersion: 1.10.0

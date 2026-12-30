@@ -1,0 +1,45 @@
+id: io.github.pablosoage.Rustify
+# GNOME's for WebKitGTK, which the sign-in window is made of.
+runtime: org.gnome.Platform
+runtime-version: '49'
+sdk: org.gnome.Sdk
+command: rustify
+finish-args:
+  - --share=network
+  - --share=ipc
+  - --socket=x11
+  - --socket=pulseaudio
+  - --device=dri
+  - --filesystem=xdg-music:ro
+  - --filesystem=xdg-run/discord-ipc-0
+  - --talk-name=org.freedesktop.secrets
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --own-name=org.mpris.MediaPlayer2.rustify
+modules:
+  - name: rustify
+    buildsystem: simple
+    build-options:
+      # Stripped, the Java inside would no longer match its archive of classes.
+      strip: false
+      no-debuginfo: true
+    build-commands:
+      - mkdir -p /app/bin && cp -a Rustify /app/rustify && rm -f /app/rustify/portable
+      - ln -s /app/rustify/bin/Rustify /app/bin/rustify
+      - install -Dm644 io.github.pablosoage.Rustify.desktop -t /app/share/applications
+      - install -Dm644 io.github.pablosoage.Rustify.metainfo.xml -t /app/share/metainfo
+      - install -Dm644 Rustify/lib/Rustify.png /app/share/icons/hicolor/256x256/apps/io.github.pablosoage.Rustify.png
+    sources:
+      - type: archive
+        only-arches: [x86_64]
+        url: {{url linux-x86_64-portable.tar.gz}}
+        sha256: {{sha256 linux-x86_64-portable.tar.gz}}
+        strip-components: 0
+      - type: archive
+        only-arches: [aarch64]
+        url: {{url linux-aarch64-portable.tar.gz}}
+        sha256: {{sha256 linux-aarch64-portable.tar.gz}}
+        strip-components: 0
+      - type: file
+        path: io.github.pablosoage.Rustify.desktop
+      - type: file
+        path: io.github.pablosoage.Rustify.metainfo.xml

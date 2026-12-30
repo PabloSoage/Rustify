@@ -1,0 +1,46 @@
+name: rustify
+base: core24
+version: '{{version}}'
+summary: Music player over your own library
+description: |
+  Rustify plays your playlists, albums and liked songs, the music on your own disk or server, radio
+  stations and podcasts, with lyrics that follow the song, karaoke, an equalizer and statistics kept
+  on your device. It is not made by, or connected with, any of the services it can talk to.
+license: GPL-3.0-only
+website: https://pablosoage.github.io/Rustify/
+issues: https://github.com/PabloSoage/Rustify/issues
+source-code: https://github.com/PabloSoage/Rustify
+grade: stable
+confinement: strict
+platforms:
+  amd64:
+  arm64:
+
+apps:
+  rustify:
+    command: rustify/bin/Rustify
+    desktop: rustify.desktop
+    extensions: [gnome]
+    plugs: [network, network-bind, audio-playback, audio-record, home, opengl, password-manager-service]
+    slots: [mpris]
+
+slots:
+  mpris:
+    interface: mpris
+    name: rustify
+
+parts:
+  rustify:
+    plugin: nil
+    source:
+      - on amd64: {{url linux-x86_64-portable.tar.gz}}
+      - on arm64: {{url linux-aarch64-portable.tar.gz}}
+    source-type: tar
+    build-attributes: [no-patchelf]
+    override-build: |
+      # snapcraft takes the only folder of the archive as its root, or leaves it: either is right.
+      from=.; [ -d Rustify ] && from=Rustify
+      mkdir -p "$CRAFT_PART_INSTALL/rustify"
+      cp -a "$from/." "$CRAFT_PART_INSTALL/rustify/"
+      rm -f "$CRAFT_PART_INSTALL/rustify/portable"
+      cp "$CRAFT_PROJECT_DIR/rustify.desktop" "$CRAFT_PART_INSTALL/"
