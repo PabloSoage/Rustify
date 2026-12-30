@@ -21,6 +21,7 @@ use crate::search::fold;
 
 /// A thing one can ask for.
 struct Idea {
+    name: &'static str,
     /// Not wanting it is wanting the opposite: what is not calm is lively, but what is not sad is not a party.
     opposite: bool,
     energy: Option<f32>,
@@ -39,6 +40,7 @@ fn idea(line: &'static str) -> Option<Idea> {
     let mut parts = line.split('|').map(str::trim);
     let (name, energy, bpm, tags, said) = (parts.next()?, parts.next()?, parts.next()?, parts.next()?, parts.next()?);
     Some(Idea {
+        name,
         opposite: ["calm", "lively", "slow", "fast", "sleep"].contains(&name),
         energy: energy.parse().ok(),
         bpm: bpm.split_once('-').and_then(|(a, b)| Some((a.parse().ok()?, b.parse().ok()?))),
@@ -322,14 +324,50 @@ fn numbers(wish: &mut Wish, words: &[Word], taken: &mut [bool], written: &[&str]
     }
 }
 
+/// Whether `folded` is one of the words of `words.txt` with at most an ending, and so may not be somebody's name. Metallica is.
+pub(super) fn is_a_word(folded: &str) -> bool {
+    let length = folded.chars().count();
+    ideas().iter().any(|d| d.said.iter().any(|s| s.len() == 1 && said_by(s[0], folded) && length <= s[0].chars().count() + 2))
+}
+
+/// What a song sounds like, from the words somebody else has for it: each says what it says when one asks for it.
+pub(super) fn feel_of(words: &[(String, u8)]) -> Option<Feel> {
+    let mut sum = [0f32; 100];
+    for idea in ideas() {
+        let most = words
+            .iter()
+            .filter(|(word, _)| {
+                let word = fold(word);
+                let parts: Vec<&str> = word.split_whitespace().collect();
+                idea.said.iter().any(|said| !said.is_empty() && parts.windows(said.len()).any(|w| w.iter().zip(said).all(|(w, s)| said_by(s, w))))
+            })
+            .map(|(_, weight)| f32::from(*weight) / 100.0)
+            .fold(0.0, f32::max);
+        idea.tags.iter().for_each(|(tag, weight)| sum[*tag] += most * weight);
+    }
+    // The strongest is two or three spreads over what is usual. What is not said, it is rather not.
+    let feel = sum.map(|x| if x == 0.0 { -24 } else { (x * 48.0).clamp(-96.0, 96.0) as i8 });
+    feel.iter().any(|x| *x != -24).then_some(Feel(feel))
+}
+
 impl Wish {
+    /// The one thing called `name` in `words.txt`.
+    pub(super) fn of(name: &str) -> Option<Wish> {
+        let idea = ideas().iter().find(|i| i.name == name)?;
+        Some(Wish { parts: vec![Part::Idea { tags: idea.tags.clone(), energy: idea.energy, bpm: idea.bpm }], ..Default::default() })
+    }
+
+    pub(super) fn wants_energy(&self) -> bool {
+        self.parts.iter().any(|p| matches!(p, Part::Idea { energy: Some(_), .. }))
+    }
+
     /// Whether it says anything about how the music is.
     pub fn says(&self) -> bool {
         !self.parts.is_empty()
     }
 
     /// How well each song is what was asked; over 0, it is rather yes. All 0 when nothing was said.
-    fn scores(&self, songs: &[Sound]) -> Vec<f32> {
+    pub(super) fn scores(&self, songs: &[Sound]) -> Vec<f32> {
         let mut order: Vec<usize> = (0..songs.len()).collect();
         order.sort_by(|a, b| songs[*a].feel.energy().total_cmp(&songs[*b].feel.energy()));
         let mut place = vec![0.5f32; songs.len()];
@@ -436,11 +474,11 @@ pub fn grant(text: &str, songs: &[Sound], most: usize, seed: u64) -> Granted {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::super::tests::sound;
     use super::*;
 
-    fn library() -> Vec<Sound> {
+    pub fn library() -> Vec<Sound> {
         type Kind = (&'static str, &'static str, &'static [(&'static str, i8)]);
         let kinds: [Kind; 6] = [
             ("lull", "Nils Frahm", &[("ambient", 80), ("quiet", 80), ("soft", 70), ("slow", 60), ("piano", 70), ("mellow", 60), ("chillout", 50), ("drums", -70), ("no vocals", 60), ("instrumental", 60)]),

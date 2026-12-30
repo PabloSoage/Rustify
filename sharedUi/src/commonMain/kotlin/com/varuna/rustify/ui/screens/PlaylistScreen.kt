@@ -34,6 +34,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.IosShare
 import androidx.compose.material.icons.filled.Favorite
@@ -157,9 +158,15 @@ fun PlaylistScreen(
     // grows as pages arrive, so keying on it froze the index at the moment it was still empty.
     val trackSnapshot = tracks
     val indexedTracks = remember(trackSnapshot) { trackSnapshot.withIndex().toList() }
-    val shownTracks = rememberFound(findIndex, indexedTracks, findQuery, { it.index.toString() }) { (_, t) ->
+    var kind by remember(playlistId) { mutableStateOf<String?>(null) }
+    val kinds = com.varuna.rustify.ui.components.rememberKinds(trackSnapshot)
+    val ofKind = remember(kinds, kind) { kinds.firstOrNull { it.kind == kind }?.ids?.toSet() }
+    val foundTracks = rememberFound(findIndex, indexedTracks, findQuery, { it.index.toString() }) { (_, t) ->
         listOf(t.name) + t.artists.map { a -> a.name } + listOf(t.album?.name.orEmpty())
     }
+    val shownTracks = remember(foundTracks, ofKind) { if (ofKind == null) foundTracks else foundTracks.filter { it.value.id in ofKind } }
+    // Cut down to a kind of song, that is what plays.
+    val playable = remember(tracks, ofKind) { if (ofKind == null) tracks else tracks.filter { it.id in ofKind } }
     androidx.compose.runtime.DisposableEffect(playlistId) {
         onDispose { com.varuna.rustify.util.LocalSearch.forget(findIndex) }
     }
@@ -177,6 +184,8 @@ fun PlaylistScreen(
     var selectedTrackForMenu by remember { mutableStateOf<FullTrack?>(null) }
     var showEntityMenu by remember { mutableStateOf(false) }
     var showWay by remember { mutableStateOf(false) }
+    var saying by remember { mutableStateOf(false) }
+    var toSave by remember { mutableStateOf<List<FullTrack>?>(null) }
     var editing by remember { mutableStateOf(false) }
     var showHistory by remember { mutableStateOf(false) }
     var showPeople by remember { mutableStateOf(false) }
@@ -513,8 +522,8 @@ fun PlaylistScreen(
                                 modifier = Modifier
                                     .size(56.dp)
                                     .clickable {
-                                        if (tracks.isNotEmpty()) {
-                                            onTrackClick(tracks, 0)
+                                        if (playable.isNotEmpty()) {
+                                            onTrackClick(playable, 0)
                                         }
                                     },
                                 shape = CircleShape,
@@ -537,8 +546,8 @@ fun PlaylistScreen(
                                 modifier = Modifier
                                     .size(56.dp)
                                     .clickable {
-                                        if (tracks.isNotEmpty()) {
-                                            onShufflePlay(tracks)
+                                        if (playable.isNotEmpty()) {
+                                            onShufflePlay(playable)
                                         }
                                     },
                                 shape = CircleShape,
@@ -604,6 +613,7 @@ fun PlaylistScreen(
                                 )
                             }
                         }
+                        if (kinds.isNotEmpty()) item(key = "kinds") { com.varuna.rustify.ui.components.KindChips(kinds, kind) { kind = it } }
                         if (shownTracks.isEmpty() && findQuery.isNotBlank()) {
                             item(key = "find_no_results") {
                                 Text(
@@ -655,7 +665,7 @@ fun PlaylistScreen(
                                         index = index + 1,
                                         track = track,
                                         fallbackCoverUrl = playlistImages.firstOrNull()?.url,
-                                        onClick = { onTrackClick(tracks, index) },
+                                        onClick = { if (ofKind == null) onTrackClick(tracks, index) else onTrackClick(playable, tracks.take(index).count { it.id in ofKind }) },
                                         isLiked = hearts.isSaved(track),
                                         isCurrentTrack = track.id == currentTrackId,
                                         isListened = listened.getOrElse(index) { false },
@@ -913,6 +923,7 @@ fun PlaylistScreen(
             } else if (editable) { ids -> coroutineScope.launch { rewrite(ids) } } else null,
             more = listOfNotNull(
                 if (editable && !loadingNow && own.isNotEmpty()) MenuEntry(Icons.Default.Edit, stringResource(Res.string.list_edit)) { editing = true } else null,
+                if (own.isNotEmpty() && !loadingNow) MenuEntry(Icons.Default.AutoAwesome, stringResource(Res.string.said_edit)) { saying = true } else null,
                 MenuEntry(Icons.Default.Tune, stringResource(Res.string.list_options)) { showWay = true },
                 MenuEntry(Icons.Default.History, stringResource(Res.string.list_history)) { showHistory = true },
                 if (!isLocal && editable) MenuEntry(Icons.Default.Group, stringResource(Res.string.list_people)) { showPeople = true } else null,
@@ -931,6 +942,10 @@ fun PlaylistScreen(
     }
 
     if (showWay) ListWaySheet(playlistId) { showWay = false }
+    if (saying) com.varuna.rustify.ui.components.SaidListSheet(
+        shownName, own, onReplace = if (editable) ({ songs -> rewrite(songs.mapNotNull { it.id }) }) else null, onSaveNew = { toSave = it },
+    ) { saying = false }
+    toSave?.let { com.varuna.rustify.ui.components.PlaylistPicker(it, spotifyRepo, onDismiss = { toSave = null }, onAdded = { saying = false }) }
     if (editing) ListEditor(shownName, own, onSave = { left -> rewrite(left.mapNotNull { it.id }) }) { editing = false }
     if (showHistory) ListHistorySheet(playlistId, onRestore = if (editable) ({ ids -> coroutineScope.launch { rewrite(ids) } }) else null) { showHistory = false }
     if (showPeople) meId?.let { me -> ListPeopleSheet(playlistId, shownName, me, mine, spotifyRepo, onLeft = { showPeople = false; onBackClick() }) { showPeople = false } }

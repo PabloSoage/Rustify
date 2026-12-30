@@ -258,7 +258,8 @@ private suspend fun spotifyPlaylists(repo: SpotifyRepository): List<PickablePlay
     } catch (_: Exception) {
         null
     }
-    return repo.getSavedPlaylists(limit = 50).items.filter { me == null || it.owner?.id == me }
+    // The library has them all, those in folders too; before it is read, the first ones.
+    return repo.savedPlaylists.toList().ifEmpty { repo.getSavedPlaylists(limit = 50).items }.filter { me == null || it.owner?.id == me }
         .map { pl -> spotifyPickable(repo, pl.id, pl.name, pl.images.minByOrNull { it.width ?: 999 }?.url) }
 }
 

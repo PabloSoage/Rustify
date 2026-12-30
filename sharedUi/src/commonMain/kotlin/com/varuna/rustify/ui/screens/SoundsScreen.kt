@@ -62,7 +62,10 @@ import androidx.compose.ui.unit.sp
 import com.varuna.rustify.bridge.CoreRequests
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.SetShape
-import com.varuna.rustify.bridge.WishGranted
+import com.varuna.rustify.bridge.KeptBySelf
+import com.varuna.rustify.bridge.SmartPlaylist
+import com.varuna.rustify.bridge.SmartPlaylists
+import com.varuna.rustify.player.toSong
 import com.varuna.rustify.bridge.toFullTrack
 import com.varuna.rustify.engine.SongJoin
 import com.varuna.rustify.metrics.PlayEvent
@@ -153,55 +156,45 @@ private fun ListenAhead() {
 @Composable
 private fun AskTab(player: PlayerController) {
     val scope = rememberCoroutineScope()
-    val focus = LocalFocusManager.current
-    var text by rememberSaveable { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    var granted by remember { mutableStateOf<WishGranted?>(null) }
-    fun ask(what: String = text) {
-        if (what.isBlank() || busy) return
-        text = what
-        focus.clearFocus()
-        busy = true
-        scope.launch {
-            granted = SongInsights.asked("soundsWish") { CoreRequests.soundsWish(what, LibraryEar.likedSongs(), WISH_SONGS, Random.nextInt(Int.MAX_VALUE).toLong()) }
-                ?: WishGranted()
-            busy = false
-        }
-    }
-    val songs = granted?.songs.orEmpty()
+    val list = remember { com.varuna.rustify.player.SaidList() }
+    var saving by remember { mutableStateOf(false) }
+    var keeping by remember { mutableStateOf(false) }
     SongsFound(
-        player, songs,
+        player, list.now.songs,
         before = {
-            OutlinedTextField(
-                text, { text = it }, Modifier.fillMaxWidth(), singleLine = true,
-                placeholder = { Text(stringResource(Res.string.sounds_ask_hint), color = Color.Gray) },
-                trailingIcon = {
-                    if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = AccentColor)
-                    else IconButton({ ask() }) { Icon(Icons.Default.Search, contentDescription = stringResource(Res.string.sounds_ask), tint = AccentColor) }
-                },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { ask() }),
-            )
-            val wish = granted?.wish
-            when {
-                granted == null -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(Res.string.sounds_example_night, Res.string.sounds_example_run, Res.string.sounds_example_party, Res.string.sounds_example_piano).forEach {
-                        val example = stringResource(it)
-                        SuggestionChip({ ask(example) }, { Text(example) })
-                    }
-                }
-                wish != null -> {
-                    if (wish.understood.isNotEmpty()) Text(
-                        stringResource(Res.string.sounds_understood, wish.understood.joinToString(" · ")), color = AccentColor, fontSize = 13.sp,
-                    )
-                    else if (wish.unknown == null) Text(stringResource(Res.string.sounds_not_understood), color = Color.LightGray, fontSize = 14.sp)
-                    wish.unknown?.let { Text(stringResource(Res.string.sounds_unknown_artist, it), color = Color.LightGray, fontSize = 13.sp) }
-                    if (songs.isEmpty() && wish.understood.isNotEmpty()) NothingHeard()
-                }
+            com.varuna.rustify.ui.components.SaidListPanel(list)
+            if (list.now.songs.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton({ saving = true }) { Text(stringResource(Res.string.said_save)) }
+                OutlinedButton({ keeping = true }) { Text(stringResource(Res.string.said_keep)) }
             }
         },
-        again = { ask() },
+        again = { scope.launch { list.again() } },
     )
+    if (saving) com.varuna.rustify.bridge.SpotifyRepository.instance?.let { com.varuna.rustify.ui.components.PlaylistPicker(list.now.songs, it, onDismiss = { saving = false }) }
+    if (keeping) KeepDialog(list) { keeping = false }
+}
+
+/** The list that was said, made again by itself from now on. */
+@Composable
+private fun KeepDialog(list: com.varuna.rustify.player.SaidList, onDismiss: () -> Unit) {
+    val platform = LocalAppPlatform.current
+    val scope = rememberCoroutineScope()
+    val taken = remember { SmartPlaylists.read(platform.prefs()).map { it.name } }
+    var name by remember { mutableStateOf(list.now.said.firstOrNull().orEmpty().take(60)) }
+    var keep by remember { mutableStateOf(KeptBySelf(most = list.now.songs.size.coerceIn(10, SmartPlaylists.LONGEST))) }
+    val good = name.isNotBlank() && name.trim() !in taken
+    com.varuna.rustify.ui.components.ListSheet(stringResource(Res.string.said_keep), onDismiss) {
+        OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(Res.string.common_name)) }, singleLine = true)
+        com.varuna.rustify.ui.components.KeptBySelfEditor(keep) { keep = it }
+        Button({
+            scope.launch {
+                val next = com.varuna.rustify.player.SongInsights.asked("alarmNext") { SmartPlaylists.nextOf(keep) } ?: 0
+                SmartPlaylists.save(platform.prefs(), SmartPlaylist(name.trim(), said = list.now.said, keep = keep, songs = list.now.songs.mapNotNull { it.toSong() }, next = next), null)
+                platform.toast(Res.string.said_kept)
+                onDismiss()
+            }
+        }, enabled = good) { Text(stringResource(Res.string.ytm_save)) }
+    }
 }
 
 @Composable
@@ -232,8 +225,9 @@ private fun SessionTab(player: PlayerController) {
             busy = false
         }
     }
+    val tracks = remember(songs) { songs.orEmpty().map { it.toFullTrack() } }
     SongsFound(
-        player, songs.orEmpty(),
+        player, tracks,
         before = {
             Text(stringResource(Res.string.sounds_session_desc), color = Color.Gray, fontSize = 13.sp)
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -267,11 +261,10 @@ private fun SessionTab(player: PlayerController) {
     )
 }
 
-/** [songs] with what can be done with them, under [before]. */
+/** [tracks] with what can be done with them, under [before]. */
 @Composable
-private fun SongsFound(player: PlayerController, songs: List<PlayEvent>, before: @Composable () -> Unit, again: () -> Unit, onPlay: () -> Unit = {}) {
+private fun SongsFound(player: PlayerController, tracks: List<FullTrack>, before: @Composable () -> Unit, again: () -> Unit, onPlay: () -> Unit = {}) {
     val platform = LocalAppPlatform.current
-    val tracks = remember(songs) { songs.map { it.toFullTrack() } }
     val playing = player.state.collectAsState().value.currentTrack?.id
     LazyColumn(Modifier.fillMaxSize()) {
         item { Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { before() } }
@@ -298,5 +291,3 @@ private fun SongsFound(player: PlayerController, songs: List<PlayEvent>, before:
         item { Spacer(Modifier.padding(bottom = 100.dp)) }
     }
 }
-
-private const val WISH_SONGS = 40

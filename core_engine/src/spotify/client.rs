@@ -1034,7 +1034,7 @@ impl<E: Env> Default for SpotifyClient<E> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::env::mock::{self, MockEnv};
 
@@ -1046,7 +1046,7 @@ mod tests {
 
     /// What the anonymous token needs on the wire: the TOTP secret, the server clock and the token
     /// endpoint itself, answering with `token`.
-    fn mock_anonymous_token(token: &str) {
+    pub(crate) fn mock_anonymous_token(token: &str) {
         mock_totp();
         mock::on_prefix(
             "https://open.spotify.com/api/token",

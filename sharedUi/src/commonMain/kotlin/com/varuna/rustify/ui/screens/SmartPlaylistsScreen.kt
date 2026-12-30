@@ -66,6 +66,7 @@ import com.varuna.rustify.ui.LocalAppPlatform
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.ui.theme.tone
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 private val Green get() = AccentColor
@@ -79,6 +80,7 @@ fun SmartPlaylistsScreen(
     onBack: () -> Unit,
 ) {
     val prefs = LocalAppPlatform.current.prefs()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val ready = listOf(
         SmartPlaylist(stringResource(Res.string.smart_ready_top), SmartRules(playedWithin = 30)),
         SmartPlaylist(stringResource(Res.string.smart_ready_new), SmartRules(foundWithin = 30, order = SmartOrder.Newest)),
@@ -87,6 +89,7 @@ fun SmartPlaylistsScreen(
         SmartPlaylist(stringResource(Res.string.smart_ready_long), SmartRules(shortestMin = 7)),
     )
     var mine by remember { mutableStateOf(SmartPlaylists.read(prefs)) }
+    LaunchedEffect(Unit) { if (SmartPlaylists.makeDue(prefs) { spotifyRepo.likedIds() }) mine = SmartPlaylists.read(prefs) }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf<SmartPlaylist?>(null) }
     var replacing by remember { mutableStateOf<String?>(null) }
@@ -114,7 +117,7 @@ fun SmartPlaylistsScreen(
             )
         },
     ) { padding ->
-        if (shown != null) SmartSongs(shown.rules, spotifyRepo, onPlay, onShuffle, Modifier.padding(padding))
+        if (shown != null) SmartSongs(shown, spotifyRepo, onPlay, onShuffle, Modifier.padding(padding))
         else LazyColumn(Modifier.fillMaxSize().padding(padding)) {
             item { Text(stringResource(Res.string.smart_playlists_desc), color = Color.Gray, fontSize = 13.sp, modifier = Modifier.padding(16.dp)) }
             items(mine, key = { "m" + it.name }) { playlist ->
@@ -141,20 +144,22 @@ fun SmartPlaylistsScreen(
             SmartPlaylists.save(prefs, it, replacing)
             mine = SmartPlaylists.read(prefs)
             editing = null
+            if (it.said.isNotEmpty()) scope.launch { SmartPlaylists.makeDue(prefs) { spotifyRepo.likedIds() }; mine = SmartPlaylists.read(prefs) }
         }
     }
 }
 
 @Composable
 private fun SmartSongs(
-    rules: SmartRules, spotifyRepo: SpotifyRepository, onPlay: (List<FullTrack>, Int) -> Unit, onShuffle: (List<FullTrack>) -> Unit,
+    playlist: SmartPlaylist, spotifyRepo: SpotifyRepository, onPlay: (List<FullTrack>, Int) -> Unit, onShuffle: (List<FullTrack>) -> Unit,
     modifier: Modifier,
 ) {
-    var songs by remember(rules) { mutableStateOf<List<FullTrack>?>(null) }
-    var failed by remember(rules) { mutableStateOf<String?>(null) }
-    LaunchedEffect(rules) {
+    val rules = playlist.rules
+    var songs by remember(playlist) { mutableStateOf<List<FullTrack>?>(null) }
+    var failed by remember(playlist) { mutableStateOf<String?>(null) }
+    LaunchedEffect(playlist) {
         try {
-            songs = CoreRequests.smartPlaylist(rules, if (rules.likedOnly) spotifyRepo.likedIds() else emptyList()).map { it.toFullTrack() }
+            songs = if (playlist.said.isNotEmpty()) playlist.songs.map { it.toFullTrack() } else CoreRequests.smartPlaylist(rules, if (rules.likedOnly) spotifyRepo.likedIds() else emptyList()).map { it.toFullTrack() }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -163,6 +168,10 @@ private fun SmartSongs(
     }
     val found = songs
     Column(modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (playlist.said.isNotEmpty()) Text(
+            "«${playlist.said.joinToString("» «")}»\n" + stringResource(Res.string.said_next, com.varuna.rustify.ui.formatDateTime(playlist.next)),
+            color = Color.Gray, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        )
         when {
             failed != null -> Text(failed!!, color = Color.Gray, modifier = Modifier.padding(32.dp))
             found == null -> CircularProgressIndicator(color = Green, modifier = Modifier.padding(32.dp))
@@ -190,6 +199,9 @@ private fun SmartSongs(
 private fun SmartEditor(start: SmartPlaylist, taken: List<String>, onDismiss: () -> Unit, onSave: (SmartPlaylist) -> Unit) {
     var name by remember { mutableStateOf(start.name) }
     var rules by remember { mutableStateOf(start.rules) }
+    var keep by remember { mutableStateOf(start.keep) }
+    var said by remember { mutableStateOf(start.said.joinToString("\n")) }
+    val wasSaid = start.said.isNotEmpty()
     val orders = listOf(
         SmartOrder.MostPlayed to Res.string.smart_order_most, SmartOrder.Recent to Res.string.smart_order_recent,
         SmartOrder.Oldest to Res.string.smart_order_oldest, SmartOrder.Newest to Res.string.smart_order_newest,
@@ -202,6 +214,12 @@ private fun SmartEditor(start: SmartPlaylist, taken: List<String>, onDismiss: ()
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text(stringResource(Res.string.common_name)) }, singleLine = true)
+                if (wasSaid) {
+                    OutlinedTextField(said, { said = it }, label = { Text(stringResource(Res.string.said_words)) })
+                    com.varuna.rustify.ui.components.KeptBySelfEditor(keep) { keep = it }
+                    NumberRule(stringResource(Res.string.smart_most), keep.most) { keep = keep.copy(most = it.coerceIn(1, SmartPlaylists.LONGEST)) }
+                    Text(stringResource(Res.string.said_rules), color = Color.Gray, fontSize = 13.sp)
+                }
                 NumberRule(stringResource(Res.string.smart_min_plays), rules.minPlays) { rules = rules.copy(minPlays = it) }
                 NumberRule(stringResource(Res.string.smart_max_plays), rules.maxPlays) { rules = rules.copy(maxPlays = it) }
                 NumberRule(stringResource(Res.string.smart_played_within), rules.playedWithin) { rules = rules.copy(playedWithin = it) }
@@ -210,7 +228,7 @@ private fun SmartEditor(start: SmartPlaylist, taken: List<String>, onDismiss: ()
                 NumberRule(stringResource(Res.string.smart_shortest), rules.shortestMin) { rules = rules.copy(shortestMin = it) }
                 NumberRule(stringResource(Res.string.smart_longest), rules.longestMin) { rules = rules.copy(longestMin = it) }
                 OutlinedTextField(rules.artists, { rules = rules.copy(artists = it) }, label = { Text(stringResource(Res.string.smart_artists)) }, singleLine = true)
-                NumberRule(stringResource(Res.string.smart_most), rules.most) { rules = rules.copy(most = it) }
+                if (!wasSaid) NumberRule(stringResource(Res.string.smart_most), rules.most) { rules = rules.copy(most = it) }
                 SettingSwitchRow(stringResource(Res.string.smart_liked_only), "", rules.likedOnly) { rules = rules.copy(likedOnly = it) }
                 SettingSwitchRow(stringResource(Res.string.smart_no_skipped), "", rules.noSkipped) { rules = rules.copy(noSkipped = it) }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -223,7 +241,11 @@ private fun SmartEditor(start: SmartPlaylist, taken: List<String>, onDismiss: ()
             }
         },
         confirmButton = {
-            TextButton(enabled = name.isNotBlank() && name.trim() !in taken, onClick = { onSave(SmartPlaylist(name.trim(), rules)) }) {
+            TextButton(enabled = name.isNotBlank() && name.trim() !in taken, onClick = {
+                val words = said.lines().map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { start.said }
+                // Made again at once with what changed.
+                onSave(start.copy(name = name.trim(), rules = rules, said = words, keep = keep, next = 0))
+            }) {
                 Text(stringResource(Res.string.ytm_save), color = if (name.isNotBlank() && name.trim() !in taken) Green else Color.Gray)
             }
         },

@@ -17,6 +17,8 @@ pub mod track;
 pub mod search;
 pub mod browse;
 pub mod canvas;
+pub mod described;
+pub mod proto;
 pub mod lyrics;
 pub mod credits;
 pub mod following;

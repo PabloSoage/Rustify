@@ -45,6 +45,12 @@ data class ListMove(val uids: List<String>, val before: String?)
 
 /** The arithmetic of putting a list in another order. */
 object ListEdits {
+    /** The songs of each decade, by the date of their record; nothing when they are all of one. */
+    fun decades(songs: List<FullTrack>, years: Map<String, Int> = emptyMap()): List<SoundKind> = songs
+        .mapNotNull { song -> (song.album?.releaseDate?.take(4)?.toIntOrNull() ?: years[song.id])?.takeIf { it in 1900..2100 }?.let { year -> year / 10 * 10 to (song.id ?: return@mapNotNull null) } }
+        .groupBy({ it.first }, { it.second }).takeIf { it.size > 1 }.orEmpty()
+        .entries.sortedByDescending { it.key }.map { (decade, ids) -> SoundKind("$decade–${(decade + 9) % 100}".let { if (decade % 100 == 0) "$decade–09" else it }, ids.distinct()) }
+
     /** The places of [songs] put in order by [by]; what lacks it goes last, forwards or [backwards]. */
     fun sorted(songs: List<FullTrack>, by: ListSort, backwards: Boolean, sounds: List<Sounding?> = emptyList()): List<Int> {
         fun text(of: (FullTrack) -> String?): List<Comparable<*>?> = songs.map { t -> of(t)?.takeIf { it.isNotBlank() }?.let(LibraryOrder::sortKey) }

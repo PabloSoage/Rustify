@@ -7,6 +7,7 @@
 //! The songs are kept in 64 files by the hash of their id, so that one more song rewrites a few kilobytes
 //! and not all of them, and once read they stay in memory: five thousand are three megabytes.
 
+pub mod edit;
 pub mod map;
 pub mod pace;
 pub mod set;
@@ -23,6 +24,7 @@ use crate::insight::{self, hash_of, Insight};
 use crate::locked;
 use crate::metrics::Event;
 use crate::search::fold;
+use crate::spotify::described::Described;
 
 const SHARDS: u8 = 64;
 
@@ -83,7 +85,7 @@ pub struct Sound {
     pub bpm: Option<f32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub key: Option<u8>,
-    /// Not listened to: what its artist's other songs sound like.
+    /// Not listened to: what the service says of it, or what its artist's other songs sound like.
     #[serde(skip)]
     pub guessed: bool,
 }
@@ -180,11 +182,27 @@ pub async fn still_here<E: Env>(ids: &HashSet<String>) -> Result<usize, EnvError
     Ok(gone.values().map(HashSet::len).sum())
 }
 
-/// The songs listened to and, of `others`, those whose artist is known by at least two of them: a song that has
-/// never been decoded here is taken to sound like its artist does. No song twice, whatever its id.
-pub fn with_guesses(heard: &[Sound], others: impl IntoIterator<Item = Song>) -> Vec<Sound> {
+/// The decades there is a tag for. The years of a record say more than what the ear makes of them.
+const DECADES: [(&str, u16); 5] = [("60s", 1960), ("70s", 1970), ("80s", 1980), ("90s", 1990), ("00s", 2000)];
+
+fn dated(mut feel: Feel, year: u16) -> Feel {
+    if year > 0 {
+        for (tag, from) in DECADES {
+            if let Some(i) = crate::feel::TAGS.iter().position(|t| *t == tag) {
+                feel.0[i] = if (from..from + 10).contains(&year) { 96 } else { -48 };
+            }
+        }
+    }
+    feel
+}
+
+/// The songs listened to and, of `others`, those something is known of: the words the service has for them or, if
+/// their artist is known by at least two songs, that they will sound like those. No song twice, whatever its id.
+pub fn with_guesses(heard: &[Sound], others: impl IntoIterator<Item = Song>, told: &HashMap<String, Described>) -> Vec<Sound> {
     let mut seen = HashSet::new();
-    let mut out: Vec<Sound> = heard.iter().filter(|s| seen.insert(s.song.same())).cloned().collect();
+    let year = |song: &Song| told.get(&song.track_id).map_or(0, |d| d.year);
+    let mut out: Vec<Sound> =
+        heard.iter().filter(|s| seen.insert(s.song.same())).map(|s| Sound { feel: dated(s.feel.clone(), year(&s.song)), ..s.clone() }).collect();
     let mut by_artist: HashMap<String, Vec<&Feel>> = HashMap::new();
     for sound in heard {
         by_artist.entry(sound.song.artist()).or_default().push(&sound.feel);
@@ -198,8 +216,9 @@ pub fn with_guesses(heard: &[Sound], others: impl IntoIterator<Item = Song>) -> 
         if song.track_id.is_empty() || !seen.insert(song.same()) {
             continue;
         }
-        if let Some(feel) = usual.get(&song.artist()) {
-            out.push(Sound { feel: feel.clone(), song, bpm: None, key: None, guessed: true });
+        let said = told.get(&song.track_id).and_then(|d| wish::feel_of(&d.words));
+        if let Some(feel) = said.or_else(|| usual.get(&song.artist()).cloned()) {
+            out.push(Sound { feel: dated(feel, year(&song)), song, bpm: None, key: None, guessed: true });
         }
     }
     out
@@ -220,6 +239,22 @@ fn chance(track_id: &str, seed: u64) -> f32 {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+
+    #[test]
+    fn a_song_never_heard_is_what_is_said_of_it() {
+        let song = |id: &str| Song { track_id: id.into(), track_name: id.into(), artist_names: vec![format!("by {id}")], ..Default::default() };
+        let said = |year, words: &[(&str, u8)]| Described { year, words: words.iter().map(|(w, x)| ((*w).to_string(), *x)).collect() };
+        let told = HashMap::from([
+            ("a".to_string(), said(1994, &[("pop rock", 90), ("energetic", 70)])),
+            ("b".to_string(), said(1983, &[("chill", 90), ("jazz", 60)])),
+            ("c".to_string(), said(0, &[])),
+        ]);
+        let all = with_guesses(&[], ["a", "b", "c", "d"].map(song), &told);
+        assert_eq!(all.len(), 2);
+        let best = |text: &str| wish::grant(text, &all, 1, 1).songs.first().map(|s| s.track_id.clone());
+        assert_eq!([best("rock"), best("algo tranquilo"), best("jazz"), best("de los 90")], ["a", "b", "b", "a"].map(|s| Some(s.to_string())));
+        assert_eq!(best("metal"), None);
+    }
     use crate::env::mock::MockEnv;
     use crate::feel::TAGS;
 
@@ -268,7 +303,7 @@ pub(crate) mod tests {
     fn a_song_nobody_heard_sounds_like_its_artist() {
         let heard = [sound("1", "One", &[("rock", 40)]), sound("2", "One", &[("rock", 60)]), sound("3", "Two", &[])];
         let other = |id: &str, name: &str, artist: &str| Song { track_id: id.into(), track_name: name.into(), artist_names: vec![artist.into()], ..Default::default() };
-        let all = with_guesses(&heard, [other("4", "New", "ONE"), other("5", "Song 1", "One"), other("6", "Other", "Two"), other("7", "X", "Three")]);
+        let all = with_guesses(&heard, [other("4", "New", "ONE"), other("5", "Song 1", "One"), other("6", "Other", "Two"), other("7", "X", "Three")], &HashMap::new());
         let ids: Vec<&str> = all.iter().map(|s| s.song.track_id.as_str()).collect();
         assert_eq!(ids, ["1", "2", "3", "4"], "one is a repeat, another's artist is known by one song, the last by none");
         assert!(all[3].guessed && (all[3].feel.tag("rock") - 50.0 / 32.0).abs() < 1e-3);

@@ -28,142 +28,25 @@
 //   }
 //
 // The request/response are tiny (a nested message with a single string field, and a
-// list of records from which we only need `url`), so we hand-encode/decode the
-// protobuf wire format directly instead of pulling in `prost` + a build.rs/protoc
-// codegen step. This keeps Cargo.toml and the NDK build untouched.
+// list of records from which we only need `url`): `proto` is enough for them.
 
 use crate::env::{Env, HttpRequest};
 use crate::spotify::client::*;
+use crate::spotify::proto;
 
 const CANVAZ_ENDPOINT: &str = "https://spclient.wg.spotify.com/canvaz-cache/v0/canvases";
 
-// --- minimal protobuf wire-format helpers ------------------------------------
-
-/// Encode a protobuf varint.
-fn encode_varint(mut value: u64, out: &mut Vec<u8>) {
-    loop {
-        let mut byte = (value & 0x7f) as u8;
-        value >>= 7;
-        if value != 0 {
-            byte |= 0x80;
-        }
-        out.push(byte);
-        if value == 0 {
-            break;
-        }
-    }
-}
-
-/// Encode a length-delimited field (wire type 2): tag, length, bytes.
-fn encode_len_field(field_number: u32, bytes: &[u8], out: &mut Vec<u8>) {
-    // tag = (field_number << 3) | wire_type(2)
-    encode_varint(((field_number as u64) << 3) | 2, out);
-    encode_varint(bytes.len() as u64, out);
-    out.extend_from_slice(bytes);
-}
-
-/// Read a varint from `buf` starting at `*pos`; advances `*pos`. Returns None on truncation.
-fn read_varint(buf: &[u8], pos: &mut usize) -> Option<u64> {
-    let mut result: u64 = 0;
-    let mut shift = 0;
-    loop {
-        if *pos >= buf.len() || shift >= 64 {
-            return None;
-        }
-        let byte = buf[*pos];
-        *pos += 1;
-        result |= ((byte & 0x7f) as u64) << shift;
-        if byte & 0x80 == 0 {
-            return Some(result);
-        }
-        shift += 7;
-    }
-}
-
-/// Skip a field whose wire type is not what we want. Returns false on error.
-fn skip_field(buf: &[u8], pos: &mut usize, wire_type: u64) -> bool {
-    match wire_type {
-        0 => read_varint(buf, pos).is_some(),        // varint
-        1 => {
-            *pos += 8;
-            *pos <= buf.len()
-        } // 64-bit
-        2 => {
-            match read_varint(buf, pos) {
-                Some(len) => {
-                    *pos += len as usize;
-                    *pos <= buf.len()
-                }
-                None => false,
-            }
-        }
-        5 => {
-            *pos += 4;
-            *pos <= buf.len()
-        } // 32-bit
-        _ => false,
-    }
-}
-
-/// Build the EntityCanvazRequest protobuf body for a single track URI.
+/// EntityCanvazRequest { entities: [ Entity { entityUri } ] }
 fn build_request(track_uri: &str) -> Vec<u8> {
-    // Entity { entityUri = 1 }
-    let mut entity = Vec::new();
-    encode_len_field(1, track_uri.as_bytes(), &mut entity);
-
-    // EntityCanvazRequest { repeated Entity entities = 1 }
-    let mut req = Vec::new();
-    encode_len_field(1, &entity, &mut req);
+    let (mut entity, mut req) = (Vec::new(), Vec::new());
+    proto::put_bytes(1, track_uri.as_bytes(), &mut entity);
+    proto::put_bytes(1, &entity, &mut req);
     req
 }
 
-/// Parse an EntityCanvazResponse and return the first canvas `url` (field 2 of Canvaz).
+/// The first canvas `url` there is in an EntityCanvazResponse.
 fn parse_response_url(buf: &[u8]) -> Option<String> {
-    let mut pos = 0usize;
-    // EntityCanvazResponse: repeated Canvaz canvases = 1  (wire type 2)
-    while pos < buf.len() {
-        let tag = read_varint(buf, &mut pos)?;
-        let field = (tag >> 3) as u32;
-        let wire = tag & 0x7;
-        if field == 1 && wire == 2 {
-            let len = read_varint(buf, &mut pos)? as usize;
-            let end = pos.checked_add(len)?;
-            if end > buf.len() {
-                return None;
-            }
-            let canvaz = &buf[pos..end];
-            pos = end;
-            if let Some(url) = parse_canvaz_url(canvaz) {
-                if !url.is_empty() {
-                    return Some(url);
-                }
-            }
-        } else if !skip_field(buf, &mut pos, wire) {
-            return None;
-        }
-    }
-    None
-}
-
-/// Parse a single Canvaz message and extract `url` (field 2, string).
-fn parse_canvaz_url(buf: &[u8]) -> Option<String> {
-    let mut pos = 0usize;
-    while pos < buf.len() {
-        let tag = read_varint(buf, &mut pos)?;
-        let field = (tag >> 3) as u32;
-        let wire = tag & 0x7;
-        if field == 2 && wire == 2 {
-            let len = read_varint(buf, &mut pos)? as usize;
-            let end = pos.checked_add(len)?;
-            if end > buf.len() {
-                return None;
-            }
-            return String::from_utf8(buf[pos..end].to_vec()).ok();
-        } else if !skip_field(buf, &mut pos, wire) {
-            return None;
-        }
-    }
-    None
+    proto::all(buf, 1).filter_map(|canvaz| proto::text(canvaz, 2)).find(|url| !url.is_empty()).map(str::to_string)
 }
 
 impl<E: Env> SpotifyClient<E> {
@@ -212,17 +95,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_varint_roundtrip() {
-        for v in [0u64, 1, 127, 128, 300, 16384, 1_000_000] {
-            let mut out = Vec::new();
-            encode_varint(v, &mut out);
-            let mut pos = 0;
-            assert_eq!(read_varint(&out, &mut pos), Some(v));
-            assert_eq!(pos, out.len());
-        }
-    }
-
-    #[test]
     fn test_request_and_response_roundtrip() {
         // Encode a request, then hand-build a matching response and parse the url back.
         let req = build_request("spotify:track:abc123");
@@ -230,10 +102,10 @@ mod tests {
 
         // Build EntityCanvazResponse { canvases: [ Canvaz { id=1:"x", url=2:"http://c.mp4" } ] }
         let mut canvaz = Vec::new();
-        encode_len_field(1, b"someid", &mut canvaz); // id
-        encode_len_field(2, b"https://canvaz.scdn.co/x.mp4", &mut canvaz); // url
+        proto::put_bytes(1, b"someid", &mut canvaz); // id
+        proto::put_bytes(2, b"https://canvaz.scdn.co/x.mp4", &mut canvaz); // url
         let mut resp = Vec::new();
-        encode_len_field(1, &canvaz, &mut resp); // canvases
+        proto::put_bytes(1, &canvaz, &mut resp); // canvases
 
         assert_eq!(
             parse_response_url(&resp).as_deref(),

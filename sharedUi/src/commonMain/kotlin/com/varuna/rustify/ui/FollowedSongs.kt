@@ -3,6 +3,7 @@ package com.varuna.rustify.ui
 
 import androidx.compose.runtime.snapshotFlow
 import com.varuna.rustify.bridge.ListWays
+import com.varuna.rustify.bridge.SmartPlaylists
 import com.varuna.rustify.engine.PlayingList
 import com.varuna.rustify.player.GivenMixes
 import com.varuna.rustify.player.FarEars
@@ -43,6 +44,15 @@ internal object FollowedSongs {
                 val last = s.queue.isNotEmpty() && player.currentQueuePosition(s) == s.queue.lastIndex
                 player.queueContext?.id?.takeIf { last && s.isPlaying && s.durationMs > 60_000 && s.positionMs > s.durationMs - 15_000 }
             }.distinctUntilChanged().collect { if (it != null) RecentContexts.finish(platform.prefs(), it) }
+        }
+        // The playlists that make themselves, at their time or as soon as there is somebody to do it.
+        scope.launch {
+            while (true) {
+                // A little at a time, so that what one likes can be asked for without having been heard.
+                com.varuna.rustify.player.SaidList.describe(com.varuna.rustify.player.LibraryEar.likes(), most = 500)
+                runCatching { SmartPlaylists.makeDue(platform.prefs()) { com.varuna.rustify.bridge.SpotifyRepository.instance?.likedIds().orEmpty() } }
+                kotlinx.coroutines.delay(10 * 60_000L)
+            }
         }
         // One list mixes its songs and the next one does not: how they are joined is settled again.
         scope.launch {

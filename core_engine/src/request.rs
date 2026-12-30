@@ -13,6 +13,7 @@
 
 use crate::env::android::AndroidEnv as Real;
 use crate::{abx, connect, plugin, alarm, autoeq, backup, blend, collection, convolve, dav, far, hum, noise, lyrics, color, lights, devices, feeds, friends, games, get_runtime, insight, matcher, metrics, open_sources, playlists, chromecast, recognize, romanize, serialize_result, session, sounds, voice, youtube};
+use crate::spotify::described;
 use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 
@@ -127,6 +128,9 @@ pub const METHODS: &[&str] = &[
     "soundsMissing",
     "coresToSpare",
     "soundsWish",
+    "soundsEdit",
+    "soundsKinds",
+    "songsDescribe",
     "soundsSession",
     "soundsMap",
     "songsForSteps",
@@ -247,7 +251,8 @@ async fn goes_with(track_id: &str, most: usize) -> Result<Vec<Value>, crate::env
 async fn my_sounds(others: Vec<sounds::Song>) -> Result<Vec<sounds::Sound>, crate::env::EnvError> {
     let heard = sounds::all::<Real>().await;
     let played = metrics::load_taste::<Real>(i64::MIN).await?;
-    Ok(sounds::with_guesses(&heard, others.into_iter().chain(played.iter().rev().map(sounds::Song::from))))
+    let told = described::known::<Real>().await?;
+    Ok(sounds::with_guesses(&heard, others.into_iter().chain(played.iter().rev().map(sounds::Song::from)), &told.songs))
 }
 
 /// `None` when it is not one of [`METHODS`].
@@ -421,6 +426,28 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
             let (text, most, seed): (String, usize, u64) = (arg(args, "text")?, arg(args, "most")?, arg(args, "seed")?);
             serialize_result(rt.block_on(my_sounds(arg(args, "others")?)).map(|songs| sounds::wish::grant(&text, &songs, most, seed)))
         }
+        // {text, songs, others, most, seed} → sounds::edit::Edited
+        "soundsEdit" => {
+            let (text, most, seed): (String, usize, u64) = (arg(args, "text")?, arg(args, "most")?, arg(args, "seed")?);
+            let songs: Vec<sounds::Song> = arg(args, "songs")?;
+            let mut others: Vec<sounds::Song> = arg(args, "others")?;
+            others.extend(songs.iter().cloned());
+            serialize_result(rt.block_on(my_sounds(others)).map(|all| sounds::edit::edit(&text, &songs, &all, most, seed)))
+        }
+        // {songs} → sounds::edit::Kinds, by what is known of them already
+        "soundsKinds" => {
+            let songs: Vec<sounds::Song> = arg(args, "songs")?;
+            let ids = songs.iter().map(|s| s.track_id.clone()).collect();
+            serialize_result(rt.block_on(async {
+                let all = my_sounds(songs).await?;
+                Ok::<_, crate::env::EnvError>(sounds::edit::kinds(&ids, &all, &*described::known::<Real>().await?))
+            }))
+        }
+        // {trackIds, language, most} → how many of them nothing is known of still
+        "songsDescribe" => {
+            let (ids, language, most): (Vec<String>, String, usize) = (arg(args, "trackIds")?, arg(args, "language")?, arg(args, "most")?);
+            serialize_result(rt.block_on(crate::spotify::client::get_spotify_client().describe(&ids, &language, most)))
+        }
         // {minutes, shape, first (a track id, or ""), others, seed} → [sounds::Song]
         "soundsSession" => {
             let (minutes, shape, seed): (u32, sounds::set::Shape, u64) = (arg(args, "minutes")?, arg(args, "shape")?, arg(args, "seed")?);
@@ -433,7 +460,7 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
         }
         // {} → sounds::map::Map, of what has been listened to
         "soundsMap" => serialize_result::<_, String>(Ok(rt.block_on(async {
-            let heard = sounds::with_guesses(&sounds::all::<Real>().await, []);
+            let heard = sounds::with_guesses(&sounds::all::<Real>().await, [], &Default::default());
             sounds::map::draw::<Real>(&heard).await
         }))),
         // {steps: a minute, most} → [{song, bpm, speed}]

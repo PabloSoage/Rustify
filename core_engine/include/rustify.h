@@ -134,6 +134,8 @@ extern "C" {
  *   pluginAsk {id, kind, song}  pluginDraw {id, width, height, moment}  pluginRest {id}
  *   songsForSteps {steps, most}  soundsTwins {}
  *   soundsKeep {songs}  soundsHere {ids}  soundsMissing {ids}  soundsMap {}   (sounds/)
+ *   soundsEdit {text, songs, others, most, seed}  soundsKinds {songs}
+ *   songsDescribe {trackIds, language, most}
  *   soundsWish {text, others, most, seed}  soundsSession {minutes, shape, first, others, seed}
  *   voiceState {dir, trackId}  voiceModel {dir}  voiceStart {dir, trackId, uri}  voiceStop {trackId}   (voice/)
  *   farListen {server, session, trackId, uri}  farVoice {server, session, dir, trackId, uri, parts?}   (far.rs)

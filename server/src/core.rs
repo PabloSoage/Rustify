@@ -109,7 +109,7 @@ const OPEN: &[&str] = &[
     "opmlExport", "opmlImport", "feedsExport", "feedsApply", "feedsMerge", "songInsight", "songMix",
     "songsFlow", "songsSound", "songGoesWith", "lyricsKeep", "lyricsKept", "lyricsFind", "lyricsLine", "lyricsWork", "tasteWrite", "tasteBlend",
     "tundleExport", "tundleApply", "tundleMerge", "dspInfo", "dspAnalyze", "dspTonal",
-    "coresToSpare", "soundsKeep", "soundsHere", "soundsMissing", "soundsWish", "soundsSession", "soundsMap", "songsForSteps", "soundsTwins",
+    "coresToSpare", "soundsKeep", "soundsHere", "soundsMissing", "soundsWish", "soundsEdit", "soundsKinds", "songsDescribe", "soundsSession", "soundsMap", "songsForSteps", "soundsTwins",
     "pluginLook", "pluginInstall", "plugins", "pluginEnable", "pluginUninstall", "pluginAsk", "pluginDraw", "pluginRest",
     "voiceState", "voiceModel",
     "voiceStop", "voiceForget", "voiceTrim", "voiceLevels", "voicePart", "mashup", "djExport",

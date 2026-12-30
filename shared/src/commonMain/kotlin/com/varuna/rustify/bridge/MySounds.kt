@@ -25,6 +25,20 @@ data class Wish(
 @Serializable
 data class WishGranted(val wish: Wish = Wish(), val songs: List<PlayEvent> = emptyList())
 
+/** A list after what was said of it (`sounds::edit::Edited`): whole, with how many came and went. [did] is empty when nothing was understood to do. */
+@Serializable
+data class ListEdited(
+    val wish: Wish = Wish(), val songs: List<PlayEvent> = emptyList(), val added: Int = 0, val removed: Int = 0, val did: List<String> = emptyList(),
+)
+
+/** The songs of a list that are of one kind, "calm" or "jazz" (`sounds::edit::Kind`). */
+@Serializable
+data class SoundKind(val kind: String, val ids: List<String> = emptyList(), /** Null for one the app has a word for. */ val name: String? = null)
+
+/** What a list can be cut down to, and the [years] of its songs' records, by id, where they are known. */
+@Serializable
+data class SoundKinds(val kinds: List<SoundKind> = emptyList(), val years: Map<String, Int> = emptyMap())
+
 /**
  * A song on the map: [at] seen from above and [deep] to turn around, 0 to 1 all of it. On either, no song shown before it is closer
  * than its [room]. [region] is an index into the map's; [near] into its songs, the most alike first, and [mixes] those of them whose

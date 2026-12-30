@@ -56,7 +56,28 @@ data class SmartRules(
 )
 
 @Serializable
-data class SmartPlaylist(val name: String, val rules: SmartRules)
+data class SmartPlaylist(
+    val name: String, val rules: SmartRules = SmartRules(),
+    /** What was said to make it, in order; empty when it is made of [rules] alone. */
+    val said: List<String> = emptyList(),
+    val keep: KeptBySelf = KeptBySelf(),
+    /** The songs it has, for one that was said. */
+    val songs: List<PlayEvent> = emptyList(),
+    /** When it is made again, ms since the epoch; 0 for as soon as can be. */
+    val next: Long = 0,
+)
+
+/** When and how a playlist that was said is made again. */
+@Serializable
+data class KeptBySelf(
+    /** Minutes since midnight. */
+    val at: Int = 6 * 60,
+    /** Bits from Monday; none is every day. */
+    val days: Int = 0,
+    /** What is new goes over what there was, instead of in its place. */
+    val onTop: Boolean = false,
+    val most: Int = 40,
+)
 
 /** The minutes of each day up to [today], which is in days since 1970. */
 @Serializable
@@ -624,6 +645,19 @@ object CoreRequests {
     /** Songs for what is asked in [text], in any of the app's languages. [others] are songs to choose from besides those played and heard. */
     suspend fun soundsWish(text: String, others: List<PlayEvent>, most: Int, seed: Long): WishGranted =
         decodeCheckedWire(ask("soundsWish") { put("text", text); put("others", events(others)); put("most", most); put("seed", seed) })
+
+    /** Learns what Spotify says of [most] songs of [trackIds], with the words in [language]; how many are left. */
+    suspend fun songsDescribe(trackIds: List<String>, language: String, most: Int): Int = decodeCheckedWire(ask("songsDescribe") {
+        put("trackIds", strings(trackIds)); put("language", language); put("most", most)
+    })
+
+    /** [songs] after what [text] asks to change in them; from none, a list of [most]. */
+    suspend fun soundsEdit(text: String, songs: List<PlayEvent>, others: List<PlayEvent>, most: Int, seed: Long): ListEdited = decodeCheckedWire(ask("soundsEdit") {
+        put("text", text); put("songs", events(songs)); put("others", events(others)); put("most", most); put("seed", seed)
+    })
+
+    /** Which of [songs] are of each kind, the kinds with most songs first. */
+    suspend fun soundsKinds(songs: List<PlayEvent>): SoundKinds = decodeCheckedWire(ask("soundsKinds") { put("songs", events(songs)) })
 
     /** A session of [minutes], starting with the song [first] when there is one. */
     suspend fun soundsSession(minutes: Int, shape: SetShape, first: String?, others: List<PlayEvent>, seed: Long): List<PlayEvent> =
