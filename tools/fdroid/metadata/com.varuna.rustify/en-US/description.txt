@@ -1,0 +1,9 @@
+Rustify plays from one queue the music you have in different places: your Spotify library, YouTube Music, local files, your own Subsonic or Navidrome server, internet radio and podcasts.
+
+* Lyrics that follow the song, with translation and romanisation on the device
+* Karaoke: the voice taken out on the phone
+* Your songs found by how they sound, and a map of them
+* Equaliser, correction for your headphones, even volume, songs mixed on the beat
+* Offline playback, and casting to speakers and TVs
+
+This is the same app as in the GitHub releases, with the same signature: you can go from one to the other without installing it again.

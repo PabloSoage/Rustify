@@ -1,0 +1,12 @@
+# Rustify's own F-Droid repository (README.md). The key and its password are never here: the environment says where they are.
+repo_url: https://pablosoage.github.io/Rustify/fdroid/repo
+repo_name: Rustify
+repo_description: >-
+  The releases of Rustify, with the same signature as the ones on GitHub.
+repo_keyalias: rustify-fdroid
+repo_icon: icon.png
+archive_older: 0
+keystore: {env: FDROID_KEYSTORE}
+keystorepass: {env: FDROID_PASS}
+keypass: {env: FDROID_PASS}
+keydname: CN=Rustify F-Droid repository
