@@ -192,6 +192,13 @@ final class WalkthroughTests: XCTestCase {
         sleep(25)
         record("own-server-after-25s")
         guard tap("Pause") else { return }
+        // The simulator loses a tap now and then (6.3.0: the window had it, the player never did). A second one
+        // tells that from a pause that does not work.
+        let left = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: element("Pause"))
+        if XCTWaiter.wait(for: [left], timeout: 6) != .completed {
+            record("own-server-pause-again")
+            guard tap("Pause") else { return }
+        }
         gone("own-server-paused", "Pause")
         sleep(2)
 
