@@ -287,7 +287,7 @@ fun PodcastScreen(item: FeedItem, onPlay: (List<FullTrack>, Int) -> Unit, onBack
     val named = show?.item?.let { if (it.image.isBlank()) it.copy(image = item.image) else it } ?: item
     LaunchedEffect(named) { if (named != item && Feeds.follows(item.id)) runCatching { CoreRequests.follow(named, on = true); Feeds.load() } }
     val episodes = rememberFound(com.varuna.rustify.util.LocalSearch.EPISODES, show?.episodes.orEmpty(), find, { it.id }) { listOf(it.title, it.about) }
-    FeedScaffold(named.title, onBack) { modifier ->
+    FeedScaffold(named.title, onBack, { com.varuna.rustify.ui.components.PinButton(com.varuna.rustify.bridge.ListenAgain.Shortcut("show", named.id, named.title, named.subtitle, named.image)) }) { modifier ->
         LazyColumn(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
             item { ItemRow(named) {} }
             if (!show?.about.isNullOrBlank()) item {

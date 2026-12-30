@@ -7,6 +7,7 @@ import com.varuna.rustify.engine.PlayingList
 import com.varuna.rustify.player.GivenMixes
 import com.varuna.rustify.player.FarEars
 import com.varuna.rustify.player.PlayerController
+import com.varuna.rustify.player.RecentContexts
 import com.varuna.rustify.player.Rules
 import com.varuna.rustify.player.SongInsights
 import com.varuna.rustify.player.SongWays
@@ -36,6 +37,13 @@ internal object FollowedSongs {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         ListWays.load(platform.prefs())
         ListWays.follow(player)
+        // A list whose last song got to its last seconds was heard to the end.
+        scope.launch {
+            player.state.map { s ->
+                val last = s.queue.isNotEmpty() && player.currentQueuePosition(s) == s.queue.lastIndex
+                player.queueContext?.id?.takeIf { last && s.isPlaying && s.durationMs > 60_000 && s.positionMs > s.durationMs - 15_000 }
+            }.distinctUntilChanged().collect { if (it != null) RecentContexts.finish(platform.prefs(), it) }
+        }
         // One list mixes its songs and the next one does not: how they are joined is settled again.
         scope.launch {
             combine(player.state.map { it.currentTrack?.id }.distinctUntilChanged(), snapshotFlow { ListWays.all }) { _, _ -> PlayingList.mixed() }

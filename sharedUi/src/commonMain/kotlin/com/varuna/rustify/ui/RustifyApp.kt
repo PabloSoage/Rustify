@@ -618,7 +618,7 @@ fun RustifyApp(
                             }.onSuccess { listenAgain = it }
                                 .onFailure { com.varuna.rustify.platform.Log.w("RustifyApp", "nothing to listen to again", it) }
                         }
-                        remember { com.varuna.rustify.bridge.Pins.load(platform.prefs()) }
+                        remember { com.varuna.rustify.bridge.Pins.load(platform.prefs()); com.varuna.rustify.bridge.Shelves.load(platform.prefs()) }
                         LaunchedEffect(currentScreen) {
                             runCatching { com.varuna.rustify.bridge.HomeMixes.refreshMoment() }
                                 .onFailure { com.varuna.rustify.platform.Log.w("RustifyApp", "nothing for this hour", it) }
@@ -736,8 +736,17 @@ fun RustifyApp(
                             againActions = com.varuna.rustify.ui.screens.HomeAgainActions(
                                 onPlay = { songs, index -> audioPlayerService.loadPlaylist(songs.map { it.toFullTrack() }, index) },
                                 onOpen = { s ->
-                                    navigationStack.add(
+                                    if (s.kind == "track") audioPlayerService.loadPlaylist(
+                                        listOf(with(com.varuna.rustify.bridge.TrackStubs) { of(s.id, s.name, s.subtitle).withCover(s.imageUrl) }), 0,
+                                    )
+                                    else if (s.kind == "folder") {
+                                        com.varuna.rustify.bridge.Shelves.inside = s.id
+                                        openLibrary(com.varuna.rustify.ui.screens.LibraryTab.PLAYLISTS)
+                                    }
+                                    else navigationStack.add(
                                         when {
+                                            s.kind == "dj" -> Screen.Dj
+                                            s.kind == "show" -> Screen.PodcastDetail(com.varuna.rustify.bridge.FeedItem(s.id, s.name, s.subtitle, s.imageUrl))
                                             s.kind == "playlist" && s.youtubeMusic -> Screen.YtmPlaylistDetail(s.id, s.name)
                                             s.kind == "playlist" -> Screen.PlaylistDetail(
                                                 s.id, s.name, listOfNotNull(s.imageUrl.ifBlank { null }?.let { com.varuna.rustify.bridge.SpotifyImage(it, 640, 640) })

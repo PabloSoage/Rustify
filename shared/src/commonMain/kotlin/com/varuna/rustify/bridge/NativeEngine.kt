@@ -578,6 +578,7 @@ object NativeEngine {
             put("id", playlistId)
             put("uids", ours(RustifyJson.encodeToString(uids)))
         }
+    suspend fun libraryFolders(): String = io("libraryFolders")
     suspend fun playlistAccess(playlistId: String): String = io("playlistAccess") { put("id", playlistId) }
     suspend fun setPlaylistAccess(playlistId: String, access: String): String =
         io("setPlaylistAccess") {

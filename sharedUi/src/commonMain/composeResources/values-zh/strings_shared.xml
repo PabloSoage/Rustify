@@ -719,4 +719,26 @@ Ctrl + ↑ ↓：音量</string>
     <string name="queue_never_here">不再在此推荐</string>
     <string name="queue_kept_in_list">已添加到列表</string>
     <string name="queue_not_kept">无法添加</string>
+    <string name="filter_mine">我的</string>
+    <string name="filter_spotifys">Spotify 制作</string>
+    <string name="filter_folders">文件夹</string>
+    <string name="filter_downloaded">已下载</string>
+    <string name="filter_unplayed">未开始</string>
+    <string name="filter_underway">进行中</string>
+    <string name="filter_finished">已听完</string>
+    <string name="library_view">视图和筛选</string>
+    <string name="library_list">列表</string>
+    <string name="library_compact">紧凑</string>
+    <string name="library_grid">网格</string>
+    <string name="library_pinned_first">置顶内容优先</string>
+    <string name="library_keep_filters">记住已启用的筛选</string>
+    <string name="library_filters">可用筛选</string>
+    <string name="library_order_creator">按创建者</string>
+    <string name="library_order_released">按发行日期</string>
+    <string name="library_order_updated">最近更改</string>
+    <string name="library_order_own">自定义顺序</string>
+    <string name="move_up">上移</string>
+    <string name="move_down">下移</string>
+    <string name="filter_mixed">混音</string>
+    <string name="list_spotify_folder">这是 Spotify 的文件夹：请在 Spotify 中重命名、移动或删除。</string>
 </resources>

@@ -198,7 +198,7 @@ data class AlbumSoon(val id: String = "", val title: String = "", val artist: St
 data class ListenAgain(val songs: List<PlayEvent> = emptyList(), val shortcuts: List<Shortcut> = emptyList()) {
     @Serializable
     data class Shortcut(
-        /** `album` or `artist`. */
+        /** `album` or `artist`; pinned by hand, also `playlist`, `track`, `show`, `folder` or `dj`. */
         val kind: String = "",
         val id: String = "",
         val name: String = "",

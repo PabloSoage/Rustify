@@ -719,4 +719,26 @@ Ctrl + ↑ ↓: volume</string>
     <string name="queue_never_here">Never suggest it here</string>
     <string name="queue_kept_in_list">Added to the list</string>
     <string name="queue_not_kept">It could not be added</string>
+    <string name="filter_mine">Mine</string>
+    <string name="filter_spotifys">By Spotify</string>
+    <string name="filter_folders">Folders</string>
+    <string name="filter_downloaded">Downloaded</string>
+    <string name="filter_unplayed">Not started</string>
+    <string name="filter_underway">In progress</string>
+    <string name="filter_finished">Finished</string>
+    <string name="library_view">View and filters</string>
+    <string name="library_list">List</string>
+    <string name="library_compact">Compact</string>
+    <string name="library_grid">Grid</string>
+    <string name="library_pinned_first">What is pinned goes first</string>
+    <string name="library_keep_filters">Remember the filters that are on</string>
+    <string name="library_filters">Filters on offer</string>
+    <string name="library_order_creator">By who made it</string>
+    <string name="library_order_released">By release date</string>
+    <string name="library_order_updated">Lately changed</string>
+    <string name="library_order_own">My own order</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="filter_mixed">Mixed</string>
+    <string name="list_spotify_folder">This folder is one of Spotify’s: it is renamed, moved and deleted there.</string>
 </resources>

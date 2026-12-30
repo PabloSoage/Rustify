@@ -4,6 +4,7 @@ package com.varuna.rustify.ui.screens
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Visibility
@@ -70,6 +71,8 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.bridge.FullTrack
+import com.varuna.rustify.bridge.LibraryFilter
+import com.varuna.rustify.bridge.Shelves
 import com.varuna.rustify.bridge.SpotifyImage
 import com.varuna.rustify.bridge.SpotifyRepository
 import com.varuna.rustify.player.LibraryOrder
@@ -98,26 +101,39 @@ fun LibraryPlaylists(
     val player = com.varuna.rustify.player.LocalPlayer.current
     val recent = remember { com.varuna.rustify.player.RecentContexts.read(prefs) }
     fun played(id: String) = recent[com.varuna.rustify.player.ContextRef.Playlist(id).wire]
-    var inside by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    remember { Shelves.load(prefs); com.varuna.rustify.bridge.Pins.load(prefs) }
+    val shape = Shelves.shape
+    val inside = Shelves.inside
     var showHidden by remember { mutableStateOf(false) }
     var menuOf by remember { mutableStateOf<Shelf?>(null) }
     val folders = ListWays.folders
     val here = folders.firstOrNull { it.id == inside }
     val searching = searchQuery.isNotBlank()
-    com.varuna.rustify.ui.PlatformBackHandler(enabled = here != null && !searching) { inside = here?.inside }
+    com.varuna.rustify.ui.PlatformBackHandler(enabled = here != null && !searching) { Shelves.inside = here?.inside }
 
     // The device's own have their tab; here they are only where one has put them in a folder.
-    val all = playlists.map { Shelf.Playlist(it.id, it.name, it.owner?.name.orEmpty(), it.images) } +
+    val all = playlists.map { Shelf.Playlist(it.id, it.name, it.owner?.name.orEmpty(), it.images, it.owner?.id) } +
         spotifyRepo.localPlaylists.filter { pl -> folders.any { pl.id in it.lists } }.map { Shelf.Playlist(it.id, it.name, "", emptyList()) }
     val (hidden, seen) = all.partition { ListWays.hidden(it.id, played(it.id)) }
-    val shown = remember(all, hidden, order, folders, inside, searching, showHidden) {
-        val sorted = LibraryOrder.sort(if (showHidden) all else seen, order, { it.name }) { played(it.id) }
-        when {
-            // Found wherever it is.
-            searching -> LibraryOrder.sort(all, order, { it.name }) { played(it.id) }
-            here != null -> listOf(Shelf.Up(here.name)) + folders.filter { it.inside == here.id }.map(::folderShelf) + sorted.filter { it.id in here.lists }
-            else -> folders.filter { f -> f.inside == null || folders.none { it.id == f.inside } }.map(::folderShelf) +
-                sorted.filter { pl -> folders.none { pl.id in it.lists } } + if (hidden.isEmpty()) emptyList() else listOf(Shelf.Hidden(hidden.size))
+    val facts = rememberFacts(spotifyRepo, all.map { it.id }, updated = order == LibraryOrder.UPDATED) { com.varuna.rustify.player.ContextRef.Playlist(it).wire }
+    fun put(lists: List<Shelf.Playlist>): List<Shelf.Playlist> {
+        val sorted = LibraryOrder.sort(lists, order, { it.name }, { it.owner }, updated = { facts.updated[it.id] }) { played(it.id) }
+        if (order == LibraryOrder.OWN) return shape.ordered(sorted) { it.id }
+        return if (shape.pinnedFirst) sorted.sortedByDescending { isPinned("playlist", it.id) } else sorted
+    }
+    val on = shape.on
+    val shown = when {
+        // Found wherever it is.
+        searching -> put(all)
+        on.isNotEmpty() -> {
+            val lists = put(if (showHidden) all else seen).filter { pl -> LibraryFilter.passes(on - LibraryFilter.FOLDERS) { facts.isSo(it, pl.id, pl.ownerId) } }
+            if (LibraryFilter.FOLDERS in on) folders.filter { f -> on.size == 1 || lists.any { it.id in ListWays.listsIn(f.id) } }.map(::folderShelf) else lists
+        }
+        here != null -> listOf(Shelf.Up(here.name)) + folders.filter { it.inside == here.id }.map(::folderShelf) + put(if (showHidden) all else seen).filter { it.id in here.lists }
+        else -> {
+            val outside = folders.filter { f -> f.inside == null || folders.none { it.id == f.inside } }.map(::folderShelf)
+            val rest = put(if (showHidden) all else seen).filter { pl -> folders.none { pl.id in it.lists } }
+            (if (order == LibraryOrder.OWN) shape.ordered(outside + rest) { it.id } else outside + rest) + if (hidden.isEmpty()) emptyList() else listOf(Shelf.Hidden(hidden.size))
         }
     }
 
@@ -130,20 +146,22 @@ fun LibraryPlaylists(
                 spotifyRepo.syncPlaylists()
             }
         },
-        itemContent = { _, shelf ->
+        tile = { shelf ->
             when (shelf) {
-                is Shelf.Playlist -> SearchResultRow(
-                    title = shelf.name,
-                    subtitle = shelf.owner,
-                    imageUrl = shelf.images.firstOrNull()?.url,
-                    onClick = { onPlaylistClick(shelf.id, shelf.name, shelf.images) },
-                    onMoreClick = { menuOf = shelf },
-                )
-                is Shelf.Folder -> ShelfRow(Icons.Default.Folder, shelf.name, stringResource(Res.string.list_count, shelf.lists), { menuOf = shelf }) { inside = shelf.id }
-                is Shelf.Up -> ShelfRow(Icons.AutoMirrored.Filled.ArrowBack, shelf.name, "") { inside = here?.inside }
-                is Shelf.Hidden -> ShelfRow(if (showHidden) Icons.Default.VisibilityOff else Icons.Default.Visibility, stringResource(Res.string.list_hidden, shelf.how), "") { showHidden = !showHidden }
+                is Shelf.Playlist -> LibraryTile(
+                    shelf.id, shelf.name, shelf.owner, shelf.images.firstOrNull()?.url, pinned = isPinned("playlist", shelf.id), onMore = { menuOf = shelf },
+                ) { onPlaylistClick(shelf.id, shelf.name, shelf.images) }
+                is Shelf.Folder -> LibraryTile(
+                    shelf.id, shelf.name, stringResource(Res.string.list_count, shelf.lists), icon = Icons.Default.Folder, pinned = isPinned("folder", shelf.id), onMore = { menuOf = shelf },
+                ) { Shelves.inside = shelf.id }
+                is Shelf.Up -> LibraryTile(shelf.id, shelf.name, "", icon = Icons.AutoMirrored.Filled.ArrowBack, fixed = true) { Shelves.inside = here?.inside }
+                is Shelf.Hidden -> LibraryTile(
+                    shelf.id, stringResource(Res.string.list_hidden, shelf.how), "", icon = if (showHidden) Icons.Default.VisibilityOff else Icons.Default.Visibility, fixed = true,
+                ) { showHidden = !showHidden }
             }
         },
+        filters = LibraryFilter.entries,
+        onMove = if (order == LibraryOrder.OWN && !searching && on.isEmpty()) ({ ids, from, to -> Shelves.change { it.moved(ids, from, to) } }) else null,
         emptyMessage = "No playlists found.",
         searchQuery = searchQuery,
         search = LibrarySearch(
@@ -169,24 +187,13 @@ private sealed interface Shelf {
     val id: String
     val name: String
 
-    data class Playlist(override val id: String, override val name: String, val owner: String, val images: List<SpotifyImage>) : Shelf
+    data class Playlist(override val id: String, override val name: String, val owner: String, val images: List<SpotifyImage>, val ownerId: String? = null) : Shelf
     data class Folder(override val id: String, override val name: String, val lists: Int) : Shelf
     data class Up(override val name: String) : Shelf { override val id get() = "up" }
     data class Hidden(val how: Int) : Shelf { override val id get() = "hidden"; override val name get() = "" }
 }
 
 private fun folderShelf(folder: com.varuna.rustify.bridge.ListFolder) = Shelf.Folder(folder.id, folder.name, ListWays.listsIn(folder.id).size)
-
-@Composable
-private fun ShelfRow(icon: androidx.compose.ui.graphics.vector.ImageVector, name: String, detail: String, onMore: (() -> Unit)? = null, onClick: () -> Unit) =
-    Row(Modifier.fillMaxWidth().rowClickable(onClick, onMore).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(56.dp).background(tone(0x24), rounded(4.dp)), contentAlignment = Alignment.Center) { Icon(icon, null, tint = AccentColor) }
-        Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
-            Text(name, color = Color.White, maxLines = 1)
-            if (detail.isNotEmpty()) Text(detail, color = Color.Gray, style = MaterialTheme.typography.bodySmall)
-        }
-        if (onMore != null) IconButton(onMore) { Icon(Icons.Default.MoreVert, stringResource(Res.string.cd_more_options), tint = Color.LightGray) }
-    }
 
 @Composable
 private fun ShelfMenu(shelf: Shelf, onPlay: () -> Unit, onDismiss: () -> Unit) {
@@ -196,8 +203,17 @@ private fun ShelfMenu(shelf: Shelf, onPlay: () -> Unit, onDismiss: () -> Unit) {
     if (naming) return FolderNameDialog(shelf.name, onDismiss) { ListWays.renameFolder(shelf.id, it) }
     ListSheet(shelf.name, onDismiss) {
         if (shelf is Shelf.Folder) SettingLink(stringResource(Res.string.list_play_folder), Icons.Default.PlayArrow) { onPlay(); onDismiss() }
-        SettingLink(stringResource(Res.string.list_into_folder), Icons.Default.Folder) { moving = true }
-        if (shelf is Shelf.Folder) {
+        // Spotify's are named, moved and taken away there.
+        val theirs = ListWays.folders.any { it.id == shelf.id && it.spotify }
+        if (!theirs) SettingLink(stringResource(Res.string.list_into_folder), Icons.Default.Folder) { moving = true }
+        val prefs = com.varuna.rustify.ui.LocalAppPlatform.current.prefs()
+        val pin = if (shelf is Shelf.Playlist) com.varuna.rustify.bridge.ListenAgain.Shortcut("playlist", shelf.id, shelf.name, shelf.owner, shelf.images.firstOrNull()?.url.orEmpty())
+        else com.varuna.rustify.bridge.ListenAgain.Shortcut("folder", shelf.id, shelf.name)
+        SettingLink(stringResource(if (com.varuna.rustify.bridge.Pins.has(pin)) Res.string.unpin_home else Res.string.pin_home), Icons.Default.PushPin) {
+            com.varuna.rustify.bridge.Pins.toggle(prefs, pin); onDismiss()
+        }
+        if (theirs) Hint(stringResource(Res.string.list_spotify_folder))
+        else if (shelf is Shelf.Folder) {
             SettingLink(stringResource(Res.string.list_rename_folder), Icons.Default.Edit) { naming = true }
             SettingLink(stringResource(Res.string.list_remove_folder), Icons.Default.Delete, stringResource(Res.string.list_remove_folder_hint)) { ListWays.removeFolder(shelf.id); onDismiss() }
         } else {
@@ -226,11 +242,19 @@ fun LibraryAlbums(
 
     val prefs = com.varuna.rustify.ui.LocalAppPlatform.current.prefs()
     val recent = remember { com.varuna.rustify.player.RecentContexts.read(prefs) }
-    val sorted = remember(albums.toList(), order) {
-        LibraryOrder.sort(albums.toList(), order, { it.name }) {
-            recent[com.varuna.rustify.player.ContextRef.Album(it.id).wire]
+    remember { Shelves.load(prefs); com.varuna.rustify.bridge.Pins.load(prefs) }
+    val shape = Shelves.shape
+    val facts = rememberFacts(spotifyRepo, albums.map { it.id }, updated = false) { com.varuna.rustify.player.ContextRef.Album(it).wire }
+    val on = shape.on.intersect(ALBUM_FILTERS)
+    val sorted = LibraryOrder.sort(albums.toList(), order, { it.name }, { it.artists.firstOrNull()?.name.orEmpty() }, { it.releaseDate }) {
+        recent[com.varuna.rustify.player.ContextRef.Album(it.id).wire]
+    }.let { all ->
+        when {
+            order == LibraryOrder.OWN -> shape.ordered(all) { it.id }
+            shape.pinnedFirst -> all.sortedByDescending { isPinned("album", it.id) }
+            else -> all
         }
-    }
+    }.filter { album -> searchQuery.isNotBlank() || LibraryFilter.passes(on) { facts.isSo(it, album.id, null) } }
 
     LibraryContentList(
         isLoading = isLoading,
@@ -241,14 +265,13 @@ fun LibraryAlbums(
                 spotifyRepo.syncAlbums()
             }
         },
-        itemContent = { _, album ->
-            SearchResultRow(
-                title = album.name,
-                subtitle = album.artists.joinToString(", ") { it.name },
-                imageUrl = album.images.firstOrNull()?.url,
-                onClick = { onAlbumClick(album.id, album.name, album.images) }
-            )
+        tile = { album ->
+            LibraryTile(
+                album.id, album.name, album.artists.joinToString(", ") { it.name }, album.images.firstOrNull()?.url, pinned = isPinned("album", album.id),
+            ) { onAlbumClick(album.id, album.name, album.images) }
         },
+        filters = ALBUM_FILTERS.toList(),
+        onMove = if (order == LibraryOrder.OWN && searchQuery.isBlank() && on.isEmpty()) ({ ids, from, to -> Shelves.change { it.moved(ids, from, to) } }) else null,
         emptyMessage = "No albums found.",
         searchQuery = searchQuery,
         search = LibrarySearch(
@@ -284,14 +307,10 @@ fun LibraryArtists(
                 spotifyRepo.syncArtists()
             }
         },
-        itemContent = { _, artist ->
-            SearchResultRow(
-                title = artist.name,
-                subtitle = stringResource(Res.string.search_subtitle_artist),
-                imageUrl = artist.images.firstOrNull()?.url,
-                isCircle = true,
-                onClick = { onArtistClick(artist.id) }
-            )
+        tile = { artist ->
+            LibraryTile(artist.id, artist.name, stringResource(Res.string.search_subtitle_artist), artist.images.firstOrNull()?.url, round = true, pinned = isPinned("artist", artist.id)) {
+                onArtistClick(artist.id)
+            }
         },
         emptyMessage = "No artists found.",
         searchQuery = searchQuery,
@@ -532,16 +551,18 @@ fun <T> LibraryContentList(
     errorMessage: String?,
     items: List<T>?,
     onRetry: () -> Unit,
-    itemContent: @Composable (Int, T) -> Unit,
+    tile: @Composable (T) -> LibraryTile,
     emptyMessage: String,
-    filterPredicate: ((T, String) -> Boolean)? = null,
+    /** What it can be cut down to. */
+    filters: List<LibraryFilter> = emptyList(),
+    /** Where it can be put in order by hand: the ids there are, and which goes where. */
+    onMove: ((List<String>, Int, Int) -> Unit)? = null,
     search: LibrarySearch<T>? = null,
     searchQuery: String = ""
 ) {
     val filteredItems = when {
         items == null || searchQuery.isBlank() -> items
         search != null -> rememberFound(search.name, items, searchQuery, search.id, search.fields)
-        filterPredicate != null -> remember(items, searchQuery) { items.filter { filterPredicate(it, searchQuery) } }
         else -> items
     }
 
@@ -549,6 +570,7 @@ fun <T> LibraryContentList(
     val bottomPadding = if (isLandscape) 16.dp else 100.dp
     
     Column(modifier = Modifier.fillMaxSize()) {
+        if (searchQuery.isBlank()) LibraryFilterChips(filters)
         // Pull-to-refresh forces a real reload (onRetry runs the network sync) for cached sections,
         // so a section left with stale or empty cache after a network error can be retried without
         // clearing the image cache and reopening the app. The indicator is driven by isLoading (the
@@ -579,25 +601,17 @@ fun <T> LibraryContentList(
                     }
                 }
             } else if (filteredItems != null) {
-                LazyColumn(
-                    contentPadding = PaddingValues(bottom = bottomPadding)
-                ) {
-                    
-                    if (filteredItems.isEmpty()) {
-                        item {
-                            Box(modifier = Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
-                                Text(text = emptyMessage, color = Color.Gray)
-                            }
-                        }
-                    } else {
-                        itemsIndexed(filteredItems) { index, item ->
-                            itemContent(index, item)
+                if (filteredItems.isEmpty()) LazyColumn {
+                    item {
+                        Box(modifier = Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
+                            Text(text = emptyMessage, color = Color.Gray)
                         }
                     }
                 }
+                else LibraryTiles(filteredItems, tile, Shelves.shape.look, PaddingValues(bottom = bottomPadding), onMove)
             }
         }
-}
+    }
 }
 
 fun formatAddedAt(addedAt: String?): String {

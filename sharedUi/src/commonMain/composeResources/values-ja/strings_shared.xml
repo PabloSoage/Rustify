@@ -717,4 +717,26 @@ Ctrl + ↑ ↓：音量</string>
     <string name="queue_never_here">ここではもうすすめない</string>
     <string name="queue_kept_in_list">リストに追加しました</string>
     <string name="queue_not_kept">追加できませんでした</string>
+    <string name="filter_mine">自分の</string>
+    <string name="filter_spotifys">Spotify作成</string>
+    <string name="filter_folders">フォルダ</string>
+    <string name="filter_downloaded">ダウンロード済み</string>
+    <string name="filter_unplayed">未再生</string>
+    <string name="filter_underway">途中</string>
+    <string name="filter_finished">再生済み</string>
+    <string name="library_view">表示とフィルター</string>
+    <string name="library_list">リスト</string>
+    <string name="library_compact">コンパクト</string>
+    <string name="library_grid">グリッド</string>
+    <string name="library_pinned_first">固定したものを先頭に</string>
+    <string name="library_keep_filters">オンのフィルターを記憶する</string>
+    <string name="library_filters">表示するフィルター</string>
+    <string name="library_order_creator">作成者順</string>
+    <string name="library_order_released">リリース日順</string>
+    <string name="library_order_updated">最近変更した順</string>
+    <string name="library_order_own">自分の順番</string>
+    <string name="move_up">上へ</string>
+    <string name="move_down">下へ</string>
+    <string name="filter_mixed">ミックス</string>
+    <string name="list_spotify_folder">これは Spotify のフォルダです。名前の変更、移動、削除は Spotify で行います。</string>
 </resources>

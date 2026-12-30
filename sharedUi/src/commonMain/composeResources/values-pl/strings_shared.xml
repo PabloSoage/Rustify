@@ -707,4 +707,26 @@ Ctrl + ↑ ↓: głośność</string>
     <string name="queue_never_here">Nie podpowiadaj jej tu więcej</string>
     <string name="queue_kept_in_list">Dodano do listy</string>
     <string name="queue_not_kept">Nie udało się dodać</string>
+    <string name="filter_mine">Moje</string>
+    <string name="filter_spotifys">Od Spotify</string>
+    <string name="filter_folders">Foldery</string>
+    <string name="filter_downloaded">Pobrane</string>
+    <string name="filter_unplayed">Nierozpoczęte</string>
+    <string name="filter_underway">W trakcie</string>
+    <string name="filter_finished">Ukończone</string>
+    <string name="library_view">Widok i filtry</string>
+    <string name="library_list">Lista</string>
+    <string name="library_compact">Kompaktowy</string>
+    <string name="library_grid">Siatka</string>
+    <string name="library_pinned_first">Przypięte na początku</string>
+    <string name="library_keep_filters">Zapamiętaj włączone filtry</string>
+    <string name="library_filters">Dostępne filtry</string>
+    <string name="library_order_creator">Według autora</string>
+    <string name="library_order_released">Według daty wydania</string>
+    <string name="library_order_updated">Ostatnio zmienione</string>
+    <string name="library_order_own">Moja kolejność</string>
+    <string name="move_up">W górę</string>
+    <string name="move_down">W dół</string>
+    <string name="filter_mixed">Zmiksowane</string>
+    <string name="list_spotify_folder">To folder ze Spotify: tam zmienia się jego nazwę, przenosi go i usuwa.</string>
 </resources>

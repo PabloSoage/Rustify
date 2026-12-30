@@ -200,6 +200,7 @@ fun DjScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.settings_back), tint = Color.White)
                     }
                 },
+                actions = { com.varuna.rustify.ui.components.PinButton(com.varuna.rustify.bridge.ListenAgain.Shortcut("dj", "dj", "DJ")) },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = PageBackground)
             )
         },

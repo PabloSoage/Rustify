@@ -526,10 +526,29 @@ class SpotifyRepository(platform: AppPlatform, scanner: LocalMusicScanner) : Loc
         }
     }
 
+    private suspend fun listsInFolders(): List<SimplePlaylist> = try {
+        val folders = retrying(onAuthError = { ensureSession() }) { decodeCheckedWire<List<SavedFolder>>(NativeEngine.libraryFolders()) }
+        withContext(Dispatchers.Main) {
+            ListWays.load(platform.prefs())
+            ListWays.fromSpotify(folders)
+        }
+        folders.flatMap { it.playlists }.distinctBy { it.id }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w("SpotifyRepository", "folders not read, the ones there were stay: ${e.message}")
+        val there = ListWays.folders.filter { it.spotify }.flatMapTo(HashSet()) { it.lists + it.left }
+        savedPlaylists.filter { it.id in there }
+    }
+
     suspend fun syncPlaylists() {
         if (isSyncingPlaylists || waits(PendingLibrary.Kind.PLAYLIST)) return
         syncLibraryItems(
-            fetchItems = { limit, offset -> getSavedPlaylists(limit, offset) },
+            fetchItems = { limit, offset ->
+                val page = getSavedPlaylists(limit, offset)
+                // Those in a folder of Spotify's are in none of its pages.
+                if (page.hasMore) page else page.copy(items = page.items + listsInFolders())
+            },
             stateList = savedPlaylists,
             cacheFile = platform.filesDir.child("spotify_saved_playlists_cache.json"),
             serializer = SimplePlaylist.serializer(),

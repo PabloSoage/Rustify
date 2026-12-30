@@ -719,4 +719,26 @@ Strg + ↑ ↓: Lautstärke</string>
     <string name="queue_never_here">Hier nicht mehr vorschlagen</string>
     <string name="queue_kept_in_list">Zur Liste hinzugefügt</string>
     <string name="queue_not_kept">Konnte nicht hinzugefügt werden</string>
+    <string name="filter_mine">Eigene</string>
+    <string name="filter_spotifys">Von Spotify</string>
+    <string name="filter_folders">Ordner</string>
+    <string name="filter_downloaded">Heruntergeladen</string>
+    <string name="filter_unplayed">Nicht begonnen</string>
+    <string name="filter_underway">Angefangen</string>
+    <string name="filter_finished">Zu Ende gehört</string>
+    <string name="library_view">Ansicht und Filter</string>
+    <string name="library_list">Liste</string>
+    <string name="library_compact">Kompakt</string>
+    <string name="library_grid">Raster</string>
+    <string name="library_pinned_first">Angeheftetes zuerst</string>
+    <string name="library_keep_filters">Aktive Filter merken</string>
+    <string name="library_filters">Angebotene Filter</string>
+    <string name="library_order_creator">Nach Ersteller</string>
+    <string name="library_order_released">Nach Erscheinungsdatum</string>
+    <string name="library_order_updated">Zuletzt geändert</string>
+    <string name="library_order_own">Eigene Reihenfolge</string>
+    <string name="move_up">Nach oben</string>
+    <string name="move_down">Nach unten</string>
+    <string name="filter_mixed">Gemischt</string>
+    <string name="list_spotify_folder">Dieser Ordner ist von Spotify: Dort wird er umbenannt, verschoben und gelöscht.</string>
 </resources>

@@ -31,5 +31,8 @@ object Pins {
     }
 }
 
+/** What a page can be opened for: the rest of the pins are the app's own. */
+val ListenAgain.Shortcut.isPage: Boolean get() = kind == "album" || kind == "artist" || kind == "playlist"
+
 /** One place, whatever its name or cover were when it was kept. */
 fun ListenAgain.Shortcut.sameAs(other: ListenAgain.Shortcut): Boolean = kind == other.kind && id == other.id && youtubeMusic == other.youtubeMusic

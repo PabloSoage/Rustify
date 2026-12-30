@@ -167,6 +167,7 @@ pub(crate) const METHODS: &[&str] = &[
     "movePlaylistItems",
     "removePlaylistItems",
     "playlistAccess",
+    "libraryFolders",
     "setPlaylistAccess",
     "playlistInvitation",
     "acceptPlaylistInvitation",
@@ -790,6 +791,7 @@ pub(crate) fn dispatch(method: &str, args: &Value) -> String {
             operation(get_runtime().block_on(client().remove_entries(&text(args, "id"), &strings(args, "uids"))))
         }
         // "BLOCKED" (only its owner), "VIEWER", "CONTRIBUTOR", or null.
+        "libraryFolders" => serialize_result(get_runtime().block_on(client().get_library_folders())),
         "playlistAccess" => serialize_result(get_runtime().block_on(client().playlist_access(&text(args, "id")))),
         "setPlaylistAccess" => match serde_json::from_value::<Access>(text(args, "access").into()) {
             Ok(access) => operation(get_runtime().block_on(client().set_playlist_access(&text(args, "id"), access))),

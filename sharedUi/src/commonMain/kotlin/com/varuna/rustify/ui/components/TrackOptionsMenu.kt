@@ -47,6 +47,7 @@ import androidx.compose.material.icons.filled.JoinInner
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Snooze
 import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material.icons.filled.Radio
@@ -375,6 +376,17 @@ fun TrackOptionsMenuBottomSheet(
                     label = stringResource(Res.string.select_songs),
                     onClick = { TrackSelection.toggle(track); onDismiss() }
                 )
+
+                if (!isStream && track.id != null) {
+                    val pin = com.varuna.rustify.bridge.ListenAgain.Shortcut(
+                        "track", track.id.orEmpty(), track.name, track.artists.joinToString(", ") { it.name }, track.album?.images?.maxByOrNull { it.width ?: 0 }?.url.orEmpty(),
+                    )
+                    MenuOptionItem(
+                        icon = Icons.Default.PushPin,
+                        label = stringResource(if (com.varuna.rustify.bridge.Pins.has(pin)) Res.string.unpin_home else Res.string.pin_home),
+                        onClick = { com.varuna.rustify.bridge.Pins.toggle(platform.prefs(), pin); onDismiss() }
+                    )
+                }
 
                 for (entry in ofTheList) MenuOptionItem(entry.icon, entry.label, onClick = { entry.onClick(); onDismiss() })
                 if (onRemoveFromPlaylist != null) {

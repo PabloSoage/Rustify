@@ -20,4 +20,5 @@ pub mod canvas;
 pub mod lyrics;
 pub mod credits;
 pub mod following;
+pub mod library_folders;
 pub mod about;

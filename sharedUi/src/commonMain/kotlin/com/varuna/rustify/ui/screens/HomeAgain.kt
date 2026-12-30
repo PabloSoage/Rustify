@@ -23,6 +23,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material3.Icon
@@ -88,7 +90,7 @@ fun QuickAccess(shortcuts: List<ListenAgain.Shortcut>, actions: HomeAgainActions
         actions.onLocalMusic?.let { add(Tile(local, null, Icons.Default.LibraryMusic, false, it)) }
         // What was pinned goes first, and is not there twice.
         val chosen = Pins.list
-        (chosen + shortcuts.filter { s -> chosen.none { it.sameAs(s) } }).forEach { s -> add(Tile(s.name, s.imageUrl.ifBlank { null }, null, s.kind == "artist") { actions.onOpen(s) }) }
+        (chosen + shortcuts.filter { s -> chosen.none { it.sameAs(s) } }).forEach { s -> add(Tile(s.name, s.imageUrl.ifBlank { null }, when (s.kind) { "folder" -> Icons.Default.Folder; "dj" -> Icons.Default.Headphones; else -> null }, s.kind == "artist") { actions.onOpen(s) }) }
     }.take(maxOf(8, Pins.list.size + 2))
     if (tiles.isEmpty()) return
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {

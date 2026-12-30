@@ -52,7 +52,17 @@ data class ListWay(
 
 /** A folder of playlists; those in it are named by their ids, in its own order. */
 @Serializable
-data class ListFolder(val id: String, val name: String, val lists: List<String> = emptyList(), val inside: String? = null)
+data class ListFolder(
+    val id: String, val name: String, val lists: List<String> = emptyList(), val inside: String? = null,
+    /** It is one of Spotify's, and there it is named and moved. */
+    val spotify: Boolean = false,
+    /** What one took out of it here: Spotify goes on saying it is in it. */
+    val left: List<String> = emptyList(),
+)
+
+/** A folder as Spotify has it. */
+@Serializable
+data class SavedFolder(val id: String, val name: String, val inside: String? = null, val playlists: List<SimplePlaylist> = emptyList())
 
 /** The [ListWay] of each playlist and the folders they are in. Kept with the settings, and so in their copies. */
 object ListWays {
@@ -116,7 +126,30 @@ object ListWays {
 
     /** With null, back among the rest. A playlist is in one folder at most. */
     fun put(list: String, folder: String?) =
-        keep(folders.map { f -> f.copy(lists = (f.lists - list).let { if (f.id == folder) it + list else it }) })
+        keep(folders.map { f ->
+            when {
+                f.id == folder -> f.copy(lists = f.lists - list + list, left = f.left - list)
+                f.spotify && list in f.lists -> f.copy(lists = f.lists - list, left = f.left + list)
+                else -> f.copy(lists = f.lists - list)
+            }
+        })
+
+    /** Spotify's folders as they are there now. One's own stay, and so does what was taken out of Spotify's here. */
+    fun fromSpotify(now: List<SavedFolder>) {
+        val own = folders.filterNot { it.spotify }
+        val before = folders.filter { it.spotify }.associateBy { it.id }
+        val taken = own.flatMapTo(HashSet()) { it.lists }
+        val theirs = now.map { f ->
+            val left = before[f.id]?.left.orEmpty()
+            val ids = f.playlists.map { it.id }
+            // One put here in another folder of Spotify's stays in that one.
+            val brought = before[f.id]?.lists.orEmpty().filter { id -> before.values.any { id in it.left } }
+            ListFolder(f.id, f.name, (ids.filter { it !in left && it !in taken } + brought).distinct(), f.inside, spotify = true, left = left)
+        }
+        val there = (own + theirs).mapTo(HashSet()) { it.id }
+        val next = own.map { if (it.inside == null || it.inside in there) it else it.copy(inside = null) } + theirs
+        if (next != folders) keep(next)
+    }
 
     /** Never into itself, nor into one of those in it. */
     fun putFolder(id: String, inside: String?) {

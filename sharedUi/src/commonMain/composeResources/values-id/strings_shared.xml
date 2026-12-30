@@ -707,4 +707,26 @@ Ctrl + ↑ ↓: volume</string>
     <string name="queue_never_here">Jangan sarankan lagi di sini</string>
     <string name="queue_kept_in_list">Ditambahkan ke daftar</string>
     <string name="queue_not_kept">Tidak dapat ditambahkan</string>
+    <string name="filter_mine">Milikku</string>
+    <string name="filter_spotifys">Dari Spotify</string>
+    <string name="filter_folders">Folder</string>
+    <string name="filter_downloaded">Diunduh</string>
+    <string name="filter_unplayed">Belum dimulai</string>
+    <string name="filter_underway">Sedang diputar</string>
+    <string name="filter_finished">Selesai</string>
+    <string name="library_view">Tampilan dan filter</string>
+    <string name="library_list">Daftar</string>
+    <string name="library_compact">Ringkas</string>
+    <string name="library_grid">Kisi</string>
+    <string name="library_pinned_first">Yang disematkan lebih dulu</string>
+    <string name="library_keep_filters">Ingat filter yang aktif</string>
+    <string name="library_filters">Filter yang ditampilkan</string>
+    <string name="library_order_creator">Menurut pembuat</string>
+    <string name="library_order_released">Menurut tanggal rilis</string>
+    <string name="library_order_updated">Baru diubah</string>
+    <string name="library_order_own">Urutanku sendiri</string>
+    <string name="move_up">Naikkan</string>
+    <string name="move_down">Turunkan</string>
+    <string name="filter_mixed">Campuran</string>
+    <string name="list_spotify_folder">Folder ini milik Spotify: ganti nama, pindahkan, dan hapus di sana.</string>
 </resources>

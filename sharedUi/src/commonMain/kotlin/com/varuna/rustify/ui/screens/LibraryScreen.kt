@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
@@ -369,6 +370,7 @@ fun LibraryScreen(
                             LibraryMenu(
                                 order = order.takeIf { selectedTab == LibraryTab.PLAYLISTS || selectedTab == LibraryTab.ALBUMS },
                                 onOrder = { order = it; LibraryOrder.write(orderPrefs, it) },
+                                without = if (selectedTab == LibraryTab.ALBUMS) LISTS_ONLY else ALBUMS_ONLY,
                                 Res.string.sounds to onSounds,
                                 Res.string.smart_playlists to onSmartPlaylists,
                                 Res.string.blend to onBlend,
@@ -443,10 +445,17 @@ fun LibraryScreen(
     }
 }
 
+private val ALBUMS_ONLY = setOf(LibraryOrder.RELEASED)
+private val LISTS_ONLY = setOf(LibraryOrder.UPDATED)
+
 private val ORDERS = listOf(
     LibraryOrder.RECENT to Res.string.library_order_recent,
     LibraryOrder.ADDED to Res.string.library_order_added,
     LibraryOrder.ALPHABETICAL to Res.string.library_order_alpha,
+    LibraryOrder.CREATOR to Res.string.library_order_creator,
+    LibraryOrder.RELEASED to Res.string.library_order_released,
+    LibraryOrder.UPDATED to Res.string.library_order_updated,
+    LibraryOrder.OWN to Res.string.library_order_own,
 )
 
 /** The search bar's three dots: how the tab is ordered (null where it has no order), and the [places] with no tab of their own. */
@@ -454,18 +463,23 @@ private val ORDERS = listOf(
 private fun LibraryMenu(
     order: LibraryOrder?,
     onOrder: (LibraryOrder) -> Unit,
+    /** The orders that say nothing here. */
+    without: Set<LibraryOrder>,
     vararg places: Pair<org.jetbrains.compose.resources.StringResource, () -> Unit>,
 ) {
     var open by remember { mutableStateOf(false) }
+    var shaping by remember { mutableStateOf(false) }
+    if (shaping) LibraryShapeSheet { shaping = false }
     Box {
         IconButton(onClick = { open = true }) {
             Icon(Icons.Default.MoreVert, contentDescription = stringResource(Res.string.cd_more_options), tint = Color.White)
         }
         AppMenu(open, { open = false }) {
             if (order != null) {
-                for ((value, label) in ORDERS) {
+                for ((value, label) in ORDERS) if (value !in without) {
                     AppMenuItem(stringResource(label), if (order == value) Icons.Default.Check else Icons.AutoMirrored.Filled.Sort, order == value) { open = false; onOrder(value) }
                 }
+                AppMenuItem(stringResource(Res.string.library_view), Icons.Default.GridView) { open = false; shaping = true }
                 AppMenuDivider()
             }
             for ((label, go) in places) {

@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.varuna.rustify.bridge.Feeds
 import com.varuna.rustify.bridge.Pins
+import com.varuna.rustify.bridge.isPage
 import com.varuna.rustify.player.Rules
 import com.varuna.rustify.player.Something
 import com.varuna.rustify.platform.currentTimeMillis
@@ -142,7 +143,7 @@ private fun SomethingChooser(host: ShellHost, chosen: Something, forTag: Boolean
     val lists = host.spotifyRepo?.savedPlaylists.orEmpty()
     val albums = host.spotifyRepo?.savedAlbums.orEmpty()
     val all = remember(pins, lists.size, albums.size) {
-        (pins.map { pin ->
+        (pins.filter { it.isPage }.map { pin ->
             val target = when (pin.kind) {
                 "album" -> if (pin.youtubeMusic) LinkTarget.YtmAlbum(pin.id) else LinkTarget.SpotifyAlbum(pin.id)
                 "artist" -> if (pin.youtubeMusic) LinkTarget.YtmArtist(pin.id) else LinkTarget.SpotifyArtist(pin.id)

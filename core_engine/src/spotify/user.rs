@@ -141,8 +141,8 @@ impl<E: Env> SpotifyClient<E> {
                     name: album_data["name"].as_str().unwrap_or("").to_string(),
                     images,
                     artists,
-                    release_date: None,
-                    release_date_precision: None,
+                    release_date: album_data["date"]["isoString"].as_str().map(str::to_string),
+                    release_date_precision: album_data["date"]["precision"].as_str().map(str::to_lowercase),
                     album_type: None,
                     total_tracks: None,
                     record_label: None,
@@ -229,9 +229,8 @@ impl<E: Env> SpotifyClient<E> {
         })
     }
 
-    /// Get user's saved/created playlists.
-    /// Purely GQL — libraryV3 returns all necessary SimplePlaylist metadata.
-    pub async fn get_saved_playlists(&self, limit: u32, offset: u32) -> SpotifyResult<PaginatedResponse<SimplePlaylist>> {
+    /// A page of the library's playlists and folders, or of those in `folder`.
+    pub(super) async fn library_playlists_page(&self, folder: Option<&str>, limit: u32, offset: u32) -> SpotifyResult<Value> {
         let variables = json!({
             "filters": ["Playlists"],
             "order": Value::Null,
@@ -241,58 +240,20 @@ impl<E: Env> SpotifyClient<E> {
             "offset": offset,
             "flatten": false,
             "expandedFolders": [],
-            "folderUri": Value::Null,
+            "folderUri": folder,
             "includeFoldersWhenFlattening": true
         });
+        let mut gql = self.gql_post(variables, "libraryV3", HASH_LIBRARY_V3).await?;
+        Ok(gql["data"]["me"]["libraryV3"].take())
+    }
 
-        let gql = self.gql_post(variables, "libraryV3", HASH_LIBRARY_V3).await?;
-
-        let library_data = &gql["data"]["me"]["libraryV3"];
+    /// The playlists saved or made by oneself that are in no folder (`library_folders` has the rest).
+    pub async fn get_saved_playlists(&self, limit: u32, offset: u32) -> SpotifyResult<PaginatedResponse<SimplePlaylist>> {
+        let library_data = self.library_playlists_page(None, limit, offset).await?;
         let paging_info = &library_data["pagingInfo"];
         let total_count = library_data["totalCount"].as_u64().unwrap_or(0) as u32;
 
-        let empty = vec![];
-        let playlists: Vec<SimplePlaylist> = library_data["items"]
-            .as_array()
-            .unwrap_or(&empty)
-            .iter()
-            .filter(|item| {
-                item["item"]["__typename"].as_str() == Some("PlaylistResponseWrapper") &&
-                item["item"]["data"]["__typename"].as_str() == Some("Playlist")
-            })
-            .filter_map(|item| {
-                let playlist_data = &item["item"]["data"];
-                let uri = item["item"]["_uri"].as_str()?;
-                let id = id_from_uri(uri)?.to_string();
-
-                let owner_data = &playlist_data["ownerV2"]["data"];
-                // Use empty string as fallback if owner URI is missing (e.g. Spotify-owned playlists)
-                let owner_id = owner_data["uri"].as_str()
-                    .and_then(|u| id_from_uri(u))
-                    .unwrap_or("")
-                    .to_string();
-
-                let images = parse_images_nested(&playlist_data["images"]);
-
-                Some(SimplePlaylist {
-                    id: id.clone(),
-                    name: playlist_data["name"].as_str().unwrap_or("").to_string(),
-                    description: playlist_data["description"].as_str().map(|s| s.to_string()),
-                    images,
-                    external_uri: format!("https://open.spotify.com/playlist/{}", id),
-                    owner: Some(SpotifyUser {
-                        id: owner_id.clone(),
-                        name: owner_data["name"].as_str().map(|s| s.to_string()),
-                        images: parse_images_from_sources(&owner_data["avatar"]["sources"]),
-                        external_uri: format!("https://open.spotify.com/user/{}", owner_id),
-                        followers: None,
-                        country: None,
-                        product: None,
-                    }),
-                    tracks: None, // libraryV3 doesn't return track counts
-                })
-            })
-            .collect();
+        let playlists: Vec<SimplePlaylist> = library_data["items"].as_array().into_iter().flatten().filter_map(read_playlist).collect();
 
         let current_offset = paging_info["offset"].as_u64().unwrap_or(offset as u64) as u32;
         let current_limit = paging_info["limit"].as_u64().unwrap_or(limit as u64) as u32;
@@ -307,4 +268,41 @@ impl<E: Env> SpotifyClient<E> {
             has_more,
         })
     }
+}
+
+/// A playlist among what the library lists; none for anything else.
+pub(super) fn read_playlist(item: &Value) -> Option<SimplePlaylist> {
+    if item["item"]["__typename"].as_str() != Some("PlaylistResponseWrapper") || item["item"]["data"]["__typename"].as_str() != Some("Playlist") {
+        return None;
+    }
+    let playlist_data = &item["item"]["data"];
+    let uri = item["item"]["_uri"].as_str()?;
+    let id = id_from_uri(uri)?.to_string();
+
+    let owner_data = &playlist_data["ownerV2"]["data"];
+    // Use empty string as fallback if owner URI is missing (e.g. Spotify-owned playlists)
+    let owner_id = owner_data["uri"].as_str()
+        .and_then(|u| id_from_uri(u))
+        .unwrap_or("")
+        .to_string();
+
+    let images = parse_images_nested(&playlist_data["images"]);
+
+    Some(SimplePlaylist {
+        id: id.clone(),
+        name: playlist_data["name"].as_str().unwrap_or("").to_string(),
+        description: playlist_data["description"].as_str().map(|s| s.to_string()),
+        images,
+        external_uri: format!("https://open.spotify.com/playlist/{}", id),
+        owner: Some(SpotifyUser {
+            id: owner_id.clone(),
+            name: owner_data["name"].as_str().map(|s| s.to_string()),
+            images: parse_images_from_sources(&owner_data["avatar"]["sources"]),
+            external_uri: format!("https://open.spotify.com/user/{}", owner_id),
+            followers: None,
+            country: None,
+            product: None,
+        }),
+        tracks: None, // libraryV3 doesn't return track counts
+    })
 }

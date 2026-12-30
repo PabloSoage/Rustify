@@ -58,6 +58,7 @@ extern "C" {
  *   updateSpotifyPlaylist {id, name, description}
  *   addTracksToPlaylist {id, trackIds, position}   removeTracksFromPlaylist {id, trackIds}
  *   movePlaylistItems {id, uids, to}   removePlaylistItems {id, uids}   playlistAccess {id}
+ *   libraryFolders {}
  *   setPlaylistAccess {id, access}     playlistInvitation {id}          acceptPlaylistInvitation {id, token}
  *   playlistMembers {id}               removePlaylistMember {id, userId}
  *   followPlaylist {id}                unfollowPlaylist {id}              extendPlaylist {id, skip, count}

@@ -719,4 +719,26 @@ Ctrl + ↑ ↓: громкость</string>
     <string name="queue_never_here">Больше не предлагать здесь</string>
     <string name="queue_kept_in_list">Добавлено в плейлист</string>
     <string name="queue_not_kept">Не удалось добавить</string>
+    <string name="filter_mine">Мои</string>
+    <string name="filter_spotifys">От Spotify</string>
+    <string name="filter_folders">Папки</string>
+    <string name="filter_downloaded">Скачанные</string>
+    <string name="filter_unplayed">Не начатые</string>
+    <string name="filter_underway">Начатые</string>
+    <string name="filter_finished">Дослушанные</string>
+    <string name="library_view">Вид и фильтры</string>
+    <string name="library_list">Список</string>
+    <string name="library_compact">Компактно</string>
+    <string name="library_grid">Сетка</string>
+    <string name="library_pinned_first">Сначала закреплённое</string>
+    <string name="library_keep_filters">Запоминать включённые фильтры</string>
+    <string name="library_filters">Доступные фильтры</string>
+    <string name="library_order_creator">По автору</string>
+    <string name="library_order_released">По дате выхода</string>
+    <string name="library_order_updated">Недавно изменённые</string>
+    <string name="library_order_own">Мой порядок</string>
+    <string name="move_up">Выше</string>
+    <string name="move_down">Ниже</string>
+    <string name="filter_mixed">Сведённые</string>
+    <string name="list_spotify_folder">Это папка Spotify: переименовать, переместить или удалить её можно там.</string>
 </resources>

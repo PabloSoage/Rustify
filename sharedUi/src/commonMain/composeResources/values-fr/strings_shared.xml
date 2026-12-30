@@ -719,4 +719,26 @@ Ctrl + ↑ ↓ : volume</string>
     <string name="queue_never_here">Ne plus la suggérer ici</string>
     <string name="queue_kept_in_list">Ajouté à la liste</string>
     <string name="queue_not_kept">Impossible de l’ajouter</string>
+    <string name="filter_mine">Les miennes</string>
+    <string name="filter_spotifys">De Spotify</string>
+    <string name="filter_folders">Dossiers</string>
+    <string name="filter_downloaded">Téléchargées</string>
+    <string name="filter_unplayed">Pas commencées</string>
+    <string name="filter_underway">En cours</string>
+    <string name="filter_finished">Terminées</string>
+    <string name="library_view">Affichage et filtres</string>
+    <string name="library_list">Liste</string>
+    <string name="library_compact">Compact</string>
+    <string name="library_grid">Grille</string>
+    <string name="library_pinned_first">Les éléments épinglés d’abord</string>
+    <string name="library_keep_filters">Retenir les filtres actifs</string>
+    <string name="library_filters">Filtres proposés</string>
+    <string name="library_order_creator">Par créateur</string>
+    <string name="library_order_released">Par date de sortie</string>
+    <string name="library_order_updated">Modifiées récemment</string>
+    <string name="library_order_own">Mon ordre</string>
+    <string name="move_up">Monter</string>
+    <string name="move_down">Descendre</string>
+    <string name="filter_mixed">Mixées</string>
+    <string name="list_spotify_folder">Ce dossier est de Spotify : c’est là qu’on le renomme, le déplace et le supprime.</string>
 </resources>

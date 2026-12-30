@@ -17,20 +17,31 @@ import kotlinx.serialization.json.jsonPrimitive
  */
 object RecentContexts {
     private const val KEY = "recent_contexts"
+    private const val FINISHED = "finished_contexts"
     const val MAX = 500
 
-    fun touch(prefs: KeyValueStore, contextId: String, now: Long = currentTimeMillis()) {
+    fun touch(prefs: KeyValueStore, contextId: String, now: Long = currentTimeMillis()) = note(prefs, KEY, contextId, now)
+
+    /** Its last song has just been heard to the end. */
+    fun finish(prefs: KeyValueStore, contextId: String, now: Long = currentTimeMillis()) = note(prefs, FINISHED, contextId, now)
+
+    private fun note(prefs: KeyValueStore, key: String, contextId: String, now: Long) {
         if (contextId.isBlank()) return
-        val updated = (read(prefs) + (contextId to now)).entries
+        val updated = (read(prefs, key) + (contextId to now)).entries
             .sortedByDescending { it.value }
             .take(MAX)
             .associate { it.key to it.value }
-        prefs.putString(KEY, JsonObject(updated.mapValues { JsonPrimitive(it.value) }).toString())
+        prefs.putString(key, JsonObject(updated.mapValues { JsonPrimitive(it.value) }).toString())
     }
 
     /** Context id → when it last started, in ms. */
-    fun read(prefs: KeyValueStore): Map<String, Long> {
-        val raw = prefs.getString(KEY) ?: return emptyMap()
+    fun read(prefs: KeyValueStore): Map<String, Long> = read(prefs, KEY)
+
+    /** Context id → when it was last heard to the end, in ms. */
+    fun finished(prefs: KeyValueStore): Map<String, Long> = read(prefs, FINISHED)
+
+    private fun read(prefs: KeyValueStore, key: String): Map<String, Long> {
+        val raw = prefs.getString(key) ?: return emptyMap()
         val obj = runCatching { parseObject(raw) }.getOrNull() ?: return emptyMap()
         return obj.mapNotNull { (k, v) -> runCatching { v.jsonPrimitive.longOrNull }.getOrNull()?.let { k to it } }.toMap()
     }
@@ -42,7 +53,15 @@ enum class LibraryOrder(val wire: String) {
     RECENT("recent"),
     /** As Spotify sends them: the most recently added first. */
     ADDED("added"),
-    ALPHABETICAL("alpha");
+    ALPHABETICAL("alpha"),
+    /** By who made it. */
+    CREATOR("creator"),
+    /** An album's date, the newest first. */
+    RELEASED("released"),
+    /** The playlist whose songs changed last goes first. */
+    UPDATED("updated"),
+    /** By hand ([com.varuna.rustify.bridge.LibraryShape.own]). */
+    OWN("own");
 
     companion object {
         private const val KEY = "library_order"
@@ -56,9 +75,16 @@ enum class LibraryOrder(val wire: String) {
             items: List<T>,
             order: LibraryOrder,
             name: (T) -> String,
+            creator: (T) -> String = { "" },
+            released: (T) -> String? = { null },
+            updated: (T) -> Long? = { null },
             lastPlayed: (T) -> Long?,
         ): List<T> = when (order) {
-            ADDED -> items
+            // One's own is put in order by whoever has it.
+            ADDED, OWN -> items
+            CREATOR -> items.sortedWith(compareBy({ creator(it).isBlank() }, { sortKey(creator(it)) }, { sortKey(name(it)) }))
+            RELEASED -> items.sortedByDescending { released(it).orEmpty() }
+            UPDATED -> items.sortedByDescending { updated(it) ?: 0 }
             ALPHABETICAL -> items.sortedBy { sortKey(name(it)) }
             RECENT -> {
                 val (played, never) = items.partition { lastPlayed(it) != null }

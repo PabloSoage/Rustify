@@ -110,4 +110,27 @@ class ListEditsTest {
         ListWays.forget("one")
         assertEquals(listOf("two") to emptyMap(), ListWays.folders.single().lists to ListWays.all)
     }
+
+    @Test
+    fun whatOneMovesOutOfAFolderOfSpotifysStaysOut() {
+        ListWays.load(Nowhere)
+        ListWays.folders.toList().forEach { ListWays.removeFolder(it.id) }
+        val own = ListWays.newFolder("own")
+        fun list(id: String) = SimplePlaylist(id = id, name = id, images = emptyList(), externalUri = "")
+        val there = listOf(SavedFolder("s1", "Trips", playlists = listOf(list("a"), list("b"), list("c"))), SavedFolder("s2", "Sea", "s1"))
+        fun of(id: String) = ListWays.folders.first { it.id == id }.lists
+        ListWays.fromSpotify(there)
+        assertEquals(listOf("a", "b", "c"), ListWays.listsIn("s1"))
+        ListWays.put("a", own.id)
+        ListWays.put("b", null)
+        ListWays.put("c", "s2")
+        repeat(2) { ListWays.fromSpotify(there) }
+        assertEquals(listOf(listOf("a"), emptyList(), listOf("c")), listOf(of(own.id), of("s1"), of("s2")))
+        ListWays.put("b", "s1")
+        ListWays.fromSpotify(there)
+        assertEquals(listOf("b"), of("s1"))
+        ListWays.fromSpotify(emptyList())
+        assertEquals(listOf(own.id), ListWays.folders.map { it.id })
+        ListWays.removeFolder(own.id)
+    }
 }

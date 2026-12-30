@@ -34,9 +34,8 @@ impl<E: Env> SpotifyClient<E> {
         let name = album_data["name"].as_str().unwrap_or("").to_string();
         let images = parse_images_from_sources(&album_data["coverArt"]["sources"]);
         let artists = parse_gql_artists(&album_data["artists"]);
-        let release_date = album_data["date"]["isoString"].as_str()
-            .or_else(|| album_data["date"]["year"].as_u64().map(|_| "2026")) // fallback
-            .map(|s| s.to_string());
+        let release_date = album_data["date"]["isoString"].as_str().map(str::to_string)
+            .or_else(|| album_data["date"]["year"].as_u64().map(|year| year.to_string()));
         let release_date_precision = album_data["date"]["precision"].as_str()
             .or(Some("day"))
             .map(|s| s.to_string());

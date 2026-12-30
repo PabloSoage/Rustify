@@ -86,7 +86,7 @@ const OPEN: &[&str] = &[
     "getSpotifyArtistAlbums", "getSpotifyRelatedArtists", "followSpotifyArtists", "unfollowSpotifyArtists",
     "getArtistAbout", "getSpotifyPlaylist", "getSpotifyPlaylistTracks", "createSpotifyPlaylist",
     "updateSpotifyPlaylist", "addTracksToPlaylist", "removeTracksFromPlaylist", "followPlaylist",
-    "movePlaylistItems", "removePlaylistItems", "playlistAccess", "setPlaylistAccess", "playlistInvitation",
+    "movePlaylistItems", "removePlaylistItems", "playlistAccess", "libraryFolders", "setPlaylistAccess", "playlistInvitation",
     "acceptPlaylistInvitation", "playlistMembers", "removePlaylistMember",
     "unfollowPlaylist", "extendPlaylist", "getSpotifyTrack", "saveSpotifyTracks", "unsaveSpotifyTracks",
     "getSpotifyTrackRadio", "getSpotifyTrackAnalysis", "getFollowedListening", "getSpotifyLyrics", "getTrackCredits", "getSpotifyCanvas", "answer",

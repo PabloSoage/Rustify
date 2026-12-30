@@ -2,6 +2,11 @@ package com.varuna.rustify.bridge
 
 /** A song of which only this is known: what was kept with its lyrics, or what a friend's taste says of it. It plays the same. */
 object TrackStubs {
+    /** With [url] as its cover, where it has none. */
+    fun FullTrack.withCover(url: String): FullTrack =
+        if (url.isBlank() || album?.images?.isNotEmpty() == true) this
+        else copy(album = (album ?: SimpleAlbum("", "", "", null, null, emptyList(), emptyList(), null)).copy(images = listOf(SpotifyImage(url, 640, 640))))
+
     fun of(id: String, title: String, artist: String, durationMs: Long = 0): FullTrack {
         val video = TrackRef.youtubeVideoIdOf(id)
         return FullTrack(

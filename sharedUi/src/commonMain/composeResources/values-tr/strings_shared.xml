@@ -707,4 +707,26 @@ Ctrl + ↑ ↓: ses düzeyi</string>
     <string name="queue_never_here">Burada bir daha önerme</string>
     <string name="queue_kept_in_list">Listeye eklendi</string>
     <string name="queue_not_kept">Eklenemedi</string>
+    <string name="filter_mine">Benim</string>
+    <string name="filter_spotifys">Spotify’ın</string>
+    <string name="filter_folders">Klasörler</string>
+    <string name="filter_downloaded">İndirilenler</string>
+    <string name="filter_unplayed">Başlanmamış</string>
+    <string name="filter_underway">Devam eden</string>
+    <string name="filter_finished">Biten</string>
+    <string name="library_view">Görünüm ve filtreler</string>
+    <string name="library_list">Liste</string>
+    <string name="library_compact">Sıkışık</string>
+    <string name="library_grid">Izgara</string>
+    <string name="library_pinned_first">Sabitlenenler önce</string>
+    <string name="library_keep_filters">Açık filtreleri hatırla</string>
+    <string name="library_filters">Gösterilen filtreler</string>
+    <string name="library_order_creator">Oluşturana göre</string>
+    <string name="library_order_released">Çıkış tarihine göre</string>
+    <string name="library_order_updated">Son değişenler</string>
+    <string name="library_order_own">Kendi sıram</string>
+    <string name="move_up">Yukarı taşı</string>
+    <string name="move_down">Aşağı taşı</string>
+    <string name="filter_mixed">Mikslenmiş</string>
+    <string name="list_spotify_folder">Bu klasör Spotify’ın: adı orada değiştirilir, orada taşınır ve silinir.</string>
 </resources>
