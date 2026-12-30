@@ -801,6 +801,12 @@ object CoreRequests {
     suspend fun lyricsFind(query: String, most: Int): List<SaidLine> =
         decodeCheckedWire(ask("lyricsFind") { put("query", query); put("most", most) })
 
+    /** The line of [text] that says [query], or null when it is not in it. */
+    suspend fun lyricsLine(text: String, query: String): String? = decodeCheckedWire(ask("lyricsLine") { put("text", text); put("query", query) })
+
+    /** The proof of work LRCLIB asks of whoever publishes: seconds of CPU. */
+    suspend fun lyricsWork(prefix: String, target: String): String? = decodeCheckedWire(ask("lyricsWork") { put("prefix", prefix); put("target", target) })
+
     /** What one has been playing, as a text to give a friend. */
     suspend fun tasteWrite(name: String): TasteText = decodeCheckedWire(ask("tasteWrite") { put("name", name) })
 

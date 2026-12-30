@@ -284,6 +284,10 @@ required-features = ["engine"]
 
 # What `feel.rs` hears in recordings one has, to calibrate it (tools/feel/).
 [[example]]
+name = "ask_probe"
+required-features = ["c-api", "desktop-audio"]
+
+[[example]]
 name = "feel_probe"
 
 # Takes the voice out of a file, to hear and to time it.

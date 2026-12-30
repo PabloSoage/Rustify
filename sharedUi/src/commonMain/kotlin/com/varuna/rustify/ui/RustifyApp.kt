@@ -788,6 +788,7 @@ fun RustifyApp(
                     is Screen.Search -> {
                         SearchScreen(
                             spotifyRepo = spotifyRepo,
+                            ytm = ytmRepo,
                             onTrackClick = { track -> audioPlayerService.loadPlaylist(listOf(track), 0) },
                             // Pasting a track link opens its detail (doesn't fabricate an
                             // empty stub and try to play it).

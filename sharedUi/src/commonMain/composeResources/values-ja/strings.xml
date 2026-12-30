@@ -1199,4 +1199,8 @@
     <string name="why_dj_asked">「%1$s」に合わせてDJが選びました。</string>
     <string name="why_yours">ミックスの曲：よく聴く曲に似ています。</string>
     <string name="why_new">発見の曲：好みに近い、初めてのアーティスト。</string>
+    <string name="lyrics_give">この歌詞をLRCLIBに公開しますか？</string>
+    <string name="lyrics_give_what">LRCLIBは多くのプレーヤーが使う無料の歌詞ライブラリです。%2$sの「%1$s」があなたの名前なしで公開され、ここからは取り消せません。この端末で数秒の計算が必要です。</string>
+    <string name="lyrics_give_yes">公開</string>
+    <string name="lyrics_give_done">公開しました。ありがとうございます！</string>
 </resources>

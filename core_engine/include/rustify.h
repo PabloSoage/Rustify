@@ -142,7 +142,7 @@ extern "C" {
  *   scrobblesBring {from, user, key}  scrobblesState {}  scrobblesStop {}   (scrobble/past.rs)
  *   collectionRead {text}  recordSides {releaseId}  usualSetlist {artist, key}   (collection.rs)
  *   cueRead {text}  cueWrite {file, title, chapters}
- *   lyricsKeep {words: {trackId, title, artist, text}, lyrics}  lyricsKept {trackId}  lyricsFind {query, most}
+ *   lyricsKeep {words: {trackId, title, artist, text}, lyrics}  lyricsKept {trackId}  lyricsFind {query, most}  lyricsLine {text, query}  lyricsWork {prefix, target}
  *   tasteWrite {name}  tasteBlend {text}   (blend.rs)
  *   davScan {door: {base, user, password}, excluded, known}  davLook {door}  davCover {door, path}  davOpen {door, path}   (dav.rs)
  *   giveMemoryBack {}   (memory.rs)

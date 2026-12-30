@@ -88,6 +88,18 @@ internal object LyricsHttp {
         }
     }
 
+    /** The answer to [json], or an empty one where there is none; throws with what the service said when it refuses. */
+    suspend fun postJson(urlStr: String, json: String, extraHeaders: Map<String, String> = emptyMap()): String {
+        val response = client.post(urlStr) {
+            header(HttpHeaders.UserAgent, USER_AGENT)
+            extraHeaders.forEach { (k, v) -> header(k, v) }
+            setBody(TextContent(json, ContentType.Application.Json))
+        }
+        val text = response.body<ByteArray>().decodeToString()
+        if (response.status.value !in 200..299) error(text.take(200).ifBlank { "HTTP ${response.status.value}" })
+        return text
+    }
+
     private suspend fun answer(request: suspend () -> HttpResponse): String? = try {
         val response = request()
         if (response.status.value in 200..299) response.body<ByteArray>().decodeToString() else null
@@ -191,6 +203,28 @@ object LrcLibProvider : LyricsProvider {
             .firstNotNullOfOrNull { hit -> answer(hit)?.takeIf { sameTimes(found.synced, it.synced) } }
             ?: found
     }
+
+    /**
+     * Gives [lyrics] to everybody. There is no account: LRCLIB asks for some seconds of work instead, and what is published cannot be
+     * taken back from here. Throws with its reason when it refuses.
+     */
+    suspend fun publish(title: String, artist: String, album: String, durationSec: Int, lyrics: LyricsResult) = withContext(Dispatchers.IO) {
+        val challenge = parse(LyricsHttp.postJson("https://lrclib.net/api/request-challenge", ""))
+        val prefix = challenge.str("prefix") ?: error("LRCLIB asked for nothing")
+        val nonce = CoreRequests.lyricsWork(prefix, challenge.str("target").orEmpty()) ?: error("LRCLIB asked for too much")
+        LyricsHttp.postJson("https://lrclib.net/api/publish", publication(title, artist, album, durationSec, lyrics), mapOf("X-Publish-Token" to "$prefix:$nonce"))
+        Unit
+    }
+
+    internal fun publication(title: String, artist: String, album: String, durationSec: Int, lyrics: LyricsResult): String = JsonObject(mapOf(
+        "trackName" to JsonPrimitive(title), "artistName" to JsonPrimitive(artist), "albumName" to JsonPrimitive(album.ifBlank { title }),
+        "duration" to JsonPrimitive(durationSec),
+        "plainLyrics" to JsonPrimitive(lyrics.synced.joinToString("\n") { it.text }.ifEmpty { lyrics.plain.orEmpty() }),
+        "syncedLyrics" to JsonPrimitive(lyrics.synced.joinToString("\n") { line ->
+            fun two(n: Long) = n.toString().padStart(2, '0')
+            "[${two(line.timeMs / 60_000)}:${two(line.timeMs / 1000 % 60)}.${two(line.timeMs / 10 % 100)}] ${line.text}"
+        }),
+    )).toString()
 
     /** Whether [timed] is the same recording as [ours]: the first line both have starts at the same time. */
     internal fun sameTimes(ours: List<LyricLine>, timed: List<LyricLine>): Boolean {

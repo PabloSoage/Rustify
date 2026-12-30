@@ -164,6 +164,8 @@ pub const METHODS: &[&str] = &[
     "lyricsKeep",
     "lyricsKept",
     "lyricsFind",
+    "lyricsLine",
+    "lyricsWork",
     "tasteWrite",
     "tasteBlend",
     "pluginLook",
@@ -601,6 +603,10 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
         "lyricsKeep" => done(rt.block_on(lyrics::keep::<Real>(&arg(args, "words")?, &arg(args, "lyrics")?))),
         "lyricsKept" => serialize_result::<_, String>(Ok(rt.block_on(lyrics::kept::<Real>(&arg::<String>(args, "trackId")?)))),
         "lyricsFind" => serialize_result(rt.block_on(lyrics::find::<Real>(&arg::<String>(args, "query")?, arg(args, "most")?))),
+        // {text, query} → the line of the lyrics that says it, or null
+        "lyricsLine" => serialize_result::<_, String>(Ok(lyrics::line_of(&arg::<String>(args, "text")?, &arg::<String>(args, "query")?))),
+        // {prefix, target} → the number LRCLIB asks for to publish, as text, or null
+        "lyricsWork" => serialize_result::<_, String>(Ok(lyrics::work(&arg::<String>(args, "prefix")?, &arg::<String>(args, "target")?).map(|n| n.to_string()))),
         // {name} → {text, songs}: what one has been playing, to give somebody
         "tasteWrite" => {
             let name: String = arg(args, "name")?;

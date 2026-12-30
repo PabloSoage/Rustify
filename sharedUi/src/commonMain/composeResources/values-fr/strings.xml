@@ -1206,4 +1206,8 @@
     <string name="why_dj_asked">Choisi par le DJ, pour « %1$s ».</string>
     <string name="why_yours">Dans votre mix : proche de ce que vous écoutez le plus.</string>
     <string name="why_new">Dans vos découvertes : proche de vos goûts, par quelqu’un de nouveau.</string>
+    <string name="lyrics_give">Donner ces paroles à LRCLIB ?</string>
+    <string name="lyrics_give_what">LRCLIB est une bibliothèque libre de paroles que lisent de nombreux lecteurs. « %1$s » de %2$s sera public, sans votre nom, et ne peut pas être retiré d’ici. Cela demande quelques secondes de calcul à cet appareil.</string>
+    <string name="lyrics_give_yes">Publier</string>
+    <string name="lyrics_give_done">Publié. Merci !</string>
 </resources>

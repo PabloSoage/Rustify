@@ -93,6 +93,56 @@ pub async fn find<E: Env>(query: &str, most: usize) -> Result<Vec<Line>, EnvErro
     Ok(said)
 }
 
+/// The line of `text` that says `query`, or has all its words; none when it is not of that song.
+pub fn line_of(text: &str, query: &str) -> Option<String> {
+    let query = fold(query);
+    let tokens: Vec<&str> = query.split(' ').filter(|t| !t.is_empty()).collect();
+    if tokens.is_empty() {
+        return None;
+    }
+    let lines: Vec<(&str, String)> = text.lines().map(|l| (l.trim(), fold(l))).filter(|(_, f)| !f.is_empty()).collect();
+    // A verse as it is remembered goes on for longer than a line: so many lines, all of its words.
+    place(&lines, &query, &tokens).map(|(at, _)| lines[at].0.to_string()).or_else(|| {
+        let many = lines.windows(4.min(lines.len().max(1))).position(|w| {
+            let words: HashSet<&str> = w.iter().flat_map(|(_, l)| l.split(' ')).collect();
+            // One word in six may be remembered wrong.
+            tokens.len() >= 6 && tokens.iter().filter(|t| !words.contains(**t)).count() * 6 <= tokens.len()
+        })?;
+        let first = lines[many..].iter().find(|(_, l)| tokens.iter().any(|t| t.len() > 3 && l.split(' ').any(|w| w == *t)))?;
+        Some(first.0.to_string())
+    })
+}
+
+/// What LRCLIB asks of whoever publishes: a number that, written after `prefix`, has a SHA-256 no greater than `target` (in hex).
+/// Some seconds of every core. `None` when what it asks is not that, or is too much.
+pub fn work(prefix: &str, target: &str) -> Option<u64> {
+    use sha2::{Digest, Sha256};
+    use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+    let target: Vec<u8> = (0..32).map(|i| u8::from_str_radix(target.get(i * 2..i * 2 + 2)?, 16).ok()).collect::<Option<_>>()?;
+    let threads = crate::cores::to_spare().max(1);
+    let found = AtomicU64::new(u64::MAX);
+    std::thread::scope(|s| {
+        for first in 0..threads as u64 {
+            let (found, target) = (&found, &target);
+            s.spawn(move || {
+                let start = Sha256::new_with_prefix(prefix.as_bytes());
+                for n in (first..1 << 32).step_by(threads) {
+                    if n % 4096 < threads as u64 && found.load(Relaxed) != u64::MAX {
+                        return;
+                    }
+                    let mut hash = start.clone();
+                    hash.update(n.to_string().as_bytes());
+                    if hash.finalize().as_slice() <= target.as_slice() {
+                        found.fetch_min(n, Relaxed);
+                        return;
+                    }
+                }
+            });
+        }
+    });
+    Some(found.into_inner()).filter(|n| *n != u64::MAX)
+}
+
 /// Which line, and whether it says exactly that. A phrase may start on one line and end on the next.
 fn place(lines: &[(&str, String)], query: &str, tokens: &[&str]) -> Option<(usize, bool)> {
     let has = |text: &str| format!(" {text} ").contains(&format!(" {query}"));
@@ -125,6 +175,26 @@ mod tests {
 
     async fn found(query: &str) -> Vec<(String, String)> {
         find::<MockEnv>(query, 10).await.unwrap().into_iter().map(|l| (l.track_id, l.line)).collect()
+    }
+
+    #[test]
+    fn a_verse_is_told_from_a_song_that_only_shares_its_words() {
+        let text = "The first line says little\nand the second one, a bridge\nover a river of silver\nwe never crossed at all";
+        assert_eq!(line_of(text, "a river of silver").as_deref(), Some("over a river of silver"));
+        assert_eq!(line_of(text, "a bridge over a river").as_deref(), Some("and the second one, a bridge"), "from one line to the next");
+        assert_eq!(line_of(text, "the second one a bridge over the river of silver we never crossed").as_deref(), Some("and the second one, a bridge"));
+        assert_eq!(line_of(text, "a mountain of gold we climbed every single day"), None);
+        assert_eq!(line_of("", "a river"), None);
+    }
+
+    #[test]
+    fn the_work_asked_is_done() {
+        use sha2::{Digest, Sha256};
+        let target = format!("00{}", "FF".repeat(31));
+        let n = work("a prefix", &target).expect("one in 256");
+        assert_eq!(Sha256::digest(format!("a prefix{n}"))[0], 0);
+        assert_eq!(work("a prefix", "not hex"), None);
+        assert_eq!(work("a prefix", "00FF"), None);
     }
 
     #[tokio::test]

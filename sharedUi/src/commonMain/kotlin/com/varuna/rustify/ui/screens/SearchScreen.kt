@@ -88,6 +88,7 @@ enum class SearchFilter {
 @Composable
 fun SearchScreen(
     spotifyRepo: SpotifyRepository,
+    ytm: com.varuna.rustify.bridge.YtMusicRepository,
     onTrackClick: (FullTrack) -> Unit,
     onOpenTrack: (String) -> Unit,
     onAddToQueue: (FullTrack) -> Unit,
@@ -159,7 +160,13 @@ fun SearchScreen(
             errorMessage = null
             // Debounce
             delay(500.milliseconds)
-            bySaying = com.varuna.rustify.bridge.KeptLyrics.find(query)
+            val kept = com.varuna.rustify.bridge.KeptLyrics.find(query)
+            bySaying = kept
+            // Beside the search and not before it: it reads the lyrics of several songs.
+            launch {
+                val said = com.varuna.rustify.bridge.VerseSearch.find(query, { ytm.search(it).tracks })
+                bySaying = (kept + said).distinctBy { it.title.lowercase() to it.artist.lowercase() }
+            }
             try {
                 // Use a single searchAll call and filter the results locally per active filter.
                 val results = spotifyRepo.searchAll(query, limit = 20)

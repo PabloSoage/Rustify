@@ -1170,4 +1170,8 @@
     <string name="why_dj_asked">DJ “%1$s” için seçti.</string>
     <string name="why_yours">Karışımında: en çok çaldıklarına benziyor.</string>
     <string name="why_new">Keşiflerinde: çaldıklarına benzer, senin için yeni biri.</string>
+    <string name="lyrics_give">Bu sözler LRCLIB’e verilsin mi?</string>
+    <string name="lyrics_give_what">LRCLIB, birçok oynatıcının okuduğu özgür bir şarkı sözü kütüphanesidir. %2$s adlı sanatçının “%1$s” şarkısı adın olmadan herkese açık olur ve buradan geri alınamaz. Bu cihaz birkaç saniye çalışır.</string>
+    <string name="lyrics_give_yes">Yayınla</string>
+    <string name="lyrics_give_done">Yayınlandı. Teşekkürler!</string>
 </resources>

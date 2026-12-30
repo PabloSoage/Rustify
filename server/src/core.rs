@@ -105,7 +105,7 @@ const OPEN: &[&str] = &[
     "playlistCsv", "openStream", "recognize", "recognized", "forgetSong", "radioStations", "radioTitle",
     "podcastSearch", "bookSearch", "topCountries", "albumsSoon", "podcastTop", "podcastShow", "podcastLatest", "follows", "follow", "episodeHeard",
     "opmlExport", "opmlImport", "feedsExport", "feedsApply", "feedsMerge", "songInsight", "songMix",
-    "songsFlow", "songGoesWith", "lyricsKeep", "lyricsKept", "lyricsFind", "tasteWrite", "tasteBlend",
+    "songsFlow", "songGoesWith", "lyricsKeep", "lyricsKept", "lyricsFind", "lyricsLine", "lyricsWork", "tasteWrite", "tasteBlend",
     "tundleExport", "tundleApply", "tundleMerge", "dspInfo", "dspAnalyze", "dspTonal",
     "coresToSpare", "soundsKeep", "soundsHere", "soundsMissing", "soundsWish", "soundsSession", "soundsMap", "songsForSteps", "soundsTwins",
     "pluginLook", "pluginInstall", "plugins", "pluginEnable", "pluginUninstall", "pluginAsk", "pluginDraw", "pluginRest",

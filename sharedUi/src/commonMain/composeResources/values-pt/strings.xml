@@ -1206,4 +1206,8 @@
     <string name="why_dj_asked">Escolhida pelo DJ, por “%1$s”.</string>
     <string name="why_yours">No seu mix: parece-se com o que mais ouve.</string>
     <string name="why_new">Nas suas descobertas: parecida com o que ouve, de alguém novo para si.</string>
+    <string name="lyrics_give">Enviar esta letra ao LRCLIB?</string>
+    <string name="lyrics_give_what">O LRCLIB é uma biblioteca livre de letras lida por muitos leitores. “%1$s” de %2$s ficará pública, sem o seu nome, e não pode ser retirada daqui. Exige alguns segundos de trabalho deste dispositivo.</string>
+    <string name="lyrics_give_yes">Publicar</string>
+    <string name="lyrics_give_done">Publicada. Obrigado!</string>
 </resources>
