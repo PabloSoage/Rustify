@@ -1227,4 +1227,11 @@
     <string name="discover_like">喜欢</string>
     <string name="discover_add">添加到歌单</string>
     <string name="discover_whole">完整播放</string>
+    <string name="compare">与这首歌对比</string>
+    <string name="compare_back">返回版本列表</string>
+    <string name="compare_listening">正在聆听两个版本以找出小节…</string>
+    <string name="compare_unheard">其中一个无法打开。</string>
+    <string name="compare_other">切换</string>
+    <string name="compare_alone">每 %1$d 小节自动切换</string>
+    <string name="compare_no_bars">无法匹配小节：将跳到大致相同的位置。</string>
 </resources>

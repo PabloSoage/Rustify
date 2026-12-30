@@ -1195,4 +1195,11 @@
     <string name="discover_like">Suka</string>
     <string name="discover_add">Tambah ke playlist</string>
     <string name="discover_whole">Putar utuh</string>
+    <string name="compare">Bandingkan dengan lagu ini</string>
+    <string name="compare_back">Kembali ke daftar versi</string>
+    <string name="compare_listening">Mendengarkan keduanya untuk menemukan birama…</string>
+    <string name="compare_unheard">Salah satunya tidak dapat dibuka.</string>
+    <string name="compare_other">Ganti</string>
+    <string name="compare_alone">Otomatis tiap %1$d birama</string>
+    <string name="compare_no_bars">Biramanya tidak dapat dicocokkan: berpindah ke kira-kira tempat yang sama.</string>
 </resources>

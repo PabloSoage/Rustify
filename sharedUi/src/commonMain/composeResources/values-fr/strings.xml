@@ -1235,4 +1235,11 @@
     <string name="discover_like">J’aime</string>
     <string name="discover_add">Ajouter à une playlist</string>
     <string name="discover_whole">L’écouter en entier</string>
+    <string name="compare">Comparer avec ce titre</string>
+    <string name="compare_back">Retour aux versions</string>
+    <string name="compare_listening">Écoute des deux pour trouver leurs mesures…</string>
+    <string name="compare_unheard">L’un des deux n’a pas pu être ouvert.</string>
+    <string name="compare_other">Changer</string>
+    <string name="compare_alone">Tout seul toutes les %1$d mesures</string>
+    <string name="compare_no_bars">Leurs mesures n’ont pas pu être associées : on arrive à peu près au même endroit.</string>
 </resources>

@@ -1207,4 +1207,11 @@
     <string name="discover_like">Lubię to</string>
     <string name="discover_add">Dodaj do playlisty</string>
     <string name="discover_whole">Odtwórz w całości</string>
+    <string name="compare">Porównaj z tym utworem</string>
+    <string name="compare_back">Wróć do wersji</string>
+    <string name="compare_listening">Słucham obu, żeby znaleźć takty…</string>
+    <string name="compare_unheard">Nie udało się otworzyć jednej z nich.</string>
+    <string name="compare_other">Zmień</string>
+    <string name="compare_alone">Samo co %1$d takty</string>
+    <string name="compare_no_bars">Nie udało się dopasować taktów: przechodzi mniej więcej w to samo miejsce.</string>
 </resources>

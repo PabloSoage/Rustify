@@ -9,6 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Compare
 import androidx.compose.material.icons.filled.Replay30
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -108,6 +109,7 @@ internal fun SongWaySheet(track: FullTrack, player: PlayerController, onDismiss:
 @OptIn(ExperimentalMaterial3Api::class)
 internal fun VersionsSheet(track: FullTrack, repo: SpotifyRepository, player: PlayerController, onDismiss: () -> Unit) {
     var found by remember { mutableStateOf<List<Pair<SongVersions.Kind, FullTrack>>?>(null) }
+    var compared by remember { mutableStateOf<FullTrack?>(null) }
     LaunchedEffect(track.id) {
         found = try {
             SongVersions.find(track) { repo.searchTracks(it, 50).items }
@@ -121,6 +123,11 @@ internal fun VersionsSheet(track: FullTrack, repo: SpotifyRepository, player: Pl
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = tone(0x1E), contentColor = Color.White) {
         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
             Text(stringResource(Res.string.versions_of, SongVersions.plain(track.name)), Modifier.padding(horizontal = 16.dp), fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+            compared?.let {
+                TextButton({ compared = null }, Modifier.padding(horizontal = 4.dp)) { Text(stringResource(Res.string.compare_back), color = AccentColor) }
+                CompareVersions(track, it, player)
+                return@Column
+            }
             val all = found
             if (all == null) LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp), color = AccentColor)
             else if (all.isEmpty()) Text(stringResource(Res.string.versions_none), Modifier.padding(16.dp), color = Color.Gray)
@@ -137,7 +144,10 @@ internal fun VersionsSheet(track: FullTrack, repo: SpotifyRepository, player: Pl
                                 SongVersions.Kind.INSTRUMENTAL -> Res.string.versions_instrumental
                             }), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), color = AccentColor, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                         )
-                        TrackRowItem(i + 1, song, null, onClick = { player.loadPlaylist(songs, i) })
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TrackRowItem(i + 1, song, null, onClick = { player.loadPlaylist(songs, i) }, modifier = Modifier.weight(1f))
+                            IconButton({ compared = song }) { Icon(Icons.Default.Compare, stringResource(Res.string.compare), tint = Color.LightGray) }
+                        }
                     }
                 }
             }

@@ -1232,4 +1232,11 @@
     <string name="discover_like">Like</string>
     <string name="discover_add">Add to a playlist</string>
     <string name="discover_whole">Play it whole</string>
+    <string name="compare">Compare with this song</string>
+    <string name="compare_back">Back to the versions</string>
+    <string name="compare_listening">Listening to both to find their bars…</string>
+    <string name="compare_unheard">One of the two could not be opened.</string>
+    <string name="compare_other">Change</string>
+    <string name="compare_alone">By itself every %1$d bars</string>
+    <string name="compare_no_bars">Their bars could not be matched: it goes to about the same place.</string>
 </resources>

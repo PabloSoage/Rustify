@@ -142,7 +142,9 @@ internal class SamplePlayers(
         job?.cancel()
         job = scope.launch {
             val next = playerFor(track, startMs).await()
-            if (next != null) next.play()
+            // It may have been left somewhere else in the song.
+            if (next != null && kotlin.math.abs(next.currentPosition - startMs) > 50) next.seekTo(startMs)
+            next?.play()
             Log.d("SamplePlayers", "sample playing: ${track.name} (ready=${next?.playbackState == Player.STATE_READY})")
             val others = players.filterKeys { it != trackId }.values
                 .mapNotNull { if (it.isCompleted && !it.isCancelled) it.await() else null }

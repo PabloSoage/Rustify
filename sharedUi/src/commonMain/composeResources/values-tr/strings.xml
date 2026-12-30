@@ -1199,4 +1199,11 @@
     <string name="discover_like">Beğen</string>
     <string name="discover_add">Çalma listesine ekle</string>
     <string name="discover_whole">Tamamını çal</string>
+    <string name="compare">Bu şarkıyla karşılaştır</string>
+    <string name="compare_back">Sürümlere dön</string>
+    <string name="compare_listening">Ölçüleri bulmak için ikisi de dinleniyor…</string>
+    <string name="compare_unheard">İkisinden biri açılamadı.</string>
+    <string name="compare_other">Değiştir</string>
+    <string name="compare_alone">Her %1$d ölçüde kendiliğinden</string>
+    <string name="compare_no_bars">Ölçüler eşleştirilemedi: yaklaşık aynı yere gider.</string>
 </resources>

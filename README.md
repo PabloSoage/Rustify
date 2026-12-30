@@ -399,7 +399,7 @@ In the menu of Home, on every platform. What one cannot do says so.
 - **Party** — Guests read a code, ask for songs from their phones and vote. No account. Needs `rustify-server`.
 - **Children** — Only big covers of the lists you choose, nothing explicit, a time limit and a number to leave.
 - **Each song its own way** — Its volume, speed, equaliser, start and end, and notes at a minute of it.
-- **Other versions** — Live, acoustic, remixes and covers of a song.
+- **Other versions** — Live, acoustic, remixes and covers of a song. Compare one with yours, going from one to the other at the same bar.
 - **Fair shuffle** — Keeps an artist's songs apart, leaves what you heard lately for the end, and never parts the
   movements of a classical work.
 

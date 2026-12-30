@@ -1232,4 +1232,11 @@
     <string name="discover_like">Gefällt mir</string>
     <string name="discover_add">Zu einer Playlist hinzufügen</string>
     <string name="discover_whole">Ganz abspielen</string>
+    <string name="compare">Mit diesem Song vergleichen</string>
+    <string name="compare_back">Zurück zu den Versionen</string>
+    <string name="compare_listening">Beide werden angehört, um ihre Takte zu finden…</string>
+    <string name="compare_unheard">Eine der beiden ließ sich nicht öffnen.</string>
+    <string name="compare_other">Wechseln</string>
+    <string name="compare_alone">Von selbst alle %1$d Takte</string>
+    <string name="compare_no_bars">Die Takte ließen sich nicht zuordnen: Es geht ungefähr an dieselbe Stelle.</string>
 </resources>

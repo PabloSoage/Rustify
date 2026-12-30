@@ -1229,4 +1229,11 @@
     <string name="discover_like">Me gusta</string>
     <string name="discover_add">Añadir a una lista</string>
     <string name="discover_whole">Oírla entera</string>
+    <string name="compare">Comparar con esta canción</string>
+    <string name="compare_back">Volver a las versiones</string>
+    <string name="compare_listening">Escuchando las dos para encontrar sus compases…</string>
+    <string name="compare_unheard">No se ha podido abrir una de las dos.</string>
+    <string name="compare_other">Cambiar</string>
+    <string name="compare_alone">Sola cada %1$d compases</string>
+    <string name="compare_no_bars">No se han podido casar sus compases: va más o menos al mismo sitio.</string>
 </resources>

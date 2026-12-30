@@ -1235,4 +1235,11 @@
     <string name="discover_like">Mi piace</string>
     <string name="discover_add">Aggiungi a una playlist</string>
     <string name="discover_whole">Ascoltala intera</string>
+    <string name="compare">Confronta con questo brano</string>
+    <string name="compare_back">Torna alle versioni</string>
+    <string name="compare_listening">Ascolto di entrambi per trovarne le battute…</string>
+    <string name="compare_unheard">Non è stato possibile aprire uno dei due.</string>
+    <string name="compare_other">Cambia</string>
+    <string name="compare_alone">Da solo ogni %1$d battute</string>
+    <string name="compare_no_bars">Non è stato possibile abbinare le battute: va più o meno allo stesso punto.</string>
 </resources>

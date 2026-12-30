@@ -1228,4 +1228,11 @@
     <string name="discover_like">お気に入り</string>
     <string name="discover_add">プレイリストに追加</string>
     <string name="discover_whole">全部聴く</string>
+    <string name="compare">この曲と聴き比べる</string>
+    <string name="compare_back">バージョン一覧に戻る</string>
+    <string name="compare_listening">両方を聴いて小節を探しています…</string>
+    <string name="compare_unheard">片方を開けませんでした。</string>
+    <string name="compare_other">切り替え</string>
+    <string name="compare_alone">%1$d小節ごとに自動で</string>
+    <string name="compare_no_bars">小節を対応させられなかったため、だいたい同じ位置に移ります。</string>
 </resources>

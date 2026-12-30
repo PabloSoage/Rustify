@@ -1239,4 +1239,11 @@
     <string name="discover_like">Нравится</string>
     <string name="discover_add">Добавить в плейлист</string>
     <string name="discover_whole">Слушать целиком</string>
+    <string name="compare">Сравнить с этой песней</string>
+    <string name="compare_back">Назад к версиям</string>
+    <string name="compare_listening">Слушаю обе, чтобы найти такты…</string>
+    <string name="compare_unheard">Одну из двух не удалось открыть.</string>
+    <string name="compare_other">Сменить</string>
+    <string name="compare_alone">Сама каждые %1$d такта</string>
+    <string name="compare_no_bars">Такты не удалось сопоставить: переход примерно в то же место.</string>
 </resources>

@@ -1235,4 +1235,11 @@
     <string name="discover_like">Gosto</string>
     <string name="discover_add">Adicionar a uma playlist</string>
     <string name="discover_whole">Ouvir inteira</string>
+    <string name="compare">Comparar com esta música</string>
+    <string name="compare_back">Voltar às versões</string>
+    <string name="compare_listening">A ouvir as duas para encontrar os compassos…</string>
+    <string name="compare_unheard">Não foi possível abrir uma das duas.</string>
+    <string name="compare_other">Trocar</string>
+    <string name="compare_alone">Sozinha a cada %1$d compassos</string>
+    <string name="compare_no_bars">Não foi possível fazer corresponder os compassos: vai mais ou menos para o mesmo sítio.</string>
 </resources>
