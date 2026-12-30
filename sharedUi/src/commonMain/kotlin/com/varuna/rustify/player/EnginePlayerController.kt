@@ -550,6 +550,13 @@ class EnginePlayerController(
             player.ui.map { it.current?.id }.distinctUntilChanged().collect { refreshOutput() }
         }
         scope.launch { output.collect { applyEffects() } }
+        scope.launch {
+            player.ui.map { it.current }.distinctUntilChanged { a, b -> a?.id == b?.id }.collectLatest { track ->
+                if (track == null || !OldMatches.wrong(platform, track)) return@collectLatest
+                clearRecording(track.id.orEmpty())
+                if (!isCasting) retryCurrentTrack(isAutoRetry = true)
+            }
+        }
     }
 
     /** The autoplay radio after [seed], as on the phone: nothing after a local file. */

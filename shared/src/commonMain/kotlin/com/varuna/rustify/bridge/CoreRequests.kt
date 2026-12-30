@@ -21,6 +21,8 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.putJsonArray
 
 /** What Home offers again (`core_engine/src/metrics/again.rs`). */
 /** The parts of a video that are not its song (start and end, in ms) and how long that video is. */
@@ -489,7 +491,14 @@ object CoreRequests {
     suspend fun friendsLink(config: FriendsConfig): FriendsLink =
         decodeCheckedWire(ask("friendsLink") { put("config", RustifyJson.encodeToJsonElement(FriendsConfig.serializer(), config)) })
 
-    /** Whose link there is in [text]; null when there is none. */
+    /** Whether the video kept for [track] was plainly another song; it is let go. Not for one the user chose. */
+    suspend fun matchCheck(track: FullTrack): Boolean = decodeCheckedWire(ask("matchCheck") {
+        put("id", track.id.orEmpty())
+        put("name", track.name)
+        putJsonArray("artists") { track.artists.forEach { add(it.name) } }
+        put("durationMs", track.durationMs)
+    })
+
     /** What the QR codes in a grey picture say: [luma] is a byte per pixel, row after row. */
     @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
     suspend fun codeRead(width: Int, height: Int, luma: ByteArray): List<String> = decodeCheckedWire(ask("codeRead") {
@@ -498,6 +507,7 @@ object CoreRequests {
         put("luma", kotlin.io.encoding.Base64.encode(luma))
     })
 
+    /** Whose link there is in [text]; null when there is none. */
     suspend fun friendsReadLink(text: String): Contact? = decodeCheckedWire(ask("friendsReadLink") { put("text", text) })
 
     suspend fun friendsJoin(config: FriendsConfig) =

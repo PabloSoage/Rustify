@@ -1139,4 +1139,8 @@
     <string name="metrics_countries">D’où vient ta musique</string>
     <string name="metrics_countries_desc">Les pays de tes artistes les plus écoutés. Leurs noms sont envoyés à MusicBrainz, un par seconde.</string>
     <string name="metrics_countries_none">MusicBrainz ne sait pas d’où ils viennent</string>
+    <string name="match_now_local">Actuellement : un fichier de cet appareil</string>
+    <string name="match_now_youtube">Actuellement : YouTube (%1$s)</string>
+    <string name="match_now_auto">Actuellement : choisi automatiquement</string>
+    <string name="match_now_this">actuel</string>
 </resources>

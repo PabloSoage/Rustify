@@ -1111,4 +1111,8 @@
     <string name="metrics_countries">Skąd pochodzi twoja muzyka</string>
     <string name="metrics_countries_desc">Kraje najczęściej słuchanych artystów. Ich nazwy są wysyłane do MusicBrainz, jedna na sekundę.</string>
     <string name="metrics_countries_none">MusicBrainz nie wie, skąd pochodzą</string>
+    <string name="match_now_local">Teraz: plik na tym urządzeniu</string>
+    <string name="match_now_youtube">Teraz: YouTube (%1$s)</string>
+    <string name="match_now_auto">Teraz: wybrane automatycznie</string>
+    <string name="match_now_this">teraz</string>
 </resources>

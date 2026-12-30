@@ -68,6 +68,15 @@ object LocalAlbums {
         genres = emptyList(),
     )
 
+    /**
+     * The file a play was of, in [library] as it is now: the phone gives a file another id when it is
+     * moved or its storage read again, and then only its name tells it. Null when it is gone.
+     */
+    fun again(library: List<FullTrack>, id: String, name: String, artists: String): FullTrack? =
+        library.firstOrNull { it.id == id } ?: library.firstOrNull { t ->
+            t.name.equals(name, ignoreCase = true) && t.artists.joinToString(", ") { it.name }.equals(artists, ignoreCase = true)
+        }
+
     private const val UNKNOWN_ARTIST = "Unknown Artist"
 
     private fun allArtists(tags: LocalTags) = tags.artists.joinToString("; ").ifBlank { UNKNOWN_ARTIST }

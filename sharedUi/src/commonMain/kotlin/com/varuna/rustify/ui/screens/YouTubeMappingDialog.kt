@@ -81,7 +81,7 @@ fun YouTubeMappingDialog(
     LaunchedEffect(Unit) {
         isSearching = true
         coroutineScope.launch(Dispatchers.IO) {
-            val json = NativeEngine.searchYouTube(query)
+            val json = NativeEngine.searchYouTube(query, everywhere = true)
             results = YouTubeTrack.listFromJsonArray(json)
             isSearching = false
         }
@@ -94,9 +94,9 @@ fun YouTubeMappingDialog(
             Column(modifier = Modifier.fillMaxWidth().heightIn(max = 400.dp)) {
                 Text(
                     when {
-                        isCurrentAndLocal -> "Match actual: archivo local"
-                        currentAltId.isNotBlank() -> "Match actual: YouTube ($currentAltId)"
-                        else -> "Match actual: automático"
+                        isCurrentAndLocal -> stringResource(Res.string.match_now_local)
+                        currentAltId.isNotBlank() -> stringResource(Res.string.match_now_youtube, currentAltId)
+                        else -> stringResource(Res.string.match_now_auto)
                     },
                     color = AccentColor, fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp)
                 )
@@ -114,7 +114,7 @@ fun YouTubeMappingDialog(
                     onClick = {
                         isSearching = true
                         coroutineScope.launch(Dispatchers.IO) {
-                            val json = NativeEngine.searchYouTube(query)
+                            val json = NativeEngine.searchYouTube(query, everywhere = true)
                             results = YouTubeTrack.listFromJsonArray(json)
                             isSearching = false
                         }
@@ -155,10 +155,10 @@ fun YouTubeMappingDialog(
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        yt.title + (if (yt.id == currentAltId && currentAltId.isNotBlank()) "  · actual" else ""),
+                                        yt.title + (if (yt.id == currentAltId && currentAltId.isNotBlank()) "  · " + stringResource(Res.string.match_now_this) else ""),
                                         maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold, fontSize = 14.sp
                                     )
-                                    Text(yt.author, fontSize = 12.sp, color = Color.Gray)
+                                    Text(listOfNotNull(yt.author, yt.durationSec.takeIf { it > 0 }?.let { "${it / 60}:${(it % 60).toString().padStart(2, '0')}" }).joinToString(" · "), fontSize = 12.sp, color = Color.Gray)
                                 }
                                 
                                 // Preview play button

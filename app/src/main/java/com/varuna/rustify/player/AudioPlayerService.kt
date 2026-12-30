@@ -1083,6 +1083,14 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         // slow-or-failing next track never flushed the previous session, so only tracks that reached
         // STATE_ENDED were counted. onTrackStarted no-ops if it's the same track (retry/alternative).
         listenerTracker.onTrackStarted(track)
+        if (!isPreview) mainScope.launch {
+            val id = track.id ?: return@launch
+            if (withContext(Dispatchers.IO) { OldMatches.wrong(platform, track) }) {
+                clearRecording(id)
+                val now = _state.value
+                if (now.currentTrack?.id == id && !now.isLocalSource && !isCasting && !isWebServing) retryCurrentTrack(isAutoRetry = true)
+            }
+        }
 
         // Register metadata in Rust so the resolver can match the track (only if not local)
         if (!TrackRef.isLocal(trackId) && !TrackRef.isYtm(trackId) && !TrackRef.isStream(trackId)) {

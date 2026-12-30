@@ -1,5 +1,6 @@
 package com.varuna.rustify.metrics
 
+import com.varuna.rustify.bridge.LocalAlbums
 import com.varuna.rustify.bridge.NativeEngine
 import com.varuna.rustify.bridge.SpotifyRepository
 import com.varuna.rustify.bridge.TrackRef
@@ -54,6 +55,10 @@ object RecapArt {
     }
 
     private suspend fun track(row: TopRow, repo: SpotifyRepository): TopRow? {
+        // What was heard from a file sounds from it.
+        if (!RecapMusic.hasId(row)) LocalAlbums.again(repo.localTracks.toList(), row.key, row.name, row.subtitle)?.let { file ->
+            return row.copy(key = file.id ?: row.key, imageUrl = row.imageUrl.ifBlank { file.album?.images?.firstOrNull()?.url.orEmpty() })
+        }
         if (RecapMusic.trackOf(row) == null) {
             // By name only: the song it was is also what lets its card sound.
             val found = repo.searchTracks("${row.name} ${row.subtitle}", limit = 10).items

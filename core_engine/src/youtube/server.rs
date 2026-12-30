@@ -43,6 +43,9 @@ pub struct SpotifyTrackMeta {
 
 static TRACK_METADATA: OnceLock<Mutex<HashMap<String, SpotifyTrackMeta>>> = OnceLock::new();
 static YOUTUBE_MAPPINGS: OnceLock<Mutex<HashMap<String, String>>> = OnceLock::new();
+/// The videos kept automatically that were seen to be their song (`check_match`), as track → video.
+static CHECKED: OnceLock<Mutex<HashMap<String, String>>> = OnceLock::new();
+const CHECKED_KEY: &str = "youtube_mappings_checked";
 static CACHE_DIR: OnceLock<String> = OnceLock::new();
 
 pub fn init_cache_dir(dir: &str) {
@@ -70,6 +73,8 @@ pub async fn init_mappings<E: Env>(legacy_dir: &str) {
         .unwrap_or(None)
         .unwrap_or_default();
     log_info!("[Mappings] loaded {} manual mappings", map.len());
+    let seen = storage::get_json::<E, HashMap<String, String>>(CHECKED_KEY).await.unwrap_or(None).unwrap_or_default();
+    *checked() = seen;
     let mappings_lock = YOUTUBE_MAPPINGS.get_or_init(|| Mutex::new(HashMap::new()));
     if let Ok(mut lock) = mappings_lock.lock() {
         *lock = map;
@@ -138,6 +143,58 @@ pub fn get_alternative_track(spotify_id: &str) -> Option<String> {
             None
         }
     }
+}
+
+fn checked() -> std::sync::MutexGuard<'static, HashMap<String, String>> {
+    CHECKED.get_or_init(Default::default).lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+fn keep<E: Env>(key: &'static str, map: HashMap<String, String>) {
+    E::exec_concurrent(async move {
+        if let Err(e) = storage::set_json::<E, _>(key, Some(&map)).await {
+            E::log(LogLevel::Error, "Mappings", &format!("could not persist {key}: {e}"));
+        }
+    });
+}
+
+/// Whether the video kept for a song is plainly another one, and then it is let go.
+///
+/// Until 6.1.1 a song was looked for by its ISRC alone, and a code YouTube does not know is answered
+/// with fifty songs that have nothing to do with it: one of them was kept for good, before any
+/// search. Each video is looked at once. Only for what nobody chose by hand: the caller knows.
+pub async fn check_match<E: Env>(track_id: &str, meta: &SpotifyTrackMeta) -> bool {
+    let Some(video) = get_alternative_track(track_id) else { return false };
+    if checked().get(track_id) == Some(&video) {
+        return false;
+    }
+    let Ok(found) = crate::youtube::ytmusic::ytm_track(&video).await else { return false };
+    let found = YouTubeTrack {
+        id: found.video_id,
+        title: found.title,
+        author: found.artists.into_iter().map(|a| a.name).collect::<Vec<_>>().join(", "),
+        duration_sec: found.duration_sec,
+        thumbnail_url: String::new(),
+    };
+    settle_match::<E>(track_id, &video, meta, &found)
+}
+
+fn settle_match<E: Env>(track_id: &str, video: &str, meta: &SpotifyTrackMeta, found: &YouTubeTrack) -> bool {
+    if is_the_song(meta, found) || could_be(meta, found) || other_script(meta, found) {
+        let mut seen = checked();
+        seen.insert(track_id.to_string(), video.to_string());
+        keep::<E>(CHECKED_KEY, seen.clone());
+        return false;
+    }
+    let mappings = YOUTUBE_MAPPINGS.get_or_init(Default::default);
+    let mut held = mappings.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    // Chosen meanwhile: not the one looked at.
+    if held.get(track_id).map(String::as_str) != Some(video) {
+        return false;
+    }
+    held.remove(track_id);
+    keep::<E>(schema::MAPPINGS_KEY, held.clone());
+    log_info!("[Mappings] '{}' is not {}: let go of {}", found.title, meta.name, video);
+    true
 }
 
 // Background queue updates (pre-buffering task)
@@ -253,7 +310,7 @@ where
                 if let Some(best) = match_best_track(meta, &sure) {
                     return Ok((best, true));
                 }
-                maybe.extend(rest.into_iter().filter(|r| same_title(meta, r) || same_artist(meta, r)));
+                maybe.extend(rest.into_iter().filter(|r| could_be(meta, r)));
             }
             Err(why) => {
                 log_info!("[Resolver] Search failed: {why}");
@@ -277,6 +334,21 @@ fn is_the_song(meta: &SpotifyTrackMeta, found: &YouTubeTrack) -> bool {
     }
     let agree = [same_title(meta, found), same_artist(meta, found), apart.is_some_and(|s| s <= 4)];
     agree.iter().filter(|a| **a).count() >= 2
+}
+
+/// What plays when nothing surely is the song: its title, or its artist with much the same length.
+/// "Seems Easy" lasts 4:46, and without the last part its artists' 2:15 "Astronomia" would do.
+fn could_be(meta: &SpotifyTrackMeta, found: &YouTubeTrack) -> bool {
+    let another_length = meta.duration_ms > 0
+        && found.duration_sec > 0
+        && (meta.duration_ms / 1000).abs_diff(found.duration_sec) > 15;
+    same_title(meta, found) || (same_artist(meta, found) && !another_length)
+}
+
+/// Whether one is written in Latin letters and the other is not: their names cannot be compared.
+fn other_script(meta: &SpotifyTrackMeta, found: &YouTubeTrack) -> bool {
+    let latin = |s: &str| clean_text(s).chars().any(|c| c.is_ascii_alphabetic());
+    latin(&meta.name) != latin(&found.title)
 }
 
 /// Whether half the words of the song's name, without its "(…)" and " - …", are in the video's title.
@@ -534,6 +606,36 @@ mod tests {
         let live = yt("live", "Cities", "Somebody Else", 230);
         let music = [("QM24S2306007", vec![]), ("Cities Two Feet Toby Mai", vec![live])];
         assert_eq!(find(&cities(), &music, vec![]).await, Ok(("live".into(), false)));
+    }
+
+    #[tokio::test]
+    async fn another_song_by_the_same_artists_is_not_a_last_resort() {
+        let song = meta("Seems Easy", &["Miguel Carvena", "Btrenta Classic"], 286);
+        let other = yt("coffin", "Astronomia", "Btrenta Classic, miguel carvena", 135);
+        assert!(find(&song, &[], vec![other.clone()]).await.is_err());
+        // Under another title, but it is this recording: 2026-12-30, checked by ear.
+        let same = yt("bm4kn_B7bfc", "Always With Me", "Miguel Carvena", 283);
+        assert_eq!(find(&song, &[], vec![other, same]).await, Ok(("bm4kn_B7bfc".into(), true)));
+    }
+
+    #[tokio::test]
+    async fn a_kept_video_that_is_plainly_another_song_is_let_go() {
+        let _guard = mock::lock_and_reset();
+        let song = meta("Seems Easy", &["Miguel Carvena", "Btrenta Classic"], 286);
+        set_alternative_track::<MockEnv>("old-wrong".into(), "V1".into());
+        let nothing = yt("V1", "Sinna Fi Real", "RajahWild, Sulfa Ge", 201);
+        assert!(settle_match::<MockEnv>("old-wrong", "V1", &song, &nothing));
+        assert!(get_alternative_track("old-wrong").is_none());
+
+        set_alternative_track::<MockEnv>("old-right".into(), "V2".into());
+        let right = yt("V2", "Always With Me", "Miguel Carvena", 283);
+        assert!(!settle_match::<MockEnv>("old-right", "V2", &song, &right));
+        assert_eq!(get_alternative_track("old-right").as_deref(), Some("V2"));
+
+        // Names that cannot be compared are not a reason, and neither is one changed meanwhile.
+        let kana = yt("V2", "六兆年と一夜物語", "kemu", 240);
+        assert!(!settle_match::<MockEnv>("old-right", "V2", &meta("Rokuchounen", &["glutamine"], 216), &kana));
+        assert!(!settle_match::<MockEnv>("old-right", "V1", &song, &nothing));
     }
 
     #[test]

@@ -1131,4 +1131,8 @@
     <string name="metrics_countries">你的音乐来自哪里</string>
     <string name="metrics_countries_desc">你最常听的艺人所属的国家。名字会以每秒一个的速度发送给 MusicBrainz。</string>
     <string name="metrics_countries_none">MusicBrainz 不知道他们来自哪里</string>
+    <string name="match_now_local">当前：此设备上的文件</string>
+    <string name="match_now_youtube">当前：YouTube（%1$s）</string>
+    <string name="match_now_auto">当前：自动选择</string>
+    <string name="match_now_this">当前</string>
 </resources>

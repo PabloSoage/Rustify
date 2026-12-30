@@ -109,6 +109,8 @@ internal class SamplePlayers(
 
     private suspend fun foundElsewhere(track: FullTrack): String? = withContext(Dispatchers.IO) {
         val trackId = track.id ?: return@withContext null
+        // A file that is not there any more: what YouTube has for its name is some other song.
+        if (TrackRef.isLocal(trackId)) return@withContext null
         TrackRef.streamUrlOf(trackId)?.let { return@withContext it }
         if (!TrackRef.isYtm(trackId)) {
             val artistsJson = "[" + track.artists.joinToString(",") { "\"" + it.name.replace("\"", "\\\"") + "\"" } + "]"

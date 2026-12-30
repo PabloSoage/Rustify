@@ -319,8 +319,11 @@ object NativeEngine {
 
     // ── YouTube. ────────────────────────────────────────────────────────────────────────────────
 
-    /** Searches YouTube; a list of `YouTubeTrack`. */
-    suspend fun searchYouTube(query: String): String = io("searchYouTube") { put("query", query) }
+    /** Searches YouTube Music, and with [everywhere] the rest of YouTube too; a list of `YouTubeTrack`. */
+    suspend fun searchYouTube(query: String, everywhere: Boolean = false): String = io("searchYouTube") {
+        put("query", query)
+        put("everywhere", everywhere)
+    }
 
     /** Spotify's own lyrics for a track (needs a session). */
     suspend fun getSpotifyLyrics(trackId: String): String = io("getSpotifyLyrics") { put("id", trackId) }

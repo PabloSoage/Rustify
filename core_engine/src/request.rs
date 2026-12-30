@@ -37,6 +37,7 @@ pub const METHODS: &[&str] = &[
     "friendsLink",
     "friendsReadLink",
     "codeRead",
+    "matchCheck",
     "friendsJoin",
     "friendsPoll",
     "friendsState",
@@ -819,6 +820,17 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
         "friendsLink" => serialize_result(friends::link(&arg(args, "config")?).map(|link| json!({ "drawn": friends::drawn(&link), "link": link })).ok_or("not a key")),
         // {text} → {id, name, …} of whose link it is, or null
         // {width, height, luma} → [string]: what the QR codes in a grey picture say; `luma` is base64
+        // {id, name, artists, durationMs} → whether the video kept for it was plainly another song, and is let go
+        "matchCheck" => {
+            let meta = crate::youtube::server::SpotifyTrackMeta {
+                name: arg(args, "name")?,
+                artists: arg(args, "artists")?,
+                duration_ms: arg(args, "durationMs")?,
+                isrc: String::new(),
+            };
+            let id: String = arg(args, "id")?;
+            serialize_result::<_, String>(Ok(rt.block_on(crate::youtube::server::check_match::<Real>(&id, &meta))))
+        }
         "codeRead" => {
             use base64::Engine;
             let luma = base64::engine::general_purpose::STANDARD.decode(arg::<String>(args, "luma")?).map_err(|e| e.to_string())?;

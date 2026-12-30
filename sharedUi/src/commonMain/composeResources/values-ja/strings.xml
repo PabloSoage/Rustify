@@ -1132,4 +1132,8 @@
     <string name="metrics_countries">聴いている音楽の出身国</string>
     <string name="metrics_countries_desc">よく聴くアーティストの国。名前は1秒に1件ずつMusicBrainzに送られます。</string>
     <string name="metrics_countries_none">MusicBrainzに出身国の情報がありません</string>
+    <string name="match_now_local">現在: この端末のファイル</string>
+    <string name="match_now_youtube">現在: YouTube (%1$s)</string>
+    <string name="match_now_auto">現在: 自動で選択</string>
+    <string name="match_now_this">現在</string>
 </resources>

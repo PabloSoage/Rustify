@@ -119,6 +119,16 @@ impl YouTubeScraper {
         }
     }
 
+    /// YouTube Music's answer and then the rest of YouTube's: a song only somebody's channel has is not in the first.
+    pub async fn search_everywhere(&self, query: &str) -> Result<Vec<YouTubeTrack>, Box<dyn std::error::Error>> {
+        let (music, videos) = tokio::join!(self.search(query), self.search_videos(query));
+        match (music, videos) {
+            (Ok(music), Ok(videos)) => Ok(interleaved(music, videos)),
+            (Ok(some), Err(_)) | (Err(_), Ok(some)) => Ok(some),
+            (Err(why), Err(_)) => Err(why),
+        }
+    }
+
     /// Searches all of YouTube, not YouTube Music.
     pub async fn search_videos(&self, query: &str) -> Result<Vec<YouTubeTrack>, Box<dyn std::error::Error>> {
         let rp = get_client_internal(&self.cache_dir)?;
@@ -145,6 +155,20 @@ impl YouTubeScraper {
 impl Default for YouTubeScraper {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+/// One of each in turn, none twice: Music's list alone is fifty long, and what follows it is never seen.
+fn interleaved(music: Vec<YouTubeTrack>, videos: Vec<YouTubeTrack>) -> Vec<YouTubeTrack> {
+    let mut seen = std::collections::HashSet::new();
+    let (mut music, mut videos) = (music.into_iter(), videos.into_iter());
+    let mut out = Vec::new();
+    loop {
+        let next = [music.next(), videos.next()];
+        if next.iter().all(Option::is_none) {
+            return out;
+        }
+        out.extend(next.into_iter().flatten().filter(|t| seen.insert(t.id.clone())));
     }
 }
 
@@ -187,5 +211,14 @@ mod tests {
         }
     }
 
-
+    #[test]
+    fn the_two_searches_take_turns_and_nothing_comes_twice() {
+        let list = |ids: &str| -> Vec<YouTubeTrack> {
+            ids.chars()
+                .map(|c| YouTubeTrack { id: c.into(), title: String::new(), author: String::new(), duration_sec: 0, thumbnail_url: String::new() })
+                .collect()
+        };
+        let ids: String = interleaved(list("abcd"), list("xa")).into_iter().map(|t| t.id).collect();
+        assert_eq!(ids, "axbcd");
+    }
 }

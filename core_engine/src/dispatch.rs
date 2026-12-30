@@ -849,7 +849,12 @@ pub(crate) fn dispatch(method: &str, args: &Value) -> String {
             let query = text(args, "query");
             serialize_result(get_runtime().block_on(async {
                 let scraper = youtube::scraper::YouTubeScraper::new();
-                scraper.search(&query).await
+                // `everywhere`: after YouTube Music's, what the rest of YouTube has.
+                if read(args, "everywhere").unwrap_or(false) {
+                    scraper.search_everywhere(&query).await
+                } else {
+                    scraper.search(&query).await
+                }
             }))
         }
         "resolveInnertubeVideo" => serialize_result(get_runtime().block_on(youtube::innertube::resolve_video::<

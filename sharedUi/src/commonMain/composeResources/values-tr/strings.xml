@@ -1103,4 +1103,8 @@
     <string name="metrics_countries">Müziğin nereden geliyor</string>
     <string name="metrics_countries_desc">En çok dinlediğin sanatçıların ülkeleri. Adları saniyede bir MusicBrainz’e gönderilir.</string>
     <string name="metrics_countries_none">MusicBrainz nereli olduklarını bilmiyor</string>
+    <string name="match_now_local">Şimdi: bu cihazdaki bir dosya</string>
+    <string name="match_now_youtube">Şimdi: YouTube (%1$s)</string>
+    <string name="match_now_auto">Şimdi: otomatik seçildi</string>
+    <string name="match_now_this">şimdi</string>
 </resources>

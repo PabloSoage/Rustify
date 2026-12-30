@@ -1143,4 +1143,8 @@
     <string name="metrics_countries">Откуда ваша музыка</string>
     <string name="metrics_countries_desc">Страны ваших самых прослушиваемых исполнителей. Их имена отправляются в MusicBrainz, по одному в секунду.</string>
     <string name="metrics_countries_none">MusicBrainz не знает, откуда они</string>
+    <string name="match_now_local">Сейчас: файл на этом устройстве</string>
+    <string name="match_now_youtube">Сейчас: YouTube (%1$s)</string>
+    <string name="match_now_auto">Сейчас: выбрано автоматически</string>
+    <string name="match_now_this">сейчас</string>
 </resources>

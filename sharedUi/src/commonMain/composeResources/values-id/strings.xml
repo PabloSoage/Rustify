@@ -1099,4 +1099,8 @@
     <string name="metrics_countries">Dari mana musikmu berasal</string>
     <string name="metrics_countries_desc">Negara asal artis yang paling sering kamu putar. Nama mereka dikirim ke MusicBrainz, satu per detik.</string>
     <string name="metrics_countries_none">MusicBrainz tidak tahu asal mereka</string>
+    <string name="match_now_local">Sekarang: berkas di perangkat ini</string>
+    <string name="match_now_youtube">Sekarang: YouTube (%1$s)</string>
+    <string name="match_now_auto">Sekarang: dipilih otomatis</string>
+    <string name="match_now_this">sekarang</string>
 </resources>
