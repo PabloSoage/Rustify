@@ -4,7 +4,14 @@
 podcast apps. Rustify plays all of it from one queue**, on Android, Windows, macOS, Linux, iOS and in a
 browser.
 
-[Website and demo](https://pablosoage.github.io/Rustify/) · [Download](https://github.com/PabloSoage/Rustify/releases/latest) · [Screenshots](#screenshots) · [Everything it does](#everything-it-does) · [Build it](#building)
+[![Get it from GitHub](https://img.shields.io/badge/GitHub-24292F?style=for-the-badge&logo=github&logoColor=white)](https://github.com/PabloSoage/Rustify/releases/latest)
+[![Get it from F-Droid](https://img.shields.io/badge/F--Droid-1976D2?style=for-the-badge&logo=fdroid&logoColor=white)](https://fdroid.link/#https://pablosoage.github.io/Rustify/fdroid/repo?fingerprint=4ACD522A2A58F64B00D5CA0A835284150726D52B0D4170A3E476561A298E647A)
+[![Get it from the Snap Store](https://img.shields.io/badge/Snap_Store-E95420?style=for-the-badge&logo=snapcraft&logoColor=white)](https://snapcraft.io/rustify)
+[![Get it from Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://github.com/PabloSoage/Rustify/pkgs/container/rustify-server)
+[![Get it from PyPI](https://img.shields.io/badge/PyPI-3775A9?style=for-the-badge&logo=pypi&logoColor=white)](https://pypi.org/project/rustify-server/)
+[![Run it with Nix](https://img.shields.io/badge/Nix-5277C3?style=for-the-badge&logo=nixos&logoColor=white)](#from-a-store)
+
+[Website and demo](https://pablosoage.github.io/Rustify/) · [Download](#installing) · [Screenshots](#screenshots) · [Everything it does](#everything-it-does) · [Build it](#building)
 
 <p>
   <img src="assets/screenshots/now-playing.webp" width="150" alt="Now playing">
@@ -164,6 +171,18 @@ desktop and iOS builds are **not signed** with a paid certificate, so the system
 | **Terminal**, on Windows, Linux and macOS | `rustify-tui-<version>-<system>.zip` or `.tar.gz` | Unpack it and run `rustify-tui`. See below. |
 | **iOS** 16+ | `-ios-unsigned.ipa` | Install with [AltStore](https://altstore.io) or [SideStore](https://sidestore.io), which sign it with your own Apple ID. |
 | **Web** | `rustify-server-<version>-linux-<arch>.tar.gz` (x86_64, aarch64, armv7) | See below. |
+
+### From a store
+
+| Where | For | How |
+| --- | --- | --- |
+| **[F-Droid](https://fdroid.link/#https://pablosoage.github.io/Rustify/fdroid/repo?fingerprint=4ACD522A2A58F64B00D5CA0A835284150726D52B0D4170A3E476561A298E647A)** | Android | Add Rustify's own repository, see below |
+| **[Snap Store](https://snapcraft.io/rustify)** | Linux x64 | `sudo snap install rustify` |
+| **Nix** | Linux x64 / arm64 | `nix run github:PabloSoage/Rustify` |
+| **[Docker](https://github.com/PabloSoage/Rustify/pkgs/container/rustify-server)** | [the web interface](#the-web-interface-rustify-server), x64 / arm64 | `docker run -d --name rustify -p 8484:8484 -v rustify:/data ghcr.io/pablosoage/rustify-server` |
+| **[PyPI](https://pypi.org/project/rustify-server/)** | the web interface, Linux x64 / arm64 / armv7 | `pipx install rustify-server` |
+
+They carry the same files as the releases. F-Droid and Snap also bring the new versions.
 
 ### With F-Droid
 
