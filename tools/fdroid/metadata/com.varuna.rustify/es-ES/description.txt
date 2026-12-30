@@ -1,0 +1,9 @@
+Rustify reproduce en una sola cola la música que tienes en sitios distintos: tu biblioteca de Spotify, YouTube Music, ficheros locales, tu servidor Subsonic o Navidrome, radio por internet y podcasts.
+
+* Letras que siguen la canción, con traducción y romanización en el dispositivo
+* Karaoke: quita la voz en el propio móvil
+* Tus canciones buscadas por cómo suenan, y un mapa con ellas
+* Ecualizador, corrección para tus auriculares, volumen parejo y mezclas al compás
+* Escucha sin conexión, y envío a altavoces y teles
+
+Es la misma aplicación que en las publicaciones de GitHub, con la misma firma: puedes pasar de una a otra sin reinstalarla.

@@ -1,0 +1,21 @@
+Name: Rustify
+License: GPL-3.0-only
+AuthorName: Pablo Soage
+SourceCode: https://github.com/PabloSoage/Rustify
+IssueTracker: https://github.com/PabloSoage/Rustify/issues
+Changelog: https://github.com/PabloSoage/Rustify/releases
+WebSite: https://pablosoage.github.io/Rustify/
+Categories:
+  - Multimedia
+# Said as F-Droid would: it talks to services that are not free, and carries Google's libraries (Drive, ML Kit, the watch).
+AntiFeatures:
+  - NonFreeNet
+  - NonFreeDep
+# The version offered, and whose changelog is shown.
+CurrentVersion: 6.3.0b
+CurrentVersionCode: 60300
+# Nothing is built from this; the index only shows a changelog of a version named here.
+Builds:
+  - versionName: 6.3.0b
+    versionCode: 60300
+    commit: v6.3.0-beta

@@ -1,3 +1,6 @@
 # Shell scripts run in WSL/Linux: keep them LF even in a Windows checkout.
 *.sh text eol=lf
 *.onnx binary
+
+# Signed by its hash: not a byte may change.
+site/fdroid/** -text

@@ -25,12 +25,8 @@ apps:
       JAVA_TOOL_OPTIONS: -Djava.util.prefs.userRoot=$SNAP_USER_DATA
     extensions: [gnome]
     plugs: [network, network-bind, audio-playback, audio-record, home, opengl, password-manager-service]
+    # Without a name of its own, which would send every version to be reviewed by hand: it is the snap's.
     slots: [mpris]
-
-slots:
-  mpris:
-    interface: mpris
-    name: rustify
 
 parts:
   rustify:

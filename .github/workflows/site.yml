@@ -4,7 +4,7 @@ name: Site
 on:
   push:
     branches: [main]
-    paths: [site/**, tools/site/**, assets/screenshots/**, .github/workflows/site.yml]
+    paths: [site/**, tools/site/**, tools/fdroid/**, assets/screenshots/**, .github/workflows/site.yml]
   release:
     types: [published, edited]
   # The download counts.
@@ -47,6 +47,16 @@ jobs:
           ref: main
           persist-credentials: false
       - run: node tools/site/build.mjs build/site
+        env:
+          GH_TOKEN: ${{ github.token }}
+      # The APKs of the F-Droid repository, kept from one day to the next: taken from the releases each time, they would count as
+      # downloads.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: build/fdroid-apks
+          key: fdroid-${{ hashFiles('site/fdroid/repo/index-v2.json') }}
+          restore-keys: fdroid-
+      - run: node tools/fdroid/apks.mjs build/site build/fdroid-apks
         env:
           GH_TOKEN: ${{ github.token }}
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
