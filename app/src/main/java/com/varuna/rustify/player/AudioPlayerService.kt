@@ -1350,11 +1350,11 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
                         val at = currentQueuePosition(st)
                         val albumOf = { i: Int -> st.queue.getOrNull(i)?.album?.id }
                         val run = at >= 0 && inAlbumRun(albumOf(at - 1), albumOf(at), albumOf(at + 1))
-                        volumeFor(read(context, trackId), mode(context), preampDb(context), run)
+                        volumeFor(read(context, trackId), mode(context), preampDb(context) + com.varuna.rustify.audio.LoudnessStore.level(context).offsetDb, run)
                     }
                     else if (!com.varuna.rustify.audio.LoudnessStore.isEnabled(context)) 1f
                     else com.varuna.rustify.audio.LoudnessStore.gainFor(
-                        com.varuna.rustify.audio.LoudnessStore.get(context, trackId)
+                        com.varuna.rustify.audio.LoudnessStore.get(context, trackId), com.varuna.rustify.audio.LoudnessStore.level(context)
                     )
                 }
 

@@ -665,6 +665,10 @@
     <string name="backend_innertube">YouTube (bezpośrednio, szybko)</string>
     <string name="settings_normalize_volume">Wyrównuj głośność</string>
     <string name="settings_normalize_volume_desc">Ścisza głośne nagrania, by wszystkie utwory grały na jednym poziomie, jak w Spotify. Używa głośności zmierzonej przez YouTube; pliki lokalne pozostają bez zmian.</string>
+    <string name="settings_level_desc">Niższy poziom daje więcej zapasu i wyrównuje też ciche utwory.</string>
+    <string name="settings_level_quiet">Cicho</string>
+    <string name="settings_level_normal">Normalnie</string>
+    <string name="settings_level_loud">Głośno</string>
     <string name="settings_listenbrainz_desc">Wysyłaj to, czego słuchasz, na swój profil ListenBrainz. Wklej token użytkownika z listenbrainz.org → Settings. Odsłuch liczy się po 4 minutach lub połowie utworu; bez sieci czeka i jest wysyłany później z prawdziwą godziną.</string>
     <string name="settings_listenbrainz_token">Token użytkownika</string>
     <string name="settings_listenbrainz_connect">Połącz</string>

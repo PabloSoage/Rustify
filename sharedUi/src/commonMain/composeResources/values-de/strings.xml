@@ -698,6 +698,10 @@
     <string name="backend_innertube">YouTube (direkt, schnell)</string>
     <string name="settings_normalize_volume">Lautstärke normalisieren</string>
     <string name="settings_normalize_volume_desc">Macht laute Aufnahmen leiser, damit jeder Song gleich laut spielt, so wie Spotify es tut. Nutzt die Lautheit, die YouTube für jedes Video misst; deine lokalen Dateien bleiben, wie sie sind.</string>
+    <string name="settings_level_desc">Ein niedrigerer Pegel lässt mehr Spielraum und gleicht auch leise Songs an.</string>
+    <string name="settings_level_quiet">Leise</string>
+    <string name="settings_level_normal">Normal</string>
+    <string name="settings_level_loud">Laut</string>
     <string name="settings_listenbrainz_desc">Schicke, was du hörst, an dein ListenBrainz-Profil. Füge das Benutzer-Token von listenbrainz.org → Settings ein. Ein Song zählt nach 4 Minuten oder der Hälfte; ohne Netz wartet der Eintrag und wird später mit seiner echten Uhrzeit gesendet.</string>
     <string name="settings_listenbrainz_token">Benutzer-Token</string>
     <string name="settings_listenbrainz_connect">Verbinden</string>

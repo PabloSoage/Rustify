@@ -1,6 +1,8 @@
 package com.varuna.rustify.audio
 
 import android.content.Context
+import com.varuna.rustify.engine.EffectsConfig
+import com.varuna.rustify.engine.VolumeLevel
 import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -48,14 +50,22 @@ object LoudnessStore {
         context.getSharedPreferences("rustify_settings", Context.MODE_PRIVATE).getBoolean(PREF_ENABLED, true)
 
     /**
-     * Player volume for a recording [loudnessDb] above the reference: turned down by that much, never
-     * up — `ExoPlayer.volume` cannot exceed 1, and boosting a quiet master would clip anyway. Floored
-     * so a mis-measured upload cannot become inaudible.
+     * Player volume for a recording [loudnessDb] above the reference: turned down by that much and moved
+     * to the [level] asked for, never up — `ExoPlayer.volume` cannot exceed 1, and boosting a quiet master
+     * would clip anyway. No more than [MOST_DB] for the recording, so a mis-measured one is still heard.
      */
-    fun gainFor(loudnessDb: Double?): Float {
-        if (loudnessDb == null || loudnessDb <= 0.0) return 1f
-        return 10.0.pow(-loudnessDb / 20.0).toFloat().coerceIn(0.25f, 1f)
+    fun gainFor(loudnessDb: Double?, level: VolumeLevel = VolumeLevel.NORMAL): Float {
+        val db = level.offsetDb - (loudnessDb ?: 0.0).coerceAtMost(MOST_DB)
+        return 10.0.pow(db.coerceAtMost(0.0) / 20.0).toFloat()
     }
+
+    /** The [VolumeLevel] chosen, which counts only while the levels are made even. */
+    fun level(context: Context): VolumeLevel {
+        val prefs = context.getSharedPreferences("rustify_settings", Context.MODE_PRIVATE)
+        return if (isEnabled(context)) VolumeLevel.of(prefs.getString(EffectsConfig.KEY_LEVEL, null)) else VolumeLevel.NORMAL
+    }
+
+    private const val MOST_DB = 12.0412
 
     @Synchronized
     private fun ensureLoaded(context: Context) {

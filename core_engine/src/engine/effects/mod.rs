@@ -299,6 +299,50 @@ mod tests {
     }
 
     #[test]
+    fn an_equaliser_that_raises_makes_its_own_room() {
+        let up = |freq_hz| EqBand { freq_hz, gain_db: 9.0, q: 0.7, ..Default::default() };
+        let mut cfg = EffectsConfig {
+            eq: EqConfig { enabled: true, preamp_db: 0.0, bands: vec![up(60.0), up(120.0)] },
+            ..Default::default()
+        };
+        let (filters, preamp) = eq_filters(&cfg, RATE);
+        assert!(preamp < -9.5, "two neighbours raise more than either: {preamp}");
+        let mut eq = Equalizer::new(1, RATE);
+        eq.set(filters, preamp);
+        eq.reset();
+        for hz in [60.0, 85.0, 120.0] {
+            let mut buf = sine(hz, 1.0, RATE as usize);
+            eq.process(&mut buf);
+            assert!(peak(&buf[RATE as usize / 2..]) <= 1.005, "{hz} Hz is cut");
+        }
+
+        // Room left by hand counts, and a curve that only lowers asks for none.
+        cfg.eq.preamp_db = -20.0;
+        assert_eq!(eq_filters(&cfg, RATE).1, -20.0);
+        cfg.eq = EqConfig { enabled: true, preamp_db: 0.0, bands: vec![EqBand { gain_db: -6.0, ..Default::default() }] };
+        assert!(eq_filters(&cfg, RATE).1.abs() < 0.01);
+    }
+
+    #[test]
+    fn a_level_moves_every_song_and_raises_none_past_full() {
+        let at = |gain_db: f32, offset_db: f32| {
+            let level = Level { gain_db, ..Default::default() };
+            20.0 * level.linear(&LevelConfig { offset_db, ..Default::default() }).log10()
+        };
+        assert!((at(-6.0, -5.0) + 11.0).abs() < 0.01);
+        // Two dB under the reference: nothing to do there, and level with the rest five under it.
+        assert_eq!(at(2.0, 0.0), 0.0);
+        assert!((at(2.0, -5.0) + 3.0).abs() < 0.01);
+        assert_eq!(at(-1.0, 3.0), 0.0);
+
+        let off = LevelConfig { normalize: false, offset_db: -5.0, ..Default::default() };
+        assert_eq!(Level { gain_db: -6.0, ..Default::default() }.linear(&off), 1.0);
+        let file = Level { replay_gain: Some(TrackGains { track_gain_db: Some(-8.0), ..Default::default() }), ..Default::default() };
+        let quiet = LevelConfig { offset_db: -5.0, ..Default::default() };
+        assert!((20.0 * file.linear(&quiet).log10() + 9.0).abs() < 0.01, "-8, 4 of pre-amp and the level");
+    }
+
+    #[test]
     fn a_parametric_profile_is_used_filter_by_filter() {
         let text = "Preamp: -3.0 dB\nFilter 1: ON PK Fc 1000 Hz Gain 6.0 dB Q 1.00\nFilter 2: ON LSC Fc 105 Hz Gain 0.0 dB Q 0.70";
         let cfg = EffectsConfig {

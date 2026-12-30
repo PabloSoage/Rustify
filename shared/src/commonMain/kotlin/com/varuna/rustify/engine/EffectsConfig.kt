@@ -53,6 +53,8 @@ data class EffectsConfig(
         const val KEY_EQ_BANDS = "eq_bands"
         const val KEY_AUTOEQ_PROFILES = "autoeq_profiles"
         const val KEY_NORMALIZE = "normalize_volume"
+        /** A [VolumeLevel], by its name. */
+        const val KEY_LEVEL = "normalize_level"
         const val KEY_REPLAYGAIN_MODE = "replaygain_mode"
         const val KEY_REPLAYGAIN_PREAMP = "replaygain_preamp_db"
         const val KEY_STEREO_CROSSFEED = "stereo_crossfeed"
@@ -80,7 +82,7 @@ data class EffectsConfig(
 
         /** Every key [fromSettings] reads: what to watch to send the effects again. */
         val SETTINGS_KEYS: List<String> = listOf(
-            KEY_EQ_ENABLED, KEY_EQ_PRESET, KEY_EQ_BANDS, KEY_AUTOEQ_PROFILES, KEY_NORMALIZE,
+            KEY_EQ_ENABLED, KEY_EQ_PRESET, KEY_EQ_BANDS, KEY_AUTOEQ_PROFILES, KEY_NORMALIZE, KEY_LEVEL,
             KEY_REPLAYGAIN_MODE, KEY_REPLAYGAIN_PREAMP, KEY_STEREO_CROSSFEED, KEY_STEREO_BALANCE,
             KEY_STEREO_MONO, KEY_STEREO_VOICE, KEY_EARS, KEY_IMPULSE, KEY_PAUSE_FADE, KEY_FADE_BETWEEN, KEY_SONG_JOIN, KEY_SPEED, KEY_PITCH,
             KEY_REVERB, KEY_SCENE, KEY_SKIP_SILENCE, KEY_VOICE, KEY_DRUMS, KEY_BASS, KEY_OTHERS,
@@ -123,6 +125,7 @@ data class EffectsConfig(
                     normalize = settings.getBoolean(KEY_NORMALIZE, true),
                     replayGain = mode,
                     preampDb = settings.getInt(KEY_REPLAYGAIN_PREAMP, 4).toFloat(),
+                    offsetDb = VolumeLevel.of(settings).offsetDb.toFloat(),
                 ),
                 stereo = StereoConfig(
                     balance = settings.getInt(KEY_STEREO_BALANCE, 0).coerceIn(-100, 100),
@@ -226,7 +229,25 @@ data class LevelConfig(
     val normalize: Boolean = true,
     val replayGain: ReplayGainMode = ReplayGainMode.AUTO,
     val preampDb: Float = 4f,
+    /** Added to both while [normalize] is on: the [VolumeLevel]. */
+    val offsetDb: Float = 0f,
 )
+
+/**
+ * How loud songs made even play: at -19, -14 or -11 LUFS. Nothing is ever raised past full scale, so the
+ * lower the level, the more of the quiet songs reach it.
+ */
+enum class VolumeLevel(val offsetDb: Int) {
+    QUIET(-5),
+    NORMAL(0),
+    LOUD(3);
+
+    companion object {
+        fun of(settings: KeyValueStore): VolumeLevel = of(settings.getString(EffectsConfig.KEY_LEVEL))
+
+        fun of(name: String?): VolumeLevel = entries.firstOrNull { it.name == name } ?: NORMAL
+    }
+}
 
 /** Android's `LocalReplayGain.Mode`, by the same names. */
 @Serializable

@@ -698,6 +698,10 @@
     <string name="backend_innertube">YouTube (напрямую, быстро)</string>
     <string name="settings_normalize_volume">Выравнивать громкость</string>
     <string name="settings_normalize_volume_desc">Приглушает громкие записи, чтобы все треки звучали на одном уровне, как в Spotify. Берётся громкость, которую YouTube измеряет для каждого видео; локальные файлы не меняются.</string>
+    <string name="settings_level_desc">Чем ниже уровень, тем больше запас: выравниваются и тихие треки.</string>
+    <string name="settings_level_quiet">Тихо</string>
+    <string name="settings_level_normal">Обычно</string>
+    <string name="settings_level_loud">Громко</string>
     <string name="settings_listenbrainz_desc">Отправляйте прослушивания в профиль ListenBrainz. Вставьте токен пользователя с listenbrainz.org → Settings. Прослушивание засчитывается после 4 минут или половины трека; без сети оно ждёт и отправляется позже со своим настоящим временем.</string>
     <string name="settings_listenbrainz_token">Токен пользователя</string>
     <string name="settings_listenbrainz_connect">Подключить</string>

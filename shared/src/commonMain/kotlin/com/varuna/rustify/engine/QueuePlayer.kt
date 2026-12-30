@@ -1151,11 +1151,8 @@ class QueuePlayer(
     private suspend fun resolve(track: FullTrack, hint: String? = null): StreamResolver.Stream? =
         resolver.resolve(track, localCopy, hint)
 
-    /** YouTube's own player turns a loud recording down by its `loudnessDb`, and never up. */
-    private fun gainOf(audio: StreamResolver.Stream): Float {
-        val louder = (audio.loudnessDb ?: 0.0).coerceAtLeast(0.0)
-        return (-louder).toFloat()
-    }
+    /** From this recording to YouTube's reference. The engine adds the level asked for, and never raises. */
+    private fun gainOf(audio: StreamResolver.Stream): Float = -(audio.loudnessDb ?: 0.0).toFloat()
 
     private companion object {
         const val TAG = "QueuePlayer"

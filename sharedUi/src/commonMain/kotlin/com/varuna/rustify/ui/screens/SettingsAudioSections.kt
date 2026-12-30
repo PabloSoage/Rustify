@@ -34,6 +34,7 @@ import com.varuna.rustify.engine.EffectsConfig
 import com.varuna.rustify.engine.ReplayGainMode
 import com.varuna.rustify.engine.SongJoin
 import com.varuna.rustify.engine.StereoConfig
+import com.varuna.rustify.engine.VolumeLevel
 import com.varuna.rustify.player.AlbumShuffle
 import com.varuna.rustify.player.AutoEqEntry
 import com.varuna.rustify.player.AutoEqProfile
@@ -82,9 +83,16 @@ fun AutoplayRadioSection() {
     }
 }
 
+val VolumeLevel.label: StringResource
+    get() = when (this) {
+        VolumeLevel.QUIET -> Res.string.settings_level_quiet
+        VolumeLevel.NORMAL -> Res.string.settings_level_normal
+        VolumeLevel.LOUD -> Res.string.settings_level_loud
+    }
+
 /**
- * Loudness normalisation (4.2): loud recordings turned down to YouTube's reference, so consecutive
- * songs from different uploads sound equally loud. On by default; local files are never touched.
+ * Loudness normalisation (4.2): loud recordings turned down to a [VolumeLevel], so consecutive songs from
+ * different uploads sound equally loud. On by default; local files go by their own ReplayGain.
  */
 @Composable
 fun NormalizeVolumeSection() {
@@ -95,6 +103,19 @@ fun NormalizeVolumeSection() {
                     enabled = on
                     prefs.putBoolean(EffectsConfig.KEY_NORMALIZE, on)
                 }
+        if (enabled) {
+            var level by remember { mutableStateOf(VolumeLevel.of(prefs)) }
+            Hint(stringResource(Res.string.settings_level_desc), Modifier.padding(top = 8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+                VolumeLevel.entries.forEach { one ->
+                    androidx.compose.material3.FilterChip(
+                        selected = level == one,
+                        onClick = { level = one; prefs.putString(EffectsConfig.KEY_LEVEL, one.name) },
+                        label = { Text(stringResource(one.label)) }
+                    )
+                }
+            }
+        }
 
         // ReplayGain for local files (4.10): the tags the user's tagger wrote.
         var rgMode by remember {

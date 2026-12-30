@@ -1,5 +1,6 @@
 package com.varuna.rustify.audio
 
+import com.varuna.rustify.engine.VolumeLevel
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -20,6 +21,14 @@ class LoudnessStoreTest {
 
     @Test
     fun `a mis-measured upload cannot become inaudible`() {
-        assertEquals(0.25f, LoudnessStore.gainFor(40.0))
+        assertEquals(0.25f, LoudnessStore.gainFor(40.0), 0.001f)
+    }
+
+    @Test
+    fun `a lower level brings the quiet songs along, and none goes past full`() {
+        assertEquals(0.708f, LoudnessStore.gainFor(-2.0, VolumeLevel.QUIET), 0.001f)
+        assertEquals(0.562f, LoudnessStore.gainFor(null, VolumeLevel.QUIET), 0.001f)
+        assertEquals(0.708f, LoudnessStore.gainFor(6.0, VolumeLevel.LOUD), 0.001f)
+        assertEquals(1f, LoudnessStore.gainFor(1.0, VolumeLevel.LOUD))
     }
 }

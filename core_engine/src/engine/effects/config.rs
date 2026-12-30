@@ -75,6 +75,7 @@ impl EffectsConfig {
             band.gain_db = finite_or(band.gain_db, 0.0).clamp(-24.0, 24.0);
         }
         self.level.preamp_db = finite_or(self.level.preamp_db, 4.0).clamp(-24.0, 24.0);
+        self.level.offset_db = finite_or(self.level.offset_db, 0.0).clamp(-24.0, 24.0);
         self.stereo.balance = self.stereo.balance.clamp(-100, 100);
         self.stereo.width = finite_or(self.stereo.width, 1.0).clamp(0.0, 2.0);
         self.stereo.reverb = finite_or(self.stereo.reverb, 0.0).clamp(0.0, 1.0);
@@ -166,6 +167,8 @@ pub struct LevelConfig {
     /// Added to the ReplayGain, as Android's `replaygain_preamp_db` (4 dB by default: ReplayGain aims
     /// at -18 LUFS and YouTube at about -14).
     pub preamp_db: f32,
+    /// How far from that the listener wants everything, by either road and with `normalize` on.
+    pub offset_db: f32,
 }
 
 impl Default for LevelConfig {
@@ -174,6 +177,7 @@ impl Default for LevelConfig {
             normalize: true,
             replay_gain: ReplayGainMode::Auto,
             preamp_db: 4.0,
+            offset_db: 0.0,
         }
     }
 }

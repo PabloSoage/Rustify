@@ -665,6 +665,10 @@
     <string name="backend_innertube">YouTube (doğrudan, hızlı)</string>
     <string name="settings_normalize_volume">Ses düzeyini eşitle</string>
     <string name="settings_normalize_volume_desc">Spotify’ın yaptığı gibi, her şarkı aynı düzeyde çalsın diye yüksek kayıtları kısar. YouTube’un her yükleme için ölçtüğü ses yüksekliğini kullanır; yerel dosyaların olduğu gibi kalır.</string>
+    <string name="settings_level_desc">Daha düşük bir düzey daha çok pay bırakır ve sessiz şarkıları da eşitler.</string>
+    <string name="settings_level_quiet">Kısık</string>
+    <string name="settings_level_normal">Normal</string>
+    <string name="settings_level_loud">Yüksek</string>
     <string name="settings_listenbrainz_desc">Dinlediklerini ListenBrainz profiline gönder. listenbrainz.org → Settings bölümündeki kullanıcı anahtarını yapıştır. Bir dinleme 4 dakika ya da şarkının yarısından sonra sayılır; ağ yoksa bekler ve gerçek saatiyle sonra gönderilir.</string>
     <string name="settings_listenbrainz_token">Kullanıcı anahtarı</string>
     <string name="settings_listenbrainz_connect">Bağlan</string>

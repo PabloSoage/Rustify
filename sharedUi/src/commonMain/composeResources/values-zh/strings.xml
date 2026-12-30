@@ -698,6 +698,10 @@
     <string name="backend_innertube">YouTube（直连，快速）</string>
     <string name="settings_normalize_volume">音量均衡</string>
     <string name="settings_normalize_volume_desc">降低过响录音的音量，让每首歌的响度一致，就像 Spotify 那样。使用 YouTube 为每个视频测量的响度；本地文件保持不变。</string>
+    <string name="settings_level_desc">级别越低，余量越大，较轻的歌曲也能一并均衡。</string>
+    <string name="settings_level_quiet">低</string>
+    <string name="settings_level_normal">标准</string>
+    <string name="settings_level_loud">高</string>
     <string name="settings_listenbrainz_desc">将你听的内容发送到 ListenBrainz 个人资料。粘贴 listenbrainz.org → Settings 中的用户令牌。听满 4 分钟或半首歌即计为一次收听；没有网络时会等待，之后以真实时间发送。</string>
     <string name="settings_listenbrainz_token">用户令牌</string>
     <string name="settings_listenbrainz_connect">连接</string>

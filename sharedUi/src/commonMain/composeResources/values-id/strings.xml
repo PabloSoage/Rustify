@@ -665,6 +665,10 @@
     <string name="backend_innertube">YouTube (langsung, cepat)</string>
     <string name="settings_normalize_volume">Normalkan volume</string>
     <string name="settings_normalize_volume_desc">Mengecilkan rekaman yang keras agar semua lagu diputar pada tingkat yang sama, seperti Spotify. Memakai kenyaringan yang diukur YouTube untuk tiap unggahan; berkas lokalmu dibiarkan apa adanya.</string>
+    <string name="settings_level_desc">Tingkat yang lebih rendah memberi lebih banyak ruang dan juga menyamakan lagu yang pelan.</string>
+    <string name="settings_level_quiet">Pelan</string>
+    <string name="settings_level_normal">Normal</string>
+    <string name="settings_level_loud">Keras</string>
     <string name="settings_listenbrainz_desc">Kirim yang kamu dengarkan ke profil ListenBrainz-mu. Tempel token pengguna dari listenbrainz.org → Settings. Satu pendengaran dihitung setelah 4 menit atau setengah lagu; tanpa jaringan ia menunggu dan dikirim nanti dengan waktu aslinya.</string>
     <string name="settings_listenbrainz_token">Token pengguna</string>
     <string name="settings_listenbrainz_connect">Hubungkan</string>

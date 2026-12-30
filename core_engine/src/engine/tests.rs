@@ -409,10 +409,10 @@ fn commands_deserialise_from_the_shape_the_app_sends() {
 }
 
 /// What `EffectsConfig()` encodes to on the Kotlin side (`EngineModelsTest`): change one, change both.
-const DEFAULT_EFFECTS_JSON: &str = r#"{"eq":{"enabled":false,"preampDb":0.0,"bands":[]},"autoEq":{"enabled":false,"peq":"","bands":[]},"level":{"normalize":true,"replayGain":"auto","preampDb":4.0},"stereo":{"balance":0,"mono":false,"crossfeed":false,"voiceReduction":false,"width":1.0,"reverb":0.0,"scene":"none","ears":[[0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0]]},"impulse":"","fades":{"pauseMs":0,"betweenSongsMs":0,"crossfadeMs":0},"speed":1.0,"pitchSemitones":0.0,"skipSilence":false,"voice":0.0,"drums":1.0,"bass":1.0,"others":1.0}"#;
+const DEFAULT_EFFECTS_JSON: &str = r#"{"eq":{"enabled":false,"preampDb":0.0,"bands":[]},"autoEq":{"enabled":false,"peq":"","bands":[]},"level":{"normalize":true,"replayGain":"auto","preampDb":4.0,"offsetDb":0.0},"stereo":{"balance":0,"mono":false,"crossfeed":false,"voiceReduction":false,"width":1.0,"reverb":0.0,"scene":"none","ears":[[0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0]]},"impulse":"","fades":{"pauseMs":0,"betweenSongsMs":0,"crossfadeMs":0},"speed":1.0,"pitchSemitones":0.0,"skipSilence":false,"voice":0.0,"drums":1.0,"bass":1.0,"others":1.0}"#;
 
 /// A fully set one, also decoded on the Kotlin side.
-const FULL_EFFECTS_JSON: &str = r#"{"eq":{"enabled":true,"preampDb":-3.0,"bands":[{"kind":"lowShelf","freqHz":60.0,"gainDb":4.5,"q":0.7},{"kind":"peak","freqHz":910.0,"gainDb":-2.0,"q":0.96},{"kind":"highShelf","freqHz":14000.0,"gainDb":3.0,"q":0.7}]},"autoEq":{"enabled":true,"peq":"Preamp: -6.1 dB","bands":[{"cutoffHz":25.0,"gainDb":-1.5}]},"level":{"normalize":false,"replayGain":"album","preampDb":2.0},"stereo":{"balance":-40,"mono":true,"crossfeed":true,"voiceReduction":true,"width":1.5,"reverb":0.4,"scene":"lofi","ears":[[0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,2.0,3.0,0.0]]},"impulse":"/x/room.wav","fades":{"pauseMs":300,"betweenSongsMs":4000,"crossfadeMs":6000},"speed":1.25,"pitchSemitones":-2.0,"skipSilence":true,"voice":0.25,"drums":0.5,"bass":0.75,"others":0.125}"#;
+const FULL_EFFECTS_JSON: &str = r#"{"eq":{"enabled":true,"preampDb":-3.0,"bands":[{"kind":"lowShelf","freqHz":60.0,"gainDb":4.5,"q":0.7},{"kind":"peak","freqHz":910.0,"gainDb":-2.0,"q":0.96},{"kind":"highShelf","freqHz":14000.0,"gainDb":3.0,"q":0.7}]},"autoEq":{"enabled":true,"peq":"Preamp: -6.1 dB","bands":[{"cutoffHz":25.0,"gainDb":-1.5}]},"level":{"normalize":false,"replayGain":"album","preampDb":2.0,"offsetDb":-5.0},"stereo":{"balance":-40,"mono":true,"crossfeed":true,"voiceReduction":true,"width":1.5,"reverb":0.4,"scene":"lofi","ears":[[0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,2.0,3.0,0.0]]},"impulse":"/x/room.wav","fades":{"pauseMs":300,"betweenSongsMs":4000,"crossfadeMs":6000},"speed":1.25,"pitchSemitones":-2.0,"skipSilence":true,"voice":0.25,"drums":0.5,"bass":0.75,"others":0.125}"#;
 
 #[test]
 fn effects_serialise_in_a_stable_shape_and_read_back() {
@@ -460,7 +460,8 @@ fn effects_serialise_in_a_stable_shape_and_read_back() {
             level: LevelConfig {
                 normalize: false,
                 replay_gain: ReplayGainMode::Album,
-                preamp_db: 2.0
+                preamp_db: 2.0,
+                offset_db: -5.0,
             },
             stereo: StereoConfig {
                 balance: -40,

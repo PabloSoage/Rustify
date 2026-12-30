@@ -34,6 +34,7 @@ class EffectsConfigTest {
         store.putString("replaygain_mode", "ALBUM")
         store.putInt("replaygain_preamp_db", 2)
         store.putBoolean("normalize_volume", false)
+        store.putString("normalize_level", "LOUD")
         store.putInt("stereo_balance", -40)
         store.putBoolean("stereo_mono", true)
         store.putBoolean("stereo_crossfeed", true)
@@ -53,7 +54,7 @@ class EffectsConfigTest {
         assertTrue(c.eq.enabled)
         assertEquals(listOf(3f, -1.5f, 0f, 6f, -15f), c.eq.bands.map { it.gainDb }, "millibels to decibels")
         assertEquals(StandardEqualizer.centresHz, c.eq.bands.map { it.freqHz })
-        assertEquals(LevelConfig(normalize = false, replayGain = ReplayGainMode.ALBUM, preampDb = 2f), c.level)
+        assertEquals(LevelConfig(normalize = false, replayGain = ReplayGainMode.ALBUM, preampDb = 2f, offsetDb = 3f), c.level)
         assertEquals(StereoConfig(balance = -40, mono = true, crossfeed = true, voiceReduction = true), c.stereo)
         assertEquals(0, c.fades.pauseMs)
         assertEquals(12_000, c.fades.betweenSongsMs, "capped at Android's twelve seconds")
@@ -75,7 +76,7 @@ class EffectsConfigTest {
 
     @Test
     fun everyKeyReadIsOneToWatch() {
-        assertEquals(25, EffectsConfig.SETTINGS_KEYS.toSet().size)
+        assertEquals(26, EffectsConfig.SETTINGS_KEYS.toSet().size)
         assertTrue("playback_speed" in EffectsConfig.SETTINGS_KEYS)
     }
 }

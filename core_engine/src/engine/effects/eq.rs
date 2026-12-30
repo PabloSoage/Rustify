@@ -204,5 +204,21 @@ pub fn eq_filters(cfg: &EffectsConfig, rate: u32) -> (Vec<Coeffs>, f32) {
             }
         }
     }
+    // Its own profile already leaves AutoEq the room it needs.
+    if cfg.eq.enabled {
+        preamp -= (preamp + highest_db(&coeffs, rate)).max(0.0);
+    }
     (coeffs, preamp)
+}
+
+/// The most the whole cascade raises anything, in dB, and never under 0. Neighbouring bands add up, so
+/// it is more than the highest of them; what goes past full scale is cut, and heard as distortion.
+pub fn highest_db(coeffs: &[Coeffs], rate: f64) -> f32 {
+    const STEPS: i32 = 160;
+    let top = 20_000f64.min(rate * 0.49);
+    let highest = (0..=STEPS)
+        .map(|i| 10.0 * (top / 10.0).powf(f64::from(i) / f64::from(STEPS)))
+        .map(|hz| coeffs.iter().map(|c| c.response_db(hz, rate)).sum::<f64>())
+        .fold(0.0, f64::max);
+    highest as f32
 }

@@ -698,6 +698,10 @@
     <string name="backend_innertube">YouTube (direct, rapide)</string>
     <string name="settings_normalize_volume">Normaliser le volume</string>
     <string name="settings_normalize_volume_desc">Baisse les enregistrements trop forts pour que chaque titre soit joué au même niveau, comme le fait Spotify. Utilise le volume que YouTube mesure pour chaque vidéo ; vos fichiers locaux restent tels quels.</string>
+    <string name="settings_level_desc">Un niveau plus bas laisse plus de marge et égalise aussi les titres discrets.</string>
+    <string name="settings_level_quiet">Bas</string>
+    <string name="settings_level_normal">Normal</string>
+    <string name="settings_level_loud">Fort</string>
     <string name="settings_listenbrainz_desc">Envoyez ce que vous écoutez à votre profil ListenBrainz. Collez le jeton d'utilisateur de listenbrainz.org → Settings. Une écoute compte après 4 minutes ou la moitié du titre ; sans réseau, elle attend et part plus tard avec sa vraie heure.</string>
     <string name="settings_listenbrainz_token">Jeton d'utilisateur</string>
     <string name="settings_listenbrainz_connect">Connecter</string>

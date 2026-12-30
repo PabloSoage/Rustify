@@ -42,6 +42,20 @@ private fun voiceReduction(ctx: JsAny): JsAny = js("""(function(){
     return { input: split, output: sum };
 })()""")
 
+/** The response of filters one after another, at 160 places from 10 Hz up. */
+private fun flatCurve(): JsAny = js("new Float32Array(161).fill(1)")
+
+private fun throughFilter(curve: JsAny, filter: JsAny): Unit = js("""{
+    var top = Math.min(20000, filter.context.sampleRate * 0.49), n = curve.length;
+    var hz = Float32Array.from({ length: n }, function(_, i) { return 10 * Math.pow(top / 10, i / (n - 1)); });
+    var mag = new Float32Array(n);
+    filter.getFrequencyResponse(hz, mag, new Float32Array(n));
+    for (var i = 0; i < n; i++) curve[i] *= mag[i];
+}""")
+
+/** The most it raises anything, and never under 1. */
+private fun highest(curve: JsAny): Double = js("curve.reduce(function(a, b) { return Math.max(a, b); }, 1)")
+
 /** Each ear hears a little of the other side, low-passed and softer: headphones as speakers in a room. */
 private fun crossfeed(ctx: JsAny): JsAny = js("""(function(){
     var split = ctx.createChannelSplitter(2), merge = ctx.createChannelMerger(2);
@@ -312,22 +326,31 @@ internal class WebAudioGraph {
             at = outputOf(stage)
         }
         val eq = effects.eq
+        val curve = flatCurve()
+        var preamp = 1.0
+        fun addFilter(filter: JsAny) {
+            throughFilter(curve, filter)
+            add(filter)
+        }
         if (eq.enabled) {
-            if (eq.preampDb != 0f) add(gainNode(c, dbToGain(eq.preampDb.toDouble())))
+            preamp = dbToGain(eq.preampDb.toDouble())
             for (band in eq.bands) {
                 val type = when (band.kind) {
                     FilterKind.PEAK -> "peaking"
                     FilterKind.LOW_SHELF -> "lowshelf"
                     FilterKind.HIGH_SHELF -> "highshelf"
                 }
-                if (band.gainDb != 0f) add(biquad(c, type, band.freqHz.toDouble(), band.gainDb.toDouble(), band.q.toDouble()))
+                if (band.gainDb != 0f) addFilter(biquad(c, type, band.freqHz.toDouble(), band.gainDb.toDouble(), band.q.toDouble()))
             }
         }
         if (effects.autoEq.enabled && effects.autoEq.peq.isNotBlank()) {
-            val (preamp, filters) = parsePeq(effects.autoEq.peq)
-            if (preamp != 0.0) add(gainNode(c, dbToGain(preamp)))
-            filters.forEach { add(biquad(c, it.type, it.freqHz, it.gainDb, it.q)) }
+            val (own, filters) = parsePeq(effects.autoEq.peq)
+            preamp *= dbToGain(own)
+            filters.forEach { addFilter(biquad(c, it.type, it.freqHz, it.gainDb, it.q)) }
         }
+        // As the engine's `eq_filters`: an equaliser that raises makes its own room.
+        if (eq.enabled) preamp /= maxOf(1.0, preamp * highest(curve))
+        if (preamp != 1.0) add(gainNode(c, preamp))
         if (effects.impulse.isNotEmpty()) addStage(answer(c, effects.impulse))
         val stereo = effects.stereo
         if (stereo.voiceReduction) addStage(voiceReduction(c))

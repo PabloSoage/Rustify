@@ -13,17 +13,21 @@ pub struct Level {
 impl Level {
     /// Android's rule: a file's ReplayGain where it has one and it is on, the caller's
     /// normalisation otherwise.
+    ///
+    /// Never above 1: `gain_db` is over 0 for a song quieter than the reference, which a level under it
+    /// can still bring to where the others are.
     pub fn linear(&self, cfg: &LevelConfig) -> f32 {
+        let offset_db = if cfg.normalize { cfg.offset_db } else { 0.0 };
         if let Some(v) = replay_gain_volume(
             self.replay_gain.as_ref(),
             cfg.replay_gain,
-            cfg.preamp_db,
+            cfg.preamp_db + offset_db,
             self.album_run,
         ) {
             return v;
         }
         if cfg.normalize {
-            crate::engine::player::db_to_linear(self.gain_db)
+            crate::engine::player::db_to_linear((self.gain_db + offset_db).min(0.0))
         } else {
             1.0
         }

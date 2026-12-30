@@ -24,6 +24,7 @@ import com.varuna.rustify.bridge.effectiveCoverUrl
 import com.varuna.rustify.bridge.toFullTrack
 import com.varuna.rustify.engine.EffectsConfig
 import com.varuna.rustify.engine.QueuePlayer
+import com.varuna.rustify.engine.VolumeLevel
 import com.varuna.rustify.cast.CastDiscovery
 import com.varuna.rustify.metrics.PlayStats
 import com.varuna.rustify.player.PlaybackContext
@@ -34,6 +35,7 @@ import com.varuna.rustify.ui.DesktopAppServices
 import com.varuna.rustify.ui.StringEnvironment
 import com.varuna.rustify.ui.downloadToFolder
 import com.varuna.rustify.ui.resources.*
+import com.varuna.rustify.ui.screens.label
 import com.varuna.rustify.util.LinkTarget
 import com.varuna.rustify.util.deviceZoneOffsetsJson
 import kotlinx.coroutines.CancellationException
@@ -257,6 +259,11 @@ class Tui(
             titled(Words[Res.string.settings_local_music], listOf(Entry(Words[Res.string.tui_add_folder], prefs.getStringSet(LOCAL_FOLDERS, emptySet()).joinToString(", "), if (repo.isScanningLocalTracks) "…" else "", run = ::addLocalFolder))) +
             titled(Words[Res.string.tui_sound], listOf(
                 toggle(Res.string.settings_normalize_volume, EffectsConfig.KEY_NORMALIZE, true),
+                *(if (!prefs.getBoolean(EffectsConfig.KEY_NORMALIZE, true)) emptyArray() else arrayOf(VolumeLevel.of(prefs).let { level ->
+                    Entry("  " + Words[level.label], "", "›", run = {
+                        prefs.putString(EffectsConfig.KEY_LEVEL, VolumeLevel.entries[(level.ordinal + 1) % VolumeLevel.entries.size].name); applied()
+                    })
+                })),
                 toggle(Res.string.settings_equalizer, EffectsConfig.KEY_EQ_ENABLED, false),
                 Entry(Words[Res.string.settings_casting], if (player.isCasting) "●" else "", open = ::devices),
             )) +
