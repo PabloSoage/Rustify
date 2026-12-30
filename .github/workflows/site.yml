@@ -59,6 +59,14 @@ jobs:
       - run: node tools/fdroid/apks.mjs build/site build/fdroid-apks
         env:
           GH_TOKEN: ${{ github.token }}
+      # The Flatpak repository, the same way.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: build/flatpak-repo
+          key: flatpak-${{ hashFiles('site/flatpak/repo.sha256') }}
+      - run: tools/flatpak/unpack.sh build/site build/flatpak-repo
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:

@@ -61,7 +61,13 @@ jobs:
 
   flatpak:
     needs: recipes
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, os: ubuntu-latest }
+          - { arch: aarch64, os: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -77,11 +83,11 @@ jobs:
           # It has to be there still after a while, and not have fallen.
           code=0; timeout 40 dbus-run-session -- xvfb-run -a flatpak run io.github.pablosoage.Rustify > said.txt 2>&1 || code=$?
           { grep -v '^[[:space:]]*at ' said.txt || true; } | tail -30; [ "$code" = 124 ]
-          flatpak build-bundle repo Rustify.flatpak io.github.pablosoage.Rustify --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak build-bundle repo Rustify-${{ matrix.arch }}.flatpak io.github.pablosoage.Rustify stable --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: flatpak
-          path: flatpak/Rustify.flatpak
+          name: flatpak-${{ matrix.arch }}
+          path: flatpak/Rustify-${{ matrix.arch }}.flatpak
           if-no-files-found: error
 
   snap:
