@@ -79,6 +79,15 @@ fun NewReleasesScreen(
         // The same seeds YouTube Music's own Home uses: what comes back is kept for it too.
         try { if (withYtm) ytmRepo.ensureHome(ytmHomeSeeds(null, ytmRepo.favorites)) } finally { ytmLoading = false }
     }
+    // What the followed artists have announced. MusicBrainz is who knows it, so their names go there: only when asked to.
+    val prefs = LocalAppPlatform.current.prefs()
+    var withSoon by remember { mutableStateOf(prefs.getBoolean(K_SOON, false)) }
+    var soon by remember { mutableStateOf<List<com.varuna.rustify.bridge.AlbumSoon>?>(null) }
+    val followed = (spotifyRepo.followedArtists.map { it.name } + ytmRepo.savedArtists.map { it.name }).filter { it.isNotBlank() }.distinct()
+    LaunchedEffect(withSoon, followed) {
+        if (!withSoon || followed.isEmpty()) return@LaunchedEffect
+        soon = com.varuna.rustify.player.SongInsights.asked("albumsSoon") { com.varuna.rustify.bridge.CoreRequests.albumsSoon(followed) }
+    }
     var isLoading by remember { mutableStateOf(true) }
     var isLoadingMore by remember { mutableStateOf(false) }
     var nextOffset by remember { mutableStateOf<Int?>(0) }
@@ -184,6 +193,9 @@ fun NewReleasesScreen(
                         }
                     }
                 }
+                if (followed.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+                    Soon(withSoon, soon) { withSoon = it; prefs.putBoolean(K_SOON, it) }
+                }
                 // Grouped by when they came out — point K. The dates come in three precisions and
                 // the core is what knows the difference; this only draws the headings.
                 for (group in groups) {
@@ -197,6 +209,28 @@ fun NewReleasesScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+private const val K_SOON = "albums_soon"
+
+@Composable
+private fun Soon(on: Boolean, found: List<com.varuna.rustify.bridge.AlbumSoon>?, onChange: (Boolean) -> Unit) = Column {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) { GroupTitle(stringResource(Res.string.albums_soon)) }
+        androidx.compose.material3.Switch(on, onChange, colors = com.varuna.rustify.ui.theme.RustifySwitch.colors())
+    }
+    if (!on || found.isNullOrEmpty()) {
+        val note = if (!on) Res.string.albums_soon_desc else if (found == null) Res.string.albums_soon_asking else Res.string.albums_soon_none
+        Text(stringResource(note), color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+    } else found.forEach { album ->
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(album.title, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(listOf(album.artist, album.kind).filter { it.isNotEmpty() }.joinToString(" · "), color = Color.Gray, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
+            }
+            Text(album.date, color = AccentColor, style = MaterialTheme.typography.bodySmall)
         }
     }
 }

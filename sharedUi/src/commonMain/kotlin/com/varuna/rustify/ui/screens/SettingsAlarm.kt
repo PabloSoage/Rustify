@@ -30,6 +30,7 @@ import com.varuna.rustify.ui.LocalAppPlatform
 import com.varuna.rustify.ui.LocalAppServices
 import com.varuna.rustify.ui.formatDateTime
 import com.varuna.rustify.ui.resources.*
+import com.varuna.rustify.ui.theme.tone
 import com.varuna.rustify.ui.weekdayName
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -58,7 +59,7 @@ internal fun AlarmSettings() {
     if (picking) {
         val picker = rememberTimePickerState(alarm.at / 60, alarm.at % 60, is24Hour = true)
         AlertDialog(
-            onDismissRequest = { picking = false }, containerColor = Color(0xFF1E1E1E),
+            onDismissRequest = { picking = false }, containerColor = tone(0x1E),
             text = { TimeInput(picker) },
             confirmButton = { TextButton(onClick = { picking = false; set(alarm.copy(on = true, at = picker.hour * 60 + picker.minute)) }) { Text(stringResource(Res.string.ok)) } },
             dismissButton = { TextButton(onClick = { picking = false }) { Text(stringResource(Res.string.cancel)) } },

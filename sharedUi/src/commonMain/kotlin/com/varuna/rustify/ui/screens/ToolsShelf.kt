@@ -29,6 +29,7 @@ import com.varuna.rustify.studio.Study
 import com.varuna.rustify.ui.*
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.ui.theme.AccentColor
+import com.varuna.rustify.ui.theme.tone
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -163,7 +164,7 @@ internal fun ColumnScope.ConcertsTool(host: ShellHost) {
     }
     usual?.let { (artist, set) ->
         AlertDialog(
-            onDismissRequest = { usual = null }, containerColor = Color(0xFF1E1E1E),
+            onDismissRequest = { usual = null }, containerColor = tone(0x1E),
             title = { Text(stringResource(Res.string.setlist_usual, artist.name)) },
             text = {
                 Column {

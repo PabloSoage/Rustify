@@ -13,6 +13,7 @@ pub mod adblock_engine;
 pub mod backup;
 pub mod blend;
 pub mod chapters;
+pub mod codes;
 pub mod dav;
 pub mod devices;
 pub mod home;
@@ -25,10 +26,14 @@ pub mod autoeq;
 mod dispatch;
 pub mod cores;
 pub mod dsp;
+pub mod filters;
+pub mod scene;
 #[cfg(feature = "engine")]
 pub mod engine;
 #[cfg(feature = "c-api")]
 pub mod ffi;
+#[cfg(feature = "hotkeys")]
+pub mod hotkeys;
 #[cfg(feature = "media-controls")]
 pub mod media_controls;
 #[cfg(feature = "window-style")]

@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.varuna.rustify.platform.httpClient
 import com.varuna.rustify.ui.LocalAppPlatform
+import com.varuna.rustify.ui.theme.tone
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -71,18 +72,27 @@ fun TileMap(
     marks: TravelMarks,
     camera: TravelCamera,
     onLongPress: (lat: Double, lon: Double) -> Unit,
-    onUserMove: () -> Unit
+    onUserMove: () -> Unit,
+    start: TravelCamera.Move.To = SPAIN,
+    minZoom: Double = MIN_ZOOM,
+    spots: List<MapSpot> = emptyList(),
+    /** A touch, with the spot under it if there is one. */
+    onTap: ((MapSpot?) -> Unit)? = null,
+    /** Without this it is a picture: the page it is on scrolls through it. */
+    moves: Boolean = true,
 ) {
     val prefs = LocalAppPlatform.current.prefs()
     val tiles = remember(styleIndex) { TravelSettings.rasterTiles(prefs, styleIndex) }
     val dark = styleIndex == TravelSettings.STYLE_DARK_INDEX
-    val view = remember { MapView(MapView.x(-3.7), MapView.y(40.0), 5.0) }
+    val view = remember { MapView(MapView.x(start.lon), MapView.y(start.lat), start.zoom ?: SPAIN.zoom!!, minZoom) }
     val cache = remember(tiles) { TileCache(tiles) }
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val tilePx = with(density) { TILE_DP.dp.toPx() }
     val longPress by rememberUpdatedState(onLongPress)
     val userMove by rememberUpdatedState(onUserMove)
+    val tapped by rememberUpdatedState(onTap)
+    val shown by rememberUpdatedState(spots)
 
     LaunchedEffect(view.zoom) { camera.zoom = view.zoom }
     LaunchedEffect(camera) {
@@ -91,7 +101,7 @@ fun TileMap(
             is TravelCamera.Move.To -> {
                 val toX = MapView.x(move.lon)
                 val toY = MapView.y(move.lat)
-                val toZ = (move.zoom ?: view.zoom).coerceIn(MIN_ZOOM, (tiles.maxZoom + OVERZOOM).toDouble())
+                val toZ = (move.zoom ?: view.zoom).coerceIn(minZoom, (tiles.maxZoom + OVERZOOM).toDouble())
                 if (!move.animate) view.set(toX, toY, toZ)
                 else {
                     val fromX = view.x
@@ -107,16 +117,19 @@ fun TileMap(
 
     Box(
         modifier
-            .background(if (dark) Color(0xFF1B1B1D) else Color(0xFFE8E4DC))
-            .pointerInput(tiles) {
+            .background(if (dark) tone(0x1B) else Color(0xFFE8E4DC))
+            .pointerInput(tiles, moves) {
+                if (!moves) return@pointerInput detectTapGestures { tapped?.invoke(null) }
                 detectTransformGestures { centroid, pan, zoomChange, _ ->
                     userMove()
                     view.pan(-pan.x, -pan.y, tilePx)
                     if (zoomChange != 1f) view.zoomAround(centroid, ln(zoomChange.toDouble()) / ln(2.0), size.width, size.height, tilePx, tiles.maxZoom)
                 }
             }
-            .pointerInput(tiles) {
-                detectTapGestures(
+            .pointerInput(tiles, moves, onTap != null) {
+                if (moves) detectTapGestures(
+                    // Asked for only where it is wanted: with it, a double tap is waited for.
+                    onTap = if (tapped == null) null else { at -> tapped?.invoke(spotAt(at, view, shown, size.width.toFloat(), size.height.toFloat(), tilePx, density.density)) },
                     onDoubleTap = { at ->
                         userMove()
                         scope.launch {
@@ -132,7 +145,8 @@ fun TileMap(
                     }
                 )
             }
-            .pointerInput(tiles) {
+            .pointerInput(tiles, moves) {
+                if (!moves) return@pointerInput
                 // The wheel zooms where the pointer is; the right button places a point, as a long press.
                 awaitPointerEventScope {
                     while (true) {
@@ -159,9 +173,25 @@ fun TileMap(
         Canvas(Modifier.matchParentSize()) {
             drawTiles(view, cache, tilePx, if (dark) INVERT else null) { z, x, y -> scope.launch { cache.load(z, x, y) } }
             drawMarks(view, marks, tilePx)
+            // The biggest first, so that none is hidden under another.
+            for (spot in spots.sortedByDescending { it.size }) {
+                val at = view.screenOf(spot.lat, spot.lon, size.width, size.height, tilePx)
+                drawCircle(AccentColor.copy(alpha = if (spot.picked) 0.9f else 0.55f), spot.size.dp.toPx(), at)
+                drawCircle(Color.White, spot.size.dp.toPx(), at, style = Stroke((if (spot.picked) 2f else 1f).dp.toPx()))
+            }
         }
     }
 }
+
+/** A circle on the map, [size] dp from its centre to its edge; [id] is whose it is. */
+data class MapSpot(val id: String, val lat: Double, val lon: Double, val size: Float, val picked: Boolean = false)
+
+/** The spot nearest to [at], a finger's width around counted as touching it. */
+private fun spotAt(at: Offset, view: MapView, spots: List<MapSpot>, width: Float, height: Float, tilePx: Float, density: Float): MapSpot? = spots
+    .map { it to (view.screenOf(it.lat, it.lon, width, height, tilePx) - at).getDistance() / density - it.size }
+    .filter { it.second < 14 }.minByOrNull { it.second }?.first
+
+private val SPAIN = TravelCamera.Move.To(40.0, -3.7, 5.0, animate = false)
 
 private const val TILE_DP = 256f
 private const val MIN_ZOOM = 2.0
@@ -169,13 +199,13 @@ private const val MIN_ZOOM = 2.0
 /** How far past a source's deepest tiles the map still zooms, stretching them. */
 private const val OVERZOOM = 2
 
-/** Night from the streets' tiles: their colours inverted. */
+/** Night from the streets' tiles: light made dark, each colour kept (the hue turned back half a circle), or the sea comes out brown. */
 private val INVERT = ColorFilter.colorMatrix(
     ColorMatrix(
         floatArrayOf(
-            -1f, 0f, 0f, 0f, 255f,
-            0f, -1f, 0f, 0f, 255f,
-            0f, 0f, -1f, 0f, 255f,
+            0.574f, -1.430f, -0.144f, 0f, 255f,
+            -0.426f, -0.430f, -0.144f, 0f, 255f,
+            -0.426f, -1.430f, 0.856f, 0f, 255f,
             0f, 0f, 0f, 1f, 0f
         )
     )
@@ -185,7 +215,7 @@ private val INVERT = ColorFilter.colorMatrix(
  * Where the map looks: the centre in Web Mercator's unit square ([x] east, [y] south, both 0..1)
  * and the zoom, where the world is `256 dp × 2^zoom` wide.
  */
-internal class MapView(x: Double, y: Double, zoom: Double) {
+internal class MapView(x: Double, y: Double, zoom: Double, private val minZoom: Double = MIN_ZOOM) {
     var x by mutableDoubleStateOf(x)
         private set
     var y by mutableDoubleStateOf(y)
@@ -209,7 +239,7 @@ internal class MapView(x: Double, y: Double, zoom: Double) {
 
     /** Zooms by [delta] levels keeping the point under [at] where it is on screen. */
     fun zoomAround(at: Offset, delta: Double, width: Int, height: Int, tilePx: Float, maxZoom: Int) {
-        val newZoom = (zoom + delta).coerceIn(MIN_ZOOM, (maxZoom + OVERZOOM).toDouble())
+        val newZoom = (zoom + delta).coerceIn(minZoom, (maxZoom + OVERZOOM).toDouble())
         if (newZoom == zoom) return
         val before = worldPx(tilePx)
         val ax = x + (at.x - width / 2.0) / before

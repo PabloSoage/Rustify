@@ -46,6 +46,7 @@ import com.varuna.rustify.ui.rememberOpenTextFile
 import com.varuna.rustify.ui.rememberSaveTextFile
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.ui.theme.AccentColor
+import com.varuna.rustify.ui.theme.tone
 import com.varuna.rustify.ui.toast
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -122,7 +123,7 @@ internal fun SessionSheet(track: FullTrack, player: PlayerController, onDismiss:
         player.seekTo(to.startMs)
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Color(0xFF1E1E1E), contentColor = Color.White) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = tone(0x1E), contentColor = Color.White) {
         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
             Text(stringResource(if (episode) Res.string.chapters else Res.string.session_title), Modifier.padding(horizontal = 16.dp), fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text(track.name, Modifier.padding(horizontal = 16.dp), color = Color.Gray, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -52,6 +52,16 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- A friend's QR code. Asked for when it is going to be read; without a camera it is read from a picture. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <!-- Rules that wait for a car or a loudspeaker (Rules). Asked for when one is made. -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <!-- Tags that play something. -->
+    <uses-permission android:name="android.permission.NFC" />
+    <uses-feature android:name="android.hardware.nfc" android:required="false" />
     <!-- Travel playlist: current location to compute the route/ETA. Requested at runtime. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -137,6 +147,13 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
 
+            <!-- A tag this app wrote (TagWriter). -->
+            <intent-filter>
+                <action android:name="android.nfc.action.NDEF_DISCOVERED" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="rustify" />
+            </intent-filter>
+
             <!-- Deep links for Spotify URLs (all entity types + intl-). -->
             <intent-filter android:autoVerify="false">
                 <action android:name="android.intent.action.VIEW" />
@@ -204,6 +221,14 @@
                 <data android:scheme="https" android:host="pablosoage.github.io" android:pathPrefix="/r" />
             </intent-filter>
 
+            <!-- A friend's link (site/friend): the page is the same for everybody, who it is goes behind its #. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="pablosoage.github.io" android:pathPrefix="/Rustify/friend" />
+            </intent-filter>
+
             <!-- Fallback without strong verification (any app can claim the scheme).
                  Registers rustify:// so the extractDeepLink branch is reachable. -->
             <intent-filter>
@@ -244,6 +269,27 @@
         <!-- The music alarm (AlarmReceiver): its own alarms, and what makes them be set again. -->
         <receiver
             android:name=".player.AlarmReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Rules: a device of one connected, which only the system can say. -->
+        <receiver
+            android:name=".player.RuleDeviceReceiver"
+            android:exported="true"
+            tools:ignore="ExportedReceiver">
+            <intent-filter>
+                <action android:name="android.bluetooth.a2dp.profile.action.CONNECTION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+        <!-- And the hour of one, and what makes them be set again. -->
+        <receiver
+            android:name=".player.RuleReceiver"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

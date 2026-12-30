@@ -8,6 +8,9 @@ pub struct YouTubeTrack {
     pub author: String,
     pub duration_sec: u32,
     pub thumbnail_url: String,
+    /// It came as a song of YouTube Music, the recording itself, and not as somebody's video.
+    #[serde(skip)]
+    pub song: bool,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]

@@ -77,6 +77,7 @@ impl YouTubeScraper {
                 author: "Coincidencia Exacta".to_string(),
                 duration_sec: 0,
                 thumbnail_url: format!("https://i.ytimg.com/vi/{}/hqdefault.jpg", query),
+                song: false,
             }]);
         }
 
@@ -91,7 +92,7 @@ impl YouTubeScraper {
         );
         let mut all_tracks: Vec<YouTubeTrack> = Vec::new();
         let mut failure: Option<Box<dyn std::error::Error>> = None;
-        for answer in [songs, videos] {
+        for (song, answer) in [(true, songs), (false, videos)] {
             match answer {
                 Some(Ok(results)) => {
                     for item in results.items.items {
@@ -106,6 +107,7 @@ impl YouTubeScraper {
                             author: if names.is_empty() { "Unknown".to_string() } else { names.join(", ") },
                             duration_sec: item.duration.unwrap_or(0),
                             thumbnail_url: item.cover.into_iter().max_by_key(|t| t.width * t.height).map(|t| t.url).unwrap_or_default(),
+                            song,
                         });
                     }
                 }
@@ -116,6 +118,16 @@ impl YouTubeScraper {
         match failure {
             Some(e) if all_tracks.is_empty() => Err(e),
             _ => Ok(all_tracks),
+        }
+    }
+
+    /// YouTube Music's answer and then the rest of YouTube's: a song only somebody's channel has is not in the first.
+    pub async fn search_everywhere(&self, query: &str) -> Result<Vec<YouTubeTrack>, Box<dyn std::error::Error>> {
+        let (music, videos) = tokio::join!(self.search(query), self.search_videos(query));
+        match (music, videos) {
+            (Ok(music), Ok(videos)) => Ok(interleaved(music, videos)),
+            (Ok(some), Err(_)) | (Err(_), Ok(some)) => Ok(some),
+            (Err(why), Err(_)) => Err(why),
         }
     }
 
@@ -137,6 +149,7 @@ impl YouTubeScraper {
                 author: v.channel.map(|c| c.name).unwrap_or_default(),
                 duration_sec: v.duration.unwrap_or(0),
                 thumbnail_url: v.thumbnail.into_iter().max_by_key(|t| t.width * t.height).map(|t| t.url).unwrap_or_default(),
+                song: false,
             })
             .collect())
     }
@@ -145,6 +158,20 @@ impl YouTubeScraper {
 impl Default for YouTubeScraper {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+/// One of each in turn, none twice: Music's list alone is fifty long, and what follows it is never seen.
+fn interleaved(music: Vec<YouTubeTrack>, videos: Vec<YouTubeTrack>) -> Vec<YouTubeTrack> {
+    let mut seen = std::collections::HashSet::new();
+    let (mut music, mut videos) = (music.into_iter(), videos.into_iter());
+    let mut out = Vec::new();
+    loop {
+        let next = [music.next(), videos.next()];
+        if next.iter().all(Option::is_none) {
+            return out;
+        }
+        out.extend(next.into_iter().flatten().filter(|t| seen.insert(t.id.clone())));
     }
 }
 
@@ -187,5 +214,14 @@ mod tests {
         }
     }
 
-
+    #[test]
+    fn the_two_searches_take_turns_and_nothing_comes_twice() {
+        let list = |ids: &str| -> Vec<YouTubeTrack> {
+            ids.chars()
+                .map(|c| YouTubeTrack { id: c.into(), title: String::new(), author: String::new(), duration_sec: 0, thumbnail_url: String::new(), song: false })
+                .collect()
+        };
+        let ids: String = interleaved(list("abcd"), list("xa")).into_iter().map(|t| t.id).collect();
+        assert_eq!(ids, "axbcd");
+    }
 }

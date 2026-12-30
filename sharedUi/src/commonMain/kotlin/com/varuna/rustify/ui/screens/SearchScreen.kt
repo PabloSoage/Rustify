@@ -2,6 +2,7 @@ package com.varuna.rustify.ui.screens
 
 import androidx.compose.ui.focus.onFocusChanged
 import com.varuna.rustify.ui.components.rowClickable
+import com.varuna.rustify.ui.theme.tone
 import com.varuna.rustify.util.Recent
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
@@ -88,6 +89,7 @@ enum class SearchFilter {
 @Composable
 fun SearchScreen(
     spotifyRepo: SpotifyRepository,
+    ytm: com.varuna.rustify.bridge.YtMusicRepository,
     onTrackClick: (FullTrack) -> Unit,
     onOpenTrack: (String) -> Unit,
     onAddToQueue: (FullTrack) -> Unit,
@@ -159,7 +161,13 @@ fun SearchScreen(
             errorMessage = null
             // Debounce
             delay(500.milliseconds)
-            bySaying = com.varuna.rustify.bridge.KeptLyrics.find(query)
+            val kept = com.varuna.rustify.bridge.KeptLyrics.find(query)
+            bySaying = kept
+            // Beside the search and not before it: it reads the lyrics of several songs.
+            launch {
+                val said = com.varuna.rustify.bridge.VerseSearch.find(query, { ytm.search(it).tracks })
+                bySaying = (kept + said).distinctBy { it.title.lowercase() to it.artist.lowercase() }
+            }
             try {
                 // Use a single searchAll call and filter the results locally per active filter.
                 val results = spotifyRepo.searchAll(query, limit = 20)
@@ -244,8 +252,8 @@ fun SearchScreen(
                     }
                 },
                 colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color(0xFF242424),
-                    unfocusedContainerColor = Color(0xFF242424),
+                    focusedContainerColor = tone(0x24),
+                    unfocusedContainerColor = tone(0x24),
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
                     cursorColor = spotifyGreen
@@ -278,7 +286,7 @@ fun SearchScreen(
                     }
                     
                     Surface(
-                        color = if (isSelected) spotifyGreen else Color(0xFF2A2A2A),
+                        color = if (isSelected) spotifyGreen else tone(0x2A),
                         shape = RoundedCornerShape(50),
                         modifier = Modifier.clickable { activeFilter = filter }
                     ) {

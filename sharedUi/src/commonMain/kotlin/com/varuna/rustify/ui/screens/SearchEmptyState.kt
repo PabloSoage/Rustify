@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.CircleShape
 import coil3.compose.AsyncImage
+import com.varuna.rustify.ui.theme.tone
 import com.varuna.rustify.util.Recent
 import org.jetbrains.compose.resources.StringResource
 import androidx.compose.foundation.background
@@ -177,7 +178,7 @@ private fun RecentRow(item: Recent, onClick: () -> Unit, onRemove: () -> Unit, m
         modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 16.dp, end = 4.dp, top = 5.dp, bottom = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(50.dp).clip(shape).background(Color(0xFF2A2A2A)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(50.dp).clip(shape).background(tone(0x2A)), contentAlignment = Alignment.Center) {
             Icon(if (query) Icons.Default.History else Icons.Default.MusicNote, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(22.dp))
             if (item.image.isNotEmpty()) AsyncImage(item.image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }

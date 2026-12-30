@@ -235,4 +235,9 @@
     <string name="update_available_subtitle">新しいバージョンのRustifyをダウンロードしてインストールできます。</string>
     <string name="update_version_transition">インストール済み: %1$s → 新規: %2$s</string>
     <string name="update_later">後で</string>
+    <string name="web_player_gave_up">Spotify のページが 2 回続けて開始しなかったため、Rustify 自身のエンジンで再生しています。もう一度試すには、オフにしてからオンにしてください。</string>
+    <string name="wp_test_crashed">Spotify のページでこの端末の WebView（%1$s）がクラッシュしました。Android System WebView を更新すると直ることがほとんどです。</string>
+    <string name="web_player_refused">Spotify はこの端末のブラウザでの再生を許可していないため、Rustify 自身のエンジンで再生します。もう一度確認するには、オフにしてからオンにしてください。</string>
+    <string name="rules">自動で鳴らす</string>
+    <string name="rule_play">音楽を再生</string>
 </resources>

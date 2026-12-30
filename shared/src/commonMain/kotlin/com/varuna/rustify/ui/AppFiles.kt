@@ -54,6 +54,9 @@ expect fun AppFile.listChildren(): List<AppFile>
 /** The size in bytes: `length()`, 0 when it does not exist. */
 expect fun AppFile.byteSize(): Long
 
+/** What is left where this is, for the app to use; null where nobody can say. */
+expect fun AppFile.freeBytes(): Long?
+
 /** The file at [path]: `File(path)`. */
 expect fun appFileAt(path: String): AppFile
 

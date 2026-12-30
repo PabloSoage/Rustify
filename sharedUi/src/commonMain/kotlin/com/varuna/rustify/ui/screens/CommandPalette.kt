@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -66,6 +67,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.varuna.rustify.Screen
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.SearchFor
+import com.varuna.rustify.engine.PrivateSession
 import com.varuna.rustify.player.SongFlow
 import com.varuna.rustify.ui.AppShell
 import com.varuna.rustify.ui.LocalAppPlatform
@@ -73,6 +75,7 @@ import com.varuna.rustify.ui.ShellHost
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.tone
 import com.varuna.rustify.ui.toast
 import com.varuna.rustify.util.LocalSearch
 import kotlinx.coroutines.launch
@@ -179,7 +182,7 @@ private fun CommandPalette(shell: AppShell, host: ShellHost, onDismiss: () -> Un
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
-            Modifier.padding(16.dp).widthIn(max = 620.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0xFF1C1C1C))
+            Modifier.padding(16.dp).widthIn(max = 620.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(tone(0x1C))
                 .onPreviewKeyEvent {
                     if (it.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     when (it.key) {
@@ -247,6 +250,7 @@ private fun commandsOf(shell: AppShell, host: ShellHost): List<Command> {
         host.player.state.value.currentTrack?.let { song -> Command(stringResource(Res.string.way), song.name, Icons.Default.Tune) { Overlays.way = song } },
         Command(stringResource(Res.string.tuner), "", Icons.Default.Tune) { Overlays.tuner = true },
         Command(stringResource(Res.string.car), stringResource(Res.string.car_what), Icons.Default.DirectionsCar) { Overlays.car = true },
+        Command(stringResource(Res.string.private_session), stringResource(Res.string.private_session_what), Icons.Default.VisibilityOff) { PrivateSession.set(!PrivateSession.on.value) },
         Command(stringResource(Res.string.queue_flow), stringResource(Res.string.queue_title), Icons.AutoMirrored.Filled.QueueMusic) { scope.launch { flow() } }.takeIf { listens },
     )
     val screens = listOf(

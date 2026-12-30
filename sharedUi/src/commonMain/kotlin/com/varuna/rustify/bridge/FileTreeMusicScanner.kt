@@ -60,6 +60,24 @@ class FileTreeMusicScanner(
             // A folder from another device (a phone's tree URI in restored settings) is no path here.
             folderOf(dir)?.let { walk(it, request.excludedFolders, visited, files) }
         }
+        read(files, request)
+    }
+
+    /** The songs among [given], files and folders in their order: what was dropped on the window. */
+    suspend fun songsIn(given: List<AppFile>, request: LocalScanRequest): List<FullTrack> = withContext(Dispatchers.IO) {
+        val files = LinkedHashMap<String, AppFile>()
+        val visited = HashSet<String>()
+        for (one in given) {
+            if (one.isFolder()) {
+                val inside = LinkedHashMap<String, AppFile>()
+                walk(one, emptySet(), visited, inside)
+                files += inside.entries.sortedBy { it.value.fullPath.lowercase() }.map { it.key to it.value }
+            } else if (isSong(one)) files.getOrPut(trackIdOf(one)) { one }
+        }
+        read(files, request)
+    }
+
+    private suspend fun read(files: Map<String, AppFile>, request: LocalScanRequest): List<FullTrack> {
         val covers = Covers()
         val reading = Semaphore(PARALLEL_READS)
         val tracks = coroutineScope {
@@ -68,7 +86,7 @@ class FileTreeMusicScanner(
             }.awaitAll()
         }.filterNotNull()
         Log.i(TAG, "${tracks.size} local tracks in ${request.dirs.size} folders")
-        tracks
+        return tracks
     }
 
     /** One lock per album: tracks of one album are read side by side, and one of them writes the cover. */
@@ -88,11 +106,13 @@ class FileTreeMusicScanner(
             if (entry.isFolder()) {
                 val path = M3u.pathOf(trackIdOf(entry))?.trimEnd('/')
                 if (path == null || excluded.none { LocalFolders.isUnder(path, it) }) walk(entry, excluded, visited, out)
-            } else if (entry.isPlainFile() && name.substringAfterLast('.', "").lowercase() in EXTENSIONS) {
+            } else if (isSong(entry)) {
                 out.getOrPut(trackIdOf(entry)) { entry }
             }
         }
     }
+
+    private fun isSong(file: AppFile): Boolean = file.isPlainFile() && file.fileName.substringAfterLast('.', "").lowercase() in EXTENSIONS
 
     private fun trackIdOf(file: AppFile): String = TrackRef.Local(file.fileUri()).raw
 

@@ -217,6 +217,7 @@ object ContinueListening {
 
     /** Records progress. Anything not worth resuming removes the entry instead of updating it. */
     suspend fun record(session: ListeningSession) {
+        if (com.varuna.rustify.engine.PrivateSession.on.value) return
         runCatching { NativeEngine.recordListening(session.toJson().toString()) }
             .onFailure { Log.w(TAG, "could not record ${session.id}", it) }
     }

@@ -12,7 +12,9 @@ import javax.imageio.ImageIO
 import javax.imageio.ImageWriteParam
 
 /** The desktop's local scan: [FileTreeMusicScanner], with covers scaled by the JDK. */
-fun DesktopLocalMusicScanner(): LocalMusicScanner = FileTreeMusicScanner(scaleCover = ::scaled)
+fun DesktopLocalMusicScanner(): LocalMusicScanner = desktopFileScanner()
+
+internal fun desktopFileScanner() = FileTreeMusicScanner(scaleCover = ::scaled)
 
 /** The picture at most 512 px on its longer side, as a JPEG at quality 80, as the phone writes it. */
 private fun scaled(bytes: ByteArray): ByteArray? = runCatching {

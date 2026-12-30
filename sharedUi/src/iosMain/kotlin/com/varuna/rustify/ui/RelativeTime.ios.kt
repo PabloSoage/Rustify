@@ -16,3 +16,5 @@ actual fun relativeTimeSpan(epochMs: Long): String {
     }
     return formatter.localizedStringForDate(NSDate.dateWithTimeIntervalSince1970(epochMs / 1000.0), relativeToDate = NSDate())
 }
+
+actual fun countryName(code: String): String = IosLocale.current.localizedStringForCountryCode(code) ?: code

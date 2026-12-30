@@ -62,6 +62,11 @@ object SongInsights {
     /** How to mix [from] into [to]; null while either has not been listened to, and inside an album, which is already joined. */
     suspend fun mix(from: FullTrack, to: FullTrack): SongMix? {
         GivenMixes.of(from, to)?.let { return it }
+        return worked(from, to)
+    }
+
+    /** The one worked out here, whatever was given or made by hand. */
+    suspend fun worked(from: FullTrack, to: FullTrack): SongMix? {
         val album = from.album?.id
         if (album != null && album == to.album?.id) return null
         return asked("songMix") { CoreRequests.songMix(from.id ?: return null, to.id ?: return null) }
@@ -154,7 +159,7 @@ class EngineSongEar(private val prefs: KeyValueStore) : SongEar {
     override suspend fun overheard(track: FullTrack) = SongInsights.heard(track)
 
     override suspend fun mix(from: FullTrack, to: FullTrack): SongMix? =
-        if (SongJoin.of(prefs) == SongJoin.MIX) SongInsights.mix(from, to) else null
+        GivenMixes.of(from, to) ?: if (SongJoin.of(prefs) == SongJoin.MIX) SongInsights.mix(from, to) else null
 }
 
 /** What is known of [trackId], as soon as it is: what Spotify says of it until it has been listened to. */

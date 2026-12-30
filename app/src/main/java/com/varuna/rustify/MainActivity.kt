@@ -220,6 +220,7 @@ class MainActivity : ComponentActivity() {
             val wrapperHost = prefs.getString("rustify_wrapper_host", null)
             val knownHosts = listOfNotNull(wrapperHost) + com.varuna.rustify.util.AppLinksHosts.verifiedHosts
             if (uri?.scheme == "https") {
+                if (uri.host == "pablosoage.github.io" && uri.path.orEmpty().startsWith("/Rustify/friend")) return "friend:" + uri.encodedFragment.orEmpty()
                 // Unwrapping lives in the core alongside the wrapping, so the two cannot drift —
                 // it understands both `?s=<url>` and the older `/r/track/ID` path form.
                 LinkTarget.unwrap(uri.toString(), knownHosts)?.let { payload ->
@@ -271,6 +272,9 @@ class MainActivity : ComponentActivity() {
         } else if (intent?.action == android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) {
             // With nothing said it is "play music".
             return "say:" + intent.getStringExtra(android.app.SearchManager.QUERY).orEmpty()
+        } else if (intent?.action == android.nfc.NfcAdapter.ACTION_NDEF_DISCOVERED) {
+            // Played, and not only shown: putting the phone on it was the asking.
+            return intent.dataString?.let { "tag:$it" }
         } else if (intent?.action == "com.varuna.rustify.action.VIEW_NOW_PLAYING") {
             return "NOW_PLAYING"
         }
@@ -282,6 +286,12 @@ class MainActivity : ComponentActivity() {
         if (event.keyCode != android.view.KeyEvent.KEYCODE_K || !event.isCtrlPressed) return super.dispatchKeyEvent(event)
         if (event.action == android.view.KeyEvent.ACTION_DOWN) com.varuna.rustify.ui.screens.Overlays.palette = true
         return true
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Music that an alarm or a rule started goes on as any other, and may go on being heard once this is left.
+        com.varuna.rustify.player.AudioPlayerService.instance?.seen()
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
@@ -345,10 +355,6 @@ class MainActivity : ComponentActivity() {
             com.varuna.rustify.util.LogCapture.start(clearFirst = false)
         }
         
-        // Audio backends bootstrap centralized in AudioSourceRegistry. yt-dlp remains the default
-        // provider; new backends (Invidious/Deemix) are initialized here as well.
-        com.varuna.rustify.audio.AndroidAudioSources.initialize(application)
-
         // The audio disk cache opens its database and scans its directory when first built, and
         // the first composable to ask for the player would build it on the main thread. Started
         // here, off it, so that by the time the UI asks it is usually already there.
@@ -358,16 +364,6 @@ class MainActivity : ComponentActivity() {
 
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { com.varuna.rustify.audio.ListenWorker.schedule(application) } }
         if (com.varuna.rustify.watch.TestWire.on(this)) com.varuna.rustify.watch.WatchSide.wire(this)
-
-        // And the installed add-ons (3.0), which are backends too. Without this they would only join
-        // the chain once the Settings screen had been opened, so a track played straight after
-        // launch would silently skip every add-on the user installed.
-        //
-        // Off the main thread: it crosses JNI to read the installed list.
-        lifecycleScope.launch {
-            runCatching { com.varuna.rustify.audio.AudioSourceRegistry.refreshAddons() }
-                .onFailure { android.util.Log.e("MainActivity", "could not load add-ons", it) }
-        }
 
         window.attributes.layoutInDisplayCutoutMode =
             android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES

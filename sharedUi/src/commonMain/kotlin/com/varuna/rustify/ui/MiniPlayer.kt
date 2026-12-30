@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui
 
+import com.varuna.rustify.ui.theme.tone
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -96,7 +97,7 @@ fun MiniPlayer(
             .fillMaxWidth()
             .padding(horizontal = 8.dp, vertical = 4.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(Color(0xFF2A2A2A))
+            .background(tone(0x2A))
             .swipeSong(hasPrevious, hasNext, onSkipPrevious, onSkipNext)
             .clickable { onClick() }
     ) {

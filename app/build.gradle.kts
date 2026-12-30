@@ -25,7 +25,7 @@ android {
         applicationId = "com.varuna.rustify"
         minSdk = 29
         targetSdk = 37
-        versionName = "6.2.1b"
+        versionName = "6.3.0b"
         val parsedVer = Regex("""(\d+)\.(\d+)(?:\.(\d+))?""").find(versionName ?: "")
         val computedVersionCode = parsedVer?.let {
             it.groupValues[1].toInt() * 10_000 + it.groupValues[2].toInt() * 100 +
@@ -214,6 +214,10 @@ dependencies {
     implementation(libs.play.services.wearable)
     // E50 (B) — AppAuth browser/PKCE backend (cert-independent single client).
     implementation(libs.appauth)
+    // A friend's QR code, seen by the camera and read by the core.
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
     implementation(libs.androidx.webkit)
     implementation(libs.okhttp)
     // E99 — open-source keyless map (travel playlist).

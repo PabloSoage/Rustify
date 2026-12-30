@@ -80,6 +80,10 @@ object WebPlayerController {
          */
         val hasLocalMedia: Boolean = false,
         val isPlaying: Boolean = false,
+        /** It should be sounding and has nothing to play. */
+        val starved: Boolean = false,
+        /** Spotify's licence server said no to this device: what is encrypted, nearly the whole song, will never play here. */
+        val refused: Boolean = false,
         val title: String = "",
         val artist: String = "",
         val artworkUrl: String = "",
@@ -98,6 +102,13 @@ object WebPlayerController {
      * facade uses it to refresh the notification; nothing else observes it.
      */
     @Volatile var onStateChanged: (() -> Unit)? = null
+
+    /** The page's process died, crashed or killed for memory, and nothing is left of what it was playing. Main thread. */
+    @Volatile var onGone: (() -> Unit)? = null
+
+    /** The last page crashed on its own, which an old WebView does with Spotify's page of today. */
+    @Volatile var crashed: Boolean = false
+        private set
 
     @Volatile private var webView: WebView? = null
 
@@ -386,7 +397,13 @@ object WebPlayerController {
                         "WebPlayerController",
                         "renderer gone (crashed=${detail?.didCrash()}); the web player is rebuilt on next open"
                     )
-                    if (view != null && view === webView) destroy()
+                    // Qualified: inside this `apply` a bare destroy() is the WebView's own, and until 6.3 that is what ran. The
+                    // dead page stayed in `webView`, and every song after it was sent there.
+                    if (view != null && view === webView) {
+                        crashed = detail?.didCrash() == true
+                        this@WebPlayerController.destroy()
+                        onGone?.invoke()
+                    }
                     else runCatching { (view?.parent as? ViewGroup)?.removeView(view); view?.destroy() }
                     return true
                 }
@@ -450,6 +467,7 @@ object WebPlayerController {
         runCatching { wv.stopLoading() }
         runCatching { wv.destroy() }
         webView = null
+        stateGeneration++
         _state.value = WebState()
         // Nothing left to filter; free the compiled rule set.
         AdblockFilters.release()
@@ -463,10 +481,37 @@ object WebPlayerController {
     fun loadHomeIfNeeded() {
         val wv = webView ?: return
         val url = wv.url
-        if (url.isNullOrBlank() || url == "about:blank") {
+        if (url.isNullOrBlank() || url == BLANK) {
             mainHandler.post { com.varuna.rustify.AndroidProxy.forPages { runCatching { wv.loadUrl(SPOTIFY_WEB) } } }
         }
     }
+
+    /** The phone page, the one that plays, so the first song finds it loaded. A page already open is left alone. */
+    fun warmUp() {
+        val wv = webView ?: return
+        val url = wv.url
+        if (!url.isNullOrBlank() && url != BLANK) return
+        crashed = false
+        asPhone(wv)
+        loadHomeIfNeeded()
+    }
+
+    private fun asPhone(wv: WebView) {
+        runCatching {
+            val ua = userAgentFor(false, systemUserAgent ?: wv.settings.userAgentString)
+            if (wv.settings.userAgentString != ua) wv.settings.userAgentString = ua
+        }
+    }
+
+    /** Empties the page. Paused is not enough for one that never started: it can still start by itself, over the song that took its place. */
+    fun leave() {
+        val wv = webView ?: return
+        stateGeneration++
+        _state.value = WebState()
+        mainHandler.post { runCatching { wv.stopLoading(); wv.loadUrl(BLANK) } }
+    }
+
+    private const val BLANK = "about:blank"
 
     // -------------------------------------------------------------------------------------------
     // Commands
@@ -598,12 +643,10 @@ object WebPlayerController {
         // page loads it would read as "already playing" — which is exactly what awaitPlaybackStart
         // is looking for, so the watchdog would declare success before anything had happened.
         stateGeneration++
+        crashed = false
         _state.value = WebState()
         mainHandler.post {
-            runCatching {
-                val ua = userAgentFor(false, systemUserAgent ?: wv.settings.userAgentString)
-                if (wv.settings.userAgentString != ua) wv.settings.userAgentString = ua
-            }
+            asPhone(wv)
             com.varuna.rustify.AndroidProxy.forPages { runCatching { wv.loadUrl(url) } }
             // The SPA needs a moment to render its transport before the click lands.
             mainHandler.postDelayed(
@@ -637,6 +680,8 @@ object WebPlayerController {
                             available = o.optBoolean("available", false),
                             hasLocalMedia = o.optBoolean("local", false),
                             isPlaying = o.optBoolean("playing", false),
+                            starved = o.optBoolean("starved", false),
+                            refused = o.optBoolean("refused", false),
                             title = o.optString("title"),
                             artist = o.optString("artist"),
                             artworkUrl = o.optString("artwork"),
@@ -742,13 +787,17 @@ object WebPlayerController {
         var polls = 0
         var presses = 0
         lastPlayAttempt = null
+        val page = webView ?: return false
         while (System.currentTimeMillis() < deadline) {
             delay(POLL_INTERVAL_MS)
+            // It died, and another one would know nothing of this song.
+            if (webView !== page) return false
             refreshState()
             polls++
             val s = _state.value
             // The first polls are ignored: a navigation that has not committed yet can still be
             // answered by the outgoing page, which reads as "already playing".
+            if (polls > 2 && s.refused) return false
             if (polls > 2 && s.available && s.isPlaying && s.positionMs > 0) return true
             // Pressed at ~1.6 s, when the transport has usually rendered, and once more at ~4.8 s.
             // Not gated on `available` ("there is a media element or media-session metadata"), which

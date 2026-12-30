@@ -4,6 +4,8 @@ package com.varuna.rustify.bridge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.varuna.rustify.player.Blocklist
+import com.varuna.rustify.player.WhySong
 import com.varuna.rustify.metrics.ListeningTracker
 import com.varuna.rustify.platform.IO
 import com.varuna.rustify.platform.Log
@@ -40,6 +42,7 @@ object HomeMixes {
     /** Fewer than this is a handful of songs, not a mix. */
     private const val SHORTEST = 12
     private const val FEWEST_MEMORIES = 6
+    private const val FEWEST_THAT_DAY = 3
 
     @Serializable
     data class Mixes(
@@ -51,7 +54,12 @@ object HomeMixes {
         val thisWeekSince: Long = 0,
         /** Favourites nobody has played for months. */
         val forgotten: List<FullTrack> = emptyList(),
+        /** This very day of other years. */
+        val thisDay: List<ThatDay> = emptyList(),
     )
+
+    @Serializable
+    data class ThatDay(val years: Int = 0, val songs: List<FullTrack> = emptyList())
 
     var current by mutableStateOf(Mixes())
         private set
@@ -90,7 +98,8 @@ object HomeMixes {
             val liked = spotify.likedTracks.toList() + ytm.allFavorites.map { it.toFullTrack() }
             // "n:" is a song known by its name only (an imported history).
             val seeds = seeds(stats.topTracks.map { it.key }.filterNot { it.startsWith("n:") }, liked.mapNotNull { it.id }, today(), spotify.hasSavedSession())
-            val radios = coroutineScope { seeds.map { async { radioOf(it, spotify) } }.awaitAll() }
+            val wanted = Blocklist.current(platform.prefs())
+            val radios = coroutineScope { seeds.map { async { wanted.choose(radioOf(it, spotify)) } }.awaitAll() }
             deal(
                 radios,
                 heard = stats.topTracks.mapTo(HashSet()) { it.key },
@@ -99,11 +108,14 @@ object HomeMixes {
                 day = today(),
                 thisWeek = memories.thisWeek.takeIf { it.size >= FEWEST_MEMORIES }.orEmpty().map { it.toFullTrack() },
                 thisWeekSince = memories.since,
+                thisDay = memories.thisDay.filter { it.songs.size >= FEWEST_THAT_DAY }.map { day -> ThatDay(day.years, day.songs.map { it.toFullTrack() }) },
                 forgotten = memories.forgotten.takeIf { it.size >= FEWEST_MEMORIES }.orEmpty().map { it.toFullTrack() },
             )
         }
         if (made.copy(day = 0, thisWeekSince = 0) == Mixes()) return
         current = made
+        WhySong.note(platform, made.discoveries) { WhySong.Reason(WhySong.Kind.NEW) }
+        WhySong.note(platform, made.yours) { WhySong.Reason(WhySong.Kind.YOURS) }
         withContext(Dispatchers.IO) {
             runCatching { platform.cacheDir.child(FILE).writeTextAtomically(RustifyJson.encodeToString(Mixes.serializer(), made)) }
                 .onFailure { Log.w(TAG, "the mixes could not be kept", it) }

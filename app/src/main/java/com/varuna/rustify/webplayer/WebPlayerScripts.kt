@@ -1050,10 +1050,16 @@ internal object WebPlayerScripts {
             var md = (navigator.mediaSession && navigator.mediaSession.metadata) || null;
             var art = '';
             if (md && md.artwork && md.artwork.length) { art = md.artwork[md.artwork.length-1].src || ''; }
+            // The first ten seconds of a song are not encrypted, so a device that is refused the licence plays them and stops.
+            var refused = performance.getEntriesByType('resource').some(function(e){
+              return /\/widevine-license\/.*\/license/.test(e.name) && (e.responseStatus === 401 || e.responseStatus === 403);
+            });
             return JSON.stringify({
               available: !!m || !!md,
               local: !!m,
               playing: !!m && !m.paused && !m.ended,
+              starved: !!m && !m.paused && !m.ended && m.readyState < 3,
+              refused: refused,
               title: md ? (md.title || '') : '',
               artist: md ? (md.artist || '') : '',
               artwork: art,

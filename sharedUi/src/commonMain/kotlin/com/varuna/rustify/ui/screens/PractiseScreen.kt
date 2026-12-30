@@ -57,6 +57,7 @@ import com.varuna.rustify.ui.components.AppMenuItem
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.tone
 import com.varuna.rustify.util.LatestWrite
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -305,7 +306,7 @@ private fun Stand(bars: List<ChartBar>, notes: List<String>, now: Int, a: Long?,
             val looped = a != null && b != null && bar.startMs >= a - 60 && bar.startMs < b - 60
             Column(
                 Modifier.clip(RoundedCornerShape(8.dp))
-                    .background(if (i == now) AccentColor.copy(alpha = 0.35f) else Color(0xFF1E1E1E))
+                    .background(if (i == now) AccentColor.copy(alpha = 0.35f) else tone(0x1E))
                     .border(1.dp, if (looped) AccentColor else Color.Transparent, RoundedCornerShape(8.dp))
                     .clickable { onBar(i) }.heightIn(min = 58.dp).padding(horizontal = 6.dp, vertical = 4.dp),
             ) {

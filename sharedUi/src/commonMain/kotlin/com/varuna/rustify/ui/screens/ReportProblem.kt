@@ -39,6 +39,7 @@ import androidx.compose.ui.window.Dialog
 import com.varuna.rustify.ui.LocalAppPlatform
 import com.varuna.rustify.ui.LocalAppServices
 import com.varuna.rustify.ui.resources.*
+import com.varuna.rustify.ui.theme.tone
 import com.varuna.rustify.ui.toast
 import com.varuna.rustify.util.ProblemReport
 import kotlinx.coroutines.CancellationException
@@ -49,7 +50,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun ReportProblemButton(modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
-    Button(onClick = { open = true }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)), modifier = modifier.fillMaxWidth()) {
+    Button(onClick = { open = true }, colors = ButtonDefaults.buttonColors(containerColor = tone(0x2A)), modifier = modifier.fillMaxWidth()) {
         Text(stringResource(Res.string.report_problem), color = Color.White)
     }
     if (open) ReportProblemDialog { open = false }
@@ -63,7 +64,7 @@ fun CrashPrompt() {
     var reporting by remember { mutableStateOf(false) }
     if (asking) AlertDialog(
         onDismissRequest = { asking = false; ProblemReport.forgetCrash(platform) },
-        containerColor = Color(0xFF1E1E1E),
+        containerColor = tone(0x1E),
         title = { Text(stringResource(Res.string.report_crash_title), color = Color.White) },
         text = { Text(stringResource(Res.string.report_crash_text), color = Color.LightGray) },
         confirmButton = {
@@ -93,11 +94,11 @@ fun ReportProblemDialog(onDismiss: () -> Unit) {
     val notSent = stringResource(Res.string.report_not_sent)
     val fields = TextFieldDefaults.colors(
         focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-        focusedContainerColor = Color(0xFF2A2A2A), unfocusedContainerColor = Color(0xFF2A2A2A),
+        focusedContainerColor = tone(0x2A), unfocusedContainerColor = tone(0x2A),
     )
     Dialog(onDismissRequest = onDismiss) {
         Column(
-            Modifier.widthIn(max = 560.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF1E1E1E))
+            Modifier.widthIn(max = 560.dp).clip(RoundedCornerShape(16.dp)).background(tone(0x1E))
                 .verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {

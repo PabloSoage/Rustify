@@ -134,6 +134,8 @@ impl<T> Held<T> {
 
 /// The impulse responses in Android's chain of effects.
 static CONVOLVERS: Held<crate::convolve::Convolver> = Held::new();
+/// The sound effects Android is playing through ([`crate::scene::Scenes`]).
+static SCENES: Held<crate::scene::Scenes> = Held::new();
 /// The songs Android is decoding to measure.
 static HEARINGS: Held<insight::Hearing> = Held::new();
 /// The songs Android is decoding to take their voice out (`voice`).
@@ -198,6 +200,51 @@ pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_convolveEndNative<
     id: jint,
 ) {
     CONVOLVERS.end(id);
+}
+
+/// JNI Bridge: the sound effects, for songs at `sample_rate`; answers the id for the next two. Memory only.
+#[no_mangle]
+pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_sceneStartNative<'local>(
+    mut env_unowned: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    sample_rate: jint,
+) -> jint {
+    or_nothing(&mut env_unowned, |_| Ok(SCENES.hold(crate::scene::Scenes::new(sample_rate.max(1) as u32))))
+}
+
+/// JNI Bridge: the first `n` of `samples`, interleaved stereo, through the effect called `kind`, in place. CPU only.
+#[no_mangle]
+pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_sceneNative<'local>(
+    mut env_unowned: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    id: jint,
+    kind: JString<'local>,
+    samples: JFloatArray<'local>,
+    n: jint,
+) {
+    or_nothing(&mut env_unowned, |env| {
+        let kind = crate::scene::SceneKind::named(&kind.try_to_string(env)?);
+        with_samples(env, &samples, Some(n), |env, block| {
+            let heard = SCENES.with(id, |s| {
+                s.set(kind);
+                s.process(block);
+            });
+            match heard {
+                Some(()) => samples.set_region(env, 0, block),
+                None => Ok(()),
+            }
+        })
+    })
+}
+
+/// JNI Bridge: lets go of it.
+#[no_mangle]
+pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_sceneEndNative<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    id: jint,
+) {
+    SCENES.end(id);
 }
 
 /// JNI Bridge: starts hearing a song; answers the id for the next two. Memory only.
@@ -545,6 +592,57 @@ pub extern "system" fn Java_com_varuna_rustify_engine_SystemMediaControls_pollNa
     })
 }
 
+#[cfg(feature = "hotkeys")]
+static HOTKEYS: Mutex<Option<Arc<crate::hotkeys::HotKeys>>> = Mutex::new(None);
+
+/// JNI Bridge: takes `keys_json`, `{action: keys}`, instead of the ones held; `{}` lets go. Answers `hotkeys::Started`.
+/// Under Wayland it waits for the user to answer the desktop: off the main thread.
+#[cfg(feature = "hotkeys")]
+#[no_mangle]
+pub extern "system" fn Java_com_varuna_rustify_engine_GlobalShortcuts_holdNative<'local>(
+    mut env_unowned: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    keys_json: JString<'local>,
+) -> jstring {
+    jni_bridge!(env_unowned, |env| {
+        let raw = keys_json.mutf8_chars(env)?.to_string();
+        let keys: std::collections::BTreeMap<String, String> = serde_json::from_str(&raw).unwrap_or_default();
+        let held = locked(&HOTKEYS).take();
+        if let Some(held) = held {
+            held.release();
+        }
+        if keys.is_empty() {
+            serialize_result::<_, String>(Ok(crate::hotkeys::Started::default()))
+        } else {
+            serialize_result(crate::hotkeys::HotKeys::start(&keys).map(|(held, started)| {
+                *locked(&HOTKEYS) = Some(Arc::new(held));
+                started
+            }))
+        }
+    })
+}
+
+/// JNI Bridge: the next action whose keys were pressed, or empty after `timeout_ms` or with none held.
+#[cfg(feature = "hotkeys")]
+#[no_mangle]
+pub extern "system" fn Java_com_varuna_rustify_engine_GlobalShortcuts_pollNative<'local>(
+    mut env_unowned: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    timeout_ms: jint,
+) -> jstring {
+    jni_bridge!(env_unowned, |_env| {
+        let wait = std::time::Duration::from_millis(timeout_ms.max(0) as u64);
+        let held = locked(&HOTKEYS).clone();
+        match held {
+            Some(held) => held.poll(wait).unwrap_or_default(),
+            None => {
+                std::thread::sleep(wait);
+                String::new()
+            }
+        }
+    })
+}
+
 /// JNI Bridge: unregisters from the system's media controls.
 #[cfg(feature = "media-controls")]
 #[no_mangle]
@@ -621,6 +719,7 @@ mod tests {
     fn every_function_kotlin_declares_is_here_and_the_other_way_round() {
         let rust = include_str!("jni_bridge.rs");
         let kotlin = [
+            ("engine_GlobalShortcuts", include_str!("../../shared/src/desktopMain/kotlin/com/varuna/rustify/engine/GlobalShortcuts.kt")),
             ("bridge_JniCore", include_str!("../../shared/src/jvmCommonMain/kotlin/com/varuna/rustify/bridge/JniCore.kt")),
             (
                 "engine_SystemMediaControls",

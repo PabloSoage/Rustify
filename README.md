@@ -48,7 +48,7 @@ On a machine with no screen at all, over ssh: [Rustify in the terminal](#in-the-
 Rustify is a personal project, released as betas, and is not affiliated with any of the services it can
 play from.
 
-> **Current:** app `6.2.1b` · core `6.2.1` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV · Wear OS 3+
+> **Current:** app `6.3.0b` · core `6.3.0` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV · Wear OS 3+
 >
 > The Rust core is built from the same commit as every app and carries the same version number.
 
@@ -159,7 +159,7 @@ desktop and iOS builds are **not signed** with a paid certificate, so the system
 | **Android** 10+ | `Rustify-<version>-android-arm64-v8a.apk` (most phones), `-armeabi-v7a` (older 32-bit), `-x86_64` (emulators) | Allow installing from your browser or file manager. Updates install over the previous version, and the app can update itself. |
 | **Wear OS** 3+ | `Rustify-<version>-wear-os.apk` | A companion for the watch, see below. |
 | **Windows** 10/11 x64 | `-windows-x86_64.msi` or `-setup.exe`, or `-portable.zip` | SmartScreen: *More info → Run anyway*. The portable build keeps its data next to itself. |
-| **Linux** x64 / arm64 | `.deb`, `.rpm`, `.AppImage` or `-portable.tar.gz` | The Spotify sign-in window uses WebKitGTK 4.1 (`libwebkit2gtk-4.1-0` on Debian/Ubuntu); without it, paste the cookie instead. Ubuntu 22.04, Debian 12 or newer (glibc 2.35). |
+| **Linux** x64 / arm64 | `.deb`, `.rpm`, `.AppImage` or `-portable.tar.gz` | With Nix, `nix run github:PabloSoage/Rustify`. The Spotify sign-in window uses WebKitGTK 4.1 (`libwebkit2gtk-4.1-0` on Debian/Ubuntu); without it, paste the cookie instead. Ubuntu 22.04, Debian 12 or newer (glibc 2.35). |
 | **macOS** Apple Silicon / Intel | `-macos-arm64.dmg` / `-macos-x86_64.dmg` | Gatekeeper: right-click the app → *Open* the first time (or `xattr -dr com.apple.quarantine /Applications/Rustify.app`). |
 | **Terminal**, on Windows, Linux and macOS | `rustify-tui-<version>-<system>.zip` or `.tar.gz` | Unpack it and run `rustify-tui`. See below. |
 | **iOS** 16+ | `-ios-unsigned.ipa` | Install with [AltStore](https://altstore.io) or [SideStore](https://sidestore.io), which sign it with your own Apple ID. |
@@ -231,8 +231,9 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 ## Everything it does
 
 **Tried only on simulators so far**, for want of the hardware: pairing with a watch, the singing score and humming (with
-a recorded singer), two devices playing as one in different rooms, vibration, and CarPlay, which waits for Apple's
-permission. Friends have only talked through relays of our own. If one of these fails on yours,
+a recorded singer), two devices playing as one in different rooms, vibration, rules for Bluetooth and for getting home,
+NFC stickers, global shortcuts on Wayland and macOS, and CarPlay, which waits for Apple's
+permission. If one of these fails on yours,
 [tell us](https://github.com/PabloSoage/Rustify/issues).
 
 <details>
@@ -292,6 +293,11 @@ permission. Friends have only talked through relays of our own. If one of these 
   key, chords and where it can be left. One song then goes into the next on the bar, as a DJ would do it,
   with the tempos brought together. The same analysis draws the waveform you seek on.
 - **A room around the music** — Reverb, and moods in one tap: *slowed + reverb*, *nightcore*, *concert hall*.
+- **A radio of your own** — From one to five songs, artists, genres or moods at once, from what you know to what you don't, and of the years you want.
+- **Why this song?** — The menu of a song Rustify chose says why it is there, and *Less like this* keeps it and its artist out of what is chosen for 30 days.
+- **A list that flows** — A playlist or an album ordered by key, tempo and energy: steady, rising, falling or a wave. Seen first, played or kept, and undone.
+- **Somewhere else** — The music as heard under water, down a telephone, off a worn cassette or with an echo, in the same place as the speed.
+- **A clearer voice** — For podcasts and audiobooks: quiet words louder, less rumble. Chosen once for each programme.
 - **Bit-perfect USB** — On Android 14+, a USB DAC can take the file's own sample rate untouched,
   with nothing in the app in the way.
 - **Your own server** — A Subsonic / Navidrome / Gonic or Jellyfin server is one more audio source: a song it has
@@ -324,7 +330,8 @@ permission. Friends have only talked through relays of our own. If one of these 
   the song's own tags. The playlists and albums you have opened keep their list of songs
   with no connection.
 - **Audio alternatives** — Pick a different source for any track. Manual choices persist, take
-  priority over auto-matching, and have their own editor with search and filtering.
+  priority over auto-matching, and have their own editor with search and filtering. "Find it again
+  automatically" repeats the search as if nothing had been kept, and you hear the result before you accept it.
 - **Play on another device** — Send what is playing to a speaker, TV or receiver on your wifi (DLNA or
   Chromecast).
   The queue stays on the phone; play, pause and seek go to the device, and the progress bar comes
@@ -339,11 +346,20 @@ permission. Friends have only talked through relays of our own. If one of these 
   OPML to bring your list in or take it out. They share the queue, the effects and the car with the music.
 - **Chapters** — Of podcasts and audiobooks (M4B, MP3, Ogg, FLAC): from the file, from the show's own list, or from the times in
   its notes. The player says which one sounds and goes to the next.
+- **Audiobooks** — The public domain read aloud by LibriVox's volunteers, in many languages, by title or author. They are
+  followed, kept offline and resumed as podcasts are.
 - **Free archives** — Audius, the Internet Archive's free collections and Wikimedia Commons as audio
   sources, off by default and after the others.
 - **Only the music (optional)** — Jumps over the spoken intros, scenes and credits of music videos, with
   SponsorBlock's marks. It is asked by four digits of a hash, and never told what you play.
 - **Alarm** — Wakes you with your music, little by little, and with the phone's own alarm sound if nothing can be played.
+- **People you follow on Spotify** (Friends) — What they play, or last played, if they share it. Asked for only while you look.
+- **Suitcase** (Home → Tools) — So many hours of music and so many podcast episodes, downloaded on Wi-Fi for a trip: it says first
+  how much room they take, and keeps them until you unpack it.
+- **By itself** (Home → Tools) — A list, an album or a radio station that starts at an hour on the days you say, or when the car or a
+  loudspeaker connects. On Android with the app closed too; on a computer while Rustify is open.
+- **NFC tags** — Write a playlist, an album or an artist on a sticker, and putting the phone on it plays it (Android).
+- **Getting home** — A song playing on the phone goes on at the computer when the phone joins its network (My devices, off until you choose which).
 
 </details>
 
@@ -391,7 +407,8 @@ In the menu of Home, on every platform. What one cannot do says so.
 - **Party** — Guests read a code, ask for songs from their phones and vote. No account. Needs `rustify-server`.
 - **Children** — Only big covers of the lists you choose, nothing explicit, a time limit and a number to leave.
 - **Each song its own way** — Its volume, speed, equaliser, start and end, and notes at a minute of it.
-- **Other versions** — Live, acoustic, remixes and covers of a song.
+- **Where your music is from** — The countries of the artists you play, counted and on a map of the world.
+- **Other versions** — Live, acoustic, remixes and covers of a song. Compare one with yours, going from one to the other at the same bar.
 - **Fair shuffle** — Keeps an artist's songs apart, leaves what you heard lately for the end, and never parts the
   movements of a classical work.
 
@@ -404,7 +421,7 @@ In the menu of Home, on every platform. What one cannot do says so.
   are: phone, computer, browser or iPhone. Guests can skip, pick and suggest songs; pausing stays on your own device. It goes through a public MQTT
   broker (or your own), **end-to-end encrypted**: the broker sees a hash and ciphertext, never the
   code or the queue.
-- **Friends** — Add someone by link or QR code, and both accept. Talk one to one, send songs that play on whatever they use, react,
+- **Friends** — Add someone by a link that opens the app from any chat, or by their QR code (with the camera, or from a picture), and both accept. Talk one to one, send songs that play on whatever they use, react,
   invite to a Jam, and let each friend see what you are playing or what you play most (both off until you turn them on, friend by
   friend). No account and no server of ours: messages are **end-to-end encrypted** and wait in public Nostr relays, or your own.
   Nothing arrives while the app is closed; it does when you open it.
@@ -473,6 +490,10 @@ In the menu of Home, on every platform. What one cannot do says so.
 - **Recent first** — Playlists and albums in the library ordered by when they last played in Rustify
   (or as added, or A–Z).
 - **Song Radio** — Spotify's own radio for any track, without an account.
+- **Private session** — Until you turn it off or close the app, nothing you play is kept or told: no history, no statistics, no
+  scrobbling, no Discord, and friends do not see it.
+- **A rest from a song** — Thirty days in which nothing automatic picks it, and it comes back on its own.
+- **Music made with AI** — Mark its artists or skip them, by a public list the app downloads when you ask for it.
 - **Blocklist** — Songs and artists you never want: the radio never adds them and the queue skips
   them. Chosen by hand, they still play.
 - **Scrobbling** — To ListenBrainz and to Last.fm (with your own API key), queued while offline.
@@ -503,6 +524,9 @@ In the menu of Home, on every platform. What one cannot do says so.
   playlist, under it. Both from the public catalogue, no account needed.
 - **Artist pages** — Top tracks, discography, fans also like, and *About*: monthly listeners, world
   rank, biography, the cities that listen most and upcoming concerts.
+- **Coming soon** — Records that the artists you follow have announced, with their dates, from MusicBrainz.
+- **This day, years ago** — On Home, what you were listening to one, two or five years ago today, as a list to play.
+- **A playlist in a file** — As XSPF or JSON for other players, besides M3U and the DJ programs.
 - **New Releases & full discographies** — Latest releases grouped by when they actually came out
   (Spotify gives dates at three precisions, and treating them alike puts a whole year on 1 January),
   plus a per-artist view of every track in release order.
@@ -583,6 +607,13 @@ In the menu of Home, on every platform. What one cannot do says so.
   `RUSTIFY_PROXY` in the terminal.
 - **Keyboard shortcuts (desktop)** — Space to play or pause, the arrows for five seconds, and with Ctrl or ⌘
   the previous and next song and the volume.
+- **Global shortcuts (desktop)** — Play, skip, volume, like and show the window from any other program, with the keys you
+  choose. Off until you turn them on. On Windows, macOS and X11 Rustify takes the keys; under Wayland the desktop asks you
+  (KDE, GNOME 48 and Hyprland do).
+- **Drop it on the window (desktop)** — Files, folders, `.m3u` lists and links: play them, queue them, or keep the folder
+  in your music.
+- **Start with the computer (desktop)** — In the tray if you prefer. And the song's progress over the icon in the taskbar
+  or the Dock.
 - **Home Assistant** — Rustify as a device over your own MQTT broker: what plays, its cover, and the controls.
 - **Orders from other apps** — Tasker and MacroDroid on Android, Shortcuts and Siri on iOS, the command line on a computer.
 - **For streamers** — What plays, its cover and a page for OBS, as files in a folder.
@@ -603,7 +634,9 @@ In the menu of Home, on every platform. What one cannot do says so.
   and adaptive marquee scrolling.
 - **Spotify Canvas** — Short looping muted videos behind the cover art and controls; tap to hide the
   UI and watch full-screen. The protobuf is decoded by hand in Rust, with no extra dependency.
-- **Your colours** — The accent of your choice, the cover's or the system's, and a black background.
+- **Your colours** — The accent of your choice, the cover's or the system's, a black background, or a whole theme: some come with the app, others are sent
+  by people ([how to add yours](themes/README.md)), and any can be opened from or saved to a small file.
+- **Your size (desktop)** — Everything from 80 to 150 %, in Settings or with Ctrl and +, − or 0. The mouse wheel over the volume turns it up and down.
 - **Lyrics word by word** — Filled in as they are sung, on the whole screen, with a tap to jump to a line. They stay for
   when there is no connection, a song can be found by a line of it, and you can write and time your own.
 - **Karaoke** — A switch over the lyrics takes the voice out of the song playing, on the device, and leaves you a
@@ -611,6 +644,13 @@ In the menu of Home, on every platform. What one cannot do says so.
   needs some fifteen seconds for a song; a phone, longer, and the song goes on playing meanwhile. The copy is kept, so
   the second time is at once. It uses some 600 MB of memory while it works, so phones with 2 GB are told that they
   cannot.
+- **Furigana** — How each kanji is read, over it, in the lyrics of a Japanese song. On the device, without a connection.
+- **A song by a verse** — Type a line you remember in the search: songs whose lyrics say it, with the line.
+- **Lyrics for everybody** — The ones you time by hand can be given to LRCLIB, with one confirmation and no account.
+- **Transitions by hand** — For any list: where one song is left, where the next comes in and how long both sound, over their waves and on the
+  beat, listening to it as you go.
+- **Discover** — New songs near the ones you play, half a minute of each from its chorus when it is known: swipe up for the next, keep it, or ask
+  for less like it.
 - **Lyrics cards** — Choose some lines and share them as a picture.
 - **Visualiser** — Moves with the song's own beat and takes the colours of its chords and cover.
 - **Undo** — A song taken out of the queue comes back with one tap.

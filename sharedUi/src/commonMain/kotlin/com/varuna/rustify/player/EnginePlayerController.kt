@@ -25,7 +25,6 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.builtins.ListSerializer
 import com.varuna.rustify.bridge.LocalStreamServer
 import com.varuna.rustify.bridge.SmartDownloads
 import com.varuna.rustify.bridge.SpotifyRepository
@@ -403,6 +402,8 @@ class EnginePlayerController(
 
     override fun removeCachedStreamUrl(trackId: String) = Unit
 
+    override fun transitionsChanged() = player.rejoin()
+
     override fun replaceQueuePreservingCurrent(tracks: List<FullTrack>, keepPlayingId: String?, playOrder: List<FullTrack>?) {
         if (tracks.isEmpty() || keepPlayingId == null || player.ui.value.current?.id != keepPlayingId) return
         val order = playOrder ?: tracks
@@ -550,14 +551,23 @@ class EnginePlayerController(
             player.ui.map { it.current?.id }.distinctUntilChanged().collect { refreshOutput() }
         }
         scope.launch { output.collect { applyEffects() } }
+        scope.launch {
+            player.ui.map { it.current }.distinctUntilChanged { a, b -> a?.id == b?.id }.collectLatest { track ->
+                if (track == null || !OldMatches.wrong(platform, track)) return@collectLatest
+                clearRecording(track.id.orEmpty())
+                if (!isCasting) retryCurrentTrack(isAutoRetry = true)
+            }
+        }
     }
 
     /** The autoplay radio after [seed], as on the phone: nothing after a local file. */
     private suspend fun radioAfter(seed: FullTrack): List<FullTrack> {
         val id = seed.id ?: return emptyList()
         if (TrackRef.isLocal(id) || TrackRef.isStream(id)) return emptyList()
-        val answer = com.varuna.rustify.bridge.NativeEngine.getSpotifyTrackRadio(id)
-        return com.varuna.rustify.bridge.RustifyJson.decodeFromString(ListSerializer(FullTrack.serializer()), answer)
+        // The repository's and not the core's: it renews the session, which ends an hour after opening the app.
+        val next = Blocklist.current(settings).choose(com.varuna.rustify.bridge.SpotifyRepository.instance?.getTrackRadio(id).orEmpty())
+        WhySong.note(platform, next) { WhySong.Reason(WhySong.Kind.AFTER, seed.name) }
+        return next
     }
 
     private suspend fun localCopyOf(platform: com.varuna.rustify.ui.AppPlatform, track: FullTrack): String? {

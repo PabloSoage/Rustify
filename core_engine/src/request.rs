@@ -21,6 +21,7 @@ pub const METHODS: &[&str] = &[
     "giveMemoryBack",
     "setProxy",
     "romanize",
+    "furigana",
     "listenAgain",
     "spotifyRecentPlays",
     "topGenres",
@@ -31,11 +32,15 @@ pub const METHODS: &[&str] = &[
     "devicesJoin",
     "devicesPoll",
     "devicesPublish",
+    "devicesPlace",
     "devicesSend",
     "devicesLeave",
     "friendsNewKey",
     "friendsLink",
     "friendsReadLink",
+    "codeRead",
+    "matchCheck",
+    "matchAgain",
     "friendsJoin",
     "friendsPoll",
     "friendsState",
@@ -83,6 +88,9 @@ pub const METHODS: &[&str] = &[
     "radioStations",
     "radioTitle",
     "podcastSearch",
+    "bookSearch",
+    "topCountries",
+    "albumsSoon",
     "podcastTop",
     "podcastShow",
     "podcastLatest",
@@ -158,6 +166,8 @@ pub const METHODS: &[&str] = &[
     "lyricsKeep",
     "lyricsKept",
     "lyricsFind",
+    "lyricsLine",
+    "lyricsWork",
     "tasteWrite",
     "tasteBlend",
     "pluginLook",
@@ -345,7 +355,8 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
             let sings: [insight::Sings; 2] = [&|a, b| first.as_ref()?.sings(a, b), &|a, b| second.as_ref()?.sings(a, b)];
             serialize_result::<_, String>(Ok(from.zip(to).and_then(|(from, to)| insight::mix(&from, &to, sings))))
         }
-        // {trackIds} → {order: [index], heard: how many could be placed}
+        // {trackIds, shape?, artists?} → {order: [index], heard: how many could be placed, before and after: how smooth it was and is,
+        // songs: [{bpm, key, energy}] as asked}. Without a shape the first song stays where it is
         "songsFlow" => {
             let ids: Vec<String> = arg(args, "trackIds")?;
             let songs = rt.block_on(async {
@@ -356,7 +367,17 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
                 songs
             });
             let heard = songs.iter().flatten().count();
-            serialize_result::<_, String>(Ok(json!({ "order": insight::flowing_order(&songs), "heard": heard })))
+            let was: Vec<usize> = (0..songs.len()).collect();
+            let order = match args.get("shape").filter(|s| !s.is_null()) {
+                None => insight::flowing_order(&songs),
+                Some(_) => sounds::set::arrange(&songs, &arg::<Vec<String>>(args, "artists")?, arg(args, "shape")?),
+            };
+            let (before, after) = (sounds::set::smoothness(&songs, &was), sounds::set::smoothness(&songs, &order));
+            let told: Vec<_> = songs
+                .iter()
+                .map(|s| json!({ "bpm": s.as_ref().and_then(|s| s.bpm), "key": s.as_ref().and_then(|s| s.key), "energy": s.as_ref().and_then(|s| Some(s.sound.as_ref()?.energy)) }))
+                .collect();
+            serialize_result::<_, String>(Ok(json!({ "order": order, "heard": heard, "before": before, "after": after, "songs": told })))
         }
         // {trackId, most} → [{song: event, bpm, key, score}]: what goes well after it, of what has been played and heard
         "songGoesWith" => {
@@ -584,6 +605,10 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
         "lyricsKeep" => done(rt.block_on(lyrics::keep::<Real>(&arg(args, "words")?, &arg(args, "lyrics")?))),
         "lyricsKept" => serialize_result::<_, String>(Ok(rt.block_on(lyrics::kept::<Real>(&arg::<String>(args, "trackId")?)))),
         "lyricsFind" => serialize_result(rt.block_on(lyrics::find::<Real>(&arg::<String>(args, "query")?, arg(args, "most")?))),
+        // {text, query} → the line of the lyrics that says it, or null
+        "lyricsLine" => serialize_result::<_, String>(Ok(lyrics::line_of(&arg::<String>(args, "text")?, &arg::<String>(args, "query")?))),
+        // {prefix, target} → the number LRCLIB asks for to publish, as text, or null
+        "lyricsWork" => serialize_result::<_, String>(Ok(lyrics::work(&arg::<String>(args, "prefix")?, &arg::<String>(args, "target")?).map(|n| n.to_string()))),
         // {name} → {text, songs}: what one has been playing, to give somebody
         "tasteWrite" => {
             let name: String = arg(args, "name")?;
@@ -596,6 +621,8 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
         },
         // {lines: [string]} → [string|null]
         "romanize" => serialize_result::<_, String>(Ok(romanize::lines(&arg::<Vec<String>>(args, "lines")?))),
+        // {lines: [string]} → [[{at, len, say}]]
+        "furigana" => serialize_result::<_, String>(Ok(romanize::readings(&arg::<Vec<String>>(args, "lines")?))),
         // {zone, songs, shortcuts} → {songs: [event], shortcuts: [{kind,id,name,subtitle,imageUrl}]}
         "listenAgain" => {
             let zone = arg(args, "zone").unwrap_or_default();
@@ -618,7 +645,7 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
 
         // {id} → {cuts: [[startMs, endMs]], videoMs}: what of a video is not its song
         "nonMusic" => serialize_result(rt.block_on(youtube::segments::non_music::<Real>(&arg::<String>(args, "id")?))),
-        // {most} → {thisWeek: [event], since, forgotten: [event]}
+        // {most} → {thisWeek: [event], since, forgotten: [event], thisDay: [{years, songs: [event]}]}
         "memories" => {
             let (most, now) = (arg(args, "most")?, <Real as crate::env::Env>::now_ms());
             let events = rt.block_on(metrics::load_since::<Real>(i64::MIN));
@@ -724,6 +751,15 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
             serialize_result(rt.block_on(feeds::radio::stations::<Real>(&ask)))
         }
         "radioTitle" => serialize_result(rt.block_on(feeds::radio::title::<Real>(&arg::<String>(args, "url")?))),
+        // {text} → [feeds::Item]: audiobooks, each of which is a podcast to `podcastShow`
+        "bookSearch" => serialize_result(rt.block_on(feeds::books::search::<Real>(&arg::<String>(args, "text")?))),
+        // {artists: [{name, plays}], ask} → {countries: [{code, plays, artists}], pending}; asks MusicBrainz
+        "topCountries" => {
+            let artists: Vec<metrics::genres::Artist> = arg(args, "artists")?;
+            serialize_result(rt.block_on(metrics::origins::of::<Real>(&artists, arg(args, "ask")?)))
+        }
+        // {names} → [{id, title, artist, date, kind}]: records announced, soonest first; asks MusicBrainz
+        "albumsSoon" => serialize_result(rt.block_on(metrics::origins::soon::<Real>(&arg::<Vec<String>>(args, "names")?))),
         "podcastSearch" => serialize_result(rt.block_on(feeds::podcasts::search::<Real>(&arg::<String>(args, "text")?, &arg::<String>(args, "country")?))),
         "podcastTop" => serialize_result(rt.block_on(feeds::podcasts::top::<Real>(&arg::<String>(args, "country")?))),
         // {feed} → {item, about, episodes: [{id, title, about, publishedAt, durationMs, image, heard, show}]}
@@ -798,6 +834,8 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
         "devicesPoll" => {
             serialize_result::<_, String>(Ok(rt.block_on(devices::poll(arg(args, "timeoutMs")?))))
         }
+        // {key} → the same text in every device of one network
+        "devicesPlace" => serialize_result(rt.block_on(devices::place::<Real>(&arg::<String>(args, "key")?))),
         "devicesPublish" => done(rt.block_on(devices::publish(&args["status"]))),
         "devicesSend" => done(rt.block_on(devices::send(&arg::<String>(args, "to")?, args["body"].clone()))),
         // Friends (friends/mod.rs), over Nostr. The key is the person: whoever has it is them
@@ -805,6 +843,34 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
         // {config: {key, name, relays}} → {link, drawn}, connected or not
         "friendsLink" => serialize_result(friends::link(&arg(args, "config")?).map(|link| json!({ "drawn": friends::drawn(&link), "link": link })).ok_or("not a key")),
         // {text} → {id, name, …} of whose link it is, or null
+        // {width, height, luma} → [string]: what the QR codes in a grey picture say; `luma` is base64
+        // {id, name, artists, durationMs} → whether the video kept for it was plainly another song, and is let go
+        "matchCheck" => {
+            let meta = crate::youtube::server::SpotifyTrackMeta {
+                name: arg(args, "name")?,
+                artists: arg(args, "artists")?,
+                duration_ms: arg(args, "durationMs")?,
+                isrc: String::new(),
+            };
+            let id: String = arg(args, "id")?;
+            serialize_result::<_, String>(Ok(rt.block_on(crate::youtube::server::check_match::<Real>(&id, &meta))))
+        }
+        // {name, artists, durationMs, isrc} → the video it would be given today; nothing kept is read or changed
+        "matchAgain" => {
+            let meta = crate::youtube::server::SpotifyTrackMeta {
+                name: arg(args, "name")?,
+                artists: arg(args, "artists")?,
+                duration_ms: arg(args, "durationMs")?,
+                isrc: arg(args, "isrc")?,
+            };
+            let cache = crate::youtube::server::get_cache_dir().unwrap_or_default();
+            serialize_result(rt.block_on(crate::youtube::server::look_for(&meta, &cache)).map(|(video, _)| video))
+        }
+        "codeRead" => {
+            use base64::Engine;
+            let luma = base64::engine::general_purpose::STANDARD.decode(arg::<String>(args, "luma")?).map_err(|e| e.to_string())?;
+            serialize_result::<_, String>(Ok(crate::codes::read(arg(args, "width")?, arg(args, "height")?, &luma)))
+        }
         "friendsReadLink" => serialize_result::<_, String>(Ok(friends::read_link(&arg::<String>(args, "text")?))),
         "friendsJoin" => done(rt.block_on(friends::join(arg(args, "config")?))),
         // {timeoutMs} → [{type: relays | friends | chat | message | request, …}]

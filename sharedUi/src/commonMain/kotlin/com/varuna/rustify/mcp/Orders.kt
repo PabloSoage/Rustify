@@ -106,6 +106,21 @@ object Orders {
         }
     }
 
+    /** What a tag said ([com.varuna.rustify.ui.TagWriter]), which may be what opened Rustify. */
+    fun tagged(link: String) {
+        val target = LinkTarget.schemeTarget(link) ?: return
+        CoroutineScope(Dispatchers.Main).launch {
+            try {
+                withTimeoutOrNull(20_000) { while (host?.repository() == null) delay(200) }
+                play(target)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("Orders", "a tag could not be played: ${e.message}")
+            }
+        }
+    }
+
     /** What a [target] holds, playing. */
     internal suspend fun play(target: LinkTarget) {
         val now = host ?: return

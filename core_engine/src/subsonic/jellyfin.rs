@@ -6,7 +6,7 @@
 
 use super::{hex, Config, Found, Song, TIMEOUT_MS};
 use crate::env::{Env, EnvError, HttpRequest};
-use md5::{Digest, Md5};
+use sha2::{Digest, Sha256};
 
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -15,7 +15,7 @@ use std::sync::{LazyLock, Mutex};
 /// What is known of each server address: `None` when it answered that it is not a Jellyfin.
 static KNOWN: LazyLock<Mutex<HashMap<String, Option<String>>>> = LazyLock::new(Mutex::default);
 /// The session of each account, by [`account`].
-static SESSIONS: LazyLock<Mutex<HashMap<String, Session>>> = LazyLock::new(Mutex::default);
+static SESSIONS: LazyLock<Mutex<HashMap<Account, Session>>> = LazyLock::new(Mutex::default);
 
 #[derive(Debug, Clone)]
 struct Session {
@@ -27,9 +27,17 @@ fn base(cfg: &Config) -> &str {
     cfg.server.trim_end_matches('/')
 }
 
-/// The account without its password in plain, to key its session by. Another password is another session.
-fn account(cfg: &Config) -> String {
-    hex(&Md5::digest(format!("{}\n{}\n{}", base(cfg), cfg.user, cfg.password).as_bytes()))
+/// Server, user and password. Another password is another session.
+type Account = (String, String, String);
+
+fn account(cfg: &Config) -> Account {
+    (base(cfg).to_string(), cfg.user.clone(), cfg.password.clone())
+}
+
+/// One device per account: Jellyfin ends the earlier session of a device that signs in again. It is told to the server and
+/// listed there, so nothing of the password goes in it.
+fn device(cfg: &Config) -> String {
+    hex(&Sha256::digest(format!("{}\n{}", base(cfg), cfg.user).as_bytes()))[..16].to_string()
 }
 
 /// "Jellyfin Server 12.4.0" when that is what is at the address. A server that could not be reached is not remembered
@@ -56,8 +64,7 @@ pub(super) async fn is_one<E: Env>(cfg: &Config) -> Option<String> {
 }
 
 fn authorization(cfg: &Config, token: Option<&str>) -> String {
-    // One device per account: Jellyfin ends the earlier session of a device that signs in again.
-    let device = &account(cfg)[..16];
+    let device = device(cfg);
     let token = token.map(|t| format!(", Token=\"{t}\"")).unwrap_or_default();
     format!("MediaBrowser Client=\"Rustify\", Device=\"Rustify\", DeviceId=\"{device}\", Version=\"{}\"{token}", env!("CARGO_PKG_VERSION"))
 }
@@ -171,6 +178,14 @@ pub(super) async fn find<E: Env>(cfg: &Config, title: &str, is_it: impl Fn(&Song
 mod tests {
     use super::super::{find, ping};
     use super::*;
+
+    #[test]
+    fn the_device_told_to_the_server_says_nothing_of_the_password() {
+        let one = cfg("jf-device");
+        let other = Config { password: format!("{}, changed", one.password), ..one.clone() };
+        assert_eq!(authorization(&one, None), authorization(&other, None));
+        assert_ne!(account(&one), account(&other), "another password is another session");
+    }
     use crate::env::mock::{self, MockEnv};
     use crate::env::HttpResponse;
 

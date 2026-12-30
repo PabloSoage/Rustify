@@ -79,7 +79,9 @@ object DesktopUpdate {
         val newest = runCatching { JSONObject(getJson(LATEST_API)) }.getOrNull()
         if (listed.isEmpty() && newest == null) error("Could not reach the GitHub releases API")
         val releases = (listOfNotNull(newest) + listed).mapNotNull { release(it) }
-        pick(releases, installed, platformName(), packagePreference())
+        val found = pick(releases, installed, platformName(), packagePreference())
+        // Whoever keeps this copy brings the new one: here it is only told.
+        if (AppDirs.fromStore) found?.copy(asset = null, file = null) else found
     }
 
     private fun getJson(url: String): String {

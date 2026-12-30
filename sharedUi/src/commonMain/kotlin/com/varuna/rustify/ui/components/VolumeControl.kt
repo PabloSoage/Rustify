@@ -22,6 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.varuna.rustify.player.PlayerController
@@ -35,7 +37,19 @@ fun VolumeControl(player: PlayerController, modifier: Modifier = Modifier) {
     val level by (player.volume ?: return).collectAsState()
     var before by remember { mutableFloatStateOf(1f) }
     val silent = level <= 0f
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+    // The wheel over it, a step a notch: up is louder.
+    val wheel = Modifier.pointerInput(player) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent()
+                if (event.type != PointerEventType.Scroll) continue
+                val turned = event.changes.sumOf { it.scrollDelta.y.toDouble() }.toFloat()
+                event.changes.forEach { it.consume() }
+                player.volume?.value?.let { player.setVolume((it - turned.coerceIn(-1f, 1f) * 0.05f).coerceIn(0f, 1f)) }
+            }
+        }
+    }
+    Row(modifier.then(wheel), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = { if (silent) player.setVolume(before) else { before = level; player.setVolume(0f) } }) {
             Icon(
                 when { silent -> Icons.AutoMirrored.Filled.VolumeOff; level < 0.5f -> Icons.AutoMirrored.Filled.VolumeDown; else -> Icons.AutoMirrored.Filled.VolumeUp },

@@ -99,6 +99,9 @@ sealed interface LinkTarget {
         private const val SERVER = "rustify://server?"
         private const val FRIEND = "rustify://friend?"
 
+        /** The same link for a chat, which only makes `https` ones to press (`friends::PAGE` in the core). */
+        private const val FRIEND_PAGE = "https://pablosoage.github.io/Rustify/friend/#"
+
         /**
          * The token for a link handed over whole, or `null` when it is not one Rustify opens, where the
          * system does not split it as Android does for `MainActivity.extractDeepLink`. Its three readings,
@@ -110,6 +113,7 @@ sealed interface LinkTarget {
             // One's own server, as its code says it (`MyServer.invite`).
             if (text.startsWith(SERVER, ignoreCase = true)) return "server:" + text.substring(SERVER.length)
             if (text.startsWith(FRIEND, ignoreCase = true)) return "friend:" + text.substring(FRIEND.length)
+            if (text.startsWith(FRIEND_PAGE, ignoreCase = true)) return "friend:" + text.substring(FRIEND_PAGE.length)
             schemeTarget(text)?.let { return it.deepLinkToken }
             if (text.startsWith("https://", ignoreCase = true)) {
                 unwrap(text, knownHosts)?.let { payload -> return parse(payload)?.deepLinkToken }
@@ -122,7 +126,7 @@ sealed interface LinkTarget {
          * path segment, and accepted only if the target's public URL reads back through the core as that
          * same target: an id the core would not take is not taken here either.
          */
-        private fun schemeTarget(text: String): LinkTarget? {
+        internal fun schemeTarget(text: String): LinkTarget? {
             if (!text.startsWith("rustify://", ignoreCase = true)) return null
             val rest = text.substring("rustify://".length).substringBefore('?').substringBefore('#')
             val id = rest.substringAfter('/', "").trim('/').substringBefore('/')

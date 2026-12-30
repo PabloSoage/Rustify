@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import com.varuna.rustify.bridge.CoreRequests
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.ui.resources.*
+import com.varuna.rustify.ui.theme.tone
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.stringResource
 
@@ -60,7 +61,7 @@ fun RepeatedSongsDialog(load: suspend () -> List<FullTrack>, onRemove: (List<Str
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF1E1E1E),
+        containerColor = tone(0x1E),
         title = { Text(stringResource(Res.string.repeated_title), color = Color.White) },
         text = {
             val found = groups

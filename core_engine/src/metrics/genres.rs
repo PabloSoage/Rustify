@@ -19,7 +19,7 @@ const KNOWN_KEY: &str = "genres.known";
 const ARTISTS_KEY: &str = "genres.artists";
 /// Before asking again after a 503.
 const BUSY_WAIT_MS: u64 = if cfg!(test) { 1 } else { 2_000 };
-const API: &str = "https://musicbrainz.org/ws/2";
+pub(super) const API: &str = "https://musicbrainz.org/ws/2";
 const SPACING_MS: i64 = 1_100;
 /// The first tags say what an artist plays; the tail is every fan's nuance.
 const PER_ARTIST: usize = 3;
@@ -106,6 +106,7 @@ async fn tags_of<E: Env>(name: &str, genres: &HashSet<String>) -> Result<Tags, c
     let quoted = name.replace('\\', "\\\\").replace('"', "\\\"");
     let query = urlencoding::encode(&format!("artist:\"{quoted}\"")).into_owned();
     let answer: Value = get::<E>(&format!("{API}/artist?query={query}&limit=5&fmt=json")).await?.json()?;
+    super::origins::learn::<E>(name, &answer).await?;
     Ok(pick(name, &answer, genres))
 }
 
@@ -136,7 +137,7 @@ fn pick(name: &str, answer: &Value, genres: &HashSet<String>) -> Tags {
 }
 
 /// [`get_once`], again up to four times when MusicBrainz says it is busy: on a bad day it answers one in four.
-async fn get<E: Env>(url: &str) -> Result<crate::env::HttpResponse, crate::env::EnvError> {
+pub(super) async fn get<E: Env>(url: &str) -> Result<crate::env::HttpResponse, crate::env::EnvError> {
     for _ in 0..4 {
         let response = get_once::<E>(url).await?;
         if response.status != 503 {

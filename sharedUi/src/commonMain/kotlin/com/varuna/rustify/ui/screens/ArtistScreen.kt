@@ -3,6 +3,7 @@ package com.varuna.rustify.ui.screens
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.ui.formatCount
+import com.varuna.rustify.ui.theme.tone
 import com.varuna.rustify.ui.toast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -45,6 +46,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,6 +60,7 @@ import androidx.compose.ui.layout.ContentScale
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.bridge.FullArtist
@@ -234,6 +237,10 @@ fun ArtistScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = Color.Gray
                             )
+                            val machines by com.varuna.rustify.player.AiArtists.ids.collectAsState()
+                            if (artistId in machines) Text(
+                                stringResource(Res.string.ai_music_listed), color = Color(0xFFFFB74D), fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp),
+                            )
                             Spacer(modifier = Modifier.height(16.dp))
                             Spacer(modifier = Modifier.height(32.dp))
                         }
@@ -245,7 +252,7 @@ fun ArtistScreen(
                         item {
                             Button(
                                 onClick = { onViewAllSongs(artistDetails?.name ?: "") },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)),
+                                colors = ButtonDefaults.buttonColors(containerColor = tone(0x2A)),
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
                             ) {
                                 Text(stringResource(Res.string.artist_all_songs), color = Color.White)

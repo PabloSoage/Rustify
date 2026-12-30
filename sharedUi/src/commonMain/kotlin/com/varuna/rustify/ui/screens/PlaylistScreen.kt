@@ -3,6 +3,7 @@ package com.varuna.rustify.ui.screens
 import androidx.compose.material.icons.filled.TableChart
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
+import com.varuna.rustify.ui.theme.tone
 import com.varuna.rustify.ui.toast
 import com.varuna.rustify.bridge.PlaylistRef
 import androidx.compose.foundation.background
@@ -211,7 +212,7 @@ fun PlaylistScreen(
 
     val spotifyGreen = AccentColor
     val darkBackground = AppBackground
-    val gradientColor = Color(0xFF2E2E2E)
+    val gradientColor = tone(0x2E)
 
     Scaffold(
         containerColor = darkBackground,
@@ -753,7 +754,7 @@ fun PlaylistScreen(
         var editDesc by remember(pl?.id) { mutableStateOf(pl?.description ?: "") }
         AlertDialog(
             onDismissRequest = { showEditDialog = false },
-            containerColor = Color(0xFF1E1E1E),
+            containerColor = tone(0x1E),
             title = { Text(stringResource(Res.string.playlist_edit_title), color = Color.White) },
             text = {
                 Column {
@@ -809,7 +810,11 @@ fun PlaylistScreen(
             // this a bug. Fetched outright instead. A local playlist is whole by construction.
             loadAllTracks = if (isLocal) null else {
                 { spotifyRepo.getAllPlaylistTracks(playlistId) }
-            }
+            },
+            onOrder = if (isLocal) { ids ->
+                spotifyRepo.orderLocalPlaylist(playlistId, ids)
+                localTracksState = spotifyRepo.localPlaylistTracks(playlistId)
+            } else null,
         )
     }
 
@@ -819,7 +824,7 @@ fun PlaylistScreen(
         var renameText by remember(playlistId, showRenameLocalDialog) { mutableStateOf(currentName) }
         AlertDialog(
             onDismissRequest = { showRenameLocalDialog = false },
-            containerColor = Color(0xFF1E1E1E),
+            containerColor = tone(0x1E),
             title = { Text(stringResource(Res.string.local_playlist_rename), color = Color.White) },
             text = {
                 androidx.compose.material3.OutlinedTextField(
@@ -919,7 +924,7 @@ internal fun FindInPlaylistField(
             shape = RoundedCornerShape(12.dp),
             colors = androidx.compose.material3.TextFieldDefaults.colors(
                 focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                focusedContainerColor = Color(0xFF242424), unfocusedContainerColor = Color(0xFF242424),
+                focusedContainerColor = tone(0x24), unfocusedContainerColor = tone(0x24),
                 focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
                 cursorColor = AccentColor
             ),

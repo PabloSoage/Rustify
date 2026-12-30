@@ -39,6 +39,7 @@ import com.varuna.rustify.ui.download
 import com.varuna.rustify.ui.rememberNotificationPermissionRequest
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.ui.theme.AccentColor
+import com.varuna.rustify.ui.theme.tone
 import com.varuna.rustify.ui.toast
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -76,7 +77,7 @@ fun SelectionBar(spotifyRepo: SpotifyRepository, player: PlayerController) {
     val folder = platform.prefs("rustify_settings").getString("download_directory")
 
     if (picking) PlaylistPicker(tracks, spotifyRepo, onDismiss = { picking = false }, onAdded = TrackSelection::clear)
-    Row(Modifier.fillMaxWidth().background(Color(0xFF242424)).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().background(tone(0x24)).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Action(Icons.Default.Close, stringResource(Res.string.cancel), TrackSelection::clear)
         Text(stringResource(Res.string.selected_count, tracks.size), Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
         Action(Icons.Default.PlayArrow, stringResource(Res.string.tile_play)) {

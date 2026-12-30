@@ -231,7 +231,8 @@ fun PodcastsScreen(onShow: (FeedItem) -> Unit, onPlay: (List<FullTrack>, Int) ->
     val scope = rememberCoroutineScope()
     val platform = LocalAppPlatform.current
     LaunchedEffect(Unit) { runCatching { Feeds.load() } }
-    val directory = asked(text) { if (text.isBlank()) CoreRequests.podcastTop(country) else CoreRequests.podcastSearch(text, country) }
+    var books by rememberSaveable { mutableStateOf(false) }
+    val directory = asked(text, books) { if (books) CoreRequests.bookSearch(text) else if (text.isBlank()) CoreRequests.podcastTop(country) else CoreRequests.podcastSearch(text, country) }
     val latest = asked(Feeds.shows) { if (Feeds.shows.isEmpty()) emptyList() else CoreRequests.podcastLatest() }
     val open = rememberOpenTextFile(listOf("*/*")) { picked ->
         val opml = picked?.getOrNull()?.text ?: return@rememberOpenTextFile
@@ -248,8 +249,15 @@ fun PodcastsScreen(onShow: (FeedItem) -> Unit, onPlay: (List<FullTrack>, Int) ->
         }
     }) { modifier ->
         LazyColumn(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-            item { SearchBox(stringResource(Res.string.podcast_search)) { text = it } }
-            if (text.isBlank() && Feeds.shows.isNotEmpty()) {
+            item { SearchBox(stringResource(if (books) Res.string.books_search else Res.string.podcast_search)) { text = it } }
+            item {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Chip(stringResource(Res.string.podcasts), !books) { books = false }
+                    Chip(stringResource(Res.string.books), books) { books = true }
+                }
+            }
+            if (books) item { Text(stringResource(Res.string.books_desc), color = Color.Gray, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) }
+            if (!books && text.isBlank() && Feeds.shows.isNotEmpty()) {
                 item { FeedHeading(stringResource(Res.string.feed_following)) }
                 items(Feeds.shows, key = { "f" + it.id }) { show -> ItemRow(show) { onShow(show) } }
                 val episodes = latest.value.orEmpty().filter { !it.heard }.take(10)
@@ -260,7 +268,7 @@ fun PodcastsScreen(onShow: (FeedItem) -> Unit, onPlay: (List<FullTrack>, Int) ->
                     }
                 }
             }
-            if (text.isBlank()) item { FeedHeading(stringResource(Res.string.podcast_top)) }
+            if (text.isBlank()) item { FeedHeading(stringResource(if (books) Res.string.books_new else Res.string.podcast_top)) }
             item { Standing(directory) }
             items(directory.value.orEmpty(), key = { it.id }) { show -> ItemRow(show) { onShow(show) } }
         }

@@ -33,6 +33,7 @@ import com.varuna.rustify.ui.LocalAppPlatform
 import com.varuna.rustify.ui.LocalAppServices
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.ui.theme.AccentColor
+import com.varuna.rustify.ui.theme.tone
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -60,7 +61,7 @@ internal fun JamDialog(onDismiss: () -> Unit) {
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF1E1E1E),
+        containerColor = tone(0x1E),
         title = { Text(stringResource(Res.string.jam_title), color = Color.White) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {

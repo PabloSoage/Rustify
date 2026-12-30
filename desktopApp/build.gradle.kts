@@ -152,7 +152,7 @@ val buildRustCoreDesktop = tasks.register<Exec>("buildRustCoreDesktop") {
     description = "Builds core_engine for this host with the desktop audio engine and media controls"
     workingDir = rootProject.file("core_engine")
     environment("CARGO_TARGET_DIR", coreTargetDir.absolutePath)
-    commandLine(cargoCommand, "build", "--release", "--lib", "--features", "desktop-audio,media-controls,secure-store,window-style")
+    commandLine(cargoCommand, "build", "--release", "--lib", "--features", "desktop-audio,media-controls,secure-store,window-style,hotkeys")
     inputs.dir(rootProject.file("core_engine/src"))
     inputs.file(rootProject.file("core_engine/Cargo.toml"))
     outputs.file(File(coreTargetDir, "release/$coreLibraryName"))
@@ -199,8 +199,20 @@ val copyRustCoreDesktop = tasks.register<Copy>("copyRustCoreDesktop") {
     into(coreResources.map { it.dir("$hostOs-$hostArch") })
 }
 
+// The Java that goes in the package, when it is not the one that builds: 25 on Linux and macOS, whose archive of the app's
+// classes still holds after the folder moves (tools/desktop/class-archive.sh). Windows stays on 21: with no screen (a remote
+// session left open) 25 and 27 cannot make a window, and there the archive writes itself.
+val shippedJdk: String? = System.getenv("RUSTIFY_RUNTIME_JDK")?.ifBlank { null }
+
+// Newer Javas warn when a library loads native code nobody allowed. An archive is only used with the options it was written with.
+val nativeAccess = "--enable-native-access=ALL-UNNAMED"
+
 compose.desktop {
     application {
+        shippedJdk?.let {
+            javaHome = it
+            jvmArgs(nativeAccess)
+        }
         mainClass = "com.varuna.rustify.desktop.MainKt"
         // Java's own choice for a PC is a server's: a heap that starts at 1/64 of the machine's memory
         // and a collector with a thread per core. Measured on a 32-thread PC with 64 GB (docs 37): 990 MB
@@ -309,6 +321,7 @@ tasks.matching { it.name == "createRuntimeImage" }.configureEach {
     val jdk = File(compose.desktop.application.javaHome)
     val image = layout.buildDirectory.dir("compose/tmp/main/runtime")
     val java = if (hostOs == "windows") "bin/java.exe" else "bin/java"
+    val with = listOfNotNull(nativeAccess.takeIf { shippedJdk != null })
     // The JDK's classes compressed, 55 MB to 25 installed; the archive below holds the ones a start needs.
     (this as org.jetbrains.compose.desktop.application.tasks.AbstractJLinkTask).freeArgs.addAll("--compress", "zip-6")
     doLast {
@@ -319,7 +332,7 @@ tasks.matching { it.name == "createRuntimeImage" }.configureEach {
         jdk.resolve(java).copyTo(lent)
         try {
             lent.setExecutable(true)
-            val result = ProcessBuilder(lent.absolutePath, "-Xshare:dump")
+            val result = ProcessBuilder(listOf(lent.absolutePath) + with + "-Xshare:dump")
                 .redirectErrorStream(true)
                 .redirectOutput(File(temporaryDir, "cds.log"))
                 .start().waitFor()
@@ -343,6 +356,30 @@ if (hostOs == "windows") {
                 "-File", patchLauncher.absolutePath, launcher.get().asFile.absolutePath
             ).inheritIO().start().waitFor()
             check(result == 0) { "Failed to enable UTF-8 in the Windows launcher" }
+        }
+    }
+}
+
+if (shippedJdk != null) {
+    val writeArchive = rootProject.file("tools/desktop/class-archive.sh")
+    val folder = layout.buildDirectory.dir("compose/binaries/main/app")
+    tasks.matching { it.name == "createDistributable" }.configureEach {
+        inputs.file(writeArchive)
+        doLast {
+            val result = ProcessBuilder("bash", writeArchive.absolutePath, folder.get().asFile.absolutePath).inheritIO().start().waitFor()
+            check(result == 0) { "Could not write the archive of the app's classes" }
+        }
+    }
+    // dpkg and rpm keep the jars' date by SOURCE_DATE_EPOCH; a .dmg has to be told.
+    val dates = rootProject.file("tools/desktop/dmg-dates.sh")
+    val images = layout.buildDirectory.dir("compose/binaries/main/dmg")
+    if (System.getenv("SOURCE_DATE_EPOCH") != null) tasks.matching { it.name == "packageDmg" }.configureEach {
+        inputs.file(dates)
+        doLast {
+            images.get().asFile.listFiles { file -> file.extension == "dmg" }.orEmpty().forEach { dmg ->
+                val result = ProcessBuilder("bash", dates.absolutePath, dmg.absolutePath).inheritIO().start().waitFor()
+                check(result == 0) { "Could not date the files of $dmg" }
+            }
         }
     }
 }

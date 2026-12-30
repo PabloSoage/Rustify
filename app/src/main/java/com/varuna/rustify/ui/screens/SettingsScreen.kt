@@ -51,6 +51,7 @@ import com.varuna.rustify.ui.SettingsSlot
 import com.varuna.rustify.ui.ShellHost
 import com.varuna.rustify.ui.resources.Res as SharedRes
 import com.varuna.rustify.ui.resources.smart_downloads
+import com.varuna.rustify.ui.resources.suitcase
 import com.yausername.youtubedl_android.YoutubeDL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -265,8 +266,9 @@ internal fun StorageSection(context: Context) {
     SettingsCard {
         val smart = org.jetbrains.compose.resources.stringResource(SharedRes.string.smart_downloads)
         // Off the main thread, once per visit: it walks every file the app keeps, and yt-dlp's Python alone is thousands.
+        val packed = org.jetbrains.compose.resources.stringResource(SharedRes.string.suitcase)
         val parts by androidx.compose.runtime.produceState(emptyList<StoragePart>()) {
-            value = withContext(Dispatchers.IO) { measureStorage(context, smart) }
+            value = withContext(Dispatchers.IO) { measureStorage(context, smart, packed) }
         }
         val cache by androidx.compose.runtime.produceState(0L) { value = withContext(Dispatchers.IO) { sizeOf(context.cacheDir) } }
         val total = parts.sumOf { it.bytes }
@@ -304,13 +306,14 @@ private class StoragePart(val title: Int, val bytes: Long, val color: Color, val
 private fun sizeOf(vararg files: File): Long = files.sumOf { top -> top.walkTopDown().filter { it.isFile }.sumOf { it.length() } }
 
 /** Everything the app has on the disk, the largest first. Walks its folders: call it off the main thread. */
-private fun measureStorage(context: Context, smart: String): List<StoragePart> {
+private fun measureStorage(context: Context, smart: String, packed: String): List<StoragePart> {
     val files = context.filesDir
     val cache = context.cacheDir
     val known = listOf(
         StoragePart(R.string.storage_apart, sizeOf(File(files, "singing")), Color(0xFFFFC107)),
         StoragePart(R.string.settings_stream_cache, sizeOf(File(com.varuna.rustify.audio.StreamRouting.cacheRoot(context))), Color(0xFFFF9800)),
         StoragePart(0, sizeOf(File(files, "offline")), Color(0xFF9C27B0), name = smart),
+        StoragePart(0, sizeOf(File(files, "suitcase")), Color(0xFF673AB7), name = packed),
         StoragePart(R.string.storage_streamed, sizeOf(File(cache, "audio_cache")), Color(0xFFFF5722)),
         StoragePart(R.string.storage_images, sizeOf(File(cache, "image_cache"), File(files, "covers")), Color(0xFF2196F3)),
         StoragePart(R.string.storage_languages, sizeOf(File(context.noBackupFilesDir, "com.google.mlkit.translate.models")), Color(0xFF00BCD4)),

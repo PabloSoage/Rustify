@@ -104,7 +104,7 @@ class SongJoiner(
 
     private suspend fun step(): Long {
         val join = SongJoin.of(prefs)
-        if (join != SongJoin.OVERLAP && join != SongJoin.MIX) return IDLE_MS
+        if (join != SongJoin.OVERLAP && join != SongJoin.MIX && !GivenMixes.any) return IDLE_MS
         if (!main.isPlaying) return IDLE_MS
         val ending = host.ending() ?: return IDLE_MS
         // Far from the end there is nothing to ask yet.
@@ -124,7 +124,10 @@ class SongJoiner(
     }
 
     private suspend fun plan(join: SongJoin, ending: Ending): SongMix? {
+        // Made by hand: it is how these two go together, whatever the others do.
+        GivenMixes.of(ending.track, ending.next)?.let { return it }
         if (join == SongJoin.MIX) return mixOf(ending.track, ending.next)
+        if (join != SongJoin.OVERLAP) return null
         val album = ending.track.album?.id
         if (album != null && album == ending.next.album?.id) return null
         val length = TransitionFade.seconds(context) * 1000L

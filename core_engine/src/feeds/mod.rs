@@ -3,6 +3,7 @@
 // What plays from an address of its own: internet radio (`radio`) and podcasts (`podcasts`). Neither
 // needs an account or a matcher, and what is followed is kept here and travels in the backup.
 
+pub mod books;
 pub mod podcasts;
 pub mod radio;
 

@@ -57,6 +57,7 @@ import com.varuna.rustify.ui.resources.settings_select_folder
 import com.varuna.rustify.ui.resources.settings_ytm_scraper
 import com.varuna.rustify.ui.resources.settings_ytm_scraper_off
 import com.varuna.rustify.ui.resources.settings_ytm_scraper_on
+import com.varuna.rustify.ui.theme.tone
 import org.jetbrains.compose.resources.stringResource
 
 // Local music (in "Audio and backends"): enable, match local first, high-res cover art, YouTube
@@ -128,7 +129,7 @@ fun LocalMusicSection() {
                 }
             }
             Spacer(Modifier.height(8.dp))
-            Button(onClick = addDir, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A))) {
+            Button(onClick = addDir, colors = ButtonDefaults.buttonColors(containerColor = tone(0x2A))) {
                 Text(stringResource(Res.string.settings_add_folder), color = Color.White)
             }
             DavFolder()
@@ -204,7 +205,7 @@ fun DownloadFolderSection(extra: @Composable () -> Unit = {}) {
             color = Color.Gray, fontSize = 14.sp
         )
         Spacer(Modifier.height(8.dp))
-        Button(onClick = picker, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A))) {
+        Button(onClick = picker, colors = ButtonDefaults.buttonColors(containerColor = tone(0x2A))) {
             Text(stringResource(Res.string.settings_select_folder), color = Color.White)
         }
         extra()

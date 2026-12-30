@@ -101,6 +101,34 @@ class QueuePlayerTest {
         assertEquals(0, QueuePlayer(CoroutineScope(Dispatchers.Unconfined), FakeBackend(), kept).also { it.restore() }.ui.value.index)
     }
 
+    @Test
+    fun nothingHeardInAPrivateSessionIsToldOrKept() {
+        val backend = FakeBackend()
+        val player = QueuePlayer(CoroutineScope(Dispatchers.Unconfined), backend)
+        player.start()
+        val told = mutableListOf<String>()
+        player.listenObserver = object : QueuePlayer.ListenObserver {
+            override fun started(track: FullTrack, startedAt: Long) { told += "started ${track.name}" }
+            override fun finished(track: FullTrack, startedAt: Long, listenedMs: Long, errored: Boolean) { told += "finished ${track.name}" }
+        }
+        val long = FullTrack(id = "ytm:aaaaaaaaaaa", name = "A", durationMs = 3_600_000)
+        player.playAll(listOf(long, ytm("bbbbbbbbbbb", "B")), start = 0)
+        val token = backend.sent.filterIsInstance<EngineCommand.Load>().last().token
+        backend.incoming.tryEmit(EngineEvent.Ready(token))
+        backend.incoming.tryEmit(EngineEvent.Position(token, 200_000))
+        val before = told.toList()
+        try {
+            PrivateSession.set(true)
+            backend.incoming.tryEmit(EngineEvent.Position(token, 400_000))
+            player.next()
+            PrivateSession.set(false)
+        } finally {
+            PrivateSession.set(false)
+        }
+        assertTrue(told.none { it == "finished A" }, "told: $told, before: $before")
+        assertTrue(backend.places.values.none { it >= 400_000 }, "no place of what was heard in private")
+    }
+
     private fun ytm(video: String, name: String) = FullTrack(id = "ytm:$video", name = name)
 
     @Test
@@ -683,6 +711,26 @@ class QueuePlayerTest {
             assertEquals(changes, loads.size == 2)
             if (changes) assertEquals(at, loads.last().startMs)
         }
+    }
+
+    @Test
+    fun `the next song is tried again when it could not be found`() {
+        val backend = FakeBackend()
+        val player = QueuePlayer(CoroutineScope(Dispatchers.Unconfined), backend)
+        player.triesAgainMs = listOf(0L, 0L)
+        val asked = mutableListOf<String?>()
+        player.sources = object : StreamResolver.Sources {
+            override suspend fun resolve(track: FullTrack, hint: String?): StreamResolver.Stream {
+                asked += track.id
+                val fails = track.id == "ytm:b" && asked.count { it == "ytm:b" } < 3
+                return if (fails) StreamResolver.Stream(success = false, error = "no network") else StreamResolver.Stream(url = "https://audio.test/${track.id}", success = true)
+            }
+        }
+        player.start()
+        player.playAll(listOf(ytm("a", "A"), ytm("b", "B")), 0)
+        backend.incoming.tryEmit(EngineEvent.Ready(backend.sent.filterIsInstance<EngineCommand.Load>().last().token))
+        assertEquals(listOf<String?>("ytm:a", "ytm:b", "ytm:b", "ytm:b"), asked)
+        assertEquals("https://audio.test/ytm:b", backend.sent.filterIsInstance<EngineCommand.Preload>().single().uri)
     }
 
     @Test

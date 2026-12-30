@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -60,6 +61,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.varuna.rustify.player.shownState
+import com.varuna.rustify.ui.theme.tone
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -176,6 +178,7 @@ fun RustifyApp(
     var listenAgain by remember { mutableStateOf(com.varuna.rustify.bridge.ListenAgain()) }
     LaunchedEffect(Unit) { services.resumeDownloads() }
     LaunchedEffect(Unit) { com.varuna.rustify.bridge.SmartDownloads.start(platform, ytmRepo, services.lyrics) }
+    LaunchedEffect(Unit) { com.varuna.rustify.bridge.Suitcase.start(platform, services.lyrics) }
     LaunchedEffect(Unit) {
         com.varuna.rustify.bridge.YtmAccountSession.start(
             platform = platform,
@@ -449,6 +452,7 @@ fun RustifyApp(
                 OfflineBanner(platform)
                 com.varuna.rustify.ui.screens.PlayingElsewhereNotice()
                 ResumedNotice(audioPlayerService)
+                PrivateNotice()
                 com.varuna.rustify.ui.components.SelectionBar(spotifyRepo, audioPlayerService)
                 if (currentTrack != null && currentScreen !is Screen.TrackDetail) {
                     val queueIndex = playerState.queue.indexOfFirst { it.id == currentTrack!!.id }
@@ -517,7 +521,7 @@ fun RustifyApp(
                                 selectedTextColor = AccentColor,
                                 unselectedIconColor = Color.LightGray,
                                 unselectedTextColor = Color.LightGray,
-                                indicatorColor = Color(0xFF2A2A2A)
+                                indicatorColor = tone(0x2A)
                             )
                         )
                         NavigationBarItem(
@@ -551,7 +555,7 @@ fun RustifyApp(
                                 selectedTextColor = AccentColor,
                                 unselectedIconColor = Color.LightGray,
                                 unselectedTextColor = Color.LightGray,
-                                indicatorColor = Color(0xFF2A2A2A)
+                                indicatorColor = tone(0x2A)
                             )
                         )
                         NavigationBarItem(
@@ -569,7 +573,7 @@ fun RustifyApp(
                                 selectedTextColor = AccentColor,
                                 unselectedIconColor = Color.LightGray,
                                 unselectedTextColor = Color.LightGray,
-                                indicatorColor = Color(0xFF2A2A2A)
+                                indicatorColor = tone(0x2A)
                             )
                         )
                     }
@@ -786,6 +790,7 @@ fun RustifyApp(
                     is Screen.Search -> {
                         SearchScreen(
                             spotifyRepo = spotifyRepo,
+                            ytm = ytmRepo,
                             onTrackClick = { track -> audioPlayerService.loadPlaylist(listOf(track), 0) },
                             // Pasting a track link opens its detail (doesn't fabricate an
                             // empty stub and try to play it).
@@ -1194,6 +1199,7 @@ fun RustifyApp(
                 )
                 is Screen.Friends -> com.varuna.rustify.ui.screens.FriendsScreen(
                     chat = currentScreen.chat,
+                    spotify = spotifyRepo.takeIf { it.hasSavedSession() },
                     player = audioPlayerService,
                     onChat = { navigationStack.add(Screen.Friends(it)) },
                     onSearch = { com.varuna.rustify.bridge.SearchFor.text = it; navigationStack.add(Screen.Search) },
@@ -1251,7 +1257,7 @@ fun RustifyApp(
                             selectedTextColor = AccentColor,
                             unselectedIconColor = Color.LightGray,
                             unselectedTextColor = Color.LightGray,
-                            indicatorColor = Color(0xFF2A2A2A)
+                            indicatorColor = tone(0x2A)
                         )
                     )
                     Spacer(modifier = Modifier.height(12.dp))
@@ -1270,7 +1276,7 @@ fun RustifyApp(
                             selectedTextColor = AccentColor,
                             unselectedIconColor = Color.LightGray,
                             unselectedTextColor = Color.LightGray,
-                            indicatorColor = Color(0xFF2A2A2A)
+                            indicatorColor = tone(0x2A)
                         )
                     )
                     Spacer(modifier = Modifier.height(12.dp))
@@ -1289,7 +1295,7 @@ fun RustifyApp(
                             selectedTextColor = AccentColor,
                             unselectedIconColor = Color.LightGray,
                             unselectedTextColor = Color.LightGray,
-                            indicatorColor = Color(0xFF2A2A2A)
+                            indicatorColor = tone(0x2A)
                         )
                     )
                     Spacer(modifier = Modifier.weight(1f))
@@ -1352,7 +1358,7 @@ private fun ResumedNotice(audioPlayerService: com.varuna.rustify.player.PlayerCo
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 4.dp)
-            .background(Color(0xFF2A2A2A), androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+            .background(tone(0x2A), androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
             .padding(horizontal = 14.dp, vertical = 2.dp)
     ) {
         Text(
@@ -1364,6 +1370,21 @@ private fun ResumedNotice(audioPlayerService: com.varuna.rustify.player.PlayerCo
         androidx.compose.material3.TextButton(onClick = { audioPlayerService.startOver() }) {
             Text(stringResource(Res.string.start_over), color = AccentColor)
         }
+    }
+}
+
+/** For as long as nothing heard is told: a session forgotten on would leave a hole in the year. */
+@Composable
+private fun PrivateNotice() {
+    val on by com.varuna.rustify.engine.PrivateSession.on.collectAsState()
+    if (!on) return
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp).background(tone(0x2A), androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).padding(start = 14.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Default.VisibilityOff, contentDescription = null, tint = AccentColor, modifier = Modifier.size(16.dp))
+        Text(stringResource(Res.string.private_session), color = Color.White, fontSize = 13.sp, modifier = Modifier.padding(start = 10.dp).weight(1f))
+        androidx.compose.material3.TextButton(onClick = { com.varuna.rustify.engine.PrivateSession.set(false) }) { Text(stringResource(Res.string.private_session_end), color = AccentColor) }
     }
 }
 

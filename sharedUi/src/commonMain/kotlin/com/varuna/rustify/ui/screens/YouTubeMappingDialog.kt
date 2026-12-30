@@ -49,9 +49,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.varuna.rustify.ui.resources.*
+import com.varuna.rustify.bridge.CoreRequests
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.NativeEngine
 import com.varuna.rustify.player.PlayerController
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import com.varuna.rustify.platform.IO
 import kotlinx.coroutines.launch
@@ -70,6 +72,10 @@ fun YouTubeMappingDialog(
     var selectedTrackId by remember { mutableStateOf<String?>(null) }
     var playingPreviewId by remember { mutableStateOf<String?>(null) }
     
+    // What the automatic search gives today, whatever is kept: a match of an old version may be a wrong one.
+    var again by remember { mutableStateOf<YouTubeTrack?>(null) }
+    var noneAgain by remember { mutableStateOf<String?>(null) }
+
     val coroutineScope = rememberCoroutineScope()
     val playerState by audioPlayerService.shownState()
     // Current match for this track, used to indicate and highlight the active option in the list.
@@ -81,7 +87,7 @@ fun YouTubeMappingDialog(
     LaunchedEffect(Unit) {
         isSearching = true
         coroutineScope.launch(Dispatchers.IO) {
-            val json = NativeEngine.searchYouTube(query)
+            val json = NativeEngine.searchYouTube(query, everywhere = true)
             results = YouTubeTrack.listFromJsonArray(json)
             isSearching = false
         }
@@ -94,9 +100,9 @@ fun YouTubeMappingDialog(
             Column(modifier = Modifier.fillMaxWidth().heightIn(max = 400.dp)) {
                 Text(
                     when {
-                        isCurrentAndLocal -> "Match actual: archivo local"
-                        currentAltId.isNotBlank() -> "Match actual: YouTube ($currentAltId)"
-                        else -> "Match actual: automático"
+                        isCurrentAndLocal -> stringResource(Res.string.match_now_local)
+                        currentAltId.isNotBlank() -> stringResource(Res.string.match_now_youtube, currentAltId)
+                        else -> stringResource(Res.string.match_now_auto)
                     },
                     color = AccentColor, fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp)
                 )
@@ -110,20 +116,43 @@ fun YouTubeMappingDialog(
                         focusedLabelColor = AccentColor
                     )
                 )
-                Button(
-                    onClick = {
-                        isSearching = true
-                        coroutineScope.launch(Dispatchers.IO) {
-                            val json = NativeEngine.searchYouTube(query)
-                            results = YouTubeTrack.listFromJsonArray(json)
-                            isSearching = false
-                        }
-                    },
-                    modifier = Modifier.padding(top = 8.dp).align(Alignment.End),
-                    colors = ButtonDefaults.buttonColors(containerColor = AccentColor)
-                ) {
-                    Text(stringResource(Res.string.common_search))
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(
+                        enabled = !isSearching,
+                        onClick = {
+                            isSearching = true
+                            noneAgain = null
+                            coroutineScope.launch(Dispatchers.IO) {
+                                try {
+                                    val found = YouTubeTrack.fromJson(CoreRequests.matchAgain(track))
+                                    again = found
+                                    results = listOf(found) + results.filter { it.id != found.id }
+                                    selectedTrackId = found.id
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    noneAgain = e.message.orEmpty()
+                                }
+                                isSearching = false
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) { Text(stringResource(Res.string.match_again), color = AccentColor) }
+                    Button(
+                        onClick = {
+                            isSearching = true
+                            coroutineScope.launch(Dispatchers.IO) {
+                                val json = NativeEngine.searchYouTube(query, everywhere = true)
+                                results = YouTubeTrack.listFromJsonArray(json)
+                                isSearching = false
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = AccentColor)
+                    ) { Text(stringResource(Res.string.common_search)) }
                 }
+                val said = noneAgain?.let { stringResource(Res.string.match_again_none, it) }
+                    ?: again?.let { stringResource(if (it.id == currentAltId) Res.string.match_again_same else Res.string.match_again_found) }
+                said?.let { Text(it, color = Color.Gray, fontSize = 12.sp) }
                 
                 Spacer(modifier = Modifier.height(16.dp))
                 
@@ -155,10 +184,10 @@ fun YouTubeMappingDialog(
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        yt.title + (if (yt.id == currentAltId && currentAltId.isNotBlank()) "  · actual" else ""),
+                                        yt.title + (if (yt.id == currentAltId && currentAltId.isNotBlank()) " · " + stringResource(Res.string.match_now_this) else ""),
                                         maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold, fontSize = 14.sp
                                     )
-                                    Text(yt.author, fontSize = 12.sp, color = Color.Gray)
+                                    Text(listOfNotNull(yt.author.ifBlank { null }, yt.durationSec.takeIf { it > 0 }?.let { "${it / 60}:${(it % 60).toString().padStart(2, '0')}" }).joinToString(" · "), fontSize = 12.sp, color = Color.Gray)
                                 }
                                 
                                 // Preview play button

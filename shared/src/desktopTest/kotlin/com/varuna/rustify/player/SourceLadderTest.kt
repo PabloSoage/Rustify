@@ -55,6 +55,12 @@ class SourceLadderTest {
     }
 
     @Test
+    fun `a user alternative found ahead is used and the older caches are not`() {
+        val d = kotlinx.coroutines.runBlocking { SourceLadder.decide(inputs(alternative = true, streamCache = "c", persisted = "p", preResolved = "r")) }
+        assertEquals(Kind.PRE_RESOLVED, d.kind)
+    }
+
+    @Test
     fun `an expired url throws the caches away`() {
         val d = kotlinx.coroutines.runBlocking { SourceLadder.decide(inputs(expired = true, persisted = "p")) }
         assertEquals(Kind.NETWORK, d.kind)

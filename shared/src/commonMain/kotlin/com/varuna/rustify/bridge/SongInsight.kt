@@ -176,9 +176,15 @@ data class Mashup(val path: String? = null, val part: Float = 0f)
 @Serializable
 data class SongMix(val outMs: Long, val inMs: Long, val lengthMs: Long, val rate: Float)
 
-/** [order] is indices into what was asked; [heard], how many of them could be placed. */
+/**
+ * [order] is indices into what was asked, and [songs] goes as it was asked; [heard], how many of them could be placed. [before] and
+ * [after]: how well each song goes into the next, 0 to 1.
+ */
 @Serializable
-data class SongsFlow(val order: List<Int> = emptyList(), val heard: Int = 0)
+data class SongsFlow(val order: List<Int> = emptyList(), val heard: Int = 0, val before: Float = 0f, val after: Float = 0f, val songs: List<FlowSong> = emptyList())
+
+@Serializable
+data class FlowSong(val bpm: Float? = null, val key: Int? = null, val energy: Float? = null)
 
 /** A song for a step: [speed] is what makes the step fall on its beat, or on every other one. */
 @Serializable

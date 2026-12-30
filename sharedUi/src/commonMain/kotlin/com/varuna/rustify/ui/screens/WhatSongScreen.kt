@@ -109,7 +109,7 @@ fun WhatSongScreen(listenNow: Boolean, onFind: (String) -> Unit, onBack: () -> U
                     Text(stringResource(says ?: Res.string.what_song_listening), color = Color.LightGray, fontSize = 13.sp, textAlign = TextAlign.Center)
                     Row(Modifier.clickable { nonStop = !nonStop }, verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(Res.string.what_song_non_stop), color = Color.White, modifier = Modifier.padding(end = 12.dp))
-                        Switch(checked = nonStop, onCheckedChange = { nonStop = it })
+                        Switch(checked = nonStop, onCheckedChange = { nonStop = it }, colors = com.varuna.rustify.ui.theme.RustifySwitch.colors())
                     }
                 }
             }

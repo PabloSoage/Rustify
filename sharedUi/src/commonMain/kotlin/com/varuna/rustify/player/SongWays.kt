@@ -2,6 +2,7 @@
 package com.varuna.rustify.player
 
 import com.varuna.rustify.bridge.RustifyJson
+import com.varuna.rustify.engine.SceneKind
 import com.varuna.rustify.platform.KeyValueStore
 import com.varuna.rustify.platform.currentTimeMillis
 import com.varuna.rustify.studio.SongNotes
@@ -23,10 +24,15 @@ class SongWays(private val player: PlayerController, private val notes: SongNote
     fun follow(scope: CoroutineScope) {
         // Closed in the middle of one that had its own way.
         restore()
+        ClearVoice.open(prefs)
         scope.launch {
-            val song = player.state.map { it.currentTrack?.id }.distinctUntilChanged()
+            val song = player.state.map { s -> s.currentTrack?.let { it.id to ClearVoice.showOf(it) } }.distinctUntilChanged()
             // What somebody set for it themselves goes before the pace of their steps.
-            combine(song, notes.all, Pacer.speeds) { id, all, paced -> id to id?.let { all[it]?.way ?: paced[it]?.let { speed -> SongWay(speed = speed) } } }.distinctUntilChanged().collectLatest { (id, way) ->
+            combine(song, notes.all, Pacer.speeds, ClearVoice.shows) { now, all, paced, clear ->
+                val id = now?.first
+                val way = id?.let { all[it]?.way ?: paced[it]?.let { speed -> SongWay(speed = speed) } }
+                id to if (now?.second in clear) (way ?: SongWay()).copy(scene = SceneKind.SPEECH.wire) else way
+            }.distinctUntilChanged().collectLatest { (id, way) ->
                 restore()
                 if (id == null || way == null) return@collectLatest
                 apply(way)
@@ -65,6 +71,7 @@ class SongWays(private val player: PlayerController, private val notes: SongNote
         val before = SongWay(
             speed = PlaybackSpeed.speed(prefs).takeIf { way.speed != null }, semitones = PlaybackSpeed.semitones(prefs).takeIf { way.semitones != null },
             eqPreset = way.eqPreset?.let { audio.eqPreset() }, eqWasOn = way.eqPreset?.let { audio.eqEnabled() },
+            scene = way.scene?.let { PlaybackSpeed.scene(prefs).wire },
         )
         if (before == SongWay()) return
         prefs.putString(BEFORE, RustifyJson.encodeToString(SongWay.serializer(), before))
@@ -78,7 +85,8 @@ class SongWays(private val player: PlayerController, private val notes: SongNote
     }
 
     private fun set(way: SongWay) {
-        if (way.speed != null || way.semitones != null) {
+        way.scene?.let { PlaybackSpeed.setScene(prefs, SceneKind.of(it)) }
+        if (way.speed != null || way.semitones != null || way.scene != null) {
             PlaybackSpeed.set(prefs, way.speed ?: PlaybackSpeed.speed(prefs), way.semitones ?: PlaybackSpeed.semitones(prefs))
             player.applyPlaybackSpeed()
         }

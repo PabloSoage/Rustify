@@ -43,6 +43,7 @@ import com.varuna.rustify.ui.formatDateTime
 import com.varuna.rustify.ui.formatIsoDateMedium
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.ui.theme.AccentColor
+import com.varuna.rustify.ui.theme.tone
 import com.varuna.rustify.util.deviceZoneOffsetsJson
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
@@ -62,7 +63,7 @@ internal fun SongStorySheet(track: FullTrack, onDismiss: () -> Unit) {
         told = runCatching { CoreRequests.songStory(deviceZoneOffsetsJson(), track.name, artist) }
             .onFailure { Log.w("SongStory", "no story", it) }.getOrDefault(SongStory())
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Color(0xFF1E1E1E), contentColor = Color.White) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = tone(0x1E), contentColor = Color.White) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(Res.string.story_title), fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text(listOf(track.name, artist).filter { it.isNotBlank() }.joinToString(" · "), color = Color.Gray, fontSize = 13.sp, maxLines = 2)
@@ -128,7 +129,7 @@ internal fun ListeningDaySheet(day: Long, player: PlayerController, onDismiss: (
         heard = runCatching { CoreRequests.listeningDay(deviceZoneOffsetsJson(), day) }
             .onFailure { Log.w("ListeningDay", "the day could not be read", it) }.getOrDefault(emptyList())
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Color(0xFF1E1E1E), contentColor = Color.White) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = tone(0x1E), contentColor = Color.White) {
         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
             Text(dateOf(day * DAY_MS), Modifier.padding(horizontal = 16.dp), fontSize = 20.sp, fontWeight = FontWeight.Bold)
             val events = heard

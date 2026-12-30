@@ -239,4 +239,9 @@
     <string name="update_available_subtitle">Hay una nueva versión de Rustify lista para descargar e instalar.</string>
     <string name="update_version_transition">Instalada: %1$s → Nueva: %2$s</string>
     <string name="update_later">Más tarde</string>
+    <string name="web_player_gave_up">La página de Spotify no ha arrancado dos veces seguidas, así que Rustify reproduce con su propio motor. Desactívalo y actívalo para volver a probar.</string>
+    <string name="wp_test_crashed">La página de Spotify ha hecho fallar el WebView de este dispositivo (%1$s). Suele arreglarse actualizando Android System WebView.</string>
+    <string name="web_player_refused">Spotify no deja que el navegador de este dispositivo reproduzca sus canciones, así que Rustify las reproduce con su propio motor. Para volver a preguntar, desactívalo y actívalo.</string>
+    <string name="rules">Por sí sola</string>
+    <string name="rule_play">Poner la música</string>
 </resources>

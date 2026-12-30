@@ -10,7 +10,10 @@ import com.varuna.rustify.platform.KeyValueStore
 val AccentColor: Color get() = Look.accent
 
 /** What the screens are drawn on. */
-val AppBackground: Color get() = if (Look.black) Color.Black else Color(0xFF121212)
+val AppBackground: Color get() = if (Look.black) Color.Black else Look.theme?.background ?: Color(0xFF121212)
+
+/** One of the greys the app is drawn with, by its level (`0x1E` is a card), in the colours of the theme when there is one. */
+fun tone(level: Int): Color = Look.theme?.tone(level) ?: Color(level, level, level)
 
 /**
  * How the app looks (Settings, Appearance). [accent] and [black] are snapshot state: whatever drew
@@ -27,6 +30,18 @@ object Look {
 
     private const val KEY_ACCENT = "look_accent"
     private const val KEY_BLACK = "look_black"
+    private const val KEY_SIZE = "look_size"
+    private const val KEY_THEME = "look_theme"
+
+    /** How big everything is, in percent, where the system has no setting of its own for it: on a computer. */
+    val SIZES = 80..150
+    var size by mutableStateOf(100)
+        private set
+
+    fun setSize(prefs: KeyValueStore, percent: Int) {
+        size = percent.coerceIn(SIZES)
+        prefs.putInt(KEY_SIZE, size)
+    }
 
     var accent by mutableStateOf(GREEN)
         private set
@@ -39,8 +54,20 @@ object Look {
     var choice by mutableStateOf("")
         private set
 
+    /** Null for the greys it always had. */
+    var theme by mutableStateOf<ColourTheme?>(null)
+        private set
+
+    fun wear(prefs: KeyValueStore, chosen: ColourTheme?, system: Color?) {
+        prefs.putString(KEY_THEME, chosen?.toJson().orEmpty())
+        theme = chosen
+        choose(prefs, chosen?.let { named(it.accent) }.orEmpty(), system)
+    }
+
     fun load(prefs: KeyValueStore, system: Color?) {
+        theme = ColourTheme.parse(prefs.getString(KEY_THEME).orEmpty())
         black = prefs.getBoolean(KEY_BLACK, false)
+        size = prefs.getInt(KEY_SIZE, 100).coerceIn(SIZES)
         choice = prefs.getString(KEY_ACCENT).orEmpty()
         accent = colourOf(choice, system) ?: GREEN
     }

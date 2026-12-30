@@ -21,6 +21,8 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.putJsonArray
 
 /** What Home offers again (`core_engine/src/metrics/again.rs`). */
 /** The parts of a video that are not its song (start and end, in ms) and how long that video is. */
@@ -125,6 +127,14 @@ data class Episode(
     val show: FeedItem,
 )
 
+/** Somebody followed on Spotify, and the song they play or last played: since [at], from the list [from]. */
+@Serializable
+data class FollowedListening(
+    val userId: String, val name: String = "", val image: String = "", val at: Long = 0,
+    val trackId: String, val title: String = "", val artistId: String = "", val artist: String = "",
+    val albumId: String = "", val album: String = "", val cover: String = "", val from: String = "",
+)
+
 @Serializable
 data class PodcastShow(val item: FeedItem, val about: String = "", val episodes: List<Episode> = emptyList())
 
@@ -164,7 +174,25 @@ data class Tundle(
 }
 
 @Serializable
-data class Memories(val thisWeek: List<PlayEvent> = emptyList(), val since: Long = 0, val forgotten: List<PlayEvent> = emptyList())
+data class Memories(
+    val thisWeek: List<PlayEvent> = emptyList(), val since: Long = 0, val forgotten: List<PlayEvent> = emptyList(),
+    /** This very day of other years, the latest first. */
+    val thisDay: List<Day> = emptyList(),
+) {
+    @Serializable
+    data class Day(val years: Int = 0, val songs: List<PlayEvent> = emptyList())
+}
+
+/** Where the most played artists are from (`core_engine/src/metrics/origins.rs`); [code] is the country's two letters. */
+@Serializable
+data class TopCountries(val countries: List<Country> = emptyList(), val pending: Int = 0) {
+    @Serializable
+    data class Country(val code: String = "", val plays: Int = 0, val artists: List<String> = emptyList())
+}
+
+/** A record announced; [date] is a day, a month or a year, as exact as what was said. */
+@Serializable
+data class AlbumSoon(val id: String = "", val title: String = "", val artist: String = "", val date: String = "", val kind: String = "")
 
 @Serializable
 data class ListenAgain(val songs: List<PlayEvent> = emptyList(), val shortcuts: List<Shortcut> = emptyList()) {
@@ -234,6 +262,9 @@ object CoreRequests {
     private fun events(songs: List<PlayEvent>) = JsonArray(songs.map { RustifyJson.encodeToJsonElement(PlayEvent.serializer(), it) })
     private fun strings(values: List<String>) = JsonArray(values.map(::JsonPrimitive))
     private fun key(key: BackupKey) = RustifyJson.encodeToJsonElement(BackupKey.serializer(), key)
+
+    /** How the kanji of each line are said; empty for every line of a song that is not Japanese. */
+    suspend fun furigana(lines: List<String>): List<List<KanjiSaid>> = decodeCheckedWire(ask("furigana") { put("lines", strings(lines)) })
 
     /** Each line in Latin letters, or null where it already is (or in a script the core does not read). */
     suspend fun romanize(lines: List<String>): List<String?> =
@@ -365,6 +396,18 @@ object CoreRequests {
 
     /** What the station at [url] is playing; empty when it does not say. */
     suspend fun radioTitle(url: String): String = decodeCheckedWire(ask("radioTitle") { put("url", url) })
+    /** Audiobooks of the public domain by title or author, the newest with no [text]. Each is a podcast from there on. */
+    suspend fun bookSearch(text: String): List<FeedItem> = decodeCheckedWire(ask("bookSearch") { put("text", text) })
+
+    /** The countries of [artists] (name and plays), asking MusicBrainz about at most [ask] of them, a second each. */
+    suspend fun topCountries(artists: List<Pair<String, Int>>, ask: Int): TopCountries = decodeCheckedWire(ask("topCountries") {
+        put("artists", JsonArray(artists.map { (name, plays) -> buildJsonObject { put("name", name); put("plays", plays) } }))
+        put("ask", ask)
+    })
+
+    /** What [names] have announced and is not out, soonest first. MusicBrainz is asked once a day. */
+    suspend fun albumsSoon(names: List<String>): List<AlbumSoon> = decodeCheckedWire(ask("albumsSoon") { put("names", strings(names)) })
+
     suspend fun podcastSearch(text: String, country: String): List<FeedItem> =
         decodeCheckedWire(ask("podcastSearch") { put("text", text); put("country", country) })
     suspend fun podcastTop(country: String): List<FeedItem> = decodeCheckedWire(ask("podcastTop") { put("country", country) })
@@ -450,6 +493,8 @@ object CoreRequests {
 
     suspend fun devicesPublish(status: JsonObject) = done("devicesPublish") { put("status", status) }
     suspend fun devicesSend(to: String, body: JsonElement) = done("devicesSend") { put("to", to); put("body", body) }
+    /** The network this device is in, the same for every device with [key] in it and nothing to anybody else. */
+    suspend fun devicesPlace(key: String): String = decodeCheckedWire(ask("devicesPlace") { put("key", key) })
     suspend fun devicesLeave() = done("devicesLeave")
 
     suspend fun friendsNewKey(): String =
@@ -458,6 +503,30 @@ object CoreRequests {
 
     suspend fun friendsLink(config: FriendsConfig): FriendsLink =
         decodeCheckedWire(ask("friendsLink") { put("config", RustifyJson.encodeToJsonElement(FriendsConfig.serializer(), config)) })
+
+    /** Whether the video kept for [track] was plainly another song; it is let go. Not for one the user chose. */
+    suspend fun matchCheck(track: FullTrack): Boolean = decodeCheckedWire(ask("matchCheck") {
+        put("id", track.id.orEmpty())
+        put("name", track.name)
+        putJsonArray("artists") { track.artists.forEach { add(it.name) } }
+        put("durationMs", track.durationMs)
+    })
+
+    /** The video [track] would be given if it were looked for now, as `searchYouTube` writes one. Nothing kept is read or changed. */
+    suspend fun matchAgain(track: FullTrack): JsonObject = decodeCheckedWire(ask("matchAgain") {
+        put("name", track.name)
+        putJsonArray("artists") { track.artists.forEach { add(it.name) } }
+        put("durationMs", track.durationMs)
+        put("isrc", track.isrc.orEmpty())
+    })
+
+    /** What the QR codes in a grey picture say: [luma] is a byte per pixel, row after row. */
+    @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
+    suspend fun codeRead(width: Int, height: Int, luma: ByteArray): List<String> = decodeCheckedWire(ask("codeRead") {
+        put("width", width)
+        put("height", height)
+        put("luma", kotlin.io.encoding.Base64.encode(luma))
+    })
 
     /** Whose link there is in [text]; null when there is none. */
     suspend fun friendsReadLink(text: String): Contact? = decodeCheckedWire(ask("friendsReadLink") { put("text", text) })
@@ -501,6 +570,9 @@ object CoreRequests {
     /** What Spotify says one of its songs is made of; null when it has not analysed it. Network, the first time. */
     suspend fun songTold(trackId: String): SongInsight? = decodeCheckedWire(ask("getSpotifyTrackAnalysis") { put("id", trackId) })
 
+    /** What the people followed on Spotify listen to, the latest first. Of the account signed in. */
+    suspend fun followedListening(): List<FollowedListening> = decodeCheckedWire(ask("getFollowedListening"))
+
     /** The same, listening to [path] (a file or a URL) when it had not been: seconds of CPU. Where the core has its engine. */
     suspend fun songListen(trackId: String, path: String): SongInsight? =
         decodeCheckedWire(ask("songListen") { put("trackId", trackId); put("path", path) })
@@ -508,9 +580,15 @@ object CoreRequests {
     /** How to mix [from] into [to]; null unless both have been listened to. */
     suspend fun songMix(from: String, to: String): SongMix? = decodeCheckedWire(ask("songMix") { put("from", from); put("to", to) })
 
-    /** The order in which those songs follow each other best. */
-    suspend fun songsFlow(trackIds: List<String>): SongsFlow =
-        decodeCheckedWire(ask("songsFlow") { put("trackIds", strings(trackIds)) })
+    /** The order in which those songs follow each other best: from the first one on, or through [shape] with none of [artists] twice in a row. */
+    suspend fun songsFlow(trackIds: List<String>, shape: SetShape? = null, artists: List<String> = emptyList()): SongsFlow =
+        decodeCheckedWire(ask("songsFlow") {
+            put("trackIds", strings(trackIds))
+            if (shape != null) {
+                put("shape", shape.name.lowercase())
+                put("artists", strings(artists))
+            }
+        })
 
     /** Of the songs played most, the ones that would follow [trackId] best. */
     suspend fun songGoesWith(trackId: String, most: Int): List<GoesWell> =
@@ -738,6 +816,12 @@ object CoreRequests {
     suspend fun lyricsKept(trackId: String): LyricsResult? = decodeCheckedWire(ask("lyricsKept") { put("trackId", trackId) })
     suspend fun lyricsFind(query: String, most: Int): List<SaidLine> =
         decodeCheckedWire(ask("lyricsFind") { put("query", query); put("most", most) })
+
+    /** The line of [text] that says [query], or null when it is not in it. */
+    suspend fun lyricsLine(text: String, query: String): String? = decodeCheckedWire(ask("lyricsLine") { put("text", text); put("query", query) })
+
+    /** The proof of work LRCLIB asks of whoever publishes: seconds of CPU. */
+    suspend fun lyricsWork(prefix: String, target: String): String? = decodeCheckedWire(ask("lyricsWork") { put("prefix", prefix); put("target", target) })
 
     /** What one has been playing, as a text to give a friend. */
     suspend fun tasteWrite(name: String): TasteText = decodeCheckedWire(ask("tasteWrite") { put("name", name) })

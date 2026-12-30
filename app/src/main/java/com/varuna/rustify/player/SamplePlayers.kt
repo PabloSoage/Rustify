@@ -109,6 +109,8 @@ internal class SamplePlayers(
 
     private suspend fun foundElsewhere(track: FullTrack): String? = withContext(Dispatchers.IO) {
         val trackId = track.id ?: return@withContext null
+        // A file that is not there any more: what YouTube has for its name is some other song.
+        if (TrackRef.isLocal(trackId)) return@withContext null
         TrackRef.streamUrlOf(trackId)?.let { return@withContext it }
         if (!TrackRef.isYtm(trackId)) {
             val artistsJson = "[" + track.artists.joinToString(",") { "\"" + it.name.replace("\"", "\\\"") + "\"" } + "]"
@@ -140,7 +142,9 @@ internal class SamplePlayers(
         job?.cancel()
         job = scope.launch {
             val next = playerFor(track, startMs).await()
-            if (next != null) next.play()
+            // It may have been left somewhere else in the song.
+            if (next != null && kotlin.math.abs(next.currentPosition - startMs) > 50) next.seekTo(startMs)
+            next?.play()
             Log.d("SamplePlayers", "sample playing: ${track.name} (ready=${next?.playbackState == Player.STATE_READY})")
             val others = players.filterKeys { it != trackId }.values
                 .mapNotNull { if (it.isCompleted && !it.isCancelled) it.await() else null }

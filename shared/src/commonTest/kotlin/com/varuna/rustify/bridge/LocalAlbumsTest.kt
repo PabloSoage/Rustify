@@ -42,4 +42,15 @@ class LocalAlbumsTest {
         assertEquals("Queen", LocalAlbums.artistOf(listOf(song("One", "x", "Queen", artist = "Freddie"))))
         assertNull(LocalAlbums.artistOf(listOf(song("One", "x", artist = "a"), song("Two", "x", artist = "b"))))
     }
+
+    @Test
+    fun `a file that got another id is found by its name and never as another artists song`() {
+        val here = listOf(
+            FullTrack(id = "local:content://media/2", name = "grabacion 3", artists = listOf(SimpleArtist(name = "Unknown Artist"))),
+            FullTrack(id = "local:content://media/3", name = "Intro", artists = listOf(SimpleArtist(name = "The xx"))),
+        )
+        assertEquals("local:content://media/3", LocalAlbums.again(here, "local:content://media/3", "whatever", "")?.id)
+        assertEquals("local:content://media/2", LocalAlbums.again(here, "local:content://media/9", "Grabacion 3", "Unknown Artist")?.id)
+        assertEquals(null, LocalAlbums.again(here, "local:content://media/9", "Intro", "Someone else"))
+    }
 }

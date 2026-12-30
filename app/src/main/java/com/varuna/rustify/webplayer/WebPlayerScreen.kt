@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.varuna.rustify.R
+import com.varuna.rustify.ui.theme.tone
 import kotlin.math.abs
 
 /**
@@ -157,7 +158,7 @@ fun WebPlayerScreen(
             LinearProgressIndicator(
                 modifier = Modifier.fillMaxWidth(),
                 color = AccentColor,
-                trackColor = Color(0xFF333333)
+                trackColor = tone(0x33)
             )
         }
 

@@ -17,7 +17,7 @@ object RustifySwitch {
         checkedThumbColor = Color.White,
         checkedTrackColor = AccentColor,
         uncheckedThumbColor = Color(0xFFB3B3B3),
-        uncheckedTrackColor = Color(0xFF3E3E3E),
-        uncheckedBorderColor = Color(0xFF3E3E3E)
+        uncheckedTrackColor = tone(0x3E),
+        uncheckedBorderColor = tone(0x3E)
     )
 }

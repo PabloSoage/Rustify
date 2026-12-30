@@ -50,6 +50,7 @@ import com.varuna.rustify.platform.Log
 import com.varuna.rustify.player.LocalPlayer
 import com.varuna.rustify.ui.LocalAppPlatform
 import com.varuna.rustify.ui.resources.*
+import com.varuna.rustify.ui.theme.tone
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.stringResource
 
@@ -129,16 +130,16 @@ fun GuessScreen(onBack: () -> Unit) {
                 Box(contentAlignment = Alignment.Center) {
                 AsyncImage(
                     model = if (chosen != null) round.choices[round.right].imageUrl.ifBlank { null } else null, contentDescription = null, contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(200.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF2A2A2A)),
+                    modifier = Modifier.size(200.dp).clip(RoundedCornerShape(12.dp)).background(tone(0x2A)),
                 )
                 if (!sounds) CircularProgressIndicator(color = AccentColor)
                 }
                 round.choices.forEachIndexed { i, choice ->
                     val colour = when {
-                        chosen == null -> Color(0xFF2A2A2A)
+                        chosen == null -> tone(0x2A)
                         i == round.right -> Color(0xFF1B7A3D)
                         i == chosen -> Color(0xFF8C2F2F)
-                        else -> Color(0xFF2A2A2A)
+                        else -> tone(0x2A)
                     }
                     Column(
                         Modifier.widthIn(max = 480.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(colour)

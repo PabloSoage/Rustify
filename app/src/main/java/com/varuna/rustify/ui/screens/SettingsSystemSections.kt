@@ -27,6 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +40,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.varuna.rustify.player.WebEngine
+import com.varuna.rustify.ui.theme.tone
+import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.core.content.edit
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.varuna.rustify.R
@@ -138,6 +142,10 @@ internal fun WebPlayerSection(context: Context) {
         mutableStateOf<List<com.varuna.rustify.webplayer.WebPlayerDiagnostics.Step>>(emptyList())
     }
 
+    val trouble by remember {
+        com.varuna.rustify.player.AudioPlayerService.instance?.webPlayerTrouble ?: MutableStateFlow(WebEngine.Trouble.NONE)
+    }.collectAsState()
+
     SettingsTitle(stringResource(R.string.settings_playback_engine))
     SettingsCard {
         SettingSwitchRow(
@@ -150,6 +158,11 @@ internal fun WebPlayerSection(context: Context) {
                 com.varuna.rustify.player.AudioPlayerService.instance?.setWebPlayerMode(it)
             }
         )
+        when (trouble) {
+            WebEngine.Trouble.FAILS -> Hint(stringResource(R.string.web_player_gave_up))
+            WebEngine.Trouble.REFUSED -> Hint(stringResource(R.string.web_player_refused))
+            WebEngine.Trouble.NONE -> Unit
+        }
 
         Spacer(Modifier.height(8.dp))
         SettingSwitchRow(
@@ -283,7 +296,7 @@ internal fun LoggingSection(context: Context, onViewLogs: () -> Unit) {
             if (it) LogCapture.start() else LogCapture.stop()
         }
         Spacer(Modifier.height(12.dp))
-        Button(onClick = onViewLogs, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A)), modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = onViewLogs, colors = ButtonDefaults.buttonColors(containerColor = tone(0x2A)), modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.settings_view_logs), color = Color.White)
         }
         com.varuna.rustify.ui.screens.ReportProblemButton()

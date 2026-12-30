@@ -61,6 +61,7 @@ extern "C" {
  *   getSpotifyTrack {id}               saveSpotifyTracks {ids}            unsaveSpotifyTracks {ids}
  *   getSpotifyTrackRadio {id}          getSpotifyLyrics {id}              getTrackCredits {id}
  *   getSpotifyTrackAnalysis {id}
+ *   getFollowedListening {}
  *   getSpotifyCanvas {uri}
  *
  * The Spotify writes (save*, unsave*, follow*, unfollow*, updateSpotifyPlaylist, addTracksToPlaylist,
@@ -83,12 +84,12 @@ extern "C" {
  *   engineStart {}  engineSend {command}  enginePoll {timeoutMs}  engineStop {}  engineOutputDevice {}  engineTap {n}
  *   decodeToWav {src, dst}
  *   secretGet {key}  secretSet {key, value}  secretRemove {key}
- *   romanize {lines: [string]}         listenAgain {zone, songs, shortcuts}
+ *   romanize {lines: [string]}  furigana {lines: [string]}         listenAgain {zone, songs, shortcuts}
  *   spotifyRecentPlays {}  topGenres {artists: [{name, plays}], ask}
  *   backupKey {passphrase, copy}  backupSeal {key, text}  backupOpen {key, text}
  *   devicesNewKey {}  devicesJoin {config}  devicesPoll {timeoutMs}  devicesPublish {status}
- *   devicesSend {to, body}  devicesLeave {}
- *   friendsNewKey {}  friendsLink {config}  friendsReadLink {text}  friendsJoin {config}  friendsLeave {forget}
+ *   devicesSend {to, body}  devicesLeave {}  devicesPlace {key}
+ *   friendsNewKey {}  friendsLink {config}  friendsReadLink {text}  codeRead {width, height, luma}  matchCheck {id, name, artists, durationMs}  matchAgain {name, artists, durationMs, isrc}  friendsJoin {config}  friendsLeave {forget}
  *   friendsPoll {timeoutMs}  friendsState {}  friendsChat {id}  friendsDo {order}
  *   homeJoin {config}  homeState {state}  homePoll {timeoutMs}  homeLeave {forget}
  *   ytmTrack {id}
@@ -117,10 +118,11 @@ extern "C" {
  *   recognized {retry}
  *   forgetSong {id}
  *   radioStations {name, tag, country}  radioTitle {url}  podcastSearch {text, country}
+ *   bookSearch {text}  topCountries {artists: [{name, plays}], ask}  albumsSoon {names}
  *   podcastTop {country}  podcastShow {feed}  podcastLatest {}  follows {kind}
  *   follow {item, on}  episodeHeard {url, on}  opmlExport {}  opmlImport {text}
  *   feedsExport {}  feedsApply {feeds}  feedsMerge {a, b}
- *   songInsight {trackId}  songListen {trackId, path}  songMix {from, to}  songsFlow {trackIds}   (insight.rs)
+ *   songInsight {trackId}  songListen {trackId, path}  songMix {from, to}  songsFlow {trackIds, shape?, artists?}   (insight.rs)
  *   songGoesWith {trackId, most}
  *   coresToSpare {}  (cores.rs)
  *   plugins {}  pluginLook {url?, file?}  pluginInstall {sha256}  pluginEnable {id, enabled}  pluginUninstall {id}
@@ -141,7 +143,7 @@ extern "C" {
  *   scrobblesBring {from, user, key}  scrobblesState {}  scrobblesStop {}   (scrobble/past.rs)
  *   collectionRead {text}  recordSides {releaseId}  usualSetlist {artist, key}   (collection.rs)
  *   cueRead {text}  cueWrite {file, title, chapters}
- *   lyricsKeep {words: {trackId, title, artist, text}, lyrics}  lyricsKept {trackId}  lyricsFind {query, most}
+ *   lyricsKeep {words: {trackId, title, artist, text}, lyrics}  lyricsKept {trackId}  lyricsFind {query, most}  lyricsLine {text, query}  lyricsWork {prefix, target}
  *   tasteWrite {name}  tasteBlend {text}   (blend.rs)
  *   davScan {door: {base, user, password}, excluded, known}  davLook {door}  davCover {door, path}  davOpen {door, path}   (dav.rs)
  *   giveMemoryBack {}   (memory.rs)

@@ -100,6 +100,14 @@ class AndroidAppServices(context: Context) : AppServices {
     override fun alarmSetsVolume() = true
     override fun setAlarm(at: Long?) = com.varuna.rustify.player.AlarmReceiver.schedule(app, at)
 
+    override fun wakeForRules(at: Long?) = com.varuna.rustify.player.RuleReceiver.schedule(app, at)
+
+    @Composable
+    override fun rememberRuleDevices() = com.varuna.rustify.player.rememberBluetoothDevices()
+
+    @Composable
+    override fun rememberTagWriter() = rememberAndroidTagWriter()
+
     override fun fmRadio(): (() -> Unit)? = FmRadio.launcher(app)?.let { intent -> { app.startActivity(intent) } }
 
     override val audioLab: com.varuna.rustify.ui.AudioLabTap = object : com.varuna.rustify.ui.AudioLabTap {
@@ -181,6 +189,9 @@ class AndroidAppServices(context: Context) : AppServices {
 
     @Composable
     override fun rememberDjListener(): com.varuna.rustify.dj.DjListener = com.varuna.rustify.dj.rememberAndroidDjListener()
+
+    override val codeCamera: com.varuna.rustify.ui.CodeCamera? =
+        if (app.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)) { { text, refused, modifier -> AndroidCodeCamera(text, refused, modifier) } } else null
 
     @Composable
     override fun rememberMicrophone(): com.varuna.rustify.ui.Microphone = rememberAndroidMicrophone()

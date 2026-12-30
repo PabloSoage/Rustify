@@ -2,6 +2,7 @@
 package com.varuna.rustify.ui.screens
 
 import com.varuna.rustify.ui.resources.*
+import com.varuna.rustify.ui.theme.tone
 import org.jetbrains.compose.resources.stringResource
 import com.varuna.rustify.ui.theme.AccentColor
 import androidx.compose.animation.AnimatedVisibility
@@ -213,7 +214,7 @@ private fun HashEntryRow(operationName: String, hash: String) {
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(4.dp))
-                    .background(Color(0xFF2A2A2A))
+                    .background(tone(0x2A))
                     .border(1.dp, AccentColor.copy(alpha = 0.5f), RoundedCornerShape(4.dp))
                     .padding(horizontal = 6.dp, vertical = 2.dp)
             ) {
@@ -229,7 +230,7 @@ private fun HashEntryRow(operationName: String, hash: String) {
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(4.dp))
-                    .background(Color(0xFF2A2A2A))
+                    .background(tone(0x2A))
                     .border(1.dp, Color(0xFFEF5350).copy(alpha = 0.5f), RoundedCornerShape(4.dp))
                     .padding(horizontal = 6.dp, vertical = 2.dp)
             ) {

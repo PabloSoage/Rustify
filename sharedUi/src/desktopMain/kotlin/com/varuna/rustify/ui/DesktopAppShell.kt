@@ -3,7 +3,10 @@ package com.varuna.rustify.ui
 
 import com.varuna.rustify.ui.resources.update_check
 import com.varuna.rustify.ui.resources.desktop_mcp_section
+import com.varuna.rustify.ui.resources.global_shortcuts
 import com.varuna.rustify.ui.resources.settings_shortcuts
+import com.varuna.rustify.ui.resources.start_with_system
+import com.varuna.rustify.ui.resources.taskbar_progress
 import com.varuna.rustify.ui.resources.desktop_window_section
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
@@ -286,6 +289,9 @@ class DesktopAppShell(
     override fun settingsIndex(): List<Pair<String, SettingsSlot>> = listOf(
         stringResource(Res.string.desktop_window_section) to SettingsSlot.LOOK,
         stringResource(Res.string.settings_shortcuts) to SettingsSlot.LOOK,
+        stringResource(Res.string.global_shortcuts) to SettingsSlot.LOOK,
+        stringResource(Res.string.start_with_system) to SettingsSlot.LOOK,
+        stringResource(Res.string.taskbar_progress) to SettingsSlot.LOOK,
         stringResource(Res.string.desktop_mcp_section) to SettingsSlot.DEVICES,
         stringResource(Res.string.update_check) to SettingsSlot.ADVANCED,
     )

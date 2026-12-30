@@ -245,6 +245,19 @@ abstract class LocalLibrary(protected val platform: AppPlatform, private val sca
         LibraryChanges.notifyChanged()
     }
 
+    /** The songs of a playlist in another order. What [trackIds] leaves out, or is not in it any more, stays as it was: at the end, or out. */
+    fun orderLocalPlaylist(playlistId: String, trackIds: List<String>) {
+        val i = localPlaylists.indexOfFirst { it.id == playlistId }.takeIf { it >= 0 } ?: return
+        val pl = localPlaylists[i]
+        val had = pl.trackIds.toSet()
+        val next = (trackIds.filter { it in had } + pl.trackIds).distinct()
+        if (next == pl.trackIds) return
+        localPlaylists[i] = pl.copy(trackIds = next, updatedAt = currentTimeMillis())
+        localPlaylistTracksCache.remove(playlistId)
+        saveLocalPlaylists()
+        LibraryChanges.notifyChanged()
+    }
+
     fun deleteLocalPlaylist(playlistId: String) {
         localPlaylists.removeAll { it.id == playlistId }
         localPlaylistTracksCache.remove(playlistId)

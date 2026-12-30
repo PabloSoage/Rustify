@@ -87,6 +87,7 @@ import com.varuna.rustify.ui.LocalAppPlatform
 import com.varuna.rustify.ui.LocalAppServices
 import com.varuna.rustify.ui.MiniPlayer
 import com.varuna.rustify.ui.resources.*
+import com.varuna.rustify.ui.theme.tone
 import com.varuna.rustify.ui.todayIso
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.SpotifyRepository
@@ -681,7 +682,7 @@ fun TravelScreen(
                         val ratio = if (tMs > 0) (covered.toFloat() / tMs.toFloat()).coerceIn(0f, 1f) else 0f
                         LinearProgressIndicator(
                             progress = { ratio },
-                            color = green, trackColor = if (isDarkMap) Color(0xFF2C2C2E) else Color(0xFFDDDDDD),
+                            color = green, trackColor = if (isDarkMap) tone(0x2C) else Color(0xFFDDDDDD),
                             modifier = Modifier.fillMaxWidth().height(6.dp)
                         )
                         Spacer(Modifier.height(4.dp))
@@ -693,7 +694,7 @@ fun TravelScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 onClick = { showPicker = true; ensureCache() },
-                                colors = ButtonDefaults.buttonColors(containerColor = if (isDarkMap) Color(0xFF2C2C2E) else Color(0xFFEEEEEE)),
+                                colors = ButtonDefaults.buttonColors(containerColor = if (isDarkMap) tone(0x2C) else Color(0xFFEEEEEE)),
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Icon(Icons.Filled.Add, contentDescription = null, tint = cardText, modifier = Modifier.size(18.dp))
@@ -703,7 +704,7 @@ fun TravelScreen(
                             if (manualTracks.isNotEmpty()) {
                                 Button(
                                     onClick = { showPreview = true; ensureCache() },
-                                    colors = ButtonDefaults.buttonColors(containerColor = if (isDarkMap) Color(0xFF2C2C2E) else Color(0xFFEEEEEE)),
+                                    colors = ButtonDefaults.buttonColors(containerColor = if (isDarkMap) tone(0x2C) else Color(0xFFEEEEEE)),
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Icon(Icons.Filled.Visibility, contentDescription = null, tint = cardText, modifier = Modifier.size(18.dp))
@@ -722,7 +723,7 @@ fun TravelScreen(
                         Spacer(Modifier.height(10.dp))
                         Button(
                             onClick = { showPreview = true; ensureCache() },
-                            colors = ButtonDefaults.buttonColors(containerColor = if (isDarkMap) Color(0xFF2C2C2E) else Color(0xFFEEEEEE)),
+                            colors = ButtonDefaults.buttonColors(containerColor = if (isDarkMap) tone(0x2C) else Color(0xFFEEEEEE)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Icon(Icons.Filled.Visibility, contentDescription = null, tint = cardText, modifier = Modifier.size(18.dp))
@@ -742,7 +743,7 @@ fun TravelScreen(
                                 sb.append("&destination=${dest.lat},${dest.lon}&travelmode=driving")
                                 travel.navigate(sb.toString(), dest.lat, dest.lon, platform)
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = if (isDarkMap) Color(0xFF2C2C2E) else Color(0xFFEEEEEE)),
+                            colors = ButtonDefaults.buttonColors(containerColor = if (isDarkMap) tone(0x2C) else Color(0xFFEEEEEE)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Icon(Icons.Filled.Navigation, contentDescription = null, tint = green, modifier = Modifier.size(18.dp))
@@ -761,7 +762,7 @@ fun TravelScreen(
                             }
                         },
                         enabled = !loading && (!manualMode || manualTracks.isNotEmpty()) && tMs > 0,
-                        colors = ButtonDefaults.buttonColors(containerColor = green, disabledContainerColor = Color(0xFF2C2C2E)),
+                        colors = ButtonDefaults.buttonColors(containerColor = green, disabledContainerColor = tone(0x2C)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         if (loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.Black)
@@ -793,7 +794,7 @@ fun TravelScreen(
                         if (!location.hasPermission) {
                             Button(
                                 onClick = { location.requestPermission() },
-                                colors = ButtonDefaults.buttonColors(containerColor = if (isDarkMap) Color(0xFF2C2C2E) else Color(0xFFEEEEEE))
+                                colors = ButtonDefaults.buttonColors(containerColor = if (isDarkMap) tone(0x2C) else Color(0xFFEEEEEE))
                             ) { Text(stringResource(Res.string.travel_grant_location), color = promptText) }
                         }
                     }
@@ -843,7 +844,7 @@ fun TravelScreen(
                 }
             }
         }
-        ModalBottomSheet(onDismissRequest = { showPicker = false }, sheetState = sheetState, containerColor = Color(0xFF1C1C1E)) {
+        ModalBottomSheet(onDismissRequest = { showPicker = false }, sheetState = sheetState, containerColor = tone(0x1C)) {
             ManualPickerContent(
                 likedCache = likedCache,
                 manualTracks = manualTracks,
@@ -872,7 +873,7 @@ fun TravelScreen(
         // Re-sync when the preview dependencies change.
         LaunchedEffect(previewTracks) { reorderable.clear(); reorderable.addAll(previewTracks) }
 
-        ModalBottomSheet(onDismissRequest = { showPreview = false }, sheetState = sheetState, containerColor = Color(0xFF1C1C1E)) {
+        ModalBottomSheet(onDismissRequest = { showPreview = false }, sheetState = sheetState, containerColor = tone(0x1C)) {
             PreviewSheetContent(
                 tracks = reorderable,
                 onPlay = { onPlayTracks(reorderable.toList()); showPreview = false },
@@ -911,7 +912,7 @@ private fun ManualPickerContent(
         Spacer(Modifier.height(8.dp))
         LinearProgressIndicator(
             progress = { ratio },
-            color = green, trackColor = Color(0xFF2C2C2E),
+            color = green, trackColor = tone(0x2C),
             modifier = Modifier.fillMaxWidth().height(6.dp)
         )
         Spacer(Modifier.height(4.dp))
@@ -938,7 +939,7 @@ private fun ManualPickerContent(
                     val sec = (t.durationMs / 1000)
                     Text("${sec / 60}:${(sec % 60).toString().padStart(2, '0')}", color = Color.Gray, fontSize = 12.sp)
                     Spacer(Modifier.width(10.dp))
-                    Surface(color = if (isAdded) green else Color(0xFF2C2C2E), shape = RoundedCornerShape(50)) {
+                    Surface(color = if (isAdded) green else tone(0x2C), shape = RoundedCornerShape(50)) {
                         Text(
                             if (isAdded) "✓" else "+",
                             color = if (isAdded) Color.Black else Color.White,
@@ -991,7 +992,7 @@ private fun PreviewSheetContent(
                     Row(
                         modifier = Modifier.fillMaxWidth().height(56.dp)
                             .graphicsLayer { translationY = if (isDragging) dragOffset else 0f }
-                            .background(if (isDragging) Color(0xFF2A2A2A) else Color.Transparent)
+                            .background(if (isDragging) tone(0x2A) else Color.Transparent)
                             .pointerInput(t.id) {
                                 detectDragGesturesAfterLongPress(
                                     onDragStart = { draggingIndex = currentIndex; dragOffset = 0f },
@@ -1040,7 +1041,7 @@ private fun PreviewSheetContent(
             modifier = Modifier.fillMaxWidth(),
             colors = TextFieldDefaults.colors(
                 focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                focusedContainerColor = Color(0xFF2C2C2E), unfocusedContainerColor = Color(0xFF2C2C2E),
+                focusedContainerColor = tone(0x2C), unfocusedContainerColor = tone(0x2C),
                 focusedIndicatorColor = green, focusedLabelColor = green, cursorColor = green
             )
         )
@@ -1063,7 +1064,7 @@ private fun PreviewSheetContent(
                     onSaveToSpotify(saveName) { ok -> saving = false; saveResult = ok }
                 },
                 enabled = !saving && tracks.isNotEmpty(),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2C2C2E)),
+                colors = ButtonDefaults.buttonColors(containerColor = tone(0x2C)),
                 modifier = Modifier.weight(1f)
             ) {
                 if (saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.White)

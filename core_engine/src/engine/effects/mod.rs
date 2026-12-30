@@ -10,7 +10,7 @@
 //
 // Then once, over whatever the device is about to hear:
 //
-//   equaliser + AutoEq (one biquad cascade) → impulse response → stereo tools → time-stretch (speed) → ring
+//   equaliser + AutoEq (one biquad cascade) → impulse response → stereo tools → sound effect → room → time-stretch (speed) → ring
 //
 // The pause fade and the anti-click ramps live in the ring (`ring::Consumer::fill`), because they
 // have to act on what is already queued, not on what is decoded next.
@@ -25,9 +25,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::autoeq;
 use crate::convolve::{self, Convolver};
-
-/// How long a change of gain, filter or stereo setting takes to arrive.
-pub const SMOOTH_MS: u32 = 20;
 
 /// The Q of the desktop's standard five bands. Android's bands are the device's own; the reference
 /// implementation's (AOSP's bundled equaliser) are this wide.
@@ -49,6 +46,8 @@ pub use crossfade::*;
 pub use eq::*;
 pub use level::*;
 pub use reverb::*;
+pub use crate::filters::*;
+pub use crate::scene::*;
 pub use silence::*;
 pub use stereo::*;
 pub use stretch::*;
@@ -63,6 +62,7 @@ pub struct Chain {
     /// And the file it was made from; one that cannot be read is not tried again.
     impulse: (String, Option<Convolver>),
     stereo: Stereo,
+    scenes: Scenes,
     reverb: Reverb,
     stretch: Option<Stretch>,
 }
@@ -77,6 +77,7 @@ impl Chain {
             eq_from: None,
             impulse: Default::default(),
             stereo: Stereo::new(rate),
+            scenes: Scenes::new(rate),
             reverb: Reverb::new(rate),
             stretch: None,
         }
@@ -96,6 +97,7 @@ impl Chain {
             self.impulse = (cfg.impulse.clone(), read.map(|wav| Convolver::new(&wav, self.rate)));
         }
         self.stereo.set(&cfg.stereo);
+        self.scenes.set(cfg.stereo.scene);
         self.reverb.set(cfg.stereo.reverb);
         let tempo = tempo_of(cfg);
         let wanted = (tempo - 1.0).abs() > 1e-6;
@@ -116,6 +118,7 @@ impl Chain {
                 convolver.process(&mut samples);
             }
             self.stereo.process(&mut samples);
+            self.scenes.process(&mut samples);
             self.reverb.process(&mut samples);
         }
         match self.stretch.as_mut() {
@@ -142,6 +145,7 @@ impl Chain {
             convolver.reset();
         }
         self.stereo.reset();
+        self.scenes.reset();
         self.reverb.reset();
         if let Some(stretch) = self.stretch.as_mut() {
             stretch.reset();

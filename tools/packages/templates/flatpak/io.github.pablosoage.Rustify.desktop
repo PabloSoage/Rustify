@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Rustify
+Comment=Music player over your Spotify library
+Exec=rustify %u
+Icon=io.github.pablosoage.Rustify
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+MimeType=x-scheme-handler/rustify;
+StartupWMClass=com-varuna-rustify-desktop-MainKt

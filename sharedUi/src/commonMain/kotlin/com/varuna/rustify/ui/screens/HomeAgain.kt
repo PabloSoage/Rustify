@@ -52,6 +52,8 @@ import com.varuna.rustify.ui.resources.home_local_music
 import com.varuna.rustify.ui.resources.home_mix_discoveries
 import com.varuna.rustify.ui.resources.home_mix_forgotten
 import com.varuna.rustify.ui.resources.home_mix_this_week
+import com.varuna.rustify.ui.resources.home_this_day
+import com.varuna.rustify.ui.resources.home_this_day_one
 import com.varuna.rustify.ui.resources.home_mix_yours
 import com.varuna.rustify.ui.resources.home_mixes
 import com.varuna.rustify.ui.resources.home_moment_0
@@ -60,6 +62,7 @@ import com.varuna.rustify.ui.resources.home_moment_2
 import com.varuna.rustify.ui.resources.home_moment_3
 import com.varuna.rustify.ui.resources.library_tab_liked_tracks
 import com.varuna.rustify.ui.resources.sounds_home
+import com.varuna.rustify.ui.theme.tone
 import org.jetbrains.compose.resources.stringResource
 
 /** What Home's own rows open: everything in them comes from the history on this device. */
@@ -105,7 +108,7 @@ fun QuickAccess(shortcuts: List<ListenAgain.Shortcut>, actions: HomeAgainActions
 @Composable
 fun AskForSound(onClick: () -> Unit) {
     Row(
-        Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color(0xFF2A2A2A))
+        Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(tone(0x2A))
             .clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -118,7 +121,7 @@ fun AskForSound(onClick: () -> Unit) {
 @Composable
 private fun QuickTile(tile: Tile, modifier: Modifier) {
     Row(
-        modifier.height(56.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF2A2A2A)).clickable(onClick = tile.open),
+        modifier.height(56.dp).clip(RoundedCornerShape(6.dp)).background(tone(0x2A)).clickable(onClick = tile.open),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (tile.icon != null) {
@@ -159,7 +162,7 @@ fun ListenAgainRow(songs: List<PlayEvent>, actions: HomeAgainActions) {
                         model = song.imageUrl.ifBlank { null },
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(120.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF2A2A2A)),
+                        modifier = Modifier.size(120.dp).clip(RoundedCornerShape(8.dp)).background(tone(0x2A)),
                     )
                     Text(
                         song.trackName, color = Color.White, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -187,7 +190,7 @@ fun MixesRow(mixes: HomeMixes.Mixes, actions: HomeAgainActions) {
         stringResource(Res.string.home_mix_this_week, mixes.thisWeekSince.toInt()) to mixes.thisWeek,
         stringResource(Res.string.home_mix_forgotten) to mixes.forgotten,
         stringResource(Res.string.home_mix_discoveries) to mixes.discoveries,
-    )
+    ).plus(mixes.thisDay.map { day -> (if (day.years == 1) stringResource(Res.string.home_this_day_one) else stringResource(Res.string.home_this_day, day.years)) to day.songs })
         .filter { it.second.isNotEmpty() }
     if (shown.isEmpty()) return
     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
@@ -200,7 +203,7 @@ fun MixesRow(mixes: HomeMixes.Mixes, actions: HomeAgainActions) {
             itemsIndexed(shown) { _, (title, tracks) ->
                 Column(Modifier.width(150.dp).clickable { actions.onPlayTracks(tracks) }) {
                     val covers = tracks.distinctBy { it.artists.firstOrNull()?.name }.mapNotNull { it.album?.images?.firstOrNull()?.url?.ifBlank { null } }.distinct().take(4)
-                    Column(Modifier.size(150.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF2A2A2A))) {
+                    Column(Modifier.size(150.dp).clip(RoundedCornerShape(8.dp)).background(tone(0x2A))) {
                         covers.chunked(2).take(2).forEach { pair ->
                             Row { pair.forEach { AsyncImage(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(75.dp)) } }
                         }

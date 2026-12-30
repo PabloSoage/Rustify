@@ -32,6 +32,7 @@ import com.varuna.rustify.platform.KeyValueStore
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.ui.theme.AppBackground
+import com.varuna.rustify.ui.theme.tone
 import org.jetbrains.compose.resources.stringResource
 
 /** Whether the first run was answered: once, with an account or without. */
@@ -112,7 +113,7 @@ fun OnboardingScreen(
 /** A service and its account: what connecting brings, or whose it is once connected. */
 @Composable
 private fun Service(name: String, brings: String, connectedAs: String?, busy: Boolean, problem: String?, onConnect: () -> Unit) {
-    Column(Modifier.fillMaxWidth().background(Color(0xFF1E1E1E), RoundedCornerShape(12.dp)).padding(20.dp)) {
+    Column(Modifier.fillMaxWidth().background(tone(0x1E), RoundedCornerShape(12.dp)).padding(20.dp)) {
         Text(name, color = Color.White, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
         Spacer(Modifier.height(6.dp))
         Text(brings, color = Color.LightGray, fontSize = 13.sp)

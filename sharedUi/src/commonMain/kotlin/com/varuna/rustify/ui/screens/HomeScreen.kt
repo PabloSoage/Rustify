@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.Radio
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -59,6 +60,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import com.varuna.rustify.ui.theme.tone
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -66,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.varuna.rustify.ui.resources.*
+import com.varuna.rustify.engine.PrivateSession
 import com.varuna.rustify.bridge.BrowseSection
 import com.varuna.rustify.bridge.BrowseSectionItem
 import com.varuna.rustify.bridge.FeedProvider
@@ -124,7 +127,7 @@ fun HomeScreen(
     youtube: HomeYouTube? = null,
 ) {
     val darkBackground = AppBackground
-    val gradientColor = Color(0xFF2E2E2E)
+    val gradientColor = tone(0x2E)
 
     Box(modifier = modifier.fillMaxSize().background(darkBackground)) {
         // Aesthetic Top Gradient Background
@@ -209,6 +212,8 @@ fun HomeScreen(
                         val jamLabel = stringResource(Res.string.jam_title)
                         val devicesLabel = stringResource(Res.string.my_devices)
                         val friendsLabel = stringResource(Res.string.friends)
+                        val privateLabel = stringResource(Res.string.private_session)
+                        val unseen by PrivateSession.on.collectAsState()
                         val friends by com.varuna.rustify.friends.Friends.ui.collectAsState()
 
                         // Hamburger icon opens a small context menu, with icons and labels
@@ -243,6 +248,7 @@ fun HomeScreen(
                                 AppMenuItem(toolsLabel, Icons.Default.Construction) { menuOpen = false; onToolsClick() }
                                 AppMenuItem(webPlayerLabel, Icons.Default.Public) { menuOpen = false; onWebPlayerClick() }
                                 AppMenuDivider()
+                                AppMenuItem(privateLabel, Icons.Default.VisibilityOff, chosen = unseen) { menuOpen = false; PrivateSession.set(!unseen) }
                                 AppMenuItem(settingsLabel, Icons.Default.Settings) { menuOpen = false; onSettingsClick() }
                             }
                         }
@@ -473,7 +479,7 @@ private fun ConnectCard(title: String, body: String, action: String, onClick: ()
         modifier = Modifier
             .fillMaxWidth()
             .padding(16.dp)
-            .background(Color(0xFF1E1E1E), androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+            .background(tone(0x1E), androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
             .padding(20.dp)
     ) {
         Text(title, color = Color.White, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
@@ -492,7 +498,7 @@ private fun OfflineNotice(showingCached: Boolean, detail: String, onRetry: () ->
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
-            .background(Color(0xFF2A2A2A), androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+            .background(tone(0x2A), androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -611,7 +617,7 @@ fun ContinueListeningRow(
                             modifier = Modifier
                                 .size(140.dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(Color(0xFF2A2A2A))
+                                .background(tone(0x2A))
                         )
                         if (resumingId == session.id) {
                             Box(

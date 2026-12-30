@@ -97,6 +97,7 @@ import com.varuna.rustify.ui.PlatformBackHandler
 import com.varuna.rustify.ui.components.soundWord
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.ui.theme.AccentColor
+import com.varuna.rustify.ui.theme.tone
 import com.varuna.rustify.ui.toast
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -431,7 +432,7 @@ private fun Cover(scene: SoundsScene, i: Int, middle: Boolean, named: Boolean) {
             alpha = appears.value * out[SoundsScene.SOLID]
         },
     ) {
-        Box(Modifier.fillMaxSize().clip(shape).background(Color(0xFF242424)).border(1.5.dp, if (middle) Color.White else colourOf(song.region), shape), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().clip(shape).background(tone(0x24)).border(1.5.dp, if (middle) Color.White else colourOf(song.region), shape), contentAlignment = Alignment.Center) {
             Icon(Icons.Default.MusicNote, contentDescription = null, tint = colourOf(song.region))
             coil3.compose.AsyncImage(song.song.imageUrl, contentDescription = song.song.trackName.takeIf { !named }, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }
@@ -468,7 +469,7 @@ private fun Regions(map: SoundsMap, names: List<String>, open: Int?, onOpen: (In
         map.regions.indices.filter { map.regions[it].songs > 0 && names[it].isNotEmpty() }.sortedByDescending { map.regions[it].songs }.forEach { r ->
             val go = stringResource(Res.string.sounds_map_go, names[r])
             Row(
-                Modifier.clip(CircleShape).background(if (r == open) colourOf(r).copy(alpha = 0.3f) else Color(0xFF1C1C1C))
+                Modifier.clip(CircleShape).background(if (r == open) colourOf(r).copy(alpha = 0.3f) else tone(0x1C))
                     .clickable(onClickLabel = go) { onOpen(r) }.padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -483,7 +484,7 @@ private fun Regions(map: SoundsMap, names: List<String>, open: Int?, onOpen: (In
 private fun SongCard(one: MapSong, onClose: () -> Unit, onPlay: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            coil3.compose.AsyncImage(one.song.imageUrl, contentDescription = null, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF282828)))
+            coil3.compose.AsyncImage(one.song.imageUrl, contentDescription = null, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)).background(tone(0x28)))
             Column(Modifier.weight(1f)) {
                 Text(one.song.trackName, color = Color.White, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val more = listOfNotNull(

@@ -86,7 +86,7 @@ class EngineModelsTest {
             ),
             autoEq = AutoEqConfig(enabled = true, peq = "Preamp: -6.1 dB", bands = listOf(GraphicBand(25f, -1.5f))),
             level = LevelConfig(normalize = false, replayGain = ReplayGainMode.ALBUM, preampDb = 2f),
-            stereo = StereoConfig(balance = -40, mono = true, crossfeed = true, voiceReduction = true, width = 1.5f, reverb = 0.4f, ears = listOf(List(6) { 0f }, listOf(0f, 0f, 1f, 2f, 3f, 0f))),
+            stereo = StereoConfig(balance = -40, mono = true, crossfeed = true, voiceReduction = true, width = 1.5f, reverb = 0.4f, scene = SceneKind.LOFI, ears = listOf(List(6) { 0f }, listOf(0f, 0f, 1f, 2f, 3f, 0f))),
             impulse = "/x/room.wav",
             fades = FadeConfig(pauseMs = 300, betweenSongsMs = 4000, crossfadeMs = 6000),
             speed = 1.25f,
@@ -104,8 +104,8 @@ class EngineModelsTest {
     private companion object {
         // The same strings as DEFAULT_EFFECTS_JSON, FULL_EFFECTS_JSON and the replay gain load in
         // core_engine/src/engine/tests.rs.
-        const val DEFAULT_EFFECTS = """{"eq":{"enabled":false,"preampDb":0.0,"bands":[]},"autoEq":{"enabled":false,"peq":"","bands":[]},"level":{"normalize":true,"replayGain":"auto","preampDb":4.0},"stereo":{"balance":0,"mono":false,"crossfeed":false,"voiceReduction":false,"width":1.0,"reverb":0.0,"ears":[[0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0]]},"impulse":"","fades":{"pauseMs":0,"betweenSongsMs":0,"crossfadeMs":0},"speed":1.0,"pitchSemitones":0.0,"skipSilence":false,"voice":0.0,"drums":1.0,"bass":1.0,"others":1.0}"""
-        const val FULL_EFFECTS = """{"eq":{"enabled":true,"preampDb":-3.0,"bands":[{"kind":"lowShelf","freqHz":60.0,"gainDb":4.5,"q":0.7},{"kind":"peak","freqHz":910.0,"gainDb":-2.0,"q":0.96},{"kind":"highShelf","freqHz":14000.0,"gainDb":3.0,"q":0.7}]},"autoEq":{"enabled":true,"peq":"Preamp: -6.1 dB","bands":[{"cutoffHz":25.0,"gainDb":-1.5}]},"level":{"normalize":false,"replayGain":"album","preampDb":2.0},"stereo":{"balance":-40,"mono":true,"crossfeed":true,"voiceReduction":true,"width":1.5,"reverb":0.4,"ears":[[0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,2.0,3.0,0.0]]},"impulse":"/x/room.wav","fades":{"pauseMs":300,"betweenSongsMs":4000,"crossfadeMs":6000},"speed":1.25,"pitchSemitones":-2.0,"skipSilence":true,"voice":0.25,"drums":0.5,"bass":0.75,"others":0.125}"""
+        const val DEFAULT_EFFECTS = """{"eq":{"enabled":false,"preampDb":0.0,"bands":[]},"autoEq":{"enabled":false,"peq":"","bands":[]},"level":{"normalize":true,"replayGain":"auto","preampDb":4.0},"stereo":{"balance":0,"mono":false,"crossfeed":false,"voiceReduction":false,"width":1.0,"reverb":0.0,"scene":"none","ears":[[0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0]]},"impulse":"","fades":{"pauseMs":0,"betweenSongsMs":0,"crossfadeMs":0},"speed":1.0,"pitchSemitones":0.0,"skipSilence":false,"voice":0.0,"drums":1.0,"bass":1.0,"others":1.0}"""
+        const val FULL_EFFECTS = """{"eq":{"enabled":true,"preampDb":-3.0,"bands":[{"kind":"lowShelf","freqHz":60.0,"gainDb":4.5,"q":0.7},{"kind":"peak","freqHz":910.0,"gainDb":-2.0,"q":0.96},{"kind":"highShelf","freqHz":14000.0,"gainDb":3.0,"q":0.7}]},"autoEq":{"enabled":true,"peq":"Preamp: -6.1 dB","bands":[{"cutoffHz":25.0,"gainDb":-1.5}]},"level":{"normalize":false,"replayGain":"album","preampDb":2.0},"stereo":{"balance":-40,"mono":true,"crossfeed":true,"voiceReduction":true,"width":1.5,"reverb":0.4,"scene":"lofi","ears":[[0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,1.0,2.0,3.0,0.0]]},"impulse":"/x/room.wav","fades":{"pauseMs":300,"betweenSongsMs":4000,"crossfadeMs":6000},"speed":1.25,"pitchSemitones":-2.0,"skipSilence":true,"voice":0.25,"drums":0.5,"bass":0.75,"others":0.125}"""
         const val LOAD_WITH_REPLAY_GAIN = """{"type":"load","token":4,"uri":"/music/a.flac","startMs":0,"gainDb":0.0,"play":false,"replayGain":{"trackGainDb":-7.5,"albumGainDb":-6.0,"trackPeak":0.98},"albumRun":true}"""
     }
 }

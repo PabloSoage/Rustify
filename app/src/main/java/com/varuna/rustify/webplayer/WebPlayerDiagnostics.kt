@@ -72,7 +72,7 @@ object WebPlayerDiagnostics {
         steps += Step(
             R.string.wp_test_step_webview,
             echo == "ok",
-            "${if (userAgent.contains("Windows")) "desktop UA" else "mobile UA"} · ${url.take(60)}"
+            "WebView ${webViewVersion(context)} · ${if (userAgent.contains("Windows")) "desktop UA" else "mobile UA"} · ${url.take(60)}"
         )
         // 2. Filtering. Not fatal — playback works unfiltered, there are just ads.
         val filters = runCatching { AdblockFilters.ensureLoaded(context) }.getOrDefault(false)
@@ -134,6 +134,10 @@ object WebPlayerDiagnostics {
             // On success too: passing is now decided from an element that may be detached, one of
             // several, or a silent placeholder, so the evidence goes next to the verdict.
             if (heard.isBlank()) media else "$heard · $media"
+        } else if (WebPlayerController.state.value.refused) {
+            context.getString(R.string.web_player_refused)
+        } else if (WebPlayerController.crashed) {
+            context.getString(R.string.wp_test_crashed, webViewVersion(context))
         } else buildString {
             append(WebPlayerController.lastPlayAttempt ?: "play never attempted")
             append(" · ")
@@ -168,6 +172,9 @@ object WebPlayerDiagnostics {
 
         return steps
     }
+
+    private fun webViewVersion(context: Context): String =
+        runCatching { androidx.webkit.WebViewCompat.getCurrentWebViewPackage(context)?.versionName }.getOrNull() ?: "?"
 
     /**
      * `requestMediaKeySystemAccess` is a promise, and `evaluateJavascript` cannot await one, so the

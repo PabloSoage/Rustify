@@ -17,6 +17,8 @@ import platform.Foundation.NSFileHandle
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSFileModificationDate
 import platform.Foundation.NSFileSize
+import platform.Foundation.NSFileSystemFreeSize
+import platform.Foundation.NSNumber
 import platform.Foundation.NSString
 import platform.Foundation.NSURL
 import platform.Foundation.NSUTF8StringEncoding
@@ -129,3 +131,6 @@ actual fun AppFile.fileUri(): String = NSURL.fileURLWithPath(path).absoluteStrin
 
 actual fun appFileOfUri(uri: String): AppFile? =
     if (uri.startsWith("file:")) NSURL.URLWithString(uri)?.path?.let { AppFile(it) } else null
+
+actual fun AppFile.freeBytes(): Long? =
+    (files.attributesOfFileSystemForPath(path, null)?.get(NSFileSystemFreeSize) as? NSNumber)?.longLongValue

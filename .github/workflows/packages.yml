@@ -1,0 +1,203 @@
+# The recipes of a published version for each place that has packages (tools/packages), made, built and tried; and published
+# only where the owner has left a key for it. Without keys it leaves them as files of the run.
+name: packages
+
+on:
+  release:
+    types: [published]
+  push:
+    branches: ['release/**']
+    paths: ['tools/packages/**', '.github/workflows/packages.yml']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published version to take, as v6.3.0-beta (empty for the latest)
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  recipes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      tag: ${{ steps.make.outputs.tag }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - id: make
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASKED: ${{ inputs.tag || github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          tag="${ASKED:-$(gh release view --json tagName --jq .tagName)}"
+          gh release download "$tag" -D got -p SHA256SUMS.txt -p 'rustify-server-*.tar.gz'
+          python3 tools/packages/recipes.py "$tag" got/SHA256SUMS.txt out --wheels got
+          mkdir -p out/nix && cp tools/packages/nix/release.json out/nix/
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      # The wheel, as somebody would use it.
+      - run: |
+          set -euo pipefail
+          python3 -m venv venv
+          venv/bin/pip install --no-index out/pip/*x86_64*.whl
+          RUSTIFY_DATA_DIR="$PWD/data" venv/bin/rustify-server & sleep 5
+          curl -fsS http://127.0.0.1:8484/healthz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: recipes
+          path: out/
+          include-hidden-files: true
+          if-no-files-found: error
+
+  flatpak:
+    needs: recipes
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: recipes
+      - run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq flatpak flatpak-builder appstream xvfb
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          cd flatpak
+          appstreamcli validate --no-net io.github.pablosoage.Rustify.metainfo.xml
+          flatpak-builder --user --install-deps-from=flathub --force-clean --disable-rofiles-fuse --repo=repo --install built io.github.pablosoage.Rustify.yml
+          # It has to be there still after a while, and not have fallen.
+          code=0; timeout 40 dbus-run-session -- xvfb-run -a flatpak run io.github.pablosoage.Rustify > said.txt 2>&1 || code=$?
+          { grep -v '^[[:space:]]*at ' said.txt || true; } | tail -30; [ "$code" = 124 ]
+          flatpak build-bundle repo Rustify.flatpak io.github.pablosoage.Rustify --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: flatpak
+          path: flatpak/Rustify.flatpak
+          if-no-files-found: error
+
+  snap:
+    needs: recipes
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      KEY: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: recipes
+      - id: build
+        uses: snapcore/action-build@3bdaa03e1ba6bf59a65f84a751d943d549a54e79 # v1.3.0
+        with:
+          path: snap
+      - env:
+          SNAP: ${{ steps.build.outputs.snap }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb
+          sudo snap install --dangerous "$SNAP"
+          # A snap only starts inside somebody's session, and a runner's own is a service.
+          sudo loginctl enable-linger "$USER"
+          export XDG_RUNTIME_DIR="/run/user/$(id -u)" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id -u)/bus"
+          code=0; systemd-run --user --pipe --wait --collect xvfb-run -a timeout 60 snap run rustify > said.txt 2>&1 || code=$?
+          { grep -v '^[[:space:]]*at ' said.txt || true; } | tail -30; [ "$code" = 124 ]
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: snap
+          path: ${{ steps.build.outputs.snap }}
+          if-no-files-found: error
+      - if: github.event_name == 'release' && env.KEY != ''
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+          SNAP: ${{ steps.build.outputs.snap }}
+        run: sudo -E snapcraft upload "$SNAP" --release=stable
+
+  arch:
+    needs: recipes
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      KEY: ${{ secrets.AUR_SSH_KEY }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: recipes
+      - run: |
+          docker run --rm -v "$PWD/aur:/aur:ro" archlinux:latest bash -c '
+            set -e
+            pacman -Syu --noconfirm --needed base-devel xorg-server-xvfb > /dev/null
+            useradd -m b; echo "b ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
+            cp -r /aur /home/b/p; chown -R b /home/b/p; cd /home/b/p
+            sudo -u b makepkg -si --noconfirm
+            sudo -u b makepkg --printsrcinfo | diff - .SRCINFO
+            code=0; sudo -u b timeout 40 xvfb-run -a rustify || code=$?; [ "$code" = 124 ]'
+      - if: github.event_name == 'release' && env.KEY != ''
+        env:
+          TAG: ${{ needs.recipes.outputs.tag }}
+        run: |
+          set -euo pipefail
+          umask 077; printf '%s\n' "$KEY" > key
+          # The AUR's own, as its web page says it.
+          echo 'aur.archlinux.org ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEuBKrPzbawxA/k2g6NcyV5jmqwJ2s+zpgZGZ7tpLIcN' > hosts
+          export GIT_SSH_COMMAND="ssh -i $PWD/key -o UserKnownHostsFile=$PWD/hosts"
+          git clone ssh://aur@aur.archlinux.org/rustify-bin.git there
+          cp aur/PKGBUILD aur/.SRCINFO aur/rustify.desktop there/
+          cd there
+          git add -A
+          git diff --cached --quiet && exit 0
+          git -c user.name="Pablo Soage" -c user.email="PabloSoage@users.noreply.github.com" commit -qm "$TAG"
+          git push origin HEAD:master
+
+  windows:
+    needs: recipes
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      CHOCO_KEY: ${{ secrets.CHOCOLATEY_API_KEY }}
+      WINGET_KEY: ${{ secrets.WINGET_TOKEN }}
+      TAG: ${{ needs.recipes.outputs.tag }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: recipes
+      - name: Chocolatey
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Set-Location chocolatey
+          choco pack; if ($LASTEXITCODE) { exit 1 }
+          choco install rustify --source . --yes --no-progress; if ($LASTEXITCODE) { exit 1 }
+          $exe = Get-ChildItem "$env:LOCALAPPDATA", $env:ProgramFiles -Recurse -Filter Rustify.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { throw 'It is not installed' }
+          $exe.FullName
+          choco uninstall rustify --yes; if ($LASTEXITCODE) { exit 1 }
+      - if: github.event_name == 'release' && env.CHOCO_KEY != ''
+        shell: pwsh
+        run: choco push (Get-Item chocolatey\rustify.*.nupkg).FullName --source https://push.chocolatey.org/ --api-key $env:CHOCO_KEY
+      # A pull request to microsoft/winget-pkgs, from the fork of whoever the key is of.
+      - if: github.event_name == 'release' && env.WINGET_KEY != ''
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
+          .\wingetcreate.exe submit --token $env:WINGET_KEY --prtitle "PabloSoage.Rustify $env:TAG" winget
+
+  # PyPI asks for no key: it is told once, on its web page, that this workflow of this repository is the one that publishes.
+  pypi:
+    needs: recipes
+    if: github.event_name == 'release' && vars.PUBLISH_PYPI == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: recipes
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: pip/

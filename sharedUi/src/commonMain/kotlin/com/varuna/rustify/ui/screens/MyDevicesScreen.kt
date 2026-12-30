@@ -68,6 +68,9 @@ import com.varuna.rustify.ui.AppPlatform
 import com.varuna.rustify.ui.LocalAppPlatform
 import com.varuna.rustify.ui.LocalAppServices
 import com.varuna.rustify.ui.resources.Res
+import com.varuna.rustify.ui.resources.devices_home
+import com.varuna.rustify.ui.resources.devices_home_desc
+import com.varuna.rustify.ui.resources.devices_home_none
 import com.varuna.rustify.ui.resources.my_devices
 import com.varuna.rustify.ui.resources.my_devices_bring
 import com.varuna.rustify.ui.resources.my_devices_close
@@ -94,6 +97,7 @@ import com.varuna.rustify.ui.resources.my_devices_together
 import com.varuna.rustify.ui.resources.my_devices_together_on
 import com.varuna.rustify.ui.resources.my_devices_together_stop
 import com.varuna.rustify.ui.resources.my_devices_waiting
+import com.varuna.rustify.ui.theme.tone
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -152,6 +156,18 @@ private fun DevicesSwitch() {
         checked = ui.on,
         onChange = { on -> scope.launch { MyDevices.setOn(on) } },
     )
+    // A page is where its server is, and not where whoever reads it is.
+    if (ui.on && platform.kind != com.varuna.rustify.ui.AppPlatform.Kind.WEB) {
+        var home by remember { mutableStateOf(MyDevices.home()) }
+        val there = (ui.others.map { it.id to it.name } + listOfNotNull(home)).distinctBy { it.first }
+        if (there.isNotEmpty()) {
+            SettingChoice(stringResource(Res.string.devices_home), listOf(null to stringResource(Res.string.devices_home_none)) + there.map { it.first to it.second }, home?.first) { id ->
+                home = there.firstOrNull { it.first == id }
+                MyDevices.setHome(home)
+            }
+            Hint(stringResource(Res.string.devices_home_desc))
+        }
+    }
     if (ui.on && ui.others.isEmpty()) {
         Spacer(Modifier.height(8.dp))
         Hint(stringResource(Res.string.my_devices_next))
@@ -221,7 +237,7 @@ private fun DeviceCard(d: DeviceStatus, ui: MyDevices.Ui) {
         value = currentTimeMillis()
     }
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF242424)), shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = tone(0x24)), shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
     ) {
         Column(Modifier.padding(14.dp)) {
@@ -291,7 +307,7 @@ fun PlayingElsewhereNotice() {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
-            .background(Color(0xFF2A2A2A), RoundedCornerShape(10.dp))
+            .background(tone(0x2A), RoundedCornerShape(10.dp))
             .clickable { open = true }.padding(start = 14.dp),
     ) {
         Icon(Icons.Default.Devices, contentDescription = null, tint = Green, modifier = Modifier.size(18.dp))

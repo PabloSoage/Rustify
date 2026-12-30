@@ -126,19 +126,6 @@ impl Default for EqBand {
     }
 }
 
-/// The three RBJ cookbook shapes AutoEq uses too. `lowshelf`/`highshelf` (how `autoeq::Kind`
-/// spells them) are read as well.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum FilterKind {
-    #[default]
-    Peak,
-    #[serde(alias = "lowshelf")]
-    LowShelf,
-    #[serde(alias = "highshelf")]
-    HighShelf,
-}
-
 impl From<autoeq::Kind> for FilterKind {
     fn from(kind: autoeq::Kind) -> Self {
         match kind {
@@ -218,6 +205,8 @@ pub struct StereoConfig {
     pub width: f32,
     /// A room around the music: 0 none, 1 a cathedral ([`Reverb`]).
     pub reverb: f32,
+    /// The music as heard somewhere else ([`Scenes`]).
+    pub scene: SceneKind,
     /// What each ear needs at [`EAR_HZ`], in dB, by the hearing test: left, right.
     pub ears: [[f32; 6]; 2],
 }
@@ -234,6 +223,7 @@ impl Default for StereoConfig {
             voice_reduction: false,
             width: 1.0,
             reverb: 0.0,
+            scene: SceneKind::None,
             ears: [[0.0; 6]; 2],
         }
     }

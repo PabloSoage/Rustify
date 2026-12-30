@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay5
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,6 +45,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.varuna.rustify.ui.playPauseLabel
 import com.varuna.rustify.bridge.FullTrack
+import com.varuna.rustify.bridge.LrcLibProvider
 import com.varuna.rustify.bridge.LyricTiming
 import com.varuna.rustify.bridge.LyricsChain
 import com.varuna.rustify.bridge.LyricsResult
@@ -95,13 +97,43 @@ internal fun LyricsTimer(track: FullTrack, lyrics: LyricsResult?, player: Player
             }
         }
     }
+    // What was asked to be published, while it is being confirmed; and whether it is on its way.
+    var giving by remember { mutableStateOf<LyricsResult?>(null) }
+    var sending by remember { mutableStateOf(false) }
+    giving?.let { given ->
+        AlertDialog(
+            onDismissRequest = { giving = null },
+            title = { Text(stringResource(Res.string.lyrics_give)) },
+            text = { Text(stringResource(Res.string.lyrics_give_what, track.name, artist)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    giving = null
+                    sending = true
+                    scope.launch {
+                        try {
+                            LrcLibProvider.publish(track.name, artist, track.album?.name.orEmpty(), track.durationMs / 1000, given)
+                            platform.toast(Res.string.lyrics_give_done)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Log.w("LyricsTimer", "not published", e)
+                            platform.toast("LRCLIB: ${e.message}")
+                        } finally {
+                            sending = false
+                        }
+                    }
+                }) { Text(stringResource(Res.string.lyrics_give_yes)) }
+            },
+            dismissButton = { TextButton(onClick = { giving = null }) { Text(stringResource(Res.string.update_cancel)) } },
+        )
+    }
     val export = rememberSaveTextFile("application/octet-stream") { result ->
         if (result != null) platform.toast(if (result.isSuccess) Res.string.m3u_exported else Res.string.m3u_export_failed)
     }
 
     Dialog(onDismissRequest = { if (timing != null) timing = null else onDismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
         Column(
-            Modifier.fillMaxSize().background(Color(0xFF121212)).safeDrawingPadding().imePadding().padding(16.dp),
+            Modifier.fillMaxSize().background(com.varuna.rustify.ui.theme.AppBackground).safeDrawingPadding().imePadding().padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -159,6 +191,9 @@ internal fun LyricsTimer(track: FullTrack, lyrics: LyricsResult?, player: Player
                     TextButton(enabled = now.isDone, onClick = {
                         export("${"$artist - ${track.name}".replace(Regex("[\\\\/:*?\"<>|]"), "_")}.lrc") { now.result().toLrc(track.name, artist) }
                     }) { Text(".lrc") }
+                    TextButton(enabled = now.isDone && !sending && track.durationMs > 0 && artist.isNotBlank(), onClick = { giving = now.result() }) {
+                        Text(if (sending) "…" else "LRCLIB")
+                    }
                     Button(enabled = now.isDone, onClick = { leaveWith { now.result().also { chain.saveMine(trackId, track.name, artist, it) } } }) {
                         Text(if (now.isDone) stringResource(Res.string.lyrics_time_save) else "${now.timed}/${now.lines.size}")
                     }

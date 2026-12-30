@@ -28,6 +28,8 @@ data class SongWay(
     val eqPreset: Int? = null,
     /** Whether the equaliser was on, in what is kept to go back to. */
     val eqWasOn: Boolean? = null,
+    /** An effect, by its [com.varuna.rustify.engine.SceneKind.wire]. */
+    val scene: String? = null,
 )
 
 /** How somebody plays a song: kept with it, and set again when it is practised. */

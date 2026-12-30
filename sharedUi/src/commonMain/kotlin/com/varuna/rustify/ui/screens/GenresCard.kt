@@ -12,7 +12,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,11 +37,35 @@ import com.varuna.rustify.ui.resources.metrics_genres_desc
 import com.varuna.rustify.ui.resources.metrics_genres_failed
 import com.varuna.rustify.ui.resources.metrics_genres_none
 import com.varuna.rustify.ui.resources.metrics_genres_pending
+import com.varuna.rustify.ui.theme.tone
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 
 private const val K_GENRES = "metrics_genres"
 private val GREEN get() = AccentColor
+
+/**
+ * Asks for what is known, and then for two more at a time until [answer], which says how many are left, has none. MusicBrainz is
+ * busy at times: it is waited for, and false only when it says so several times running.
+ */
+internal suspend fun askInTurns(waitMs: Long = 8_000, answer: suspend (ask: Int) -> Int): Boolean {
+    var ask = 0
+    var failures = 0
+    while (true) {
+        try {
+            if (answer(ask) <= 0) return true
+            ask = 2
+            failures = 0
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("MusicBrainz", "not answered: ${e.message}")
+            if (++failures > 4) return false
+            delay(waitMs * failures)
+        }
+    }
+}
 
 /**
  * The genres of the period's most played [artists]. Off until switched on: MusicBrainz answers them, so
@@ -60,24 +83,12 @@ fun GenresCard(artists: List<TopRow>) {
         if (!on) return@LaunchedEffect
         failed = false
         val wanted = artists.map { it.name to it.plays }
-        try {
-            // First what is known, at once.
-            var ask = 0
-            do {
-                val answer = CoreRequests.topGenres(wanted, ask)
-                found = answer
-                ask = 2
-            } while (answer.pending > 0)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w("GenresCard", "the genres could not be read", e)
-            failed = true
-        }
+        // First what is known, at once.
+        failed = !askInTurns { ask -> CoreRequests.topGenres(wanted, ask).also { found = it }.pending }
     }
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
+        colors = CardDefaults.cardColors(containerColor = tone(0x1E)),
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -93,7 +104,7 @@ fun GenresCard(artists: List<TopRow>) {
                         on = it
                         prefs.putBoolean(K_GENRES, it)
                     },
-                    colors = SwitchDefaults.colors(checkedTrackColor = GREEN),
+                    colors = com.varuna.rustify.ui.theme.RustifySwitch.colors(),
                 )
             }
             if (!on) {
@@ -110,7 +121,7 @@ fun GenresCard(artists: List<TopRow>) {
                     )
                     Text("${genre.percent.toInt().coerceAtLeast(1)}%", color = Color.LightGray, fontSize = 13.sp)
                 }
-                Box(Modifier.fillMaxWidth().padding(top = 3.dp).height(5.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFF333333))) {
+                Box(Modifier.fillMaxWidth().padding(top = 3.dp).height(5.dp).clip(RoundedCornerShape(3.dp)).background(tone(0x33))) {
                     Box(Modifier.fillMaxWidth((genre.percent / most).toFloat().coerceIn(0.02f, 1f)).height(5.dp).background(GREEN))
                 }
             }

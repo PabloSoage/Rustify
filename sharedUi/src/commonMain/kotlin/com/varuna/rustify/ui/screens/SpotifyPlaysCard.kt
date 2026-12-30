@@ -9,7 +9,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,6 +42,7 @@ import com.varuna.rustify.ui.resources.ytm_plays_failed
 import com.varuna.rustify.ui.resources.ytm_plays_title
 import com.varuna.rustify.metrics.AccountPlays
 import com.varuna.rustify.metrics.YtmPlays
+import com.varuna.rustify.ui.theme.tone
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -105,7 +105,7 @@ private fun <S> PlaysCard(
     }
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
+        colors = CardDefaults.cardColors(containerColor = tone(0x1E)),
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -123,7 +123,7 @@ private fun <S> PlaysCard(
                         onSwitch(it)
                         if (it) syncNow()
                     },
-                    colors = SwitchDefaults.colors(checkedTrackColor = AccentColor),
+                    colors = com.varuna.rustify.ui.theme.RustifySwitch.colors(),
                 )
             }
             Text(stringResource(description), color = Color.Gray, fontSize = 12.sp)

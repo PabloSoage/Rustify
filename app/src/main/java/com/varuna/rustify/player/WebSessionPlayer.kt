@@ -1,6 +1,8 @@
 package com.varuna.rustify.player
 
+import androidx.media3.common.C
 import androidx.media3.common.ForwardingSimpleBasePlayer
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import com.google.common.util.concurrent.Futures
@@ -25,25 +27,41 @@ import com.varuna.rustify.webplayer.WebPlayerController
 @UnstableApi
 class WebSessionPlayer(
     delegate: Player,
-    private val isWebMode: () -> Boolean
+    private val isWebMode: () -> Boolean,
+    /** The song the page has. Asked of the queue: the phone's own player may hold nothing at all, and then nothing was shown (6.3). */
+    private val item: () -> MediaItem?
 ) : ForwardingSimpleBasePlayer(delegate) {
 
     override fun getState(): State {
         val base = super.getState()
         if (!isWebMode()) return base
-        // SimpleBasePlayer asserts that a non-IDLE state has a non-empty playlist. AudioPlayerService
-        // publishes a metadata-only MediaItem when web playback starts, but until it does the timeline
-        // can be empty — report the delegate's state unchanged rather than trip the assertion.
-        if (base.timeline.isEmpty()) return base
+        val item = item() ?: return base
 
         val web = WebPlayerController.state.value
-        if (!web.available) return base
+        // Loading the next song it is still playing. Told otherwise, the service leaves the foreground between two songs, and
+        // with the screen off Android does not let it back.
+        val starting = !web.available
+        // The phone's player never prepares this item, so it knows neither its length nor that it can be sought in.
+        val shown = MediaItemData.Builder(item.mediaId)
+            .setMediaItem(item)
+            .setDurationUs(if (web.durationMs > 0) web.durationMs * 1000 else C.TIME_UNSET)
+            .setIsSeekable(true)
+            .build()
 
         return base.buildUpon()
-            .setPlayWhenReady(web.isPlaying, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
-            .setPlaybackState(Player.STATE_READY)
+            .setPlaylist(listOf(shown))
+            .setCurrentMediaItemIndex(0)
+            .setAvailableCommands(
+                base.availableCommands.buildUpon().addAll(
+                    Player.COMMAND_PLAY_PAUSE, Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM,
+                    Player.COMMAND_SEEK_TO_NEXT, Player.COMMAND_SEEK_TO_PREVIOUS
+                ).build()
+            )
+            .setPlayWhenReady(starting || web.isPlaying, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
+            .setPlaybackState(if (starting) Player.STATE_BUFFERING else Player.STATE_READY)
+            .setPlayerError(null)
             .setContentPositionMs(web.positionMs)
-            .setIsLoading(false)
+            .setIsLoading(starting)
             .build()
     }
 

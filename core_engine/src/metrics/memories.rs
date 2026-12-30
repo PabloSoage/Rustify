@@ -28,6 +28,16 @@ pub struct Memories {
     /// The first year `this_week` has something of.
     pub since: i64,
     pub forgotten: Vec<Event>,
+    /// This very day of other years, the latest year first.
+    pub this_day: Vec<Day>,
+}
+
+/// What was heard one day, `years` ago.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Day {
+    pub years: i64,
+    pub songs: Vec<Event>,
 }
 
 struct Song<'a> {
@@ -83,7 +93,22 @@ pub fn compute(events: &[Event], now: i64, most: usize) -> Memories {
     let day = (now / DAY_MS) as u64;
     favourites.sort_by_key(|s| shuffled(&s.last.track_id, day));
     let forgotten = few_of_each(favourites.iter().map(|s| s.last), most);
-    Memories { this_week, since: since.map_or(0, super::year_of), forgotten }
+    Memories { this_week, since: since.map_or(0, super::year_of), forgotten, this_day: this_day(events, now, most) }
+}
+
+/// The same day of the calendar in the years before. The 29th of February is only that of the leap years.
+fn this_day(events: &[Event], now: i64, most: usize) -> Vec<Day> {
+    let date = |ms: i64| crate::calendar::civil_from_days(ms.div_euclid(DAY_MS));
+    let (year, month, day) = date(now);
+    let mut by: std::collections::BTreeMap<i64, Vec<&Event>> = std::collections::BTreeMap::new();
+    for e in events {
+        let (y, m, d) = date(e.started_at);
+        if y < year && (m, d) == (month, day) {
+            by.entry(year - y).or_default().push(e);
+        }
+    }
+    let days = by.into_iter().map(|(years, heard)| Day { years, songs: few_of_each(songs(heard.into_iter()).iter().map(|s| s.last), most) });
+    days.filter(|d| !d.songs.is_empty()).collect()
 }
 
 /// FNV-1a: only has to look arbitrary, and be the same on every platform.
@@ -167,6 +192,14 @@ mod tests {
         assert_eq!(ids(&m.this_week), ["two years", "last year"]);
         assert_eq!(m.since, super::super::year_of(NOW - 730 * DAY_MS));
         assert_eq!(compute(&events[..1], NOW, 10), Memories::default());
+    }
+
+    #[test]
+    fn this_day_is_the_very_date_a_year_at_a_time() {
+        // NOW is the 15th of January of 2027; 2024 was a leap year.
+        let events = [play("today", "a", 0), play("2026", "b", 365), play("the day before", "c", 366), play("2024", "d", 1096), play("2024 too", "e", 1096)];
+        let days = compute(&events, NOW, 10).this_day;
+        assert_eq!(days.iter().map(|d| (d.years, d.songs.len())).collect::<Vec<_>>(), [(1, 1), (3, 2)]);
     }
 
     #[test]

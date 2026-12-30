@@ -25,6 +25,8 @@ import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.TrackRef
 import com.varuna.rustify.player.PlayerController
 import com.varuna.rustify.ui.AppPlatform
+import com.varuna.rustify.ui.LocalAppPlatform
+import com.varuna.rustify.ui.LocalAppServices
 import com.varuna.rustify.ui.ShellHost
 import com.varuna.rustify.ui.appFileAt
 import com.varuna.rustify.ui.child
@@ -37,6 +39,10 @@ import org.jetbrains.compose.resources.stringResource
 
 /** What not everybody looks for, each on a page of its own. */
 enum class Tool(val title: StringResource, val what: StringResource, val icon: ImageVector) {
+    DISCOVER(Res.string.discover, Res.string.discover_what, Icons.Default.SwipeUp),
+    RADIO(Res.string.own_radio, Res.string.own_radio_what, Icons.Default.Radio),
+    RULES(Res.string.rules, Res.string.rules_what, Icons.Default.Schedule),
+    SUITCASE(Res.string.suitcase, Res.string.suitcase_what, Icons.Default.Luggage),
     CADENCE(Res.string.cadence, Res.string.cadence_what, Icons.AutoMirrored.Filled.DirectionsRun),
     NOISE(Res.string.noise, Res.string.noise_what, Icons.Default.Waves),
     HEARING(Res.string.hearing, Res.string.hearing_what, Icons.Default.Hearing),
@@ -53,12 +59,23 @@ enum class Tool(val title: StringResource, val what: StringResource, val icon: I
 
 @Composable
 fun ToolsScreen(tool: Tool?, host: ShellHost, bottomPadding: Dp) {
+    // Its pages are turned as the others are scrolled.
+    if (tool == Tool.DISCOVER) return Column(Modifier.fillMaxSize().background(AppBackground)) {
+        ToolBar(stringResource(tool.title), host.back)
+        Box(Modifier.weight(1f)) { DiscoverTool(host, bottomPadding) }
+    }
     ToolPage(stringResource(tool?.title ?: Res.string.tools), bottomPadding, host.back) {
         when (tool) {
             null -> SettingLinks {
                 SettingLink(stringResource(Res.string.car), Icons.Default.DirectionsCar, stringResource(Res.string.car_what)) { Overlays.car = true }
-                Tool.entries.forEach { SettingLink(stringResource(it.title), it.icon, stringResource(it.what)) { host.navigate(Screen.Tools(it)) } }
+                val packs = LocalAppPlatform.current.kind != AppPlatform.Kind.WEB
+                val rules = LocalAppServices.current.hasRules()
+                Tool.entries.filter { (it != Tool.RULES || rules) && (it != Tool.SUITCASE || packs) }.forEach { SettingLink(stringResource(it.title), it.icon, stringResource(it.what)) { host.navigate(Screen.Tools(it)) } }
             }
+            Tool.DISCOVER -> Unit
+            Tool.RADIO -> OwnRadioTool(host)
+            Tool.RULES -> RulesTool(host)
+            Tool.SUITCASE -> SuitcaseTool(host)
             Tool.CADENCE -> CadenceTool(host.player)
             Tool.TWINS -> TwinsTool(host.player)
             Tool.NOISE -> NoiseTool(host.player)
@@ -78,10 +95,7 @@ fun ToolsScreen(tool: Tool?, host: ShellHost, bottomPadding: Dp) {
 @Composable
 private fun ToolPage(title: String, bottomPadding: Dp, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().background(AppBackground)) {
-        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.settings_back), tint = Color.White) }
-            Text(title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        }
+        ToolBar(title, onBack)
         CompositionLocalProvider(LocalHintsWhole provides true) {
             Column(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).wrapContentWidth().widthIn(max = 752.dp).fillMaxWidth()
@@ -89,6 +103,14 @@ private fun ToolPage(title: String, bottomPadding: Dp, onBack: () -> Unit, conte
                 content = content,
             )
         }
+    }
+}
+
+@Composable
+private fun ToolBar(title: String, onBack: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.settings_back), tint = Color.White) }
+        Text(title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
     }
 }
 

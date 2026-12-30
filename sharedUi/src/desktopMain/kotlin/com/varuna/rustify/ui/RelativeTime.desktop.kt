@@ -17,3 +17,5 @@ actual fun relativeTimeSpan(epochMs: Long): String {
     else FormatStyle.SHORT.let(DateTimeFormatter::ofLocalizedDate)
     return at.format(format)
 }
+
+actual fun countryName(code: String): String = java.util.Locale.Builder().setRegion(code).build().displayCountry.ifBlank { code }

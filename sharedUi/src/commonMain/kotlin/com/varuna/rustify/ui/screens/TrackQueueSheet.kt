@@ -52,6 +52,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.varuna.rustify.ui.theme.tone
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import androidx.compose.ui.draw.clip
@@ -84,7 +85,7 @@ fun QueueBottomSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF1E1E1E),
+        containerColor = tone(0x1E),
         contentColor = Color.White
     ) {
         Column(
@@ -372,7 +373,7 @@ fun QueueBottomSheet(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .background(if (isDragging) Color(0xFF2A2A2A) else Color(0xFF1E1E1E))
+                                            .background(if (isDragging) tone(0x2A) else tone(0x1E))
                                             .clickable {
                                                 track.id?.let { id ->
                                                     // Pass the row's real position so tapping a repeated

@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.varuna.rustify.ui.theme.tone
 import kotlinx.coroutines.launch
 
 @Composable
@@ -148,7 +149,7 @@ fun VerticalScrollbarWithTooltip(
                         x = (-16).dp,
                         y = handleOffsetDp + (handleSize / 2) - 16.dp
                     )
-                    .background(Color(0xFF2E2E2E), RoundedCornerShape(8.dp))
+                    .background(tone(0x2E), RoundedCornerShape(8.dp))
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
                 Text(

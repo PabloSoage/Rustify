@@ -39,12 +39,16 @@ fn is_hangul(c: char) -> bool {
 /// Each line romanised, or `None` where there is nothing to romanise (already Latin, or a script this
 /// does not know).
 pub fn lines(lines: &[String]) -> Vec<Option<String>> {
+    let script = script(lines);
+    lines.iter().map(|l| line(l, script)).collect()
+}
+
+fn script(lines: &[String]) -> Script {
     let (kana, han) = lines.iter().flat_map(|l| l.chars()).fold((0usize, 0usize), |(k, h), c| {
         (k + usize::from(is_kana(c)), h + usize::from(is_han(c)))
     });
     // A Chinese lyric may quote a の; a Japanese one is mostly kana between its kanji.
-    let script = if kana > 0 && kana * 10 >= han { Script::Japanese } else { Script::Chinese };
-    lines.iter().map(|l| line(l, script)).collect()
+    if kana > 0 && kana * 10 >= han { Script::Japanese } else { Script::Chinese }
 }
 
 fn line(text: &str, script: Script) -> Option<String> {
@@ -194,7 +198,38 @@ const OPEN: &str = "“";
 /// A line as its kanji (and katakana, and anything else) each with the kana after it: the readings are the
 /// dictionary's, and where one word ends is worked out here, because it gives all the kana after a kanji
 /// as one word and turns 奪った into "ubatsuta".
-fn japanese(text: &str) -> String {
+/// Kanji at `at`, `len` long (in UTF-16 units, as the interface counts), and how they are said, in hiragana.
+#[derive(Debug, PartialEq, serde::Serialize)]
+pub struct Said {
+    pub at: usize,
+    pub len: usize,
+    pub say: String,
+}
+
+/// Furigana: what each run of kanji of each line says. Empty for every line of a song that is not Japanese.
+pub fn readings(lines: &[String]) -> Vec<Vec<Said>> {
+    let japanese = script(lines) == Script::Japanese;
+    let of = |line: &String| {
+        let mut at = 0;
+        let mut out = Vec::new();
+        for (head, tail) in pieces(line) {
+            let len = head.encode_utf16().count();
+            if head.chars().last().is_some_and(is_han) {
+                let say: String = reading(&head, &tail).split_whitespace().collect();
+                // A kanji the dictionary does not have comes back as it went.
+                if !say.is_empty() && !say.chars().any(is_han) {
+                    out.push(Said { at, len, say });
+                }
+            }
+            at += len + tail.encode_utf16().count();
+        }
+        out
+    };
+    lines.iter().map(|l| if japanese { of(l) } else { Vec::new() }).collect()
+}
+
+/// A line in heads (a run of kanji, or of anything else that is not hiragana) with the hiragana after each.
+fn pieces(text: &str) -> Vec<(String, String)> {
     let mut pieces: Vec<(String, String)> = Vec::new();
     for c in text.chars() {
         let new = match pieces.last() {
@@ -210,25 +245,35 @@ fn japanese(text: &str) -> String {
             if is_hiragana(c) { tail.push(c) } else { head.push(c) }
         }
     }
+    pieces
+}
+
+/// How the kanji of `head` are said with that `tail` after them, which is not in the answer.
+fn reading(head: &str, tail: &str) -> String {
+    // 山田君 is one head, さくら君 is not: only a name can come right before.
+    let known = READINGS.iter().find(|(k, next, _)| *k == head && tail.starts_with(next)).map(|r| r.2.to_string());
+    known.unwrap_or_else(|| {
+        let read = kakasi::convert(format!("{head}{tail}")).hiragana;
+        let (mut left, mut end) = (tail.chars().count(), read.len());
+        for (at, c) in read.char_indices().rev() {
+            if left == 0 {
+                break;
+            }
+            end = at;
+            left -= usize::from(c != ' ');
+        }
+        read[..end].trim().to_string()
+    })
+}
+
+fn japanese(text: &str) -> String {
+    let pieces = pieces(text);
     let mut out: Vec<String> = Vec::new();
     for (i, (head, tail)) in pieces.iter().enumerate() {
         let kanji = head.chars().last().is_some_and(is_han);
         let (own, words) = split_kana(tail, kanji);
         if kanji {
-            // 山田君 is one head, さくら君 is not: only a name can come right before.
-            let known = READINGS.iter().find(|(k, next, _)| k == head && tail.starts_with(next)).map(|r| r.2.to_string());
-            let reading = known.unwrap_or_else(|| {
-                let read = kakasi::convert(format!("{head}{tail}")).hiragana;
-                let (mut left, mut end) = (tail.chars().count(), read.len());
-                for (at, c) in read.char_indices().rev() {
-                    if left == 0 {
-                        break;
-                    }
-                    end = at;
-                    left -= usize::from(c != ' ');
-                }
-                read[..end].trim().to_string()
-            });
+            let reading = reading(head, tail);
             // Counted with the kanji before it: 一 + 人 and the like come in one head already.
             let mut read: Vec<String> = reading.split(' ').map(str::to_string).collect();
             if let Some(last) = read.last_mut() {
@@ -480,6 +525,15 @@ mod tests {
         assert_eq!(one("僕の心の全てを奪った"), "boku no kokoro no subete o ubatta");
         assert_eq!(one("今日は何をしようか"), "kyou wa nani o shiyou ka");
         assert_eq!(one("山田君と君"), "yamadakun to kimi");
+    }
+
+    #[test]
+    fn furigana_goes_over_the_kanji_and_nothing_else() {
+        let said = |text: &str| -> Vec<(usize, usize, String)> { readings(&[text.to_string()]).remove(0).into_iter().map(|s| (s.at, s.len, s.say)).collect() };
+        assert_eq!(said("私は世界を見た"), [(0, 1, "わたし".into()), (2, 2, "せかい".into()), (5, 1, "み".into())]);
+        assert_eq!(said("Oh 東京へ行く"), [(3, 2, "とうきょう".into()), (6, 1, "い".into())], "after the Latin before it");
+        assert_eq!(said("さくら"), []);
+        assert_eq!(readings(&["世界".into(), "你好吗".into()]), [vec![], vec![]], "a Chinese song has none");
     }
 
     #[test]

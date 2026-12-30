@@ -158,7 +158,7 @@ class QueuePlayer(
      */
     private fun rememberPlace(track: FullTrack?, positionMs: Long, force: Boolean = false) {
         val id = track?.id ?: return
-        if (!isLong(track)) return
+        if (!isLong(track) || PrivateSession.on.value) return
         val last = lastPlace
         if (!force && last != null && last.first == id && kotlin.math.abs(positionMs - last.second) < 30_000) return
         lastPlace = id to positionMs
@@ -218,6 +218,9 @@ class QueuePlayer(
     private var nextToken = 1L
     private var currentToken = 0L
     private var preloadedToken = 0L
+
+    /** How long to wait before each new try at the next song, when it could not be found. */
+    internal var triesAgainMs = listOf(5_000L, 20_000L, 60_000L)
     private var preloadedIndex = -1
     private var preloadedUrl = ""
     private val indexOfToken = mutableMapOf<Long, Int>()
@@ -233,6 +236,9 @@ class QueuePlayer(
         var lastPos = 0L
         var lastTickAt = 0L
         var listenedMs = 0L
+
+        /** Part of it was in a [PrivateSession]: then none of it is told. */
+        var unseen = PrivateSession.on.value
     }
 
     private var listening: Listening? = null
@@ -251,7 +257,7 @@ class QueuePlayer(
         val track = tracks.getOrNull(index) ?: return
         val l = Listening(track, currentTimeMillis())
         listening = l
-        listenObserver?.started(track, l.startedAt)
+        if (!l.unseen) listenObserver?.started(track, l.startedAt)
     }
 
     /** When the last position came: four a second. */
@@ -264,6 +270,7 @@ class QueuePlayer(
 
     private fun progressListening(positionMs: Long) {
         val l = listening ?: return
+        if (PrivateSession.on.value) l.unseen = true
         val now = currentTimeMillis()
         val wallDelta = if (l.lastTickAt > 0L) now - l.lastTickAt else 0L
         l.listenedMs += creditedListenMs(positionMs - l.lastPos, wallDelta)
@@ -290,6 +297,7 @@ class QueuePlayer(
     private fun takeListening(completed: Boolean, errored: Boolean): PlayEvent? {
         val l = listening ?: return null
         listening = null
+        if (l.unseen || PrivateSession.on.value) return null
         listenObserver?.finished(l.track, l.startedAt, l.listenedMs, errored)
         return playEventOf(l.track, l.startedAt, l.listenedMs, completed, errored)
     }
@@ -576,16 +584,24 @@ class QueuePlayer(
         // What another program plays is not here to be heard.
         if (url.startsWith("spotify:")) return
         earJob = scope.launch {
+            // What is already known does not wait for anybody to listen.
+            val known = if (preloaded != null && next != null) ear.mix(current, next) else null
+            if (preloaded != null && playing == currentToken && preloaded.first == preloadedToken) backend.send(EngineCommand.SetMix(preloaded.first, known))
             // Skipping through a list starts one of these per song: only a song left to play is listened to.
             delay(EAR_SETTLES_MS)
             ear.listen(current, url)
             if (preloaded == null || next == null) return@launch
             ear.listen(next, preloaded.second)
-            val mix = ear.mix(current, next) ?: return@launch
+            val mix = ear.mix(current, next)?.takeIf { it != known } ?: return@launch
             if (playing == currentToken && preloaded.first == preloadedToken) {
                 backend.send(EngineCommand.SetMix(preloaded.first, mix))
             }
         }
+    }
+
+    /** How the song playing goes into the next one was changed by hand. */
+    fun rejoin() {
+        if (preloadedToken != 0L && preloadedUrl.isNotEmpty()) hear(preloadedToken to preloadedUrl)
     }
 
     private var stopAtEnd = false
@@ -964,8 +980,14 @@ class QueuePlayer(
             // Not behind a track with a place: the engine would run into it from the top, and its first
             // position would erase the place. Left out, the end of this song loads it, and load resumes.
             if (placeOf(track) > 0L) return@launch
-            val audio = resolve(track) ?: return@launch
-            if (token != preloadedToken) return@launch
+            var audio = resolve(track)
+            // One failure is often a moment without network, and there is a whole song to try again in.
+            for (wait in triesAgainMs) {
+                if (audio?.plays == true || token != preloadedToken) break
+                delay(wait)
+                if (token == preloadedToken) audio = resolve(track)
+            }
+            if (audio?.plays != true || token != preloadedToken) return@launch
             preloadedUrl = audio.url
             backend.send(EngineCommand.Preload(token, audio.url, gainOf(audio)))
             overhear(token, track, audio.url)

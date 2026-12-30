@@ -32,6 +32,7 @@ import com.varuna.rustify.platform.Log
 import com.varuna.rustify.ui.LocalAppPlatform
 import com.varuna.rustify.ui.LocalAppServices
 import com.varuna.rustify.ui.resources.*
+import com.varuna.rustify.ui.theme.tone
 import com.varuna.rustify.ui.toast
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -68,7 +69,7 @@ fun EditTagsDialog(trackId: String, onSaved: () -> Unit, onDismiss: () -> Unit) 
     }
     AlertDialog(
         onDismissRequest = { if (!saving) onDismiss() },
-        containerColor = Color(0xFF1E1E1E),
+        containerColor = tone(0x1E),
         title = { Text(stringResource(Res.string.tags_edit), color = Color.White) },
         text = {
             val t = tags

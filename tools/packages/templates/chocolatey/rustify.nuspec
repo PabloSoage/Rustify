@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>rustify</id>
+    <version>{{version}}</version>
+    <title>Rustify</title>
+    <authors>Pablo Soage</authors>
+    <owners>PabloSoage</owners>
+    <projectUrl>https://pablosoage.github.io/Rustify/</projectUrl>
+    <iconUrl>https://cdn.jsdelivr.net/gh/PabloSoage/Rustify@{{tag}}/desktopApp/icons/rustify.png</iconUrl>
+    <licenseUrl>https://github.com/PabloSoage/Rustify/blob/{{tag}}/LICENSE</licenseUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <projectSourceUrl>https://github.com/PabloSoage/Rustify</projectSourceUrl>
+    <packageSourceUrl>https://github.com/PabloSoage/Rustify/tree/main/tools/packages</packageSourceUrl>
+    <bugTrackerUrl>https://github.com/PabloSoage/Rustify/issues</bugTrackerUrl>
+    <tags>rustify music player lyrics karaoke podcasts radio</tags>
+    <summary>Music player over your own library</summary>
+    <description>Rustify plays your playlists, albums and liked songs, the music on your own disk or server, radio stations and podcasts, with lyrics that follow the song, karaoke, an equalizer and statistics kept on your device. It is not made by, or connected with, any of the services it can talk to.</description>
+    <releaseNotes>https://github.com/PabloSoage/Rustify/releases/tag/{{tag}}</releaseNotes>
+  </metadata>
+  <files>
+    <file src="tools\**" target="tools" />
+  </files>
+</package>

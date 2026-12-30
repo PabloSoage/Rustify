@@ -170,6 +170,7 @@ pub(crate) const METHODS: &[&str] = &[
     "unsaveSpotifyTracks",
     "getSpotifyTrackRadio",
     "getSpotifyTrackAnalysis",
+    "getFollowedListening",
     "getSpotifyLyrics",
     "getTrackCredits",
     "getSpotifyCanvas",
@@ -793,6 +794,8 @@ pub(crate) fn dispatch(method: &str, args: &Value) -> String {
         "getSpotifyTrackAnalysis" => {
             serialize_result(get_runtime().block_on(client().get_track_analysis(&text(args, "id"))))
         }
+        // spotify::following::Listening, the latest first. Of the account signed in.
+        "getFollowedListening" => serialize_result(get_runtime().block_on(client().get_followed_listening())),
         "getSpotifyLyrics" => {
             serialize_result(get_runtime().block_on(client().get_lyrics(&text(args, "id"))))
         }
@@ -849,7 +852,12 @@ pub(crate) fn dispatch(method: &str, args: &Value) -> String {
             let query = text(args, "query");
             serialize_result(get_runtime().block_on(async {
                 let scraper = youtube::scraper::YouTubeScraper::new();
-                scraper.search(&query).await
+                // `everywhere`: after YouTube Music's, what the rest of YouTube has.
+                if read(args, "everywhere").unwrap_or(false) {
+                    scraper.search_everywhere(&query).await
+                } else {
+                    scraper.search(&query).await
+                }
             }))
         }
         "resolveInnertubeVideo" => serialize_result(get_runtime().block_on(youtube::innertube::resolve_video::<

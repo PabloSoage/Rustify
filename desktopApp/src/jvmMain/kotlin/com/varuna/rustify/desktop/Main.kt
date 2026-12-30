@@ -31,6 +31,7 @@ import com.varuna.rustify.platform.defaultLanguage
 import com.varuna.rustify.ui.DesktopLinks
 import com.varuna.rustify.ui.DesktopSettings
 import com.varuna.rustify.ui.DesktopTray
+import com.varuna.rustify.ui.DropHere
 import com.varuna.rustify.ui.SingleInstance
 import com.varuna.rustify.ui.downloadToFolder
 import com.varuna.rustify.ui.UrlScheme
@@ -218,8 +219,9 @@ fun main(args: Array<String>) {
             size = savedWindow.size,
         )
         // Hidden, not closed, when closing keeps the music playing: the tray brings it back.
-        var windowVisible by remember { mutableStateOf(true) }
         val traySupported = remember { DesktopSettings.traySupported }
+        // Started with the system and told to wait in the tray, unless it was for a link.
+        var windowVisible by remember { mutableStateOf(!(traySupported && com.varuna.rustify.ui.StartWithSystem.HIDDEN in args && args.size == 1)) }
 
         // Closing waits, briefly, for the last listen to be stored and scrobbled and the Jam room to
         // be told: launched and then exited, all three were lost.
@@ -245,6 +247,13 @@ fun main(args: Array<String>) {
         // The screens wait for the core's start-up: restoring the Spotify session before the client
         // knows its cache folder would work, and then forget what it learned.
         var ready by remember { mutableStateOf(false) }
+        // Opened to be watched starting, and closed again (tools/desktop/class-archive.sh).
+        System.getProperty("rustify.archive")?.toLongOrNull()?.let { seconds ->
+            LaunchedEffect(seconds) {
+                delay(seconds * 1000)
+                exitApplication()
+            }
+        }
         LaunchedEffect(Unit) {
             // The same start-up the Android app does, with the desktop's folders.
             NativeEngine.initCacheDir(AppDirs.data.absolutePath)
@@ -265,6 +274,29 @@ fun main(args: Array<String>) {
                     val alarm = alarms.alarm
                     alarms.again(prefs, appServices)
                     if (late < 5 * 60_000) alarms.ring(controller, alarm)
+                }
+            }
+            // And the rules, the same way. What the music goes to is asked only while a rule waits for it.
+            launch {
+                val prefs = appPlatform.prefs()
+                val rules = com.varuna.rustify.player.Rules
+                rules.set(prefs, appServices, rules.load(prefs))
+                val outputs = com.varuna.rustify.player.DesktopOutput
+                var before: String? = null
+                while (true) {
+                    delay(5_000)
+                    try {
+                        if ((appServices.rulesAt.value ?: Long.MAX_VALUE) <= System.currentTimeMillis()) rules.wake(prefs, appServices, controller)
+                        if (rules.list.none { it.on && it.device != null }) { before = null; continue }
+                        outputs.refresh()
+                        val now = outputs.name.value ?: continue
+                        if (before != null && now != before) rules.connected(prefs, controller, now)
+                        before = now
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        com.varuna.rustify.platform.Log.w("Rules", "a rule could not be done", e)
+                    }
                 }
             }
             com.varuna.rustify.mcp.DesktopMcp.apply(appPlatform.prefs().getBoolean(com.varuna.rustify.mcp.DesktopMcp.ENABLED, false))
@@ -315,6 +347,28 @@ fun main(args: Array<String>) {
             key(language) { RustifyTheme { com.varuna.rustify.ui.FloatingPlayer.Show(controller, floatingIcon, DesktopLinks::raise) } }
         }
 
+        // The keys that work with the window hidden, if Settings has them on.
+        LaunchedEffect(ready) {
+            if (!ready) return@LaunchedEffect
+            launch { com.varuna.rustify.engine.GlobalShortcuts.apply(appPlatform.prefs()) }
+            com.varuna.rustify.engine.GlobalShortcuts.pressed.collect { action ->
+                val louder = { by: Float -> player.setVolume((player.ui.value.volume + by).coerceIn(0f, 1f)) }
+                when (action) {
+                    com.varuna.rustify.engine.GlobalShortcuts.Action.PLAY -> controller.togglePlayPause()
+                    com.varuna.rustify.engine.GlobalShortcuts.Action.NEXT -> controller.skipToNext()
+                    com.varuna.rustify.engine.GlobalShortcuts.Action.PREVIOUS -> controller.skipToPrevious()
+                    com.varuna.rustify.engine.GlobalShortcuts.Action.LOUDER -> louder(0.05f)
+                    com.varuna.rustify.engine.GlobalShortcuts.Action.QUIETER -> louder(-0.05f)
+                    com.varuna.rustify.engine.GlobalShortcuts.Action.LIKE -> controller.state.value.currentTrack?.let { track ->
+                        val saved = com.varuna.rustify.bridge.TrackFavorites
+                        // Only ever adds: pressed twice by mistake, nothing is lost.
+                        if (saved.canSave(track) && !saved.isSaved(AppDirs.data, track)) saved.toggle(AppDirs.data, track)
+                    }
+                    com.varuna.rustify.engine.GlobalShortcuts.Action.SHOW -> DesktopLinks.raise()
+                }
+            }
+        }
+
         // In the tray, or minimised, the music goes on and nobody sees the covers.
         LaunchedEffect(Unit) {
             snapshotFlow { windowVisible && !windowState.isMinimized }.collectLatest { seen ->
@@ -326,13 +380,14 @@ fun main(args: Array<String>) {
             }
         }
 
-        val shortcuts = remember { Shortcuts(controller, { player.ui.value.volume }, player::setVolume) }
+        val shortcuts = remember { Shortcuts(controller, { player.ui.value.volume }, player::setVolume) { com.varuna.rustify.ui.theme.Look.setSize(appPlatform.prefs(), it) } }
         Window(
             onCloseRequest = ::closeRequested,
             title = "Rustify",
             icon = icon,
             state = windowState,
             visible = windowVisible,
+            onPreviewKeyEvent = shortcuts::handleFirst,
             onKeyEvent = shortcuts::handle,
         ) {
             // Narrower or shorter than this and the tablet layout gives way to the phone's.
@@ -374,6 +429,11 @@ fun main(args: Array<String>) {
                     com.varuna.rustify.engine.WindowStyle.frame(handle, it.toArgb())
                 }
             }
+            LaunchedEffect(Unit) {
+                com.varuna.rustify.ui.TaskbarProgress.load(appPlatform.prefs())
+                launch { snapshotFlow { com.varuna.rustify.ui.TaskbarProgress.on }.collect { com.varuna.rustify.ui.TaskbarProgress.show(window, controller.state.value) } }
+                controller.state.collect { com.varuna.rustify.ui.TaskbarProgress.show(window, it) }
+            }
             LaunchedEffect(handle) {
                 MediaKeys.run(
                     player = player,
@@ -404,6 +464,7 @@ fun main(args: Array<String>) {
                                     intentFlow = DesktopLinks.intents,
                                 )
                             }
+                            if (repo != null) DropHere(repo, controller)
                             com.varuna.rustify.ui.Toasts(appPlatform.toasts, androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomCenter))
                         }
                     }

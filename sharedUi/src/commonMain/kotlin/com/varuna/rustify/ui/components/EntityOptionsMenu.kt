@@ -1,5 +1,6 @@
 package com.varuna.rustify.ui.components
 
+import com.varuna.rustify.ui.theme.tone
 import com.varuna.rustify.ui.toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -15,10 +16,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.material.icons.filled.TapAndPlay
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Waves
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -89,7 +93,9 @@ fun EntityOptionsMenuBottomSheet(
      *
      * Null means [tracks] really is everything — an artist's top tracks, a local playlist.
      */
-    loadAllTracks: (suspend () -> List<FullTrack>)? = null
+    loadAllTracks: (suspend () -> List<FullTrack>)? = null,
+    /** Keeps the songs of the list in another order, where the list is on this device. */
+    onOrder: ((List<String>) -> Unit)? = null,
 ) {
     val platform = com.varuna.rustify.ui.LocalAppPlatform.current
     val player = com.varuna.rustify.player.LocalPlayer.current
@@ -97,6 +103,10 @@ fun EntityOptionsMenuBottomSheet(
 
     // Nested playlist selector state (mirrors TrackOptionsMenu flow).
     var showPlaylistSelector by remember { mutableStateOf(false) }
+    val tags = com.varuna.rustify.ui.LocalAppServices.current.rememberTagWriter()
+    var showTag by remember { mutableStateOf(false) }
+    var showFlow by remember { mutableStateOf(false) }
+    var showTransitions by remember { mutableStateOf(false) }
 
     // Whether there is anything to offer "add all" for. The list itself is asked for at the moment of
     // adding, not here — see [loadAllTracks].
@@ -109,13 +119,19 @@ fun EntityOptionsMenuBottomSheet(
         else -> Res.string.entity_menu_share_artist
     }
 
-    if (showPlaylistSelector) {
+    if (showTag && tags != null) {
+        com.varuna.rustify.ui.screens.TagDialog(tags, "https://open.spotify.com/$entityType/$entityId", entityName, onDismiss)
+    } else if (showFlow) {
+        FlowOrderSheet(entityName, load = { loadAllTracks?.invoke() ?: tracks }, onOrder = onOrder, onDismiss = onDismiss)
+    } else if (showTransitions) {
+        TransitionsSheet(entityName, load = { loadAllTracks?.invoke() ?: tracks }, onDismiss = onDismiss)
+    } else if (showPlaylistSelector) {
         PlaylistPicker(tracks, checkNotNull(SpotifyRepository.instance), onDismiss = { showPlaylistSelector = false }, all = loadAllTracks, onAdded = onDismiss)
     } else {
         // Main entity options sheet.
         ModalBottomSheet(
             onDismissRequest = onDismiss,
-            containerColor = Color(0xFF1E1E1E),
+            containerColor = tone(0x1E),
             contentColor = Color.White
         ) {
             Column(
@@ -143,6 +159,10 @@ fun EntityOptionsMenuBottomSheet(
                         onDismiss()
                     }
                 )
+
+                if (tags != null) {
+                    EntityMenuRow(icon = Icons.Default.TapAndPlay, label = stringResource(Res.string.tag_write), onClick = { showTag = true })
+                }
 
                 val cover = coverUrl ?: tracks.firstOrNull()?.album?.images?.largest()?.url
                 val pin = ListenAgain.Shortcut(entityType, entityId, entityName, "", cover.orEmpty())
@@ -199,6 +219,22 @@ fun EntityOptionsMenuBottomSheet(
                             platform.toast(addedToQueueMsg)
                             onDismiss()
                         }
+                    )
+                }
+
+                if (tracks.size > 2 && entityType != "artist") {
+                    EntityMenuRow(
+                        icon = Icons.Default.Waves,
+                        label = stringResource(Res.string.flow_order),
+                        onClick = { showFlow = true }
+                    )
+                }
+                // The page's own player joins songs its own way.
+                if (tracks.size > 1 && entityType != "artist" && platform.kind != com.varuna.rustify.ui.AppPlatform.Kind.WEB) {
+                    EntityMenuRow(
+                        icon = Icons.Default.Tune,
+                        label = stringResource(Res.string.transitions),
+                        onClick = { showTransitions = true }
                     )
                 }
 
