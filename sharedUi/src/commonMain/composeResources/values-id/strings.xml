@@ -1187,4 +1187,12 @@
     <string name="transitions_tempo">Samakan tempo dengan lagu berikutnya</string>
     <string name="transitions_listen">Dengarkan</string>
     <string name="transitions_auto">Kembali ke otomatis</string>
+    <string name="discover">Jelajahi</string>
+    <string name="discover_what">Lagu baru, setengah menit masing-masing; geser ke atas untuk berikutnya</string>
+    <string name="discover_none">Belum ada titik awal: putar atau sukai beberapa lagu dulu, dan tetap daring.</string>
+    <string name="discover_near">Dekat dengan “%1$s”</string>
+    <string name="discover_less">Kurangi yang seperti ini</string>
+    <string name="discover_like">Suka</string>
+    <string name="discover_add">Tambah ke playlist</string>
+    <string name="discover_whole">Putar utuh</string>
 </resources>

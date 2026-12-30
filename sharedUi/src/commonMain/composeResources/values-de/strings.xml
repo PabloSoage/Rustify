@@ -1224,4 +1224,12 @@
     <string name="transitions_tempo">An das Tempo des nächsten angleichen</string>
     <string name="transitions_listen">Anhören</string>
     <string name="transitions_auto">Zurück zu automatisch</string>
+    <string name="discover">Entdecken</string>
+    <string name="discover_what">Neue Titel, je eine halbe Minute; nach oben wischen für den nächsten</string>
+    <string name="discover_none">Noch kein Ausgangspunkt: Höre oder like erst ein paar Titel und sei online.</string>
+    <string name="discover_near">Nah an „%1$s“</string>
+    <string name="discover_less">Weniger davon</string>
+    <string name="discover_like">Gefällt mir</string>
+    <string name="discover_add">Zu einer Playlist hinzufügen</string>
+    <string name="discover_whole">Ganz abspielen</string>
 </resources>

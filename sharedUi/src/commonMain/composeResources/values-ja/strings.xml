@@ -1220,4 +1220,12 @@
     <string name="transitions_tempo">次の曲のテンポに合わせる</string>
     <string name="transitions_listen">聴く</string>
     <string name="transitions_auto">自動に戻す</string>
+    <string name="discover">発見</string>
+    <string name="discover_what">新しい曲を30秒ずつ。上にスワイプで次へ</string>
+    <string name="discover_none">まだ手がかりがありません。先に何曲か再生するかお気に入りにしてください（要接続）。</string>
+    <string name="discover_near">「%1$s」に近い曲</string>
+    <string name="discover_less">こういう曲を減らす</string>
+    <string name="discover_like">お気に入り</string>
+    <string name="discover_add">プレイリストに追加</string>
+    <string name="discover_whole">全部聴く</string>
 </resources>

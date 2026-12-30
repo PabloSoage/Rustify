@@ -1227,4 +1227,12 @@
     <string name="transitions_tempo">Caler sur le tempo de la suivante</string>
     <string name="transitions_listen">Écouter</string>
     <string name="transitions_auto">Revenir à l’automatique</string>
+    <string name="discover">Découvrir</string>
+    <string name="discover_what">De nouveaux titres, trente secondes chacun ; glissez vers le haut pour le suivant</string>
+    <string name="discover_none">Rien pour commencer : écoutez ou aimez d’abord quelques titres, en étant connecté.</string>
+    <string name="discover_near">Proche de « %1$s »</string>
+    <string name="discover_less">Moins comme ça</string>
+    <string name="discover_like">J’aime</string>
+    <string name="discover_add">Ajouter à une playlist</string>
+    <string name="discover_whole">L’écouter en entier</string>
 </resources>

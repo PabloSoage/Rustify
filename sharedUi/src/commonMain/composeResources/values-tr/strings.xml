@@ -1191,4 +1191,12 @@
     <string name="transitions_tempo">Sonrakinin temposuna uy</string>
     <string name="transitions_listen">Dinle</string>
     <string name="transitions_auto">Otomatiğe dön</string>
+    <string name="discover">Keşfet</string>
+    <string name="discover_what">Yeni şarkılar, her birinden yarım dakika; sonraki için yukarı kaydır</string>
+    <string name="discover_none">Henüz başlangıç noktası yok: önce birkaç şarkı çal ya da beğen, çevrimiçi ol.</string>
+    <string name="discover_near">“%1$s” yakınında</string>
+    <string name="discover_less">Böylesinden daha az</string>
+    <string name="discover_like">Beğen</string>
+    <string name="discover_add">Çalma listesine ekle</string>
+    <string name="discover_whole">Tamamını çal</string>
 </resources>

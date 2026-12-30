@@ -1199,4 +1199,12 @@
     <string name="transitions_tempo">Dopasuj tempo do następnego</string>
     <string name="transitions_listen">Posłuchaj</string>
     <string name="transitions_auto">Wróć do automatycznego</string>
+    <string name="discover">Odkrywaj</string>
+    <string name="discover_what">Nowe utwory, po pół minuty; przesuń w górę po następny</string>
+    <string name="discover_none">Nie ma jeszcze od czego zacząć: posłuchaj lub polub kilka utworów i bądź online.</string>
+    <string name="discover_near">Blisko „%1$s”</string>
+    <string name="discover_less">Mniej takich</string>
+    <string name="discover_like">Lubię to</string>
+    <string name="discover_add">Dodaj do playlisty</string>
+    <string name="discover_whole">Odtwórz w całości</string>
 </resources>

@@ -1221,4 +1221,12 @@
     <string name="transitions_tempo">Igualar el tempo de la siguiente</string>
     <string name="transitions_listen">Escuchar</string>
     <string name="transitions_auto">Volver a la automática</string>
+    <string name="discover">Descubrir</string>
+    <string name="discover_what">Canciones nuevas, medio minuto de cada una; desliza hacia arriba para la siguiente</string>
+    <string name="discover_none">Aún no hay de dónde partir: escucha o marca antes unas canciones, y ten conexión.</string>
+    <string name="discover_near">Cerca de «%1$s»</string>
+    <string name="discover_less">Menos como esta</string>
+    <string name="discover_like">Me gusta</string>
+    <string name="discover_add">Añadir a una lista</string>
+    <string name="discover_whole">Oírla entera</string>
 </resources>

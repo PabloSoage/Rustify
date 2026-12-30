@@ -1231,4 +1231,12 @@
     <string name="transitions_tempo">Подстроить темп под следующую</string>
     <string name="transitions_listen">Послушать</string>
     <string name="transitions_auto">Вернуть автоматический</string>
+    <string name="discover">Открытия</string>
+    <string name="discover_what">Новые песни по полминуты; смахните вверх к следующей</string>
+    <string name="discover_none">Пока не от чего начать: сначала послушайте или отметьте несколько песен, нужна сеть.</string>
+    <string name="discover_near">Рядом с «%1$s»</string>
+    <string name="discover_less">Меньше такого</string>
+    <string name="discover_like">Нравится</string>
+    <string name="discover_add">Добавить в плейлист</string>
+    <string name="discover_whole">Слушать целиком</string>
 </resources>

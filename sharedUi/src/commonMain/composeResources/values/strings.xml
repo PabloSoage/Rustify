@@ -1224,4 +1224,12 @@
     <string name="transitions_tempo">Match the tempo of the next song</string>
     <string name="transitions_listen">Listen</string>
     <string name="transitions_auto">Back to automatic</string>
+    <string name="discover">Discover</string>
+    <string name="discover_what">New songs, half a minute of each; swipe up for the next</string>
+    <string name="discover_none">Nothing to start from yet: play or like a few songs first, and be online.</string>
+    <string name="discover_near">Near “%1$s”</string>
+    <string name="discover_less">Less like this</string>
+    <string name="discover_like">Like</string>
+    <string name="discover_add">Add to a playlist</string>
+    <string name="discover_whole">Play it whole</string>
 </resources>

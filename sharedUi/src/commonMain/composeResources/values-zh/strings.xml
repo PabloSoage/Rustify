@@ -1219,4 +1219,12 @@
     <string name="transitions_tempo">匹配下一首的速度</string>
     <string name="transitions_listen">试听</string>
     <string name="transitions_auto">恢复自动</string>
+    <string name="discover">发现</string>
+    <string name="discover_what">新歌各听半分钟；上滑听下一首</string>
+    <string name="discover_none">还没有起点：请先播放或收藏几首歌，并保持联网。</string>
+    <string name="discover_near">与“%1$s”相近</string>
+    <string name="discover_less">少推荐这类</string>
+    <string name="discover_like">喜欢</string>
+    <string name="discover_add">添加到歌单</string>
+    <string name="discover_whole">完整播放</string>
 </resources>
