@@ -27,8 +27,8 @@ class SameBar private constructor(private val a: Side, private val b: Side, priv
         private const val FEWEST = 8
         private const val GAP = -0.5f
 
-        /** Under this for each bar they have in common, they are not the same song, or it was heard badly. */
-        private const val ALIKE = 0.35f
+        /** Under this a bar they are not the same song, or it was heard badly. Among 20 real recordings, those of one song that match gave 0.24 to 0.6 and other songs 0.19 at most. */
+        private const val ALIKE = 0.2f
 
         /** Null when the bars of one are not known, or when their chords have nothing to do with each other. */
         fun of(first: SongInsight, second: SongInsight): SameBar? {
