@@ -126,19 +126,6 @@ impl Default for EqBand {
     }
 }
 
-/// The three RBJ cookbook shapes AutoEq uses too. `lowshelf`/`highshelf` (how `autoeq::Kind`
-/// spells them) are read as well.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum FilterKind {
-    #[default]
-    Peak,
-    #[serde(alias = "lowshelf")]
-    LowShelf,
-    #[serde(alias = "highshelf")]
-    HighShelf,
-}
-
 impl From<autoeq::Kind> for FilterKind {
     fn from(kind: autoeq::Kind) -> Self {
         match kind {

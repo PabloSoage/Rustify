@@ -1,11 +1,10 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/FollowedSongs.kt
 package com.varuna.rustify.ui
 
-import com.varuna.rustify.mcp.AppHost
-import com.varuna.rustify.mcp.Orders
 import com.varuna.rustify.player.GivenMixes
 import com.varuna.rustify.player.FarEars
 import com.varuna.rustify.player.PlayerController
+import com.varuna.rustify.player.Rules
 import com.varuna.rustify.player.SongInsights
 import com.varuna.rustify.player.SongWays
 import com.varuna.rustify.player.WhySong
@@ -35,7 +34,9 @@ internal object FollowedSongs {
         KidsMode.load(platform)
         scope.launch { AiArtists.load(platform) }
         if (platform.kind != AppPlatform.Kind.WEB) {
-            if (Orders.host == null) Orders.host = AppHost(player, platform)
+            Rules.ready(player, platform)
+            // Set again: what waited for them may be gone, after the app was made to stop.
+            if (services.hasRules()) scope.launch { runCatching { Rules.load(platform.prefs()).takeIf { it.isNotEmpty() }?.let { Rules.set(platform.prefs(), services, it) } } }
             HomeAssistant.follow(player, platform, services.driveAuth?.device?.name ?: "Rustify", scope)
         }
     }

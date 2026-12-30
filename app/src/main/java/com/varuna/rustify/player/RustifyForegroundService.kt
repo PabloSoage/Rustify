@@ -26,6 +26,7 @@ import androidx.media3.session.SessionResult
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import android.content.Context
 import com.varuna.rustify.R
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.TrackFavorites
@@ -64,6 +65,26 @@ class RustifyForegroundService : MediaLibraryService() {
         /** Custom session command behind the notification's save button. */
         private const val ACTION_TOGGLE_SAVED = "com.varuna.rustify.TOGGLE_SAVED"
         private const val ACTION_CYCLE_MODE = "com.varuna.rustify.CYCLE_MODE"
+        private const val ACTION_WAKE = "WAKE"
+        /** Without music by then there is not going to be any. */
+        private const val WAKE_MS = 60_000L
+        private var awake: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+
+        /**
+         * In the foreground before anything plays, for what starts it with nobody looking (the alarm, a rule). Android 17 answers no
+         * to the sound of an app that is behind and has no such service yet, and Media3 only brings it up once there is music.
+         */
+        suspend fun wake(context: Context) {
+            val answer = kotlinx.coroutines.CompletableDeferred<Unit>().also { awake = it }
+            try {
+                androidx.core.content.ContextCompat.startForegroundService(context, Intent(context, RustifyForegroundService::class.java).setAction(ACTION_WAKE))
+                kotlinx.coroutines.withTimeoutOrNull(4_000) { answer.await() }
+            } catch (e: IllegalStateException) {
+                // Not from where this was asked. The music is tried all the same.
+                android.util.Log.w("RustifyForegroundService", "not allowed to the foreground", e)
+            }
+        }
+
         // Values of the `android.media.browse.CONTENT_STYLE_*_HINT` extras.
         private const val CONTENT_STYLE_LIST = 1
         private const val CONTENT_STYLE_GRID = 2
@@ -566,6 +587,7 @@ class RustifyForegroundService : MediaLibraryService() {
                 stopSelf()
                 return START_NOT_STICKY
             }
+            ACTION_WAKE -> comeForward()
             "SKIP_NEXT" -> {
                 AudioPlayerService.getInstance(this).skipToNext()
             }
@@ -574,6 +596,22 @@ class RustifyForegroundService : MediaLibraryService() {
             }
         }
         return super.onStartCommand(intent, flags, startId)
+    }
+
+    /** With a note of its own, under the number of Media3's, which takes its place as the music starts. */
+    private fun comeForward() {
+        // The music's own, when it is there already.
+        val note = getSystemService(NotificationManager::class.java).activeNotifications
+            .firstOrNull { it.id == DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID }?.notification ?: androidx.core.app.NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_tile_music).setContentTitle(getString(R.string.app_name)).setSilent(true).build()
+        androidx.core.app.ServiceCompat.startForeground(
+            this, DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID, note, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
+        )
+        awake?.complete(Unit)
+        autoScope.launch(kotlinx.coroutines.Dispatchers.Main) {
+            kotlinx.coroutines.delay(WAKE_MS)
+            if (AudioPlayerService.instance?.state?.value?.isPlaying != true) stopForeground(STOP_FOREGROUND_REMOVE)
+        }
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {

@@ -241,4 +241,6 @@
     <string name="web_player_gave_up">Spotify 页面连续两次未能启动，Rustify 正在使用自己的引擎播放。关闭再打开即可重试。</string>
     <string name="wp_test_crashed">Spotify 页面导致此设备的 WebView（%1$s）崩溃。更新 Android System WebView 通常可以解决。</string>
     <string name="web_player_refused">Spotify 不允许此设备的浏览器播放其歌曲，因此 Rustify 使用自己的引擎播放。关闭再打开即可重新请求。</string>
+    <string name="rules">自动播放</string>
+    <string name="rule_play">播放音乐</string>
 </resources>

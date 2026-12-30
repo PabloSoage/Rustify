@@ -3,7 +3,9 @@
 //!
 //! Android plays through the same code (`JniCore.Scene`), so an effect sounds alike everywhere but the web, which has its own nodes.
 
-use super::*;
+use crate::filters::{smooth_frames, BiquadState, Coeffs, FilterKind, Ramp};
+use serde::{Deserialize, Serialize};
+use std::f64::consts::PI;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -163,7 +165,7 @@ impl Scene {
                 let within = if now > self.loud { SPEECH_RISE_S } else { SPEECH_FALL_S };
                 self.loud += (now - self.loud) * (1.0 / (within * self.rate as f32)).min(1.0);
                 let over = (20.0 * self.loud.max(1e-6).log10() - SPEECH_OVER_DB).max(0.0);
-                let gain = crate::engine::player::db_to_linear(SPEECH_UP_DB - over * (1.0 - SPEECH_KEEPS));
+                let gain = 10f32.powf((SPEECH_UP_DB - over * (1.0 - SPEECH_KEEPS)) / 20.0);
                 // A first syllable gets through before it is held back.
                 x.map(|v| (v * gain).clamp(-0.98, 0.98))
             }

@@ -26,9 +26,6 @@ use serde::{Deserialize, Serialize};
 use crate::autoeq;
 use crate::convolve::{self, Convolver};
 
-/// How long a change of gain, filter or stereo setting takes to arrive.
-pub const SMOOTH_MS: u32 = 20;
-
 /// The Q of the desktop's standard five bands. Android's bands are the device's own; the reference
 /// implementation's (AOSP's bundled equaliser) are this wide.
 pub const DEFAULT_Q: f32 = 0.96;
@@ -39,7 +36,6 @@ mod crossfade;
 mod eq;
 mod level;
 mod reverb;
-mod scene;
 mod silence;
 mod stereo;
 mod stretch;
@@ -50,7 +46,8 @@ pub use crossfade::*;
 pub use eq::*;
 pub use level::*;
 pub use reverb::*;
-pub use scene::*;
+pub use crate::filters::*;
+pub use crate::scene::*;
 pub use silence::*;
 pub use stereo::*;
 pub use stretch::*;

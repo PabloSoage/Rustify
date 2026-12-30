@@ -47,6 +47,17 @@ class DesktopAppServices(
     /** When to ring; the window's `Main.kt` watches it. */
     val alarmAt = kotlinx.coroutines.flow.MutableStateFlow<Long?>(null)
     override fun setAlarm(at: Long?) { alarmAt.value = at }
+    val rulesAt = kotlinx.coroutines.flow.MutableStateFlow<Long?>(null)
+    override fun wakeForRules(at: Long?) { rulesAt.value = at }
+
+    /** The one in use: a computer's system does not say which others there have been. */
+    @androidx.compose.runtime.Composable
+    override fun rememberRuleDevices(): (suspend () -> List<String>)? = androidx.compose.runtime.remember {
+        suspend {
+            com.varuna.rustify.player.DesktopOutput.refresh()
+            listOfNotNull(com.varuna.rustify.player.DesktopOutput.name.value)
+        }
+    }
 
     /** The downloads, into the folder Settings names, for the shared Downloads screen. */
     private val downloader = DesktopDownloads(platform)

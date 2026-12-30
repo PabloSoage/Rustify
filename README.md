@@ -352,6 +352,10 @@ permission. If one of these fails on yours,
 - **Only the music (optional)** — Jumps over the spoken intros, scenes and credits of music videos, with
   SponsorBlock's marks. It is asked by four digits of a hash, and never told what you play.
 - **Alarm** — Wakes you with your music, little by little, and with the phone's own alarm sound if nothing can be played.
+- **By itself** (Home → Tools) — A list, an album or a radio station that starts at an hour on the days you say, or when the car or a
+  loudspeaker connects. On Android with the app closed too; on a computer while Rustify is open.
+- **NFC tags** — Write a playlist, an album or an artist on a sticker, and putting the phone on it plays it (Android).
+- **Getting home** — A song playing on the phone goes on at the computer when the phone joins its network (My devices, off until you choose which).
 
 </details>
 

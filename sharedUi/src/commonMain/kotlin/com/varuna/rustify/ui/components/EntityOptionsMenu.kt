@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.material.icons.filled.TapAndPlay
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PushPin
@@ -102,6 +103,8 @@ fun EntityOptionsMenuBottomSheet(
 
     // Nested playlist selector state (mirrors TrackOptionsMenu flow).
     var showPlaylistSelector by remember { mutableStateOf(false) }
+    val tags = com.varuna.rustify.ui.LocalAppServices.current.rememberTagWriter()
+    var showTag by remember { mutableStateOf(false) }
     var showFlow by remember { mutableStateOf(false) }
     var showTransitions by remember { mutableStateOf(false) }
 
@@ -116,7 +119,9 @@ fun EntityOptionsMenuBottomSheet(
         else -> Res.string.entity_menu_share_artist
     }
 
-    if (showFlow) {
+    if (showTag && tags != null) {
+        com.varuna.rustify.ui.screens.TagDialog(tags, "https://open.spotify.com/$entityType/$entityId", entityName, onDismiss)
+    } else if (showFlow) {
         FlowOrderSheet(entityName, load = { loadAllTracks?.invoke() ?: tracks }, onOrder = onOrder, onDismiss = onDismiss)
     } else if (showTransitions) {
         TransitionsSheet(entityName, load = { loadAllTracks?.invoke() ?: tracks }, onDismiss = onDismiss)
@@ -154,6 +159,10 @@ fun EntityOptionsMenuBottomSheet(
                         onDismiss()
                     }
                 )
+
+                if (tags != null) {
+                    EntityMenuRow(icon = Icons.Default.TapAndPlay, label = stringResource(Res.string.tag_write), onClick = { showTag = true })
+                }
 
                 val cover = coverUrl ?: tracks.firstOrNull()?.album?.images?.largest()?.url
                 val pin = ListenAgain.Shortcut(entityType, entityId, entityName, "", cover.orEmpty())

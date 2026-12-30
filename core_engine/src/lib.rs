@@ -26,6 +26,8 @@ pub mod autoeq;
 mod dispatch;
 pub mod cores;
 pub mod dsp;
+pub mod filters;
+pub mod scene;
 #[cfg(feature = "engine")]
 pub mod engine;
 #[cfg(feature = "c-api")]

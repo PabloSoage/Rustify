@@ -262,6 +262,21 @@ pub async fn poll(timeout_ms: u64) -> Vec<Event> {
     events
 }
 
+/// Where this device is connected, as nothing but "the same place" or "another": the address its network shows the world,
+/// mixed with the devices' key, so that what the others are told is no address.
+pub async fn place<E: crate::env::Env>(key: &str) -> Result<String, String> {
+    // By its number, to be answered about the old kind of address: of the new kind each device has its own.
+    let ask = crate::env::HttpRequest::get("https://1.1.1.1/cdn-cgi/trace").header("User-Agent", "Rustify").timeout_ms(8_000);
+    let answer = E::fetch(ask).await.map_err(|e| e.to_string())?;
+    place_of(key, &String::from_utf8_lossy(&answer.body)).ok_or_else(|| "it did not say".into())
+}
+
+fn place_of(key: &str, trace: &str) -> Option<String> {
+    let address: std::net::IpAddr = trace.lines().find_map(|l| l.strip_prefix("ip="))?.trim().parse().ok()?;
+    let digest = Sha256::digest(format!("rustify place|{key}|{address}"));
+    Some(digest[..12].iter().map(|b| format!("{b:02x}")).collect())
+}
+
 /// Describes this device to the others: `status` must carry its `id`.
 pub async fn publish(status: &Value) -> Result<(), String> {
     let live = current()?;
@@ -316,6 +331,16 @@ mod tests {
     fn message(i: &Inbox, to: &str, at_ms: i64, nonce: &str) -> Vec<u8> {
         let m = Message { from: "tablet".into(), to: to.into(), at_ms, nonce: nonce.into(), body: json!({"type":"play"}) };
         sealed::seal(&i.group.key, &serde_json::to_vec(&m).unwrap())
+    }
+
+    #[test]
+    fn a_place_is_the_same_for_whoever_has_the_key() {
+        let at = |key, ip: &str| place_of(key, &format!("fl=1\nip={ip}\nts=2\n"));
+        assert_eq!(at("k", "203.0.113.7"), at("k", "203.0.113.7"));
+        assert_ne!(at("k", "203.0.113.7"), at("k", "203.0.113.8"));
+        assert_ne!(at("k", "203.0.113.7"), at("j", "203.0.113.7"));
+        assert!(!at("k", "203.0.113.7").unwrap().contains("203"));
+        assert_eq!(place_of("k", "<html>"), None);
     }
 
     #[test]

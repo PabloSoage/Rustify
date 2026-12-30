@@ -32,6 +32,7 @@ pub const METHODS: &[&str] = &[
     "devicesJoin",
     "devicesPoll",
     "devicesPublish",
+    "devicesPlace",
     "devicesSend",
     "devicesLeave",
     "friendsNewKey",
@@ -833,6 +834,8 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
         "devicesPoll" => {
             serialize_result::<_, String>(Ok(rt.block_on(devices::poll(arg(args, "timeoutMs")?))))
         }
+        // {key} → the same text in every device of one network
+        "devicesPlace" => serialize_result(rt.block_on(devices::place::<Real>(&arg::<String>(args, "key")?))),
         "devicesPublish" => done(rt.block_on(devices::publish(&args["status"]))),
         "devicesSend" => done(rt.block_on(devices::send(&arg::<String>(args, "to")?, args["body"].clone()))),
         // Friends (friends/mod.rs), over Nostr. The key is the person: whoever has it is them

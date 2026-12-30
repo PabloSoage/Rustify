@@ -126,7 +126,7 @@ sealed interface LinkTarget {
          * path segment, and accepted only if the target's public URL reads back through the core as that
          * same target: an id the core would not take is not taken here either.
          */
-        private fun schemeTarget(text: String): LinkTarget? {
+        internal fun schemeTarget(text: String): LinkTarget? {
             if (!text.startsWith("rustify://", ignoreCase = true)) return null
             val rest = text.substring("rustify://".length).substringBefore('?').substringBefore('#')
             val id = rest.substringAfter('/', "").trim('/').substringBefore('/')

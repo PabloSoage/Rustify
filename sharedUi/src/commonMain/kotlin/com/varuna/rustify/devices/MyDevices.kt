@@ -74,6 +74,9 @@ object MyDevices {
     private const val ID = "devices_id"
     /** And the name of the output. */
     private const val LATE = "devices_late_ms:"
+    private const val HOME = "devices_home"
+    private const val PLACE = "devices_place"
+    private const val AWAY = "away"
     private const val ANSWER_MS = 40_000L
     private const val START_MS = 30_000L
     /** Kept for a while after the screen goes off or the music stops, so a glance away does not drop it. */
@@ -255,7 +258,10 @@ object MyDevices {
 
     private fun hear(event: JsonObject) {
         when (event.text("type")) {
-            "connected" -> _ui.update { it.copy(connected = true) }
+            "connected" -> {
+                _ui.update { it.copy(connected = true) }
+                scope.launch { runCatching { arrive() }.onFailure { if (it is CancellationException) throw it else Log.w(TAG, "arriving", it) } }
+            }
             "disconnected" -> {
                 others = emptyMap()
                 _ui.update { it.copy(connected = false, others = emptyList()) }
@@ -271,6 +277,32 @@ object MyDevices {
                 scope.launch { runCatching { obey(event.text("from"), body) }.onFailure { Log.w(TAG, "message", it) } }
             }
         }
+    }
+
+    // ---- Getting home ------------------------------------------------------------------------------
+
+    /** The device the music goes on at on getting where it is; null for none. */
+    fun home(): Pair<String, String>? = prefs.getString(HOME)?.split('\n', limit = 2)?.takeIf { it.size == 2 }?.let { it[0] to it[1] }
+
+    fun setHome(device: Pair<String, String>?) {
+        prefs.putString(HOME, device?.let { "${it.first}\n${it.second}" }.orEmpty())
+        // From here on: being there already is not getting there.
+        prefs.putString(PLACE, "")
+        if (device != null) scope.launch { runCatching { here() }.getOrNull()?.let { prefs.putString(PLACE, it) } }
+    }
+
+    /** The network this device is in; [AWAY] over a telephone's data. */
+    private suspend fun here(): String = if (platform.isMetered()) AWAY else CoreRequests.devicesPlace(DevicesKey.key(prefs) ?: return AWAY)
+
+    /** A connection was made, which is what changing networks comes to. The other device knows whether this is where it is. */
+    private suspend fun arrive() {
+        val home = home() ?: return
+        val now = here()
+        val before = prefs.getString(PLACE).orEmpty()
+        prefs.putString(PLACE, now)
+        if (before.isEmpty() || before == now || now == AWAY || !player.state.value.isPlaying) return
+        withTimeoutOrNull(15_000) { while (home.first !in others) delay(500) } ?: return
+        say(home.first, "near", "") { put("place", now) }
     }
 
     // ---- What another device asks ------------------------------------------------------------------
@@ -294,6 +326,8 @@ object MyDevices {
                     say(from, "session", request) { put("session", RustifyJson.encodeToJsonElement(HandedSession.serializer(), session)) }
                 }
             }
+            // It has got where this one is, playing: the music goes on here, unless there is some already.
+            "near" -> if (platform.kind != AppPlatform.Kind.WEB && !player.state.value.isPlaying && m.text("place") == here()) bringHere(from)
             // Many a minute, so with nothing more in them than what is needed.
             "where" -> {
                 val st = player.state.value

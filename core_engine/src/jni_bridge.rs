@@ -134,8 +134,8 @@ impl<T> Held<T> {
 
 /// The impulse responses in Android's chain of effects.
 static CONVOLVERS: Held<crate::convolve::Convolver> = Held::new();
-/// The sound effects Android is playing through ([`crate::engine::effects::Scenes`]).
-static SCENES: Held<crate::engine::effects::Scenes> = Held::new();
+/// The sound effects Android is playing through ([`crate::scene::Scenes`]).
+static SCENES: Held<crate::scene::Scenes> = Held::new();
 /// The songs Android is decoding to measure.
 static HEARINGS: Held<insight::Hearing> = Held::new();
 /// The songs Android is decoding to take their voice out (`voice`).
@@ -209,7 +209,7 @@ pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_sceneStartNative<'
     _class: JClass<'local>,
     sample_rate: jint,
 ) -> jint {
-    or_nothing(&mut env_unowned, |_| Ok(SCENES.hold(crate::engine::effects::Scenes::new(sample_rate.max(1) as u32))))
+    or_nothing(&mut env_unowned, |_| Ok(SCENES.hold(crate::scene::Scenes::new(sample_rate.max(1) as u32))))
 }
 
 /// JNI Bridge: the first `n` of `samples`, interleaved stereo, through the effect called `kind`, in place. CPU only.
@@ -223,7 +223,7 @@ pub extern "system" fn Java_com_varuna_rustify_bridge_JniCore_sceneNative<'local
     n: jint,
 ) {
     or_nothing(&mut env_unowned, |env| {
-        let kind = crate::engine::effects::SceneKind::named(&kind.try_to_string(env)?);
+        let kind = crate::scene::SceneKind::named(&kind.try_to_string(env)?);
         with_samples(env, &samples, Some(n), |env, block| {
             let heard = SCENES.with(id, |s| {
                 s.set(kind);

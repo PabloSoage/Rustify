@@ -68,6 +68,9 @@ import com.varuna.rustify.ui.AppPlatform
 import com.varuna.rustify.ui.LocalAppPlatform
 import com.varuna.rustify.ui.LocalAppServices
 import com.varuna.rustify.ui.resources.Res
+import com.varuna.rustify.ui.resources.devices_home
+import com.varuna.rustify.ui.resources.devices_home_desc
+import com.varuna.rustify.ui.resources.devices_home_none
 import com.varuna.rustify.ui.resources.my_devices
 import com.varuna.rustify.ui.resources.my_devices_bring
 import com.varuna.rustify.ui.resources.my_devices_close
@@ -153,6 +156,18 @@ private fun DevicesSwitch() {
         checked = ui.on,
         onChange = { on -> scope.launch { MyDevices.setOn(on) } },
     )
+    // A page is where its server is, and not where whoever reads it is.
+    if (ui.on && platform.kind != com.varuna.rustify.ui.AppPlatform.Kind.WEB) {
+        var home by remember { mutableStateOf(MyDevices.home()) }
+        val there = (ui.others.map { it.id to it.name } + listOfNotNull(home)).distinctBy { it.first }
+        if (there.isNotEmpty()) {
+            SettingChoice(stringResource(Res.string.devices_home), listOf(null to stringResource(Res.string.devices_home_none)) + there.map { it.first to it.second }, home?.first) { id ->
+                home = there.firstOrNull { it.first == id }
+                MyDevices.setHome(home)
+            }
+            Hint(stringResource(Res.string.devices_home_desc))
+        }
+    }
     if (ui.on && ui.others.isEmpty()) {
         Spacer(Modifier.height(8.dp))
         Hint(stringResource(Res.string.my_devices_next))

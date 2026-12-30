@@ -485,6 +485,8 @@ object CoreRequests {
 
     suspend fun devicesPublish(status: JsonObject) = done("devicesPublish") { put("status", status) }
     suspend fun devicesSend(to: String, body: JsonElement) = done("devicesSend") { put("to", to); put("body", body) }
+    /** The network this device is in, the same for every device with [key] in it and nothing to anybody else. */
+    suspend fun devicesPlace(key: String): String = decodeCheckedWire(ask("devicesPlace") { put("key", key) })
     suspend fun devicesLeave() = done("devicesLeave")
 
     suspend fun friendsNewKey(): String =

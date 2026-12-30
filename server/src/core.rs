@@ -17,7 +17,7 @@ use tokio::sync::{oneshot, Semaphore};
 /// and its own address there; from a browser they would be any file and any address.
 #[cfg(test)]
 pub const RESERVED: &[&str] = &[
-    "giveMemoryBack",
+    "devicesPlace", "giveMemoryBack",
     // The way out of everybody's requests is the server's to choose (`--proxy`).
     "setProxy",
     "davScan",

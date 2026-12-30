@@ -269,6 +269,29 @@ fun main(args: Array<String>) {
                     if (late < 5 * 60_000) alarms.ring(controller, alarm)
                 }
             }
+            // And the rules, the same way. What the music goes to is asked only while a rule waits for it.
+            launch {
+                val prefs = appPlatform.prefs()
+                val rules = com.varuna.rustify.player.Rules
+                rules.set(prefs, appServices, rules.load(prefs))
+                val outputs = com.varuna.rustify.player.DesktopOutput
+                var before: String? = null
+                while (true) {
+                    delay(5_000)
+                    try {
+                        if ((appServices.rulesAt.value ?: Long.MAX_VALUE) <= System.currentTimeMillis()) rules.wake(prefs, appServices, controller)
+                        if (rules.list.none { it.on && it.device != null }) { before = null; continue }
+                        outputs.refresh()
+                        val now = outputs.name.value ?: continue
+                        if (before != null && now != before) rules.connected(prefs, controller, now)
+                        before = now
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        com.varuna.rustify.platform.Log.w("Rules", "a rule could not be done", e)
+                    }
+                }
+            }
             com.varuna.rustify.mcp.DesktopMcp.apply(appPlatform.prefs().getBoolean(com.varuna.rustify.mcp.DesktopMcp.ENABLED, false))
         }
 

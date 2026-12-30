@@ -25,6 +25,7 @@ import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.TrackRef
 import com.varuna.rustify.player.PlayerController
 import com.varuna.rustify.ui.AppPlatform
+import com.varuna.rustify.ui.LocalAppServices
 import com.varuna.rustify.ui.ShellHost
 import com.varuna.rustify.ui.appFileAt
 import com.varuna.rustify.ui.child
@@ -39,6 +40,7 @@ import org.jetbrains.compose.resources.stringResource
 enum class Tool(val title: StringResource, val what: StringResource, val icon: ImageVector) {
     DISCOVER(Res.string.discover, Res.string.discover_what, Icons.Default.SwipeUp),
     RADIO(Res.string.own_radio, Res.string.own_radio_what, Icons.Default.Radio),
+    RULES(Res.string.rules, Res.string.rules_what, Icons.Default.Schedule),
     CADENCE(Res.string.cadence, Res.string.cadence_what, Icons.AutoMirrored.Filled.DirectionsRun),
     NOISE(Res.string.noise, Res.string.noise_what, Icons.Default.Waves),
     HEARING(Res.string.hearing, Res.string.hearing_what, Icons.Default.Hearing),
@@ -64,10 +66,12 @@ fun ToolsScreen(tool: Tool?, host: ShellHost, bottomPadding: Dp) {
         when (tool) {
             null -> SettingLinks {
                 SettingLink(stringResource(Res.string.car), Icons.Default.DirectionsCar, stringResource(Res.string.car_what)) { Overlays.car = true }
-                Tool.entries.forEach { SettingLink(stringResource(it.title), it.icon, stringResource(it.what)) { host.navigate(Screen.Tools(it)) } }
+                val rules = LocalAppServices.current.hasRules()
+                Tool.entries.filter { it != Tool.RULES || rules }.forEach { SettingLink(stringResource(it.title), it.icon, stringResource(it.what)) { host.navigate(Screen.Tools(it)) } }
             }
             Tool.DISCOVER -> Unit
             Tool.RADIO -> OwnRadioTool(host)
+            Tool.RULES -> RulesTool(host)
             Tool.CADENCE -> CadenceTool(host.player)
             Tool.TWINS -> TwinsTool(host.player)
             Tool.NOISE -> NoiseTool(host.player)

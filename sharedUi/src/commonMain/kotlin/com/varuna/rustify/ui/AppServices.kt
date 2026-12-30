@@ -126,6 +126,20 @@ interface AppServices {
     /** What the person should know before trusting it. */
     fun alarmNote(): org.jetbrains.compose.resources.StringResource = com.varuna.rustify.ui.resources.Res.string.alarm_note
 
+    /** Whether [com.varuna.rustify.player.Rules] are kept here. */
+    fun hasRules(): Boolean = hasAlarm()
+
+    /** Has the device wake at [at] (ms since the epoch) for [com.varuna.rustify.player.Rules], or not at all. */
+    fun wakeForRules(at: Long?) {}
+
+    /** The outputs a rule can wait for, by name; asks for the permission first where there is one. Null where nothing tells. */
+    @Composable
+    fun rememberRuleDevices(): (suspend () -> List<String>)? = null
+
+    /** Writes NFC tags; null where there is nothing to do it with. */
+    @Composable
+    fun rememberTagWriter(): TagWriter? = null
+
     /** Whether [withLocalFile] can write into this `local:` track; the web's songs are the server's, read only. */
     fun canEditTags(trackId: String): Boolean = true
 

@@ -222,4 +222,6 @@
     <string name="web_player_gave_up">Halaman Spotify gagal mulai dua kali berturut-turut, jadi Rustify memutar dengan mesinnya sendiri. Matikan lalu nyalakan untuk mencoba lagi.</string>
     <string name="wp_test_crashed">Halaman Spotify membuat WebView perangkat ini (%1$s) macet. Memperbarui Android System WebView biasanya memperbaikinya.</string>
     <string name="web_player_refused">Spotify tidak mengizinkan browser perangkat ini memutar lagunya, jadi Rustify memutar dengan mesinnya sendiri. Matikan lalu nyalakan untuk meminta lagi.</string>
+    <string name="rules">Otomatis</string>
+    <string name="rule_play">Putar musik</string>
 </resources>

@@ -241,4 +241,6 @@
     <string name="web_player_gave_up">La pagina di Spotify non è partita per due volte di fila, quindi Rustify usa il proprio motore. Disattiva e riattiva per riprovare.</string>
     <string name="wp_test_crashed">La pagina di Spotify ha mandato in crash il WebView di questo dispositivo (%1$s). Di solito basta aggiornare Android System WebView.</string>
     <string name="web_player_refused">Spotify non permette al browser di questo dispositivo di riprodurre i suoi brani, quindi Rustify usa il proprio motore. Disattiva e riattiva per chiedere di nuovo.</string>
+    <string name="rules">Da sola</string>
+    <string name="rule_play">Avvia la musica</string>
 </resources>

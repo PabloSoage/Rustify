@@ -5,11 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.varuna.rustify.bridge.CoreRequests
 import com.varuna.rustify.bridge.FeedItem
-import com.varuna.rustify.bridge.toFullTrack
 import com.varuna.rustify.platform.KeyValueStore
 import com.varuna.rustify.ui.AppServices
 import com.varuna.rustify.util.deviceZoneOffsetsJson
-import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -55,19 +53,5 @@ object AlarmClock {
     }
 
     /** Starts the music; false when there is nothing to start. Main thread. */
-    suspend fun ring(player: PlayerController, what: Alarm): Boolean {
-        if (what.station != null) {
-            player.loadPlaylist(listOf(what.station.toFullTrack()), 0)
-            return true
-        }
-        // The last queue is read from disk after the player is made.
-        repeat(40) {
-            if (player.state.value.currentTrack != null) {
-                player.play()
-                return true
-            }
-            delay(200)
-        }
-        return false
-    }
+    suspend fun ring(player: PlayerController, what: Alarm): Boolean = Something(station = what.station).play(player)
 }

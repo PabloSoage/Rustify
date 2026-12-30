@@ -430,6 +430,14 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         // the confirmed matchings invisible ("0 matchings") and wiped when the OS cleared the cache.
         val cachePath = context.filesDir.absolutePath
 
+        // Where the songs come from, and the add-ons that are sources too. Here and not with the window: an alarm, a rule, the
+        // widget or a car may start the player with no window at all, and until 6.3 nothing sounded then.
+        com.varuna.rustify.audio.AndroidAudioSources.initialize(context)
+        mainScope.launch {
+            runCatching { com.varuna.rustify.audio.AudioSourceRegistry.refreshAddons() }
+                .onFailure { android.util.Log.e("AudioPlayerService", "could not load add-ons", it) }
+        }
+
         // Both of these cross JNI, and a JNI call blocks the thread that makes it. This runs in a
         // service constructor, i.e. on the main thread, so both belong off it — `initCacheDir`
         // reads the match file and used to do that on the UI thread at every start-up (point N).
@@ -2341,9 +2349,33 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
             return
         }
         runCatching {
-            exoPlayer.setAudioAttributes(mediaAudioAttributes, false)
-            exoPlayer.setAudioAttributes(mediaAudioAttributes, true)
+            exoPlayer.setAudioAttributes(soundsAs, false)
+            exoPlayer.setAudioAttributes(soundsAs, true)
         }
+    }
+
+    /** The app is in front of somebody. */
+    fun seen() {
+        if (soundsAs == mediaAudioAttributes) return
+        soundAsAlarm(false)
+        mainScope.launch { RustifyForegroundService.wake(context) }
+    }
+
+    private var soundsAs = mediaAudioAttributes
+    /** The alarms' volume from before it was turned up, to leave it there. */
+    private var alarmsBefore: Int? = null
+
+    /** The volume that is the music's now. */
+    val stream: Int get() = if (soundsAs == mediaAudioAttributes) android.media.AudioManager.STREAM_MUSIC else android.media.AudioManager.STREAM_ALARM
+
+    /** As the alarm it is ([BackgroundSound]), until somebody has the app in front of them. Main thread. */
+    fun soundAsAlarm(on: Boolean) {
+        val wanted = if (on) mediaAudioAttributes.buildUpon().setUsage(androidx.media3.common.C.USAGE_ALARM).build() else mediaAudioAttributes
+        if (wanted == soundsAs) return
+        soundsAs = wanted
+        exoPlayer.setAudioAttributes(wanted, true)
+        if (on) alarmsBefore = audioManager.getStreamVolume(android.media.AudioManager.STREAM_ALARM)
+        else alarmsBefore?.let { runCatching { audioManager.setStreamVolume(android.media.AudioManager.STREAM_ALARM, it, 0) }; alarmsBefore = null }
     }
 
     /**

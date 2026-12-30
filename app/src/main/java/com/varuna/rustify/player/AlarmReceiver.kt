@@ -97,7 +97,9 @@ class AlarmReceiver : BroadcastReceiver() {
             wake(app, System.currentTimeMillis() + CHECK_MS, clock = false)
             AlarmClock.again(prefs, services(app))
             notify(app, CHANNEL, sounds = false)
+            RustifyForegroundService.wake(app)
             val player = AudioPlayerService.getInstance(app)
+            if (!BackgroundSound.allowed(app)) player.soundAsAlarm(true)
             rise(app, player, alarm.volume)
             AlarmClock.ring(player, alarm)
         }
@@ -107,16 +109,17 @@ class AlarmReceiver : BroadcastReceiver() {
             rising?.cancel()
             rising = scope.launch {
                 val audio = app.getSystemService(AudioManager::class.java)
-                val top = (audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC) * percent / 100).coerceAtLeast(1)
+                val stream = player.stream
+                val top = (audio.getStreamMaxVolume(stream) * percent / 100).coerceAtLeast(1)
                 val from = (top / 4).coerceAtLeast(1)
-                audio.setStreamVolume(AudioManager.STREAM_MUSIC, from, 0)
+                audio.setStreamVolume(stream, from, 0)
                 withTimeoutOrNull(CHECK_MS) { player.state.first { it.isPlaying && !it.isBuffering && it.positionMs > 0 } } ?: return@launch
                 prefs(app).putBoolean(HEARD, true)
                 for (volume in from + 1..top) {
                     delay(30_000L / (top - from))
                     // Somebody is at the volume keys: theirs is the last word.
-                    if (audio.getStreamVolume(AudioManager.STREAM_MUSIC) != volume - 1) return@launch
-                    audio.setStreamVolume(AudioManager.STREAM_MUSIC, volume, 0)
+                    if (audio.getStreamVolume(stream) != volume - 1) return@launch
+                    audio.setStreamVolume(stream, volume, 0)
                 }
             }
         }
@@ -127,6 +130,7 @@ class AlarmReceiver : BroadcastReceiver() {
             app.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION)
             val player = AudioPlayerService.getInstance(app)
             if (player.state.value.isPlaying) player.togglePlayPause()
+            player.soundAsAlarm(false)
         }
 
         /** The phone's own alarm, until it is answered. */

@@ -222,4 +222,6 @@
     <string name="web_player_gave_up">Spotify sayfası art arda iki kez başlamadı, bu yüzden Rustify kendi motoruyla çalıyor. Yeniden denemek için kapatıp açın.</string>
     <string name="wp_test_crashed">Spotify sayfası bu cihazın WebView\'ini (%1$s) çökertti. Android System WebView\'i güncellemek genellikle düzeltir.</string>
     <string name="web_player_refused">Spotify bu cihazın tarayıcısının şarkılarını çalmasına izin vermiyor, bu yüzden Rustify kendi motoruyla çalıyor. Yeniden sormak için kapatıp açın.</string>
+    <string name="rules">Kendiliğinden</string>
+    <string name="rule_play">Müziği çal</string>
 </resources>
