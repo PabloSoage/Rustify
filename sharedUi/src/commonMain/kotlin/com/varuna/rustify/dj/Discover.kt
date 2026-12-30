@@ -20,14 +20,18 @@ object Discover {
     private const val REMEMBERED = 600
 
     /** Another handful, none of them shown before; empty when there is nothing to start from. */
-    suspend fun more(platform: AppPlatform, spotify: SpotifyRepository, ytm: YtMusicRepository): List<FullTrack> {
+    suspend fun more(platform: AppPlatform, spotify: SpotifyRepository, ytm: YtMusicRepository, queue: List<FullTrack>): List<FullTrack> {
         val now = currentTimeMillis()
         val played = ListeningTracker.stats(platform, now - 180 * 86_400_000L, now + 1).topTracks.take(60).map { it.key to it.name }
         val liked = (spotify.likedTracks.toList() + ytm.allFavorites.map { it.toFullTrack() })
-        val seeds = seeds(played + liked.shuffled().take(60).map { it.id.orEmpty() to it.name })
+        // The queue is for whoever has only just come: their history is too short to say anything.
+        val seeds = seeds(played.ifEmpty { queue.take(60).map { it.id.orEmpty() to it.name } } + liked.shuffled().take(60).map { it.id.orEmpty() to it.name })
         if (seeds.isEmpty()) return emptyList()
+        val theirs = queue.flatMap { t -> t.artists.map { it.name } }.toHashSet()
         val seen = seen(platform.prefs()).toHashSet() + liked.mapNotNull { it.id } + played.map { it.first }
-        return OwnRadio.make(OwnRadio(seeds, newness = 100), platform, spotify, ytm).filter { it.id !in seen }
+        return OwnRadio.make(OwnRadio(seeds, newness = 100), platform, spotify, ytm).filter { t ->
+            t.id !in seen && (played.isNotEmpty() || t.artists.none { it.name in theirs })
+        }
     }
 
     /** What can have a radio: songs of the two services. */

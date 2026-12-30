@@ -70,7 +70,7 @@ internal fun DiscoverTool(host: ShellHost, bottomPadding: Dp) {
         // In the screen's scope: the page turned while they are looked for does not call it off.
         scope.launch {
             val had = songs.mapTo(HashSet()) { it.id }
-            val more = SongInsights.asked("discover") { Discover.more(platform, host.spotifyRepo, host.ytmRepo) }.orEmpty().filter { it.id !in had }
+            val more = SongInsights.asked("discover") { Discover.more(platform, host.spotifyRepo, host.ytmRepo, player.state.value.queue) }.orEmpty().filter { it.id !in had }
             songs += more
             none = songs.isEmpty()
             // With nothing more to be had, not asked again for each page turned.
