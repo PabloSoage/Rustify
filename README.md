@@ -292,6 +292,9 @@ permission. If one of these fails on yours,
   key, chords and where it can be left. One song then goes into the next on the bar, as a DJ would do it,
   with the tempos brought together. The same analysis draws the waveform you seek on.
 - **A room around the music** — Reverb, and moods in one tap: *slowed + reverb*, *nightcore*, *concert hall*.
+- **A radio of your own** — From one to five songs, artists, genres or moods at once, from what you know to what you don't, and of the years you want.
+- **Why this song?** — The menu of a song Rustify chose says why it is there, and *Less like this* keeps it and its artist out of what is chosen for 30 days.
+- **A list that flows** — A playlist or an album ordered by key, tempo and energy: steady, rising, falling or a wave. Seen first, played or kept, and undone.
 - **Somewhere else** — The music as heard under water, down a telephone, off a worn cassette or with an echo, in the same place as the speed.
 - **A clearer voice** — For podcasts and audiobooks: quiet words louder, less rumble. Chosen once for each programme.
 - **Bit-perfect USB** — On Android 14+, a USB DAC can take the file's own sample rate untouched,

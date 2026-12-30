@@ -809,7 +809,11 @@ fun PlaylistScreen(
             // this a bug. Fetched outright instead. A local playlist is whole by construction.
             loadAllTracks = if (isLocal) null else {
                 { spotifyRepo.getAllPlaylistTracks(playlistId) }
-            }
+            },
+            onOrder = if (isLocal) { ids ->
+                spotifyRepo.orderLocalPlaylist(playlistId, ids)
+                localTracksState = spotifyRepo.localPlaylistTracks(playlistId)
+            } else null,
         )
     }
 

@@ -8,6 +8,7 @@ import com.varuna.rustify.player.FarEars
 import com.varuna.rustify.player.PlayerController
 import com.varuna.rustify.player.SongInsights
 import com.varuna.rustify.player.SongWays
+import com.varuna.rustify.player.WhySong
 import com.varuna.rustify.player.AiArtists
 import com.varuna.rustify.ui.screens.KidsMode
 import com.varuna.rustify.ui.screens.MySongNotes
@@ -29,6 +30,7 @@ internal object FollowedSongs {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         SongWays(player, MySongNotes.of(platform), services.audioSettings, platform.prefs()).follow(scope)
         scope.launch { RecordSides.follow(player) }
+        scope.launch { WhySong.load(platform) }
         GivenMixes.load(platform.filesDir)
         KidsMode.load(platform)
         scope.launch { AiArtists.load(platform) }

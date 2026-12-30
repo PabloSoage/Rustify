@@ -4,6 +4,8 @@ package com.varuna.rustify.bridge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.varuna.rustify.player.Blocklist
+import com.varuna.rustify.player.WhySong
 import com.varuna.rustify.metrics.ListeningTracker
 import com.varuna.rustify.platform.IO
 import com.varuna.rustify.platform.Log
@@ -96,7 +98,8 @@ object HomeMixes {
             val liked = spotify.likedTracks.toList() + ytm.allFavorites.map { it.toFullTrack() }
             // "n:" is a song known by its name only (an imported history).
             val seeds = seeds(stats.topTracks.map { it.key }.filterNot { it.startsWith("n:") }, liked.mapNotNull { it.id }, today(), spotify.hasSavedSession())
-            val radios = coroutineScope { seeds.map { async { radioOf(it, spotify) } }.awaitAll() }
+            val wanted = Blocklist.current(platform.prefs())
+            val radios = coroutineScope { seeds.map { async { wanted.choose(radioOf(it, spotify)) } }.awaitAll() }
             deal(
                 radios,
                 heard = stats.topTracks.mapTo(HashSet()) { it.key },
@@ -111,6 +114,8 @@ object HomeMixes {
         }
         if (made.copy(day = 0, thisWeekSince = 0) == Mixes()) return
         current = made
+        WhySong.note(platform, made.discoveries) { WhySong.Reason(WhySong.Kind.NEW) }
+        WhySong.note(platform, made.yours) { WhySong.Reason(WhySong.Kind.YOURS) }
         withContext(Dispatchers.IO) {
             runCatching { platform.cacheDir.child(FILE).writeTextAtomically(RustifyJson.encodeToString(Mixes.serializer(), made)) }
                 .onFailure { Log.w(TAG, "the mixes could not be kept", it) }

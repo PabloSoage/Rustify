@@ -564,9 +564,15 @@ object CoreRequests {
     /** How to mix [from] into [to]; null unless both have been listened to. */
     suspend fun songMix(from: String, to: String): SongMix? = decodeCheckedWire(ask("songMix") { put("from", from); put("to", to) })
 
-    /** The order in which those songs follow each other best. */
-    suspend fun songsFlow(trackIds: List<String>): SongsFlow =
-        decodeCheckedWire(ask("songsFlow") { put("trackIds", strings(trackIds)) })
+    /** The order in which those songs follow each other best: from the first one on, or through [shape] with none of [artists] twice in a row. */
+    suspend fun songsFlow(trackIds: List<String>, shape: SetShape? = null, artists: List<String> = emptyList()): SongsFlow =
+        decodeCheckedWire(ask("songsFlow") {
+            put("trackIds", strings(trackIds))
+            if (shape != null) {
+                put("shape", shape.name.lowercase())
+                put("artists", strings(artists))
+            }
+        })
 
     /** Of the songs played most, the ones that would follow [trackId] best. */
     suspend fun songGoesWith(trackId: String, most: Int): List<GoesWell> =

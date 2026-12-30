@@ -33,6 +33,7 @@ object Blocklist {
     private const val KEY_ARTISTS = "blocklist_artists"
     private const val KEY_RESTING = "blocklist_resting"
     private const val KEY_EXPLICIT = "blocklist_explicit"
+    private const val KEY_FEWER = "blocklist_fewer"
     const val REST_DAYS = 30
 
     /** [until] is when a song that rests comes back, ms since the epoch; 0 for one blocked for good. */
@@ -43,7 +44,15 @@ object Blocklist {
         val noExplicit: Boolean = false,
         /** Artists whose music is said to be made by a machine; empty unless the person wants them out ([AiArtists]). */
         val ai: Set<String> = emptySet(),
+        /** Artists that are not to be chosen for somebody for a while; asked for, they play. By [artistKey]: each service has its own ids. */
+        val fewer: List<Entry> = emptyList(),
     ) {
+        private val fewerKeys = fewer.associate { it.id to it.until }
+
+        /** Of songs that nobody asked for one by one, the ones that may be played. */
+        fun choose(songs: List<FullTrack>, now: Long = currentTimeMillis()): List<FullTrack> =
+            songs.filterNot { t -> blocks(t) || t.artists.any { (fewerKeys[artistKey(it.name)] ?: 0) > now } }
+
         private val restingIds = resting.associate { it.id to it.until }
         private val trackIds = tracks.mapTo(HashSet()) { it.id }
         private val artistIds = artists.mapTo(HashSet()) { it.id }
@@ -74,6 +83,7 @@ object Blocklist {
                 _lists.value = Lists(
                     decode(prefs.getString(KEY_TRACKS)), decode(prefs.getString(KEY_ARTISTS)),
                     decode(prefs.getString(KEY_RESTING)).filter { it.until > now }, prefs.getBoolean(KEY_EXPLICIT, false), _lists.value.ai,
+                    decode(prefs.getString(KEY_FEWER)).filter { it.until > now },
                 )
                 loaded = true
             }
@@ -105,6 +115,21 @@ object Blocklist {
             else others + Entry(id, track.name, track.artists.joinToString(", ") { it.name }, now + REST_DAYS * 86_400_000L)))
     }
 
+    private fun artistKey(name: String) = name.trim().lowercase()
+
+    /** Neither [track] nor its artist is chosen for somebody for [REST_DAYS] days. */
+    fun less(prefs: KeyValueStore, track: FullTrack, now: Long = currentTimeMillis()) {
+        if (!current(prefs).rests(track.id, now)) toggleRest(prefs, track, now)
+        val artist = track.artists.firstOrNull()?.name?.trim()?.ifEmpty { null } ?: return
+        val l = current(prefs)
+        save(prefs, l.copy(fewer = l.fewer.filter { it.id != artistKey(artist) && it.until > now } + Entry(artistKey(artist), artist, until = now + REST_DAYS * 86_400_000L)))
+    }
+
+    fun asBefore(prefs: KeyValueStore, artist: Entry) {
+        val l = current(prefs)
+        save(prefs, l.copy(fewer = l.fewer - artist))
+    }
+
     fun setNoExplicit(prefs: KeyValueStore, on: Boolean) {
         save(prefs, current(prefs).copy(noExplicit = on))
     }
@@ -120,6 +145,7 @@ object Blocklist {
         prefs.putString(KEY_ARTISTS, encode(l.artists))
         prefs.putString(KEY_RESTING, encode(l.resting))
         prefs.putBoolean(KEY_EXPLICIT, l.noExplicit)
+        prefs.putString(KEY_FEWER, encode(l.fewer))
     }
 
     /**

@@ -447,7 +447,16 @@ fun BlocklistSection() {
                 }
             }
         }
-        if (lists.tracks.isEmpty() && lists.artists.isEmpty() && lists.resting.isEmpty()) {
+        lists.fewer.filter { it.until > now }.forEach { a ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(stringResource(Res.string.fewer_of, a.name), color = Color.White, fontSize = 14.sp)
+                    Text(stringResource(Res.string.rest_days_left, ((a.until - now + 86_399_999L) / 86_400_000L).toInt()), color = Color.Gray, fontSize = 12.sp)
+                }
+                androidx.compose.material3.TextButton(onClick = { bl.asBefore(prefs, a) }) { Text(stringResource(Res.string.settings_blocklist_unblock), color = AccentColor) }
+            }
+        }
+        if (lists.tracks.isEmpty() && lists.artists.isEmpty() && lists.resting.isEmpty() && lists.fewer.isEmpty()) {
             Hint(stringResource(Res.string.settings_blocklist_empty), Modifier.padding(top = 8.dp))
         }
         lists.artists.forEach { a ->

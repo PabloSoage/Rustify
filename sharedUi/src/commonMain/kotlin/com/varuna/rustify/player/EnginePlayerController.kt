@@ -563,7 +563,9 @@ class EnginePlayerController(
         val id = seed.id ?: return emptyList()
         if (TrackRef.isLocal(id) || TrackRef.isStream(id)) return emptyList()
         // The repository's and not the core's: it renews the session, which ends an hour after opening the app.
-        return com.varuna.rustify.bridge.SpotifyRepository.instance?.getTrackRadio(id).orEmpty()
+        val next = Blocklist.current(settings).choose(com.varuna.rustify.bridge.SpotifyRepository.instance?.getTrackRadio(id).orEmpty())
+        WhySong.note(platform, next) { WhySong.Reason(WhySong.Kind.AFTER, seed.name) }
+        return next
     }
 
     private suspend fun localCopyOf(platform: com.varuna.rustify.ui.AppPlatform, track: FullTrack): String? {

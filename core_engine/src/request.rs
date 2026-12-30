@@ -351,7 +351,8 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
             let sings: [insight::Sings; 2] = [&|a, b| first.as_ref()?.sings(a, b), &|a, b| second.as_ref()?.sings(a, b)];
             serialize_result::<_, String>(Ok(from.zip(to).and_then(|(from, to)| insight::mix(&from, &to, sings))))
         }
-        // {trackIds} → {order: [index], heard: how many could be placed}
+        // {trackIds, shape?, artists?} → {order: [index], heard: how many could be placed, before and after: how smooth it was and is,
+        // songs: [{bpm, key, energy}] as asked}. Without a shape the first song stays where it is
         "songsFlow" => {
             let ids: Vec<String> = arg(args, "trackIds")?;
             let songs = rt.block_on(async {
@@ -362,7 +363,17 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
                 songs
             });
             let heard = songs.iter().flatten().count();
-            serialize_result::<_, String>(Ok(json!({ "order": insight::flowing_order(&songs), "heard": heard })))
+            let was: Vec<usize> = (0..songs.len()).collect();
+            let order = match args.get("shape").filter(|s| !s.is_null()) {
+                None => insight::flowing_order(&songs),
+                Some(_) => sounds::set::arrange(&songs, &arg::<Vec<String>>(args, "artists")?, arg(args, "shape")?),
+            };
+            let (before, after) = (sounds::set::smoothness(&songs, &was), sounds::set::smoothness(&songs, &order));
+            let told: Vec<_> = songs
+                .iter()
+                .map(|s| json!({ "bpm": s.as_ref().and_then(|s| s.bpm), "key": s.as_ref().and_then(|s| s.key), "energy": s.as_ref().and_then(|s| Some(s.sound.as_ref()?.energy)) }))
+                .collect();
+            serialize_result::<_, String>(Ok(json!({ "order": order, "heard": heard, "before": before, "after": after, "songs": told })))
         }
         // {trackId, most} → [{song: event, bpm, key, score}]: what goes well after it, of what has been played and heard
         "songGoesWith" => {

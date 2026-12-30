@@ -5,6 +5,8 @@ import com.varuna.rustify.bridge.FullArtist
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.SpotifyRepository
 import com.varuna.rustify.bridge.TrackRef
+import com.varuna.rustify.player.Blocklist
+import com.varuna.rustify.player.WhySong
 import com.varuna.rustify.ui.AppPlatform
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
@@ -56,8 +58,9 @@ class DjEngine(
 
         val alreadyQueued = queue.mapNotNull { it.id }.toHashSet()
         val ordered = spreadByArtist(
-            resolved.filter { it.id != null && it.id !in alreadyQueued }.distinctBy { it.id }
+            Blocklist.current(platform.prefs()).choose(resolved).filter { it.id != null && it.id !in alreadyQueued }.distinctBy { it.id }
         ).take(targetCount)
+        WhySong.note(platform, ordered) { WhySong.Reason(WhySong.Kind.DJ, request.trim()) }
 
         return Result(intro = plan.intro, tracks = ordered)
     }
@@ -134,9 +137,9 @@ class DjEngine(
     }
 
     /** What a seed came to. A [mood]'s songs have no one song to take the radio of. */
-    private class Found(val tracks: List<FullTrack>, val mood: Boolean = false)
+    internal class Found(val tracks: List<FullTrack>, val mood: Boolean = false)
 
-    private suspend fun found(seed: DjSeed): Found = when (seed.type) {
+    internal suspend fun found(seed: DjSeed): Found = when (seed.type) {
         DjSeed.Type.ARTIST -> Found(
             artistNamed(seed.value, exact = false)?.let { orNone { repo.getArtistTopTracks(it.id, limit = 10).items } }.orEmpty()
                 .ifEmpty { DjYouTube.songs(seed.value, limit = 10) }
@@ -194,7 +197,7 @@ class DjEngine(
         orNone { repo.searchTracks(name, limit = 1).items }.ifEmpty { DjYouTube.songs(name, limit = 1) }
 
     /** What the service the track is from plays after it. */
-    private suspend fun radioOf(id: String): List<FullTrack> = when (val ref = TrackRef.parse(id)) {
+    internal suspend fun radioOf(id: String): List<FullTrack> = when (val ref = TrackRef.parse(id)) {
         is TrackRef.Spotify -> orNone { repo.getTrackRadio(ref.id) }
         is TrackRef.Ytm -> orNone { CoreRequests.ytmRadio(ref.videoId).map { it.toFullTrack() } }
         is TrackRef.Local, is TrackRef.SpotifyLocal, is TrackRef.Radio, is TrackRef.Episode, null -> emptyList()
@@ -204,7 +207,7 @@ class DjEngine(
      * Avoids two consecutive songs from the same artist (smooth transition). Distributes round-robin
      * by primary artist; deterministic given the same input (no randomness).
      */
-    private fun spreadByArtist(tracks: List<FullTrack>): List<FullTrack> {
+    internal fun spreadByArtist(tracks: List<FullTrack>): List<FullTrack> {
         if (tracks.size <= 2) return tracks
         val byArtist = LinkedHashMap<String, ArrayDeque<FullTrack>>()
         tracks.forEach { t ->

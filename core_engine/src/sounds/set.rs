@@ -12,6 +12,7 @@ use std::rc::Rc;
 use serde::{Deserialize, Serialize};
 
 use super::{chance, Sound};
+use crate::insight::{follows, Insight};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -167,6 +168,76 @@ pub fn plan(songs: &[Sound], fit: &[f32], minutes: u32, shape: Shape, first: Opt
     }
 }
 
+/// How well a list goes from each song to the next, 0 to 1, among those listened to that are side by side.
+pub fn smoothness(songs: &[Option<Insight>], order: &[usize]) -> f32 {
+    let steps: Vec<f32> = order.windows(2).filter_map(|w| Some(follows(songs[w[0]].as_ref()?, songs[w[1]].as_ref()?))).collect();
+    steps.iter().sum::<f32>() / steps.len().max(1) as f32
+}
+
+/// All of a list, in the order that goes best through `shape`: a search like [`plan`]'s, in which every song has its place. The
+/// ones nobody has listened to go at the end, as they were. `artists` are kept from following themselves.
+pub fn arrange(songs: &[Option<Insight>], artists: &[String], shape: Shape) -> Vec<usize> {
+    let known: Vec<(usize, &Insight)> = songs.iter().enumerate().filter_map(|(i, s)| Some((i, s.as_ref()?))).collect();
+    let n = known.len();
+    let energy = |s: &Insight| s.sound.as_ref().map_or(0.5, |s| s.energy);
+    let mut calm: Vec<usize> = (0..n).collect();
+    calm.sort_by(|a, b| energy(known[*a].1).total_cmp(&energy(known[*b].1)));
+    let mut place = vec![0.5f32; n];
+    for (at, i) in calm.into_iter().enumerate() {
+        place[i] = at as f32 / (n.max(2) - 1) as f32;
+    }
+    struct Way {
+        score: f32,
+        order: Vec<u32>,
+        used: Vec<bool>,
+    }
+    // A list of thousands is gone through once; one of a hundred, many ways at a time.
+    let wide = (4_000_000 / (n * n).max(1)).clamp(1, BEAM);
+    let mut ways = vec![Way { score: 0.0, order: Vec::new(), used: vec![false; n] }];
+    for step in 0..n {
+        let want = shape.at(step as f32 / (n.max(2) - 1) as f32);
+        let mut next: Vec<(f32, usize, usize)> = Vec::new();
+        for (w, way) in ways.iter().enumerate() {
+            let last = way.order.last().map(|i| *i as usize);
+            let mut tries: Vec<(f32, usize, usize)> = (0..n)
+                .filter(|i| !way.used[*i])
+                .map(|i| {
+                    // Steady wants no energy: only that no song jumps from the one before.
+                    let off = if shape == Shape::Steady { last.map_or(0.0, |l| (place[l] - place[i]).abs()) } else { (place[i] - want).abs() };
+                    let mut score = 1.3 * (1.0 - off * 3.0).max(-1.0);
+                    if let Some(last) = last {
+                        score += 1.2 * follows(known[last].1, known[i].1);
+                        let who = |i: usize| artists.get(known[i].0).filter(|a| !a.is_empty());
+                        if who(last).is_some() && who(last) == who(i) {
+                            score -= 0.8;
+                        }
+                    }
+                    (way.score + score, w, i)
+                })
+                .collect();
+            if tries.len() > wide {
+                tries.select_nth_unstable_by(wide - 1, |a, b| b.0.total_cmp(&a.0));
+                tries.truncate(wide);
+            }
+            next.extend(tries);
+        }
+        next.sort_by(|a, b| b.0.total_cmp(&a.0));
+        next.truncate(wide);
+        ways = next
+            .into_iter()
+            .map(|(score, w, i)| {
+                let (mut order, mut used) = (ways[w].order.clone(), ways[w].used.clone());
+                order.push(i as u32);
+                used[i] = true;
+                Way { score, order, used }
+            })
+            .collect();
+    }
+    let mut out: Vec<usize> = ways.first().map(|w| w.order.iter().map(|i| known[*i as usize].0).collect()).unwrap_or_default();
+    out.extend((0..songs.len()).filter(|i| songs[*i].is_none()));
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::tests::sound;
@@ -215,6 +286,36 @@ mod tests {
         assert_eq!((set.len(), set[0]), (5, 3));
         assert!(plan(&[], &[], 60, Shape::Up, None, 1).is_empty());
         assert!(plan(&songs, &[0.5; 5], 0, Shape::Up, None, 1).is_empty());
+    }
+
+    #[test]
+    fn a_list_is_put_in_order_whole() {
+        let songs: Vec<Option<Insight>> = library(60)
+            .iter()
+            .enumerate()
+            .map(|(i, s)| {
+                (i % 10 != 9).then(|| Insight { bpm: s.bpm, key: s.key, sound: Some(s.feel.clone().into()), ..Default::default() })
+            })
+            .collect();
+        let artists: Vec<String> = (0..60).map(|i| format!("Artist {}", i % 7)).collect();
+        let as_it_was: Vec<usize> = (0..60).collect();
+        let shuffled: Vec<usize> = (0..60).map(|i| i * 23 % 60).collect();
+        for shape in [Shape::Up, Shape::Down, Shape::Wave, Shape::Steady] {
+            let order = arrange(&songs, &artists, shape);
+            let mut all = order.clone();
+            all.sort_unstable();
+            assert_eq!(all, as_it_was, "each song once");
+            assert_eq!(order[54..], [9, 19, 29, 39, 49, 59], "the ones not heard, last");
+            let (was, is) = (smoothness(&songs, &shuffled), smoothness(&songs, &order));
+            assert!(is > was + 0.1, "{shape:?}: {was} to {is}");
+            assert!(order[..54].windows(2).filter(|w| w[0] % 7 == w[1] % 7).count() < 4, "{shape:?}: an artist after themselves");
+        }
+        let up = arrange(&songs, &artists, Shape::Up);
+        let mean = |s: &[usize]| s.iter().filter_map(|i| Some(songs[*i].as_ref()?.sound.as_ref()?.energy)).sum::<f32>() / s.len() as f32;
+        let thirds = [&up[..18], &up[18..36], &up[36..54]].map(mean);
+        assert!(thirds[0] + 0.05 < thirds[1] && thirds[1] + 0.05 < thirds[2], "{thirds:?}");
+        assert!(arrange(&[], &[], Shape::Up).is_empty());
+        assert_eq!(arrange(&[None, None], &[], Shape::Up), [0, 1]);
     }
 
     #[test]

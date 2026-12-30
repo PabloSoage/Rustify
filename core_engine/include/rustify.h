@@ -121,7 +121,7 @@ extern "C" {
  *   podcastTop {country}  podcastShow {feed}  podcastLatest {}  follows {kind}
  *   follow {item, on}  episodeHeard {url, on}  opmlExport {}  opmlImport {text}
  *   feedsExport {}  feedsApply {feeds}  feedsMerge {a, b}
- *   songInsight {trackId}  songListen {trackId, path}  songMix {from, to}  songsFlow {trackIds}   (insight.rs)
+ *   songInsight {trackId}  songListen {trackId, path}  songMix {from, to}  songsFlow {trackIds, shape?, artists?}   (insight.rs)
  *   songGoesWith {trackId, most}
  *   coresToSpare {}  (cores.rs)
  *   plugins {}  pluginLook {url?, file?}  pluginInstall {sha256}  pluginEnable {id, enabled}  pluginUninstall {id}

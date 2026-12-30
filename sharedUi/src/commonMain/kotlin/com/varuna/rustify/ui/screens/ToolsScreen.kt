@@ -37,6 +37,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** What not everybody looks for, each on a page of its own. */
 enum class Tool(val title: StringResource, val what: StringResource, val icon: ImageVector) {
+    RADIO(Res.string.own_radio, Res.string.own_radio_what, Icons.Default.Radio),
     CADENCE(Res.string.cadence, Res.string.cadence_what, Icons.AutoMirrored.Filled.DirectionsRun),
     NOISE(Res.string.noise, Res.string.noise_what, Icons.Default.Waves),
     HEARING(Res.string.hearing, Res.string.hearing_what, Icons.Default.Hearing),
@@ -59,6 +60,7 @@ fun ToolsScreen(tool: Tool?, host: ShellHost, bottomPadding: Dp) {
                 SettingLink(stringResource(Res.string.car), Icons.Default.DirectionsCar, stringResource(Res.string.car_what)) { Overlays.car = true }
                 Tool.entries.forEach { SettingLink(stringResource(it.title), it.icon, stringResource(it.what)) { host.navigate(Screen.Tools(it)) } }
             }
+            Tool.RADIO -> OwnRadioTool(host)
             Tool.CADENCE -> CadenceTool(host.player)
             Tool.TWINS -> TwinsTool(host.player)
             Tool.NOISE -> NoiseTool(host.player)

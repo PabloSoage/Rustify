@@ -45,6 +45,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Snooze
+import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.filled.Schedule
@@ -536,6 +537,20 @@ fun TrackOptionsMenuBottomSheet(
                     androidx.compose.runtime.LaunchedEffect(Unit) { com.varuna.rustify.player.Blocklist.current(platform.prefs()) }
                     val songBlocked = blocked.blocksTrack(track.id)
                     val rests = blocked.rests(track.id)
+                    val why by com.varuna.rustify.player.WhySong.reasons.collectAsState()
+                    why[track.id]?.let { reason ->
+                        val done = stringResource(Res.string.less_done, track.artists.firstOrNull()?.name.orEmpty(), com.varuna.rustify.player.Blocklist.REST_DAYS)
+                        Text(whyText(reason), color = Color.Gray, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp))
+                        if (!rests) MenuOptionItem(
+                            icon = Icons.Default.ThumbDown,
+                            label = stringResource(Res.string.less_like_this),
+                            onClick = {
+                                com.varuna.rustify.player.Blocklist.less(platform.prefs(), track)
+                                platform.toast(done)
+                                onDismiss()
+                            },
+                        )
+                    }
                     if (!songBlocked) MenuOptionItem(
                         icon = Icons.Default.Snooze,
                         label = if (rests) stringResource(Res.string.rest_song_back) else stringResource(Res.string.rest_song, com.varuna.rustify.player.Blocklist.REST_DAYS),
@@ -564,6 +579,18 @@ fun TrackOptionsMenuBottomSheet(
                 Spacer(modifier = Modifier.height(24.dp))
             }
         }
+    }
+}
+
+@Composable
+private fun whyText(reason: com.varuna.rustify.player.WhySong.Reason): String {
+    val of = reason.of
+    return when (reason.kind) {
+        com.varuna.rustify.player.WhySong.Kind.AFTER -> if (of.isEmpty()) stringResource(Res.string.why_radio) else stringResource(Res.string.why_after, of)
+        com.varuna.rustify.player.WhySong.Kind.RADIO -> if (of.isEmpty()) stringResource(Res.string.why_radio) else stringResource(Res.string.why_seed, of)
+        com.varuna.rustify.player.WhySong.Kind.DJ -> if (of.isEmpty()) stringResource(Res.string.why_dj) else stringResource(Res.string.why_dj_asked, of)
+        com.varuna.rustify.player.WhySong.Kind.YOURS -> stringResource(Res.string.why_yours)
+        com.varuna.rustify.player.WhySong.Kind.NEW -> stringResource(Res.string.why_new)
     }
 }
 

@@ -2933,8 +2933,10 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
         val live = _state.value
         val liveIds = live.queue.mapNotNull { it.id }.toSet()
         val blocklist = Blocklist.current(com.varuna.rustify.ui.AndroidAppPlatform(context).prefs())
-        val fresh = fetched.filter { it.id != null && it.id !in liveIds && !blocklist.blocks(it) }
+        val fresh = blocklist.choose(fetched.filter { it.id != null && it.id !in liveIds })
         if (fresh.isEmpty()) return false
+        val after = live.queue.lastOrNull { it.id == seed }?.name.orEmpty()
+        WhySong.note(platform, fresh) { WhySong.Reason(WhySong.Kind.AFTER, after) }
 
         val newQueue = live.queue + fresh
         // The first radio after an album or a playlist becomes the context when its songs start
