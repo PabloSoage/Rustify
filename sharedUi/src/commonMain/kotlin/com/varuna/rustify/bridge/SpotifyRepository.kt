@@ -169,6 +169,7 @@ class SpotifyRepository(platform: AppPlatform, scanner: LocalMusicScanner) : Loc
                 }
                 playlistsRead.add(id)
                 withContext(Dispatchers.IO) { keptLists.write(KeptLists.Kind.PLAYLIST, id, read) }
+                ListHistory.note(platform.filesDir, id, read)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -1274,6 +1275,77 @@ class SpotifyRepository(platform: AppPlatform, scanner: LocalMusicScanner) : Loc
         writeOperation {
             NativeEngine.removeTracksFromPlaylist(playlistId, idsJson(trackIds))
         }
+    }
+
+    /**
+     * Leaves one's own playlist with [target], by the ids of its songs: what is missing is added, what is not there is taken out and
+     * the rest is moved, as few entries as can be. Each entry goes by its own name, so a song that is in it twice is two.
+     */
+    suspend fun rewritePlaylist(id: String, target: List<String>): OperationResult = withContext(Dispatchers.IO) {
+        if (PlaylistRef.isLocal(id)) {
+            withContext(Dispatchers.Main) { setLocalPlaylist(id, target) }
+            return@withContext OperationResult(success = true)
+        }
+        var now = getAllPlaylistTracks(id)
+        val (_, missing) = ListEdits.matched(now, target)
+        // Added before anything is taken out: if this stops halfway, no song is lost.
+        if (missing.isNotEmpty()) {
+            runCatching { addAllTracksToPlaylist(id, missing) }
+                .onFailure { return@withContext OperationResult(success = false, error = it.message, kind = (it as? SpotifyEngineException)?.kind) }
+            now = getAllPlaylistTracks(id)
+        }
+        val (entries, stillMissing) = ListEdits.matched(now, target)
+        if (stillMissing.isNotEmpty() || now.any { it.inList?.uid == null }) return@withContext OperationResult(success = false, error = "the playlist changed meanwhile")
+        val wanted = entries.toHashSet()
+        val (stay, go) = now.mapNotNull { it.inList?.uid }.partition { it in wanted }
+        for (some in go.chunked(100)) writeOperation { NativeEngine.removePlaylistItems(id, some) }.let { if (!it.success) return@withContext it }
+        for (move in ListEdits.moves(stay, entries)) {
+            // In pieces, each before the one that went ahead of it.
+            var before = move.before
+            for (some in move.uids.chunked(100).reversed()) {
+                writeOperation { NativeEngine.movePlaylistItems(id, some, before ?: "bottom") }.let { if (!it.success) return@withContext it }
+                before = some.first()
+            }
+        }
+        OperationResult(success = true)
+    }
+
+    /** The songs a playlist had the last time it was read here; null when it never was. */
+    suspend fun songsKnownIn(id: String): Set<String>? = ListHistory.of(platform.filesDir, id).versions.lastOrNull()?.ids?.toSet()
+
+    /** Those entries of it and no other, whatever songs they are. */
+    suspend fun removeEntries(id: String, uids: List<String>): OperationResult = withContext(Dispatchers.IO) { writeOperation { NativeEngine.removePlaylistItems(id, uids) } }
+
+    /** Who may do what with it: "BLOCKED", "VIEWER", "CONTRIBUTOR"; null when Spotify does not say. */
+    suspend fun playlistAccess(id: String): String? = withContext(Dispatchers.IO) {
+        retrying(onAuthError = { ensureSession() }) { decodeCheckedWire<String?>(NativeEngine.playlistAccess(id)) }
+    }
+
+    suspend fun setPlaylistAccess(id: String, access: String): OperationResult = withContext(Dispatchers.IO) { writeOperation { NativeEngine.setPlaylistAccess(id, access) } }
+
+    /** A link that lets whoever opens it add songs, for a week. */
+    suspend fun playlistInvitation(id: String): String = withContext(Dispatchers.IO) {
+        retrying(onAuthError = { ensureSession() }) { decodeCheckedWire<String>(NativeEngine.playlistInvitation(id)) }
+    }
+
+    suspend fun acceptPlaylistInvitation(id: String, token: String): OperationResult = withContext(Dispatchers.IO) { writeOperation { NativeEngine.acceptPlaylistInvitation(id, token) } }
+
+    suspend fun playlistMembers(id: String): List<ListMember> = withContext(Dispatchers.IO) {
+        retrying(onAuthError = { ensureSession() }) { decodeCheckedWire<List<ListMember>>(NativeEngine.playlistMembers(id)) }
+    }
+
+    /** Also how one leaves somebody else's. */
+    suspend fun removePlaylistMember(id: String, userId: String): OperationResult = withContext(Dispatchers.IO) { writeOperation { NativeEngine.removePlaylistMember(id, userId) } }
+
+    /**
+     * Another playlist with the same songs, that says which one it was copied from. Answers its id.
+     */
+    suspend fun copyPlaylist(id: String, name: String, newName: String): String {
+        val songs = if (PlaylistRef.isLocal(id)) localPlaylistTracks(id) else getAllPlaylistTracks(id)
+        val made = if (PlaylistRef.isLocal(id)) createLocalPlaylist(newName).id.also { setLocalPlaylist(it, songs.mapNotNull { t -> t.id }) }
+        else createPlaylist(getMe().id, newName).id.also { addAllTracksToPlaylist(it, songs.mapNotNull { t -> t.id }) }
+        ListWays.change(made) { it.copy(from = ListSource(id, name)) }
+        return made
     }
 
     /**

@@ -120,6 +120,7 @@ pub const METHODS: &[&str] = &[
     "songListen",
     "songMix",
     "songsFlow",
+    "songsSound",
     "songGoesWith",
     "soundsKeep",
     "soundsHere",
@@ -208,11 +209,11 @@ async fn most_played() -> Result<(Vec<metrics::Event>, i64), crate::env::EnvErro
 /// Half a year of plays, or everything when that is hardly anything.
 async fn recent_taste(name: &str) -> Result<blend::Taste, crate::env::EnvError> {
     let since = <Real as crate::env::Env>::now_ms() - 182 * 86_400_000;
-    let recent = blend::taste(name, &metrics::load_since::<Real>(since).await?);
+    let recent = blend::taste(name, &metrics::load_taste::<Real>(since).await?);
     if recent.songs.len() >= 10 {
         return Ok(recent);
     }
-    Ok(blend::taste(name, &metrics::load_since::<Real>(i64::MIN).await?))
+    Ok(blend::taste(name, &metrics::load_taste::<Real>(i64::MIN).await?))
 }
 
 /// Of the songs played most, the ones that would follow `track_id` best.
@@ -220,7 +221,7 @@ async fn goes_with(track_id: &str, most: usize) -> Result<Vec<Value>, crate::env
     let Some(song) = insight::known::<Real>(track_id).await else { return Ok(Vec::new()) };
     let now = <Real as crate::env::Env>::now_ms();
     let rules = metrics::smart::Rules { most: 800, ..Default::default() };
-    let events = metrics::smart::songs(&metrics::load_since::<Real>(i64::MIN).await?, &rules, &Default::default(), now);
+    let events = metrics::smart::songs(&metrics::load_taste::<Real>(i64::MIN).await?, &rules, &Default::default(), now);
     let title = events.iter().find(|e| e.track_id == track_id).map(|e| crate::search::fold(&e.track_name));
     let mut found = Vec::new();
     for event in events {
@@ -245,7 +246,7 @@ async fn goes_with(track_id: &str, most: usize) -> Result<Vec<Value>, crate::env
 /// of the songs the caller has (`others`: one's likes).
 async fn my_sounds(others: Vec<sounds::Song>) -> Result<Vec<sounds::Sound>, crate::env::EnvError> {
     let heard = sounds::all::<Real>().await;
-    let played = metrics::load_since::<Real>(i64::MIN).await?;
+    let played = metrics::load_taste::<Real>(i64::MIN).await?;
     Ok(sounds::with_guesses(&heard, others.into_iter().chain(played.iter().rev().map(sounds::Song::from))))
 }
 
@@ -383,6 +384,16 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
                 .map(|s| json!({ "bpm": s.as_ref().and_then(|s| s.bpm), "key": s.as_ref().and_then(|s| s.key), "energy": s.as_ref().and_then(|s| Some(s.sound.as_ref()?.energy)) }))
                 .collect();
             serialize_result::<_, String>(Ok(json!({ "order": order, "heard": heard, "before": before, "after": after, "songs": told })))
+        }
+        // {trackIds} → [{bpm, key, energy}], each null in what is not known of it
+        "songsSound" => {
+            let mut told = Vec::new();
+            for id in arg::<Vec<String>>(args, "trackIds")? {
+                let song = rt.block_on(insight::known::<Real>(&id));
+                let energy = song.as_ref().and_then(|s| Some(s.sound.as_ref()?.energy));
+                told.push(json!({ "bpm": song.as_ref().and_then(|s| s.bpm), "key": song.as_ref().and_then(|s| s.key), "energy": energy }));
+            }
+            serialize_result::<_, String>(Ok(told))
         }
         // {trackId, most} → [{song: event, bpm, key, score}]: what goes well after it, of what has been played and heard
         "songGoesWith" => {
@@ -633,7 +644,7 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
             let zone = arg(args, "zone").unwrap_or_default();
             let (songs, shortcuts) = (arg(args, "songs")?, arg(args, "shortcuts")?);
             let now = <Real as crate::env::Env>::now_ms();
-            let events = rt.block_on(metrics::load_since::<Real>(now - metrics::again::WINDOW_MS));
+            let events = rt.block_on(metrics::load_taste::<Real>(now - metrics::again::WINDOW_MS));
             serialize_result(events.map(|e| metrics::again::compute(&e, now, &zone, songs, shortcuts)))
         }
 

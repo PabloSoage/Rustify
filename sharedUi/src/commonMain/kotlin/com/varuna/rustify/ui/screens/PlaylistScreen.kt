@@ -86,6 +86,25 @@ import com.varuna.rustify.bridge.SpotifyImage
 import com.varuna.rustify.bridge.SpotifyRepository
 import com.varuna.rustify.ui.components.EntityOptionsMenuBottomSheet
 import com.varuna.rustify.ui.components.LocalPlaylistCover
+import com.varuna.rustify.bridge.ListSort
+import com.varuna.rustify.bridge.ListWays
+import com.varuna.rustify.bridge.Sounding
+import com.varuna.rustify.ui.components.BringUpSheet
+import com.varuna.rustify.ui.components.FolderPicker
+import com.varuna.rustify.ui.components.ListEditor
+import com.varuna.rustify.ui.components.ListHistorySheet
+import com.varuna.rustify.ui.components.ListNoteDialog
+import com.varuna.rustify.ui.components.ListPeopleSheet
+import com.varuna.rustify.ui.components.ListWayChips
+import com.varuna.rustify.ui.components.ListWaySheet
+import com.varuna.rustify.ui.components.MenuEntry
+import com.varuna.rustify.ui.components.SoundBadge
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Tune
 import com.varuna.rustify.ui.components.SongMenu
 import com.varuna.rustify.ui.components.TrackRowItem
 import com.varuna.rustify.util.bouncingMarquee
@@ -118,7 +137,22 @@ fun PlaylistScreen(
     // opening/closing the miniplayer and loads fully in the background). Local playlists use local state.
     var localTracksState by remember { mutableStateOf<List<FullTrack>>(emptyList()) }
     val spotifyTracks = if (!isLocal) spotifyRepo.playlistTracksLive(playlistId) else null
-    val tracks: List<FullTrack> = if (isLocal) localTracksState else spotifyTracks!!
+    val own: List<FullTrack> = (if (isLocal) localTracksState else spotifyTracks!!).toList()
+    val way = ListWays.of(playlistId)
+    // What has been heard of each song says more of it than what the service says.
+    var heard by remember(playlistId) { mutableStateOf<Map<String, Sounding>>(emptyMap()) }
+    val wantsSounds = way.sounds || way.sort == ListSort.TEMPO || way.sort == ListSort.KEY
+    LaunchedEffect(own, wantsSounds) {
+        val ids = own.mapNotNull { it.id }.distinct()
+        if (!wantsSounds || ids.isEmpty()) return@LaunchedEffect
+        val told = com.varuna.rustify.player.SongInsights.asked("songsSound") { com.varuna.rustify.bridge.CoreRequests.songsSound(ids) }.orEmpty()
+        heard = ids.zip(told).filter { (_, s) -> s.bpm != null || s.key != null }.associate { (id, s) -> id to Sounding(s.bpm, s.key) }
+    }
+    // As it is shown is as it is played: [places] is where each one is in the list itself.
+    val ownSounds = remember(own, heard) { own.map { t -> heard[t.id] ?: t.inList?.let { Sounding(it.bpm, it.key) } } }
+    val places = remember(own, ownSounds, way.sort, way.backwards) { com.varuna.rustify.bridge.ListEdits.sorted(own, way.sort, way.backwards, ownSounds) }
+    val tracks: List<FullTrack> = remember(own, places) { places.map(own::get) }
+    val sounds = remember(ownSounds, places) { places.map(ownSounds::get) }
 
     // Find in this playlist (issue #2). The repo loads every page in the background, so once it is
     // done the index holds the whole playlist, not the part scrolled into view; it is rebuilt each
@@ -129,7 +163,7 @@ fun PlaylistScreen(
     val findIndex = remember(playlistId) { "${com.varuna.rustify.util.LocalSearch.PLAYLIST}:${kotlin.uuid.Uuid.random()}" }
     // A copy as the key: for a Spotify playlist `tracks` is the repo's live list, one object that
     // grows as pages arrive, so keying on it froze the index at the moment it was still empty.
-    val trackSnapshot = tracks.toList()
+    val trackSnapshot = tracks
     val indexedTracks = remember(trackSnapshot) { trackSnapshot.withIndex().toList() }
     val shownTracks = rememberFound(findIndex, indexedTracks, findQuery, { it.index.toString() }) { (_, t) ->
         listOf(t.name) + t.artists.map { a -> a.name } + listOf(t.album?.name.orEmpty())
@@ -150,6 +184,13 @@ fun PlaylistScreen(
 
     var selectedTrackForMenu by remember { mutableStateOf<FullTrack?>(null) }
     var showEntityMenu by remember { mutableStateOf(false) }
+    var showWay by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
+    var showHistory by remember { mutableStateOf(false) }
+    var showPeople by remember { mutableStateOf(false) }
+    var showFolders by remember { mutableStateOf(false) }
+    var bringing by remember { mutableStateOf<Int?>(null) }
+    var noting by remember { mutableStateOf<FullTrack?>(null) }
     var showEditDialog by remember { mutableStateOf(false) }
     var showRepeated by remember { mutableStateOf(false) }
     var showDeleteLocalDialog by remember { mutableStateOf(false) }
@@ -179,7 +220,7 @@ fun PlaylistScreen(
     val playlistLoaded = !isLocal && !spotifyRepo.isPlaylistLoading(playlistId) && tracks.isNotEmpty()
     LaunchedEffect(playlistId, playlistLoaded, recommendRound) {
         if (!playlistLoaded) return@LaunchedEffect
-        val skip = tracks.mapNotNull { it.id } + offered
+        val skip = own.mapNotNull { it.id } + offered + ListWays.of(playlistId).refused
         val next = runCatching { spotifyRepo.extendPlaylist(playlistId, skip.distinct(), 10) }.getOrDefault(emptyList())
         if (next.isNotEmpty()) {
             next.mapNotNullTo(offered) { it.id }
@@ -209,6 +250,23 @@ fun PlaylistScreen(
             runCatching { playlistDetails = spotifyRepo.getPlaylist(playlistId) }
                 .onFailure { if (spotifyTracks!!.isEmpty()) errorMessage = it.message }
         }
+    }
+
+    val mine = meId != null && playlistDetails?.owner?.id == meId
+    val editable = isLocal || mine || (meId != null && playlistDetails?.collaborative == true)
+
+    /** The list as [ids] say, on the device or on Spotify; false when it was refused, and it says why. */
+    suspend fun rewrite(ids: List<String>): Boolean {
+        val done = try {
+            spotifyRepo.rewritePlaylist(playlistId, ids)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            com.varuna.rustify.bridge.OperationResult(success = false, error = e.message)
+        }
+        if (isLocal) localTracksState = spotifyRepo.localPlaylistTracks(playlistId) else spotifyRepo.loadFullPlaylist(playlistId, force = true)
+        if (!done.success) platform.toast(Res.string.list_save_failed, done.error.orEmpty(), long = true)
+        return done.success
     }
 
     val primaryImageUrl = playlistImages.maxByOrNull { it.width ?: 0 }?.url
@@ -398,6 +456,7 @@ fun PlaylistScreen(
                                     maxLines = 1,
                                     modifier = Modifier.bouncingMarquee()
                                 )
+                                way.from?.let { Text(stringResource(Res.string.list_from, it.name), color = Color.Gray, fontSize = 12.sp, maxLines = 1) }
                                 if (isLocal) {
                                     // Use a dedicated subtitle instead of "Spotify Playlist" / owner "Spotify".
                                     Spacer(modifier = Modifier.height(8.dp))
@@ -507,6 +566,25 @@ fun PlaylistScreen(
                         }
                     }
 
+                    if (!isLocal) ListWays.invitations[playlistId]?.let { key ->
+                        item(key = "invitation") {
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).background(tone(0x24), rounded(12.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(stringResource(Res.string.list_join_hint), Modifier.weight(1f), color = Color.White, fontSize = 13.sp)
+                                TextButton({
+                                    coroutineScope.launch {
+                                        val done = spotifyRepo.acceptPlaylistInvitation(playlistId, key)
+                                        if (done.success) {
+                                            ListWays.invitations -= playlistId
+                                            platform.toast(Res.string.list_joined)
+                                            runCatching { playlistDetails = spotifyRepo.getPlaylist(playlistId) }
+                                        } else platform.toast(Res.string.list_save_failed, done.error.orEmpty(), long = true)
+                                    }
+                                }) { Text(stringResource(Res.string.list_join), color = AccentColor) }
+                            }
+                        }
+                    }
+                    if (own.size > 1) item(key = "list_ways") { ListWayChips(playlistId, onMore = { showWay = true }, onEdit = if (editable && !loadingNow) ({ editing = true }) else null) }
+
                     if (tracks.isEmpty()) {
                         item {
                             Box(
@@ -589,7 +667,11 @@ fun PlaylistScreen(
                                         isCurrentTrack = track.id == currentTrackId,
                                         isListened = listened.getOrElse(index) { false },
                                         onLikeToggle = { hearts.toggle(track) },
-                                        onMoreClick = { selectedTrackForMenu = track }
+                                        onMoreClick = { selectedTrackForMenu = track },
+                                        under = {
+                                            if (way.sounds) SoundBadge(sounds.getOrNull(index), way.fit.of(sounds.getOrNull(index), sounds.getOrNull(index + 1))) { bringing = index }
+                                            way.notes[track.id]?.let { Text(it, color = Color(0xFFBDB76B), fontSize = 12.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
+                                        },
                                     )
                                 }
                             )
@@ -636,7 +718,23 @@ fun PlaylistScreen(
                                     isCurrentTrack = track.id == currentTrackId,
                                     isListened = false,
                                     onLikeToggle = { hearts.toggle(track) },
-                                    onMoreClick = { selectedTrackForMenu = track }
+                                    onMoreClick = { selectedTrackForMenu = track },
+                                    under = {
+                                        Row {
+                                            fun gone() { recommended = recommended - track }
+                                            if (editable) Text(stringResource(Res.string.list_add_here), Modifier.clickable {
+                                                coroutineScope.launch {
+                                                    val done = spotifyRepo.addTracksToPlaylist(playlistId, listOfNotNull(track.id))
+                                                    if (done.success) { gone(); spotifyRepo.loadFullPlaylist(playlistId, force = true) }
+                                                    else platform.toast(Res.string.list_save_failed, done.error.orEmpty(), long = true)
+                                                }
+                                            }.padding(end = 16.dp, top = 4.dp, bottom = 4.dp), color = AccentColor, fontSize = 12.sp)
+                                            Text(stringResource(Res.string.list_refuse), Modifier.clickable {
+                                                track.id?.let { id -> ListWays.change(playlistId) { it.copy(refused = it.refused + id) } }
+                                                gone()
+                                            }.padding(vertical = 4.dp), color = Color.Gray, fontSize = 12.sp)
+                                        }
+                                    },
                                 )
                             }
                         }
@@ -798,6 +896,7 @@ fun PlaylistScreen(
         )
     }
 
+    val shownName = localPlaylist?.name ?: playlistName.ifBlank { playlistDetails?.name.orEmpty() }
     if (showEntityMenu) {
         EntityOptionsMenuBottomSheet(
             entityType = "playlist",
@@ -818,8 +917,41 @@ fun PlaylistScreen(
             onOrder = if (isLocal) { ids ->
                 spotifyRepo.orderLocalPlaylist(playlistId, ids)
                 localTracksState = spotifyRepo.localPlaylistTracks(playlistId)
-            } else null,
+            } else if (editable) { ids -> coroutineScope.launch { rewrite(ids) } } else null,
+            more = listOfNotNull(
+                if (editable && !loadingNow && own.isNotEmpty()) MenuEntry(Icons.Default.Edit, stringResource(Res.string.list_edit)) { editing = true } else null,
+                MenuEntry(Icons.Default.Tune, stringResource(Res.string.list_options)) { showWay = true },
+                MenuEntry(Icons.Default.History, stringResource(Res.string.list_history)) { showHistory = true },
+                if (!isLocal && editable) MenuEntry(Icons.Default.Group, stringResource(Res.string.list_people)) { showPeople = true } else null,
+                MenuEntry(Icons.Default.Folder, stringResource(Res.string.list_into_folder)) { showFolders = true },
+                if (isLocal || meId != null) stringResource(Res.string.list_copy_name, shownName).let { copy ->
+                    MenuEntry(Icons.Default.ContentCopy, stringResource(Res.string.list_duplicate)) {
+                        coroutineScope.launch {
+                            runCatching { spotifyRepo.copyPlaylist(playlistId, shownName, copy) }
+                                .onSuccess { platform.toast(Res.string.list_copied, copy) }
+                                .onFailure { platform.toast(Res.string.list_save_failed, it.message.orEmpty(), long = true) }
+                        }
+                    }
+                } else null,
+            ),
         )
+    }
+
+    if (showWay) ListWaySheet(playlistId) { showWay = false }
+    if (editing) ListEditor(shownName, own, onSave = { left -> rewrite(left.mapNotNull { it.id }) }) { editing = false }
+    if (showHistory) ListHistorySheet(playlistId, onRestore = if (editable) ({ ids -> coroutineScope.launch { rewrite(ids) } }) else null) { showHistory = false }
+    if (showPeople) meId?.let { me -> ListPeopleSheet(playlistId, shownName, me, mine, spotifyRepo, onLeft = { showPeople = false; onBackClick() }) { showPeople = false } }
+    if (showFolders) FolderPicker(list = playlistId) { showFolders = false }
+    noting?.let { ListNoteDialog(playlistId, it) { noting = null } }
+    bringing?.let { at ->
+        val after = tracks.getOrNull(at) ?: return@let
+        val found = remember(at, sounds, way.fit) { com.varuna.rustify.bridge.ListEdits.wouldFollow(at, sounds, way.fit).take(30) }
+        val moves = editable && way.sort == ListSort.OWN && !way.backwards && !loadingNow
+        BringUpSheet(after, found.map { tracks[it] to sounds[it] }, moves, onBring = { i ->
+            val from = found[i]
+            if (moves) coroutineScope.launch { rewrite(own.toMutableList().apply { add(at + 1, removeAt(from)) }.mapNotNull { it.id }) }
+            else onAddToQueue(tracks[from])
+        }) { bringing = null }
     }
 
     if (showRenameLocalDialog) {
@@ -882,19 +1014,22 @@ fun PlaylistScreen(
             // Only for a row that is in the playlist, and only where removing can work: a local playlist
             // or one you own. It was offered everywhere — for Spotify's own playlists, signed out, and
             // for the recommended tracks below the list, which are not in it (seen in 4.6).
-            onRemove = if (track in tracks && (isLocal || (meId != null && playlistDetails?.owner?.id == meId))) ({
+            onRemove = if (track in own && editable) ({
                 coroutineScope.launch {
                     track.id?.let { tid ->
                         if (PlaylistRef.isLocal(playlistId)) {
                             spotifyRepo.removeFromLocalPlaylist(playlistId, tid)
                             localTracksState = spotifyRepo.localPlaylistTracks(playlistId)
                         } else {
-                            val res = spotifyRepo.removeTracksFromPlaylist(playlistId, listOf(tid))
+                            // That entry alone: the same song may be there again further down.
+                            val uid = track.inList?.uid
+                            val res = if (uid != null) spotifyRepo.removeEntries(playlistId, listOf(uid)) else spotifyRepo.removeTracksFromPlaylist(playlistId, listOf(tid))
                             if (res.success) spotifyRepo.loadFullPlaylist(playlistId, force = true)
                         }
                     }
                 }
             }) else null,
+            ofTheList = if (track in own) listOf(MenuEntry(Icons.Default.EditNote, stringResource(Res.string.list_note)) { noting = track }) else emptyList(),
         )
     }
 }

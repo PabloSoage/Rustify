@@ -201,6 +201,7 @@ fn history_of_100k_plays() {
                 completed: i % 3 != 0,
                 source: "spotify".into(),
                 origin: None,
+                apart: false,
             }
         })
         .collect();

@@ -600,6 +600,9 @@ object CoreRequests {
             }
         })
 
+    /** What has been heard of each of those songs, in their order. */
+    suspend fun songsSound(trackIds: List<String>): List<FlowSong> = decodeCheckedWire(ask("songsSound") { put("trackIds", strings(trackIds)) })
+
     /** Of the songs played most, the ones that would follow [trackId] best. */
     suspend fun songGoesWith(trackId: String, most: Int): List<GoesWell> =
         decodeCheckedWire(ask("songGoesWith") { put("trackId", trackId); put("most", most) })

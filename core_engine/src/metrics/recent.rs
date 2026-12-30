@@ -65,6 +65,7 @@ fn event_of(track: FullTrack, played_at: &str) -> Option<Event> {
         completed: false,
         source: "spotify".into(),
         origin: Some(ORIGIN_RECENT.into()),
+        apart: false,
     })
 }
 

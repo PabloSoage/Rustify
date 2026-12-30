@@ -128,6 +128,7 @@ fn extender_track(item: &Value) -> Option<FullTrack> {
         artists,
         album,
         added_at: None,
+        in_list: None,
     })
 }
 

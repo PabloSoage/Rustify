@@ -133,6 +133,7 @@ pub fn parse_gql_track(track_val: &Value) -> Option<FullTrack> {
         external_uri: format!("https://open.spotify.com/track/{}", track_id),
         isrc,
         added_at: None,
+        in_list: None,
     })
 }
 
@@ -199,5 +200,6 @@ fn parse_local_track(uri: &str) -> Option<FullTrack> {
         artists,
         album,
         added_at: None,
+        in_list: None,
     })
 }

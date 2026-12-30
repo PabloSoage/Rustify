@@ -12,6 +12,7 @@ pub mod album;
 pub mod analysis;
 pub mod artist;
 pub mod playlist;
+pub mod playlist_edit;
 pub mod track;
 pub mod search;
 pub mod browse;

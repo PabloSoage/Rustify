@@ -73,7 +73,9 @@ fun TrackRowItem(
     isListened: Boolean = false,
     onLikeToggle: (() -> Unit)? = null,
     isScrollbarDragging: Boolean = false,
-    onMoreClick: (() -> Unit)? = null
+    onMoreClick: (() -> Unit)? = null,
+    /** What the list says of it, under its artist. */
+    under: (@Composable () -> Unit)? = null,
 ) {
     val choosing = TrackSelection.active
     val chosen = choosing && TrackSelection.has(track)
@@ -210,6 +212,7 @@ fun TrackRowItem(
                     color = Color.Gray
                 )
             }
+            under?.invoke()
         }
 
         // Like Button

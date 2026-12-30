@@ -187,7 +187,7 @@ open class AudioSettings(val prefs: KeyValueStore) {
         effectsChanged()
     }
 
-    fun songJoin(): SongJoin = SongJoin.of(prefs)
+    fun songJoin(): SongJoin = SongJoin.chosen(prefs)
 
     fun setSongJoin(join: SongJoin) {
         SongJoin.set(prefs, join)
@@ -195,6 +195,9 @@ open class AudioSettings(val prefs: KeyValueStore) {
         if (join == SongJoin.FADE || join == SongJoin.OVERLAP) if (fadeSeconds() == 0) prefs.putInt(EffectsConfig.KEY_FADE_BETWEEN, 6)
         effectsChanged()
     }
+
+    /** The list that plays joins its songs in another way than the last one did. */
+    fun joinChanged() = effectsChanged()
 
     fun transitionStyle(): TransitionStyle = TransitionStyle.of(prefs)
 

@@ -8,6 +8,7 @@
 use crate::env::Env;
 use crate::spotify::client::*;
 use crate::spotify::models::*;
+use crate::spotify::playlist_edit::in_list;
 use serde_json::{json, Value};
 
 impl<E: Env> SpotifyClient<E> {
@@ -89,7 +90,9 @@ impl<E: Env> SpotifyClient<E> {
                 .or_else(|| item.get("item"))
                 .and_then(|v| v.get("data"));
             if let Some(track_val) = track_val {
-                if let Some(track) = parse_gql_track(track_val) {
+                if let Some(mut track) = parse_gql_track(track_val) {
+                    track.added_at = item["addedAt"]["isoString"].as_str().map(str::to_string);
+                    track.in_list = in_list(item);
                     tracks.push(track);
                 }
             }

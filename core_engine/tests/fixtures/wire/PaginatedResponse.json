@@ -50,7 +50,13 @@
         ],
         "albumType": "album"
       },
-      "addedAt": "2024-03-01T10:11:12Z"
+      "addedAt": "2024-03-01T10:11:12Z",
+      "inList": {
+        "uid": "5f3a",
+        "by": "Ana",
+        "bpm": 103.5,
+        "key": 17
+      }
     }
   ],
   "total": 142,

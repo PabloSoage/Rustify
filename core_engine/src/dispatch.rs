@@ -21,6 +21,8 @@ use crate::{
     addon, audio, autoeq, calendar, dsp, env, export, get_runtime, jam, links, listened, matcher, metrics,
     player, scrobble, search, serialize_result, server, spotify, subsonic, tempo, tonal, youtube,
 };
+use crate::spotify::client::SpotifyError;
+use crate::spotify::playlist_edit::{Access, Place};
 
 /// Answers `method` with its arguments as text. Text that is not JSON is refused: read as no arguments
 /// at all, a write would go ahead with every one of them empty.
@@ -162,6 +164,14 @@ pub(crate) const METHODS: &[&str] = &[
     "updateSpotifyPlaylist",
     "addTracksToPlaylist",
     "removeTracksFromPlaylist",
+    "movePlaylistItems",
+    "removePlaylistItems",
+    "playlistAccess",
+    "setPlaylistAccess",
+    "playlistInvitation",
+    "acceptPlaylistInvitation",
+    "playlistMembers",
+    "removePlaylistMember",
     "followPlaylist",
     "unfollowPlaylist",
     "extendPlaylist",
@@ -257,6 +267,7 @@ pub(crate) fn dispatch(method: &str, args: &Value) -> String {
                 "token": target.deep_link_token(),
                 "url": target.canonical_url(),
                 "scheme": target.rustify_scheme(),
+                "invitation": links::invitation(&text(args, "text")),
             })
             .to_string(),
         },
@@ -769,6 +780,31 @@ pub(crate) fn dispatch(method: &str, args: &Value) -> String {
         "removeTracksFromPlaylist" => operation(get_runtime().block_on(
             client().remove_tracks_from_playlist(&text(args, "id"), &strings(args, "trackIds")),
         )),
+        // `to`: "top", "bottom" or the uid of the entry they go before.
+        "movePlaylistItems" => operation(get_runtime().block_on(client().move_in_playlist(
+            &text(args, "id"),
+            &strings(args, "uids"),
+            &Place::named(&text(args, "to")),
+        ))),
+        "removePlaylistItems" => {
+            operation(get_runtime().block_on(client().remove_entries(&text(args, "id"), &strings(args, "uids"))))
+        }
+        // "BLOCKED" (only its owner), "VIEWER", "CONTRIBUTOR", or null.
+        "playlistAccess" => serialize_result(get_runtime().block_on(client().playlist_access(&text(args, "id")))),
+        "setPlaylistAccess" => match serde_json::from_value::<Access>(text(args, "access").into()) {
+            Ok(access) => operation(get_runtime().block_on(client().set_playlist_access(&text(args, "id"), access))),
+            Err(e) => operation::<(), _>(Err(SpotifyError::ParseError(e.to_string()))),
+        },
+        // A link, good for a week.
+        "playlistInvitation" => serialize_result(get_runtime().block_on(client().playlist_invitation(&text(args, "id")))),
+        "acceptPlaylistInvitation" => {
+            operation(get_runtime().block_on(client().accept_invitation(&text(args, "id"), &text(args, "token"))))
+        }
+        // [{"userId", "access"}].
+        "playlistMembers" => serialize_result(get_runtime().block_on(client().playlist_members(&text(args, "id")))),
+        "removePlaylistMember" => {
+            operation(get_runtime().block_on(client().remove_member(&text(args, "id"), &text(args, "userId"))))
+        }
         "followPlaylist" => operation(get_runtime().block_on(client().follow_playlist(&text(args, "id")))),
         "unfollowPlaylist" => {
             operation(get_runtime().block_on(client().unfollow_playlist(&text(args, "id"))))

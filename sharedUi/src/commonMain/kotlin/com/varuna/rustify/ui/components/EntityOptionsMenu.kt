@@ -97,6 +97,8 @@ fun EntityOptionsMenuBottomSheet(
     loadAllTracks: (suspend () -> List<FullTrack>)? = null,
     /** Keeps the songs of the list in another order, where the list is on this device. */
     onOrder: ((List<String>) -> Unit)? = null,
+    /** What only this list can have done to it. */
+    more: List<MenuEntry> = emptyList(),
 ) {
     val platform = com.varuna.rustify.ui.LocalAppPlatform.current
     val player = com.varuna.rustify.player.LocalPlayer.current
@@ -177,6 +179,8 @@ fun EntityOptionsMenuBottomSheet(
                     }
                 )
 
+                for (entry in more) EntityMenuRow(entry.icon, entry.label, onClick = { entry.onClick(); onDismiss() })
+
                 // Extra "Share as Rustify" shown only when the Settings toggle is on.
                 val prefs = platform.prefs("rustify_settings")
                 if (prefs.getBoolean("share_as_rustify_link", false)) {
@@ -253,6 +257,9 @@ fun EntityOptionsMenuBottomSheet(
         }
     }
 }
+
+/** One more thing in a menu: choosing it closes the menu. */
+class MenuEntry(val icon: ImageVector, val label: String, val onClick: () -> Unit)
 
 /** Menu row matching TrackOptionsMenu's MenuOptionItem style (that one is private to its file). */
 @Composable

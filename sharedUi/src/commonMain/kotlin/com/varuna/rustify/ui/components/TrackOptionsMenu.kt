@@ -103,6 +103,8 @@ fun TrackOptionsMenuBottomSheet(
     /** From the song's own screen: its cover can be saved, and its Canvas when [canvasUrl] is one. */
     canSavePictures: Boolean = false,
     canvasUrl: String? = null,
+    /** What only the list it is in can do with it. */
+    ofTheList: List<MenuEntry> = emptyList(),
 ) {
     val coroutineScope = rememberCoroutineScope()
     val platform = com.varuna.rustify.ui.LocalAppPlatform.current
@@ -374,6 +376,7 @@ fun TrackOptionsMenuBottomSheet(
                     onClick = { TrackSelection.toggle(track); onDismiss() }
                 )
 
+                for (entry in ofTheList) MenuOptionItem(entry.icon, entry.label, onClick = { entry.onClick(); onDismiss() })
                 if (onRemoveFromPlaylist != null) {
                     MenuOptionItem(
                         icon = Icons.Default.RemoveCircleOutline,
@@ -675,6 +678,7 @@ fun SongMenu(
     onGoToArtist: (String) -> Unit,
     onGoToRadio: ((String, String) -> Unit)? = null,
     onRemove: (() -> Unit)? = null,
+    ofTheList: List<MenuEntry> = emptyList(),
 ) = TrackOptionsMenuBottomSheet(
     track = track,
     spotifyRepo = spotifyRepo,
@@ -685,4 +689,5 @@ fun SongMenu(
     onGoToArtist = { onGoToArtist(it); onClose() },
     onGoToRadio = onGoToRadio?.let { go -> { go(track.id.orEmpty(), track.name); onClose() } },
     onRemoveFromPlaylist = onRemove?.let { remove -> { remove(); onClose() } },
+    ofTheList = ofTheList,
 )

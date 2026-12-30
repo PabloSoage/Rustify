@@ -99,7 +99,8 @@ class SpotifyModelsContractTest {
         isrc = "GBAAA9700123",
         artists = listOf(simpleArtist),
         album = simpleAlbum,
-        addedAt = "2024-03-01T10:11:12Z"
+        addedAt = "2024-03-01T10:11:12Z",
+        inList = InList(uid = "5f3a", by = "Ana", bpm = 103.5f, key = 17)
     )
 
     private val user = SpotifyUser(
@@ -402,7 +403,8 @@ class SpotifyModelsContractTest {
         counted = true,
         completed = true,
         source = "spotify",
-        origin = "spotify-extended"
+        origin = "spotify-extended",
+        apart = true,
     )
 
     @Test
@@ -561,7 +563,7 @@ class SpotifyModelsContractTest {
             TopGenres(genres = listOf(TopGenres.Genre(name = "trip hop", percent = 41.7)), pending = 3),
             fixture<TopGenres>("TopGenres")
         )
-        val song = play.copy(startedAt = 0, listenedMs = 0, counted = false, completed = false, source = "", origin = null)
+        val song = play.copy(apart = false, startedAt = 0, listenedMs = 0, counted = false, completed = false, source = "", origin = null)
         assertEquals(
             WishGranted(Wish(understood = listOf("calm"), unknown = "Sigur Ros", minutes = 45, shape = SetShape.UP), listOf(song)),
             fixture<WishGranted>("WishGranted")

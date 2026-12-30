@@ -336,6 +336,7 @@ impl From<RestFullTrack> for FullTrack {
             artists: r.artists.into_iter().map(SimpleArtist::from).collect(),
             album: r.album.map(SimpleAlbum::from),
             added_at: None,
+            in_list: None,
         }
     }
 }
@@ -552,6 +553,24 @@ pub struct FullTrack {
     pub album: Option<SimpleAlbum>,
     #[serde(rename = "addedAt", skip_serializing_if = "Option::is_none")]
     pub added_at: Option<String>,
+    #[serde(rename = "inList", skip_serializing_if = "Option::is_none")]
+    pub in_list: Option<InList>,
+}
+
+/// How a song stands in the playlist it was read from.
+#[derive(Debug, Serialize, Clone, Default, PartialEq)]
+pub struct InList {
+    /// This entry's own name, which moving and removing go by.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub uid: Option<String>,
+    /// Who added it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub by: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bpm: Option<f32>,
+    /// As `insight` numbers them: 0 to 11 from C major, 12 to 23 from C minor.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub key: Option<u8>,
 }
 
 // ── Playlists ─────────────────────────────────────────────────────────────────

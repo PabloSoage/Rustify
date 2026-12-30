@@ -282,10 +282,22 @@ data class FullTrack(
     val album: SimpleAlbum? = null,
     val addedAt: String? = null,
     /** Where a file goes in its album, from its tags ([LocalAlbums.placeOf]). Not on the wire: the core never says it. */
-    val albumPlace: Int? = null
+    val albumPlace: Int? = null,
+    val inList: InList? = null,
 ) {
     companion object
 }
+
+/**
+ * How a song stands in the playlist it was read from: [uid] is this entry's own name, which moving and removing go by, [by] who added
+ * it, and the rest what Spotify says of its sound ([key] numbered as in [SongInsight]).
+ */
+@Serializable
+data class InList(val uid: String? = null, val by: String? = null, val bpm: Float? = null, val key: Int? = null)
+
+/** Somebody who may see or change a playlist; [access] as Spotify says it. */
+@Serializable
+data class ListMember(val userId: String, val access: String? = null)
 
 // =============================================================================
 // PLAYLISTS

@@ -57,6 +57,9 @@ extern "C" {
  *   createSpotifyPlaylist {userId, name, description, public}
  *   updateSpotifyPlaylist {id, name, description}
  *   addTracksToPlaylist {id, trackIds, position}   removeTracksFromPlaylist {id, trackIds}
+ *   movePlaylistItems {id, uids, to}   removePlaylistItems {id, uids}   playlistAccess {id}
+ *   setPlaylistAccess {id, access}     playlistInvitation {id}          acceptPlaylistInvitation {id, token}
+ *   playlistMembers {id}               removePlaylistMember {id, userId}
  *   followPlaylist {id}                unfollowPlaylist {id}              extendPlaylist {id, skip, count}
  *   getSpotifyTrack {id}               saveSpotifyTracks {ids}            unsaveSpotifyTracks {ids}
  *   getSpotifyTrackRadio {id}          getSpotifyLyrics {id}              getTrackCredits {id}
@@ -124,7 +127,7 @@ extern "C" {
  *   follow {item, on}  episodeHeard {url, on}  opmlExport {}  opmlImport {text}
  *   feedsExport {}  feedsApply {feeds}  feedsMerge {a, b}
  *   songInsight {trackId}  songListen {trackId, path}  songMix {from, to}  songsFlow {trackIds, shape?, artists?}   (insight.rs)
- *   songGoesWith {trackId, most}
+ *   songGoesWith {trackId, most}              songsSound {trackIds}
  *   coresToSpare {}  (cores.rs)
  *   plugins {}  pluginLook {url?, file?}  pluginInstall {sha256}  pluginEnable {id, enabled}  pluginUninstall {id}
  *   pluginAsk {id, kind, song}  pluginDraw {id, width, height, moment}  pluginRest {id}

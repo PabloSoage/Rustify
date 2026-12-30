@@ -57,6 +57,7 @@ class ListeningTracker(
         var heardOnSpotify: Boolean = false,
         /** Part of it was in a [PrivateSession]: then none of it is told. */
         var unseen: Boolean = PrivateSession.on.value,
+        var apart: Boolean = false,
     )
 
     fun onTrackStarted(track: FullTrack) {
@@ -78,6 +79,7 @@ class ListeningTracker(
     fun onProgress(posMs: Long) {
         val s = cur ?: return
         if (PrivateSession.on.value) s.unseen = true
+        if (com.varuna.rustify.engine.PlayingList.apart()) s.apart = true
         val now = currentTimeMillis()
         val posDelta = posMs - s.lastPos
         val wallDelta = if (s.lastTickAt > 0L) now - s.lastTickAt else 0L
@@ -96,7 +98,7 @@ class ListeningTracker(
         if (s.unseen || PrivateSession.on.value) return
         val event = playEventOf(s.track, s.startedAt, s.listenedMs, s.completed, s.errored)
             ?.let { if (it.source == "spotify" && s.heardOnSpotify) it.copy(source = SpotifyKeepUp.HEARD_ON_SPOTIFY) else it }
-            ?: return
+            ?.copy(apart = s.apart) ?: return
         scrobbler.finished(s.track, s.startedAt, s.listenedMs, s.errored)
         scope.launch {
             migrateLegacyFile(platform)

@@ -79,6 +79,16 @@ pub struct Event {
     pub source: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub origin: Option<String>,
+    /// Heard from a list that is not to count as one's taste: in the history, and in nothing made from it to suggest songs.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub apart: bool,
+}
+
+/// The plays since `from_ms` that say what somebody likes.
+pub async fn load_taste<E: Env>(from_ms: i64) -> Result<Vec<Event>, EnvError> {
+    let mut events = load_since::<E>(from_ms).await?;
+    events.retain(|e| !e.apart);
+    Ok(events)
 }
 
 impl Event {

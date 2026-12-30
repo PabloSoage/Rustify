@@ -173,7 +173,10 @@ enum class SongJoin {
     MIX;
 
     companion object {
-        fun of(settings: KeyValueStore): SongJoin {
+        /** The one in use: the list that plays may have its own. */
+        fun of(settings: KeyValueStore): SongJoin = if (PlayingList.mixed()) MIX else chosen(settings)
+
+        fun chosen(settings: KeyValueStore): SongJoin {
             val stored = settings.getString(EffectsConfig.KEY_SONG_JOIN)
             return entries.firstOrNull { it.name == stored }
                 // Until 6.0 there was only the fade, on when it had any seconds.

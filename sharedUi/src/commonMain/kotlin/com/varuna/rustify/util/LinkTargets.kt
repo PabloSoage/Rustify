@@ -1,6 +1,7 @@
 package com.varuna.rustify.util
 
 import com.varuna.rustify.platform.Log
+import com.varuna.rustify.bridge.ListWays
 import com.varuna.rustify.bridge.NativeEngine
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
@@ -50,7 +51,7 @@ sealed interface LinkTarget {
                 when (json["kind"].optString()) {
                     "track" -> SpotifyTrack(id)
                     "album" -> SpotifyAlbum(id)
-                    "playlist" -> SpotifyPlaylist(id)
+                    "playlist" -> SpotifyPlaylist(id).also { json["invitation"].optString().ifBlank { null }?.let { key -> ListWays.invitations += id to key } }
                     "artist" -> SpotifyArtist(id)
                     "ytmtrack" -> YtmTrack(id)
                     "ytmalbum" -> YtmAlbum(id)

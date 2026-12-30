@@ -1,6 +1,21 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.varuna.rustify.ui.screens
 
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.IconButton
+import com.varuna.rustify.bridge.ListWays
+import com.varuna.rustify.ui.components.FolderNameDialog
+import com.varuna.rustify.ui.components.FolderPicker
+import com.varuna.rustify.ui.components.ListSheet
+import com.varuna.rustify.ui.components.rowClickable
+import com.varuna.rustify.ui.theme.rounded
+import com.varuna.rustify.ui.theme.tone
 import com.varuna.rustify.ui.theme.AppBackground
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.ui.toast
@@ -79,38 +94,116 @@ fun LibraryPlaylists(
     }
 
     val prefs = com.varuna.rustify.ui.LocalAppPlatform.current.prefs()
+    val player = com.varuna.rustify.player.LocalPlayer.current
     val recent = remember { com.varuna.rustify.player.RecentContexts.read(prefs) }
-    val sorted = remember(playlists.toList(), order) {
-        LibraryOrder.sort(playlists.toList(), order, { it.name }) {
-            recent[com.varuna.rustify.player.ContextRef.Playlist(it.id).wire]
+    fun played(id: String) = recent[com.varuna.rustify.player.ContextRef.Playlist(id).wire]
+    var inside by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    var showHidden by remember { mutableStateOf(false) }
+    var menuOf by remember { mutableStateOf<Shelf?>(null) }
+    val folders = ListWays.folders
+    val here = folders.firstOrNull { it.id == inside }
+    val searching = searchQuery.isNotBlank()
+    com.varuna.rustify.ui.PlatformBackHandler(enabled = here != null && !searching) { inside = here?.inside }
+
+    // The device's own have their tab; here they are only where one has put them in a folder.
+    val all = playlists.map { Shelf.Playlist(it.id, it.name, it.owner?.name.orEmpty(), it.images) } +
+        spotifyRepo.localPlaylists.filter { pl -> folders.any { pl.id in it.lists } }.map { Shelf.Playlist(it.id, it.name, "", emptyList()) }
+    val (hidden, seen) = all.partition { ListWays.hidden(it.id, played(it.id)) }
+    val shown = remember(all, hidden, order, folders, inside, searching, showHidden) {
+        val sorted = LibraryOrder.sort(if (showHidden) all else seen, order, { it.name }) { played(it.id) }
+        when {
+            // Found wherever it is.
+            searching -> LibraryOrder.sort(all, order, { it.name }) { played(it.id) }
+            here != null -> listOf(Shelf.Up(here.name)) + folders.filter { it.inside == here.id }.map(::folderShelf) + sorted.filter { it.id in here.lists }
+            else -> folders.filter { f -> f.inside == null || folders.none { it.id == f.inside } }.map(::folderShelf) +
+                sorted.filter { pl -> folders.none { pl.id in it.lists } } + if (hidden.isEmpty()) emptyList() else listOf(Shelf.Hidden(hidden.size))
         }
     }
 
     LibraryContentList(
         isLoading = isLoading,
         errorMessage = null,
-        items = if (isLoading && playlists.isEmpty()) null else sorted,
+        items = if (isLoading && playlists.isEmpty()) null else shown,
         onRetry = {
             coroutineScope.launch {
                 spotifyRepo.syncPlaylists()
             }
         },
-        itemContent = { _, playlist ->
-            SearchResultRow(
-                title = playlist.name,
-                subtitle = playlist.owner?.name .orEmpty(),
-                imageUrl = playlist.images.firstOrNull()?.url,
-                onClick = { onPlaylistClick(playlist.id, playlist.name, playlist.images) }
-            )
+        itemContent = { _, shelf ->
+            when (shelf) {
+                is Shelf.Playlist -> SearchResultRow(
+                    title = shelf.name,
+                    subtitle = shelf.owner,
+                    imageUrl = shelf.images.firstOrNull()?.url,
+                    onClick = { onPlaylistClick(shelf.id, shelf.name, shelf.images) },
+                    onMoreClick = { menuOf = shelf },
+                )
+                is Shelf.Folder -> ShelfRow(Icons.Default.Folder, shelf.name, stringResource(Res.string.list_count, shelf.lists), { menuOf = shelf }) { inside = shelf.id }
+                is Shelf.Up -> ShelfRow(Icons.AutoMirrored.Filled.ArrowBack, shelf.name, "") { inside = here?.inside }
+                is Shelf.Hidden -> ShelfRow(if (showHidden) Icons.Default.VisibilityOff else Icons.Default.Visibility, stringResource(Res.string.list_hidden, shelf.how), "") { showHidden = !showHidden }
+            }
         },
         emptyMessage = "No playlists found.",
         searchQuery = searchQuery,
         search = LibrarySearch(
             name = com.varuna.rustify.util.LocalSearch.PLAYLISTS,
             id = { it.id },
-            fields = { listOf(it.name, it.owner?.name.orEmpty()) }
+            fields = { listOf(it.name, (it as? Shelf.Playlist)?.owner.orEmpty()) }
         )
     )
+    menuOf?.let { shelf ->
+        ShelfMenu(shelf, onPlay = {
+            coroutineScope.launch {
+                val songs = ListWays.listsIn(shelf.id).flatMap { id ->
+                    runCatching { if (com.varuna.rustify.bridge.PlaylistRef.isLocal(id)) spotifyRepo.localPlaylistTracks(id) else spotifyRepo.getAllPlaylistTracks(id) }.getOrDefault(emptyList())
+                }
+                if (songs.isNotEmpty()) player.loadPlaylist(songs, 0)
+            }
+        }) { menuOf = null }
+    }
+}
+
+/** What the playlists' tab is made of. */
+private sealed interface Shelf {
+    val id: String
+    val name: String
+
+    data class Playlist(override val id: String, override val name: String, val owner: String, val images: List<SpotifyImage>) : Shelf
+    data class Folder(override val id: String, override val name: String, val lists: Int) : Shelf
+    data class Up(override val name: String) : Shelf { override val id get() = "up" }
+    data class Hidden(val how: Int) : Shelf { override val id get() = "hidden"; override val name get() = "" }
+}
+
+private fun folderShelf(folder: com.varuna.rustify.bridge.ListFolder) = Shelf.Folder(folder.id, folder.name, ListWays.listsIn(folder.id).size)
+
+@Composable
+private fun ShelfRow(icon: androidx.compose.ui.graphics.vector.ImageVector, name: String, detail: String, onMore: (() -> Unit)? = null, onClick: () -> Unit) =
+    Row(Modifier.fillMaxWidth().rowClickable(onClick, onMore).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(48.dp).background(tone(0x24), rounded(8.dp)), contentAlignment = Alignment.Center) { Icon(icon, null, tint = AccentColor) }
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text(name, color = Color.White, maxLines = 1)
+            if (detail.isNotEmpty()) Text(detail, color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+        }
+        if (onMore != null) IconButton(onMore) { Icon(Icons.Default.MoreVert, stringResource(Res.string.cd_more_options), tint = Color.LightGray) }
+    }
+
+@Composable
+private fun ShelfMenu(shelf: Shelf, onPlay: () -> Unit, onDismiss: () -> Unit) {
+    var moving by remember { mutableStateOf(false) }
+    var naming by remember { mutableStateOf(false) }
+    if (moving) return FolderPicker(list = (shelf as? Shelf.Playlist)?.id, folder = (shelf as? Shelf.Folder)?.id, onDismiss = onDismiss)
+    if (naming) return FolderNameDialog(shelf.name, onDismiss) { ListWays.renameFolder(shelf.id, it) }
+    ListSheet(shelf.name, onDismiss) {
+        if (shelf is Shelf.Folder) SettingLink(stringResource(Res.string.list_play_folder), Icons.Default.PlayArrow) { onPlay(); onDismiss() }
+        SettingLink(stringResource(Res.string.list_into_folder), Icons.Default.Folder) { moving = true }
+        if (shelf is Shelf.Folder) {
+            SettingLink(stringResource(Res.string.list_rename_folder), Icons.Default.Edit) { naming = true }
+            SettingLink(stringResource(Res.string.list_remove_folder), Icons.Default.Delete, stringResource(Res.string.list_remove_folder_hint)) { ListWays.removeFolder(shelf.id); onDismiss() }
+        } else {
+            val hidden = ListWays.of(shelf.id).hiddenAt != null
+            com.varuna.rustify.ui.screens.SettingSwitchRow(stringResource(Res.string.list_hide), stringResource(Res.string.list_hide_hint), hidden) { ListWays.hide(shelf.id, it); onDismiss() }
+        }
+    }
 }
 
 @Composable

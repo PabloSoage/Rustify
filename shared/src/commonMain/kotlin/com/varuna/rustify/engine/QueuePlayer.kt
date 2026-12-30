@@ -239,6 +239,7 @@ class QueuePlayer(
 
         /** Part of it was in a [PrivateSession]: then none of it is told. */
         var unseen = PrivateSession.on.value
+        var apart = false
     }
 
     private var listening: Listening? = null
@@ -271,6 +272,7 @@ class QueuePlayer(
     private fun progressListening(positionMs: Long) {
         val l = listening ?: return
         if (PrivateSession.on.value) l.unseen = true
+        if (PlayingList.apart()) l.apart = true
         val now = currentTimeMillis()
         val wallDelta = if (l.lastTickAt > 0L) now - l.lastTickAt else 0L
         l.listenedMs += creditedListenMs(positionMs - l.lastPos, wallDelta)
@@ -299,7 +301,7 @@ class QueuePlayer(
         listening = null
         if (l.unseen || PrivateSession.on.value) return null
         listenObserver?.finished(l.track, l.startedAt, l.listenedMs, errored)
-        return playEventOf(l.track, l.startedAt, l.listenedMs, completed, errored)
+        return playEventOf(l.track, l.startedAt, l.listenedMs, completed, errored)?.copy(apart = l.apart)
     }
 
     private suspend fun record(event: PlayEvent) {

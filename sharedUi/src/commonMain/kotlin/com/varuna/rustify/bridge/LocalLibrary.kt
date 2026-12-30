@@ -173,7 +173,12 @@ abstract class LocalLibrary(protected val platform: AppPlatform, private val sca
         favoritesFile.writeTextAtomically(encodeWireString(localFavoriteIds.toMap().filterValues { it }.keys.toList()))
     }
 
-    private fun saveLocalPlaylists() { playlistsWrite.save() }
+    private fun saveLocalPlaylists() {
+        playlistsWrite.save()
+        val byId = localTracks.associateBy { it.id }
+        val now = localPlaylists.toList()
+        repositoryScope.launch(Dispatchers.IO) { for (pl in now) ListHistory.note(platform.filesDir, pl.id, pl.trackIds.mapNotNull { byId[it] }) }
+    }
 
     private fun saveLocalFavorites() { favoritesWrite.save() }
 
@@ -258,7 +263,20 @@ abstract class LocalLibrary(protected val platform: AppPlatform, private val sca
         LibraryChanges.notifyChanged()
     }
 
+    /** The songs of a playlist, all of them and in that order. */
+    fun setLocalPlaylist(playlistId: String, trackIds: List<String>) {
+        val i = localPlaylists.indexOfFirst { it.id == playlistId }.takeIf { it >= 0 } ?: return
+        val next = trackIds.filter(TrackRef::isLocal).distinct()
+        if (next == localPlaylists[i].trackIds) return
+        localPlaylists[i] = localPlaylists[i].copy(trackIds = next, updatedAt = currentTimeMillis())
+        localPlaylistTracksCache.remove(playlistId)
+        saveLocalPlaylists()
+        LibraryChanges.notifyChanged()
+    }
+
     fun deleteLocalPlaylist(playlistId: String) {
+        ListWays.forget(playlistId)
+        repositoryScope.launch { ListHistory.forget(platform.filesDir, playlistId) }
         localPlaylists.removeAll { it.id == playlistId }
         localPlaylistTracksCache.remove(playlistId)
         saveLocalPlaylists()

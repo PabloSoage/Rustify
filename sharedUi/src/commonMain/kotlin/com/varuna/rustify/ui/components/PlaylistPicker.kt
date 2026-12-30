@@ -10,12 +10,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -80,7 +82,14 @@ internal enum class PlaylistHome {
 }
 
 /** A playlist to add to. [add] answers how many songs were new to it, and throws when it was refused. */
-internal class PickablePlaylist(val name: String, val detail: String = "", val cover: String? = null, val add: suspend (List<FullTrack>) -> Int)
+internal class PickablePlaylist(
+    val name: String,
+    val detail: String = "",
+    val cover: String? = null,
+    /** The songs it is known to have; null when nobody has looked. */
+    val holds: suspend () -> Set<String>? = { null },
+    val add: suspend (List<FullTrack>) -> Int,
+)
 
 /**
  * "Add to a playlist", for one song or for many: the playlists that can hold them, and a new one.
@@ -107,6 +116,9 @@ fun PlaylistPicker(
     var ofSpotify by remember { mutableStateOf<List<PickablePlaylist>?>(null) }
     var adding by remember { mutableStateOf(false) }
     var naming by remember { mutableStateOf(false) }
+    /** The places in the list of those marked, to add to all of them at once. */
+    var marked by remember { mutableStateOf(emptySet<Int>()) }
+    var there by remember { mutableStateOf(emptySet<Int>()) }
 
     LaunchedEffect(home) {
         if (home != PlaylistHome.SPOTIFY) return@LaunchedEffect
@@ -132,19 +144,20 @@ fun PlaylistPicker(
     }
 
     /** One write at a time: a second tap while the first waits is a second write, on a service that answers 429 when pushed. */
-    fun addTo(playlist: suspend () -> PickablePlaylist) {
+    fun addTo(playlists: suspend () -> List<PickablePlaylist>) {
         if (adding) return
         adding = true
         scope.launch {
             try {
                 val songs = all?.invoke() ?: tracks
-                val into = playlist()
-                val added = into.add(songs)
+                val into = playlists()
+                // One that is done is not marked any more: trying again goes on from the one that failed.
+                val added = into.sumOf { one -> one.add(songs).also { marked = marked.drop(1).toSet() } }
                 platform.toast(
                     when {
                         added == 0 -> appString(Res.string.local_playlist_already_added)
-                        songs.size == 1 -> appString(Res.string.added_to_playlist, into.name)
-                        else -> appString(Res.string.entity_menu_added_n_to_playlist, added, into.name)
+                        songs.size == 1 -> appString(Res.string.added_to_playlist, into.joinToString(", ") { it.name })
+                        else -> appString(Res.string.entity_menu_added_n_to_playlist, added, into.joinToString(", ") { it.name })
                     }
                 )
                 onAdded()
@@ -163,14 +176,19 @@ fun PlaylistPicker(
     if (naming) NewPlaylistDialog(onDismiss = { naming = false }) { name ->
         naming = false
         addTo {
-            when (home) {
+            listOf(when (home) {
                 PlaylistHome.DEVICE -> spotifyRepo.createLocalPlaylist(name).pickable(spotifyRepo)
                 PlaylistHome.YTM -> ytm!!.createPlaylist(name).let { pl ->
                     PickablePlaylist(pl.name) { ytm.addAllToPlaylist(pl.localId, it.mapNotNull(::ytmTrackOf)) }
                 }
                 PlaylistHome.SPOTIFY, null -> spotifyRepo.createPlaylist(spotifyRepo.getMe().id, name).let { spotifyPickable(spotifyRepo, it.id, it.name) }
-            }
+            })
         }
+    }
+    LaunchedEffect(playlists?.size, tracks) {
+        // One song: where it already is.
+        val song = tracks.singleOrNull()?.id ?: return@LaunchedEffect
+        there = playlists.orEmpty().withIndex().filter { song in it.value.holds().orEmpty() }.mapTo(HashSet()) { it.index }
     }
 
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = solid(0x1E), contentColor = Color.White) {
@@ -188,14 +206,18 @@ fun PlaylistPicker(
                 Text(stringResource(Res.string.entity_menu_new_playlist), Modifier.padding(start = 16.dp).weight(1f), color = Color.White)
                 if (adding || playlists == null) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = AccentColor)
             }
+            if (marked.isNotEmpty()) Button({ addTo { marked.map { playlists.orEmpty()[it] } } }, Modifier.fillMaxWidth().padding(vertical = 6.dp), enabled = !adding) {
+                Text(stringResource(Res.string.list_add_to_n, marked.size))
+            }
             HorizontalDivider(color = Color.DarkGray)
             if (playlists?.isEmpty() == true) Text(
                 stringResource(if (home == PlaylistHome.SPOTIFY) Res.string.playlist_none_owned else Res.string.playlist_not_found),
                 Modifier.padding(vertical = 24.dp), color = Color.Gray,
             )
             LazyColumn(Modifier.fillMaxHeight(0.6f)) {
-                items(playlists.orEmpty()) { playlist ->
-                    PickerRow(!adding, onClick = { addTo { playlist } }) {
+                itemsIndexed(playlists.orEmpty()) { i, playlist ->
+                    fun mark() { marked = if (i in marked) marked - i else marked + i }
+                    PickerRow(!adding, onClick = { if (marked.isEmpty()) addTo { listOf(playlist) } else mark() }) {
                         Surface(Modifier.size(40.dp).clip(rounded(4.dp)), color = Color.DarkGray) {
                             if (playlist.cover.isNullOrEmpty()) Icon(Icons.AutoMirrored.Filled.QueueMusic, null, Modifier.padding(10.dp), tint = Color.Gray)
                             else AsyncImage(playlist.cover, contentDescription = null, contentScale = ContentScale.Crop)
@@ -204,7 +226,8 @@ fun PlaylistPicker(
                             playlist.name, Modifier.padding(horizontal = 16.dp).weight(1f), fontWeight = FontWeight.SemiBold,
                             color = if (adding) Color.Gray else Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
-                        Text(playlist.detail, color = Color.Gray, fontSize = 12.sp)
+                        Text(if (i in there) stringResource(Res.string.list_has_it) else playlist.detail, color = if (i in there) AccentColor else Color.Gray, fontSize = 12.sp)
+                        Checkbox(i in marked, { mark() }, enabled = !adding)
                     }
                 }
             }
@@ -217,10 +240,10 @@ private fun PickerRow(enabled: Boolean, onClick: () -> Unit, content: @Composabl
     Row(Modifier.fillMaxWidth().clickable(enabled, onClick = onClick).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, content = content)
 
 private fun com.varuna.rustify.bridge.LocalPlaylist.pickable(repo: SpotifyRepository) =
-    PickablePlaylist(name, "${trackIds.size}") { songs -> songs.count { song -> song.id?.let { repo.addToLocalPlaylist(id, it) } == true } }
+    PickablePlaylist(name, "${trackIds.size}", holds = { trackIds.toSet() }) { songs -> songs.count { song -> song.id?.let { repo.addToLocalPlaylist(id, it) } == true } }
 
 private fun spotifyPickable(repo: SpotifyRepository, id: String, name: String, cover: String? = null) =
-    PickablePlaylist(name, cover = cover) { songs -> repo.addAllTracksToPlaylist(id, songs.mapNotNull { it.id }) }
+    PickablePlaylist(name, cover = cover, holds = { repo.songsKnownIn(id) }) { songs -> repo.addAllTracksToPlaylist(id, songs.mapNotNull { it.id }) }
 
 /**
  * Only the account's own. The saved ones include every playlist it follows, and Spotify refuses a write to those with an error

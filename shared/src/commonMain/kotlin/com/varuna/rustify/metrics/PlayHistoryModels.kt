@@ -26,7 +26,9 @@ data class PlayEvent(
     val completed: Boolean = false,
     val source: String = "",
     /** Where an imported play came from (`spotify-extended`, `spotify-legacy`, `spotify-recent`); null for the app's own. */
-    val origin: String? = null
+    val origin: String? = null,
+    /** From a list that does not count as one's taste. */
+    val apart: Boolean = false,
 )
 
 @Serializable

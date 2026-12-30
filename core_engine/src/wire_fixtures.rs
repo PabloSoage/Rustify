@@ -32,7 +32,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use crate::spotify::models::{
-    BrowseSection, BrowseSectionItem, FullAlbum, FullArtist, FullPlaylist, FullTrack, LoginResult,
+    BrowseSection, BrowseSectionItem, FullAlbum, FullArtist, FullPlaylist, FullTrack, InList, LoginResult,
     NormalizedSearchResults, OperationResult, PaginatedResponse, PlaylistTracks, SimpleAlbum,
     SimpleArtist, SimplePlaylist, SpotifyImage, SpotifyUser,
 };
@@ -150,6 +150,7 @@ fn full_track() -> FullTrack {
         artists: vec![simple_artist()],
         album: Some(simple_album()),
         added_at: Some("2024-03-01T10:11:12Z".to_string()),
+        in_list: Some(InList { uid: Some("5f3a".to_string()), by: Some("Ana".to_string()), bpm: Some(103.5), key: Some(17) }),
     }
 }
 
@@ -487,6 +488,7 @@ fn all_fixtures() -> Vec<String> {
         completed: true,
         source: "spotify".to_string(),
         origin: Some(crate::metrics::ORIGIN_EXTENDED.to_string()),
+        apart: true,
     };
     check(golden("PlayEvent", &play));
     check(golden(

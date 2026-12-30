@@ -96,6 +96,16 @@ impl LinkTarget {
     }
 }
 
+/// The key in a playlist's link that lets whoever opens it add songs: `?pt=…`.
+pub fn invitation(text: &str) -> Option<String> {
+    let url = Url::parse(first_url(text)?).ok()?;
+    if url.host_str() != Some("open.spotify.com") || !matches!(parse_spotify(&url), Some(LinkTarget::SpotifyPlaylist(_))) {
+        return None;
+    }
+    let (_, key) = url.query_pairs().find(|(name, _)| name == "pt")?;
+    (!key.is_empty() && key.len() <= 256 && key.chars().all(|c| c.is_ascii_alphanumeric() || "-_=.".contains(c))).then(|| key.into_owned())
+}
+
 /// Pulls the first URL out of arbitrary text — a share sheet hands over "Look at this: https://…".
 fn first_url(text: &str) -> Option<&str> {
     let start = text.find("http://").into_iter().chain(text.find("https://")).min()?;
@@ -454,6 +464,15 @@ mod tests {
             unwrap_wrapper("https://rustify-music.github.io/r/", &hosts),
             None
         );
+    }
+
+    #[test]
+    fn an_invitation_is_read_only_from_a_playlists_link() {
+        let of = |text: &str| invitation(text);
+        assert_eq!(of("Come: https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=a&pt=ab12-_").as_deref(), Some("ab12-_"));
+        assert_eq!(of("https://open.spotify.com/track/37i9dQZF1DXcBWIGoYBM5M?pt=ab12"), None);
+        assert_eq!(of("https://example.com/playlist/37i9dQZF1DXcBWIGoYBM5M?pt=ab12"), None);
+        assert_eq!(of("https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?pt=a%2Fb"), None);
     }
 
     #[test]

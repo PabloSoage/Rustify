@@ -1,6 +1,9 @@
 // sharedUi/src/commonMain/kotlin/com/varuna/rustify/ui/FollowedSongs.kt
 package com.varuna.rustify.ui
 
+import androidx.compose.runtime.snapshotFlow
+import com.varuna.rustify.bridge.ListWays
+import com.varuna.rustify.engine.PlayingList
 import com.varuna.rustify.player.GivenMixes
 import com.varuna.rustify.player.FarEars
 import com.varuna.rustify.player.PlayerController
@@ -15,6 +18,10 @@ import com.varuna.rustify.ui.screens.RecordSides
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** What is done with each song that plays for as long as the app lives, its window shown or not. */
@@ -27,6 +34,13 @@ internal object FollowedSongs {
         if (platform.kind != AppPlatform.Kind.WEB) SongInsights.ears = FarEars(SongInsights.ears, platform.prefs())
         services.audioSettings.findImpulse(platform.filesDir)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+        ListWays.load(platform.prefs())
+        ListWays.follow(player)
+        // One list mixes its songs and the next one does not: how they are joined is settled again.
+        scope.launch {
+            combine(player.state.map { it.currentTrack?.id }.distinctUntilChanged(), snapshotFlow { ListWays.all }) { _, _ -> PlayingList.mixed() }
+                .distinctUntilChanged().drop(1).collect { player.transitionsChanged(); services.audioSettings.joinChanged() }
+        }
         SongWays(player, MySongNotes.of(platform), services.audioSettings, platform.prefs()).follow(scope)
         scope.launch { RecordSides.follow(player) }
         scope.launch { WhySong.load(platform) }

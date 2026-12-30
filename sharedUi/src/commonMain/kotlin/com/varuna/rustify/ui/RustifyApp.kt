@@ -917,7 +917,16 @@ fun RustifyApp(
                         },
                         onArtistClick = { id -> navigationStack.add(Screen.ArtistDetail(id)) },
                         onGoToRadio = { id, name -> navigationStack.add(Screen.RadioDetail(id, name)) },
-                        onShufflePlay = { audioPlayerService.shufflePlay(it) },
+                        onShufflePlay = {
+                            audioPlayerService.shufflePlay(
+                                it,
+                                context = com.varuna.rustify.player.PlaybackContext(
+                                    id = com.varuna.rustify.player.ContextRef.Playlist(currentScreen.id).wire,
+                                    label = currentScreen.name,
+                                    imageUrl = currentScreen.images.firstOrNull()?.url.orEmpty()
+                                )
+                            )
+                        },
                         currentTrackId = currentTrack?.id
                     )
                 }

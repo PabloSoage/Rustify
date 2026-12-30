@@ -17,5 +17,6 @@
   "counted": true,
   "completed": true,
   "source": "spotify",
-  "origin": "spotify-extended"
+  "origin": "spotify-extended",
+  "apart": true
 }

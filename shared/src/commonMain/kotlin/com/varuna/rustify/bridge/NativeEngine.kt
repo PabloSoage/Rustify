@@ -566,6 +566,36 @@ object NativeEngine {
             put("id", playlistId)
             put("trackIds", ours(trackIdsJson))
         }
+    /** [to]: "top", "bottom" or the uid of the entry they go before. */
+    suspend fun movePlaylistItems(playlistId: String, uids: List<String>, to: String): String =
+        io("movePlaylistItems") {
+            put("id", playlistId)
+            put("uids", ours(RustifyJson.encodeToString(uids)))
+            put("to", to)
+        }
+    suspend fun removePlaylistItems(playlistId: String, uids: List<String>): String =
+        io("removePlaylistItems") {
+            put("id", playlistId)
+            put("uids", ours(RustifyJson.encodeToString(uids)))
+        }
+    suspend fun playlistAccess(playlistId: String): String = io("playlistAccess") { put("id", playlistId) }
+    suspend fun setPlaylistAccess(playlistId: String, access: String): String =
+        io("setPlaylistAccess") {
+            put("id", playlistId)
+            put("access", access)
+        }
+    suspend fun playlistInvitation(playlistId: String): String = io("playlistInvitation") { put("id", playlistId) }
+    suspend fun acceptPlaylistInvitation(playlistId: String, token: String): String =
+        io("acceptPlaylistInvitation") {
+            put("id", playlistId)
+            put("token", token)
+        }
+    suspend fun playlistMembers(playlistId: String): String = io("playlistMembers") { put("id", playlistId) }
+    suspend fun removePlaylistMember(playlistId: String, userId: String): String =
+        io("removePlaylistMember") {
+            put("id", playlistId)
+            put("userId", userId)
+        }
     suspend fun followPlaylist(playlistId: String): String = io("followPlaylist") { put("id", playlistId) }
     suspend fun unfollowPlaylist(playlistId: String): String = io("unfollowPlaylist") { put("id", playlistId) }
 
