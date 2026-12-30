@@ -1206,4 +1206,5 @@
     <string name="compare_other">Değiştir</string>
     <string name="compare_alone">Her %1$d ölçüde kendiliğinden</string>
     <string name="compare_no_bars">Ölçüler eşleştirilemedi: yaklaşık aynı yere gider.</string>
+    <string name="metrics_countries_map">Müziğinin nereden geldiğinin haritası</string>
 </resources>

@@ -1246,4 +1246,5 @@
     <string name="compare_other">Сменить</string>
     <string name="compare_alone">Сама каждые %1$d такта</string>
     <string name="compare_no_bars">Такты не удалось сопоставить: переход примерно в то же место.</string>
+    <string name="metrics_countries_map">Карта: откуда твоя музыка</string>
 </resources>

@@ -15,14 +15,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.varuna.rustify.bridge.CoreRequests
 import com.varuna.rustify.bridge.TopCountries
-import com.varuna.rustify.platform.Log
 import com.varuna.rustify.ui.LocalAppPlatform
 import com.varuna.rustify.ui.countryName
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.ui.theme.AccentColor
 import com.varuna.rustify.metrics.TopRow
 import com.varuna.rustify.ui.theme.tone
-import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.stringResource
 
 private const val ON = "metrics_countries"
@@ -39,20 +37,8 @@ fun CountriesCard(artists: List<TopRow>) {
         if (!on) return@LaunchedEffect
         failed = false
         val wanted = artists.map { it.name to it.plays }
-        try {
-            // First what is known, at once.
-            var ask = 0
-            do {
-                val answer = CoreRequests.topCountries(wanted, ask)
-                found = answer
-                ask = 2
-            } while (answer.pending > 0)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w("CountriesCard", "the countries could not be read", e)
-            failed = true
-        }
+        // First what is known, at once.
+        failed = !askInTurns { ask -> CoreRequests.topCountries(wanted, ask).also { found = it }.pending }
     }
     Card(colors = CardDefaults.cardColors(containerColor = tone(0x1E)), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
@@ -66,6 +52,7 @@ fun CountriesCard(artists: List<TopRow>) {
             }
             val now = found
             val most = now?.countries?.firstOrNull()?.plays ?: 0
+            if (!now?.countries.isNullOrEmpty()) CountriesMap(now.countries)
             now?.countries?.take(SHOWN)?.forEach { country ->
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                     Text(countryName(country.code), color = Color.White, fontSize = 13.sp, modifier = Modifier.weight(1f))

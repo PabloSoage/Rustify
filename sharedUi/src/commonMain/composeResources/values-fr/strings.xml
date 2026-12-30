@@ -1242,4 +1242,5 @@
     <string name="compare_other">Changer</string>
     <string name="compare_alone">Tout seul toutes les %1$d mesures</string>
     <string name="compare_no_bars">Leurs mesures n’ont pas pu être associées : on arrive à peu près au même endroit.</string>
+    <string name="metrics_countries_map">Carte de l’origine de ta musique</string>
 </resources>

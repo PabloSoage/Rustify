@@ -1239,4 +1239,5 @@
     <string name="compare_other">Wechseln</string>
     <string name="compare_alone">Von selbst alle %1$d Takte</string>
     <string name="compare_no_bars">Die Takte ließen sich nicht zuordnen: Es geht ungefähr an dieselbe Stelle.</string>
+    <string name="metrics_countries_map">Karte, woher deine Musik kommt</string>
 </resources>

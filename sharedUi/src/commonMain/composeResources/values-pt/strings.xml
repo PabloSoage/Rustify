@@ -1242,4 +1242,5 @@
     <string name="compare_other">Trocar</string>
     <string name="compare_alone">Sozinha a cada %1$d compassos</string>
     <string name="compare_no_bars">Não foi possível fazer corresponder os compassos: vai mais ou menos para o mesmo sítio.</string>
+    <string name="metrics_countries_map">Mapa de onde é a tua música</string>
 </resources>

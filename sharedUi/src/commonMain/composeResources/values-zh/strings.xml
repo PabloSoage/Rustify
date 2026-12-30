@@ -1234,4 +1234,5 @@
     <string name="compare_other">切换</string>
     <string name="compare_alone">每 %1$d 小节自动切换</string>
     <string name="compare_no_bars">无法匹配小节：将跳到大致相同的位置。</string>
+    <string name="metrics_countries_map">你的音乐来自哪里的地图</string>
 </resources>

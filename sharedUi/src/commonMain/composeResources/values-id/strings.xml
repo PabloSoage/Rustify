@@ -1202,4 +1202,5 @@
     <string name="compare_other">Ganti</string>
     <string name="compare_alone">Otomatis tiap %1$d birama</string>
     <string name="compare_no_bars">Biramanya tidak dapat dicocokkan: berpindah ke kira-kira tempat yang sama.</string>
+    <string name="metrics_countries_map">Peta asal musikmu</string>
 </resources>

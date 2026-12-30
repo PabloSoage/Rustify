@@ -1214,4 +1214,5 @@
     <string name="compare_other">Zmień</string>
     <string name="compare_alone">Samo co %1$d takty</string>
     <string name="compare_no_bars">Nie udało się dopasować taktów: przechodzi mniej więcej w to samo miejsce.</string>
+    <string name="metrics_countries_map">Mapa pochodzenia twojej muzyki</string>
 </resources>

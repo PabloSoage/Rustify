@@ -1236,4 +1236,5 @@
     <string name="compare_other">Cambiar</string>
     <string name="compare_alone">Sola cada %1$d compases</string>
     <string name="compare_no_bars">No se han podido casar sus compases: va más o menos al mismo sitio.</string>
+    <string name="metrics_countries_map">Mapa de dónde es tu música</string>
 </resources>
