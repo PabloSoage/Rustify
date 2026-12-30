@@ -179,8 +179,8 @@ private fun folderShelf(folder: com.varuna.rustify.bridge.ListFolder) = Shelf.Fo
 @Composable
 private fun ShelfRow(icon: androidx.compose.ui.graphics.vector.ImageVector, name: String, detail: String, onMore: (() -> Unit)? = null, onClick: () -> Unit) =
     Row(Modifier.fillMaxWidth().rowClickable(onClick, onMore).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(48.dp).background(tone(0x24), rounded(8.dp)), contentAlignment = Alignment.Center) { Icon(icon, null, tint = AccentColor) }
-        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+        Box(Modifier.size(56.dp).background(tone(0x24), rounded(4.dp)), contentAlignment = Alignment.Center) { Icon(icon, null, tint = AccentColor) }
+        Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
             Text(name, color = Color.White, maxLines = 1)
             if (detail.isNotEmpty()) Text(detail, color = Color.Gray, style = MaterialTheme.typography.bodySmall)
         }

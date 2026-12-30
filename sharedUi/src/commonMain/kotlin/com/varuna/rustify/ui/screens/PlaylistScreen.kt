@@ -436,7 +436,7 @@ fun PlaylistScreen(
                                 horizontalAlignment = Alignment.Start
                             ) {
                                 Text(
-                                    text = if (isLocal) "LOCAL PLAYLIST" else "PLAYLIST",
+                                    text = if (isLocal) stringResource(Res.string.local_playlist_label).uppercase() else "PLAYLIST",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontWeight = FontWeight.Bold,
                                         letterSpacing = 1.2.sp

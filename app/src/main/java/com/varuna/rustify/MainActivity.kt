@@ -220,6 +220,8 @@ class MainActivity : ComponentActivity() {
                 val segs = uri.pathSegments
                 val i = segs.indexOfFirst { it in setOf("track", "album", "playlist", "artist") }
                 if (i != -1 && i + 1 < segs.size) {
+                    // Read whole as well: a playlist's may carry the key that lets one add songs to it.
+                    LinkTarget.parse(uri.toString())
                     return "${segs[i]}:${segs[i + 1]}"
                 }
             } else if (uri?.scheme == "rustify" &&
