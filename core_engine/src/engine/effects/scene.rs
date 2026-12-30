@@ -1,4 +1,5 @@
 //! Sound effects: the music as heard somewhere else. Under water, down a telephone, off a worn cassette, or with an echo.
+//! And, for podcasts and books, the voice brought forward.
 //!
 //! Android plays through the same code (`JniCore.Scene`), so an effect sounds alike everywhere but the web, which has its own nodes.
 
@@ -13,6 +14,8 @@ pub enum SceneKind {
     Phone,
     Lofi,
     Echo,
+    /// Speech that is understood on a bus: no rumble, its consonants up, and who whispers as loud as who shouts.
+    Speech,
 }
 
 impl SceneKind {
@@ -60,6 +63,12 @@ impl Tape {
 const ECHO_S: f64 = 0.36;
 const ECHO_FEEDS: f32 = 0.42;
 const ECHO_WET: f32 = 0.5;
+/// Where a voice starts to be held back, by how much of what is over it, and what all of it is raised by afterwards.
+const SPEECH_OVER_DB: f32 = -26.0;
+const SPEECH_KEEPS: f32 = 1.0 / 3.0;
+const SPEECH_UP_DB: f32 = 9.0;
+const SPEECH_RISE_S: f32 = 0.004;
+const SPEECH_FALL_S: f32 = 0.18;
 /// How far a worn cassette goes from its speed: seconds either way, slowly and in a tremble.
 const WOW_S: f64 = 0.0016;
 const FLUTTER_S: f64 = 0.000_08;
@@ -74,6 +83,8 @@ struct Scene {
     seed: u32,
     /// Of the last click of dust.
     dust: f32,
+    /// How loud the voice is by now.
+    loud: f32,
 }
 
 impl Scene {
@@ -83,6 +94,11 @@ impl Scene {
             SceneKind::Underwater => vec![pass(false, 420.0, rate), pass(false, 600.0, rate)],
             SceneKind::Phone => vec![pass(true, 420.0, rate), pass(true, 300.0, rate), pass(false, 3_000.0, rate), pass(false, 3_400.0, rate)],
             SceneKind::Lofi => vec![pass(true, 90.0, rate), pass(false, 4_200.0, rate)],
+            SceneKind::Speech => vec![
+                pass(true, 95.0, rate),
+                Coeffs::rbj(FilterKind::Peak, 280.0, -2.5, 0.9, f64::from(rate.max(1))),
+                Coeffs::rbj(FilterKind::Peak, 3_000.0, 5.0, 0.8, f64::from(rate.max(1))),
+            ],
         };
         let tape = match kind {
             SceneKind::Lofi => Some(2.0 * (WOW_S + FLUTTER_S)),
@@ -97,6 +113,7 @@ impl Scene {
             frames: 0,
             seed: 0x9E37_79B9,
             dust: 0.0,
+            loud: 0.0,
         }
     }
 
@@ -140,6 +157,15 @@ impl Scene {
                     }
                 }
                 x.map(|v| (v * 1.35).tanh() * 0.92 + hiss + self.dust)
+            }
+            SceneKind::Speech => {
+                let now = x[0].abs().max(x[1].abs());
+                let within = if now > self.loud { SPEECH_RISE_S } else { SPEECH_FALL_S };
+                self.loud += (now - self.loud) * (1.0 / (within * self.rate as f32)).min(1.0);
+                let over = (20.0 * self.loud.max(1e-6).log10() - SPEECH_OVER_DB).max(0.0);
+                let gain = crate::engine::player::db_to_linear(SPEECH_UP_DB - over * (1.0 - SPEECH_KEEPS));
+                // A first syllable gets through before it is held back.
+                x.map(|v| (v * gain).clamp(-0.98, 0.98))
             }
             SceneKind::Echo => {
                 if let Some([left, right]) = &mut self.tapes {
@@ -227,7 +253,7 @@ mod tests {
     use super::*;
 
     const RATE: u32 = 48_000;
-    const ALL: [SceneKind; 4] = [SceneKind::Underwater, SceneKind::Phone, SceneKind::Lofi, SceneKind::Echo];
+    const ALL: [SceneKind; 5] = [SceneKind::Underwater, SceneKind::Phone, SceneKind::Lofi, SceneKind::Echo, SceneKind::Speech];
 
     fn on(kind: SceneKind) -> Scenes {
         let mut s = Scenes::new(RATE);
@@ -279,6 +305,20 @@ mod tests {
         assert!(at(0.2) < 1e-6, "silence until it comes back");
         assert!(at(ECHO_S + 0.02) > 0.05 && at(ECHO_S * 3.0 + 0.02) < at(ECHO_S + 0.02));
         assert!(at(4.8) < 1e-3, "and it ends: {}", at(4.8));
+    }
+
+    #[test]
+    fn a_voice_is_brought_forward_and_evened_out() {
+        let at = |hz: f64, loud: f32| {
+            let mut x: Vec<f32> = sine(hz, 1.0).iter().map(|v| v / 0.4 * loud).collect();
+            on(SceneKind::Speech).process(&mut x);
+            level(&x[x.len() / 2..])
+        };
+        assert!(at(40.0, 0.03) < 0.03 * 0.5, "no rumble");
+        assert!(at(3_000.0, 0.01) > at(500.0, 0.01) * 1.4, "its consonants");
+        let (whisper, shout) = (at(500.0, 0.02), at(500.0, 0.8));
+        assert!(whisper > 0.02 * 0.7 * 2.0, "who whispers is raised");
+        assert!(shout / whisper < 12.0, "40 to 1 before, now {}", shout / whisper);
     }
 
     #[test]

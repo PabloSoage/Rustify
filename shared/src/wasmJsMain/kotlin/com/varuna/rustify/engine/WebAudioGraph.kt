@@ -127,6 +127,15 @@ private fun scene(ctx: JsAny, kind: String): JsAny = js("""(function(){
         tape.delayTime.value = 0.0017; wow.frequency.value = 0.55; depth.gain.value = 0.0016;
         wow.connect(depth); depth.connect(tape.delayTime); wow.start(); add(tape); drive(1.35); gain(0.92);
     }
+    if (kind === 'speech') {
+        pass('highpass', 95);
+        [[280, -2.5, 0.9], [3000, 5, 0.8]].forEach(function (b) {
+            var f = ctx.createBiquadFilter(); f.type = 'peaking'; f.frequency.value = b[0]; f.gain.value = b[1]; f.Q.value = b[2]; add(f);
+        });
+        // The browser's own raises what it holds back by itself (0.6 of it); the rest is ours.
+        var even = ctx.createDynamicsCompressor();
+        even.threshold.value = -26; even.ratio.value = 3; even.knee.value = 6; even.attack.value = 0.004; even.release.value = 0.18; add(even);
+    }
     if (kind === 'echo') {
         var back = ctx.createDelay(1), feeds = ctx.createGain(), wet = ctx.createGain();
         back.delayTime.value = 0.36; feeds.gain.value = 0.42; wet.gain.value = 0.5;

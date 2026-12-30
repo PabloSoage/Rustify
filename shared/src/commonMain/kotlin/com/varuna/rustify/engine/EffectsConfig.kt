@@ -265,7 +265,10 @@ enum class SceneKind(val wire: String) {
     @SerialName("underwater") UNDERWATER("underwater"),
     @SerialName("phone") PHONE("phone"),
     @SerialName("lofi") LOFI("lofi"),
-    @SerialName("echo") ECHO("echo");
+    @SerialName("echo") ECHO("echo"),
+
+    /** The voice forward, for podcasts and books: chosen by programme (`player/ClearVoice`). */
+    @SerialName("speech") SPEECH("speech");
 
     companion object {
         fun of(name: String?): SceneKind = entries.firstOrNull { it.wire == name } ?: NONE

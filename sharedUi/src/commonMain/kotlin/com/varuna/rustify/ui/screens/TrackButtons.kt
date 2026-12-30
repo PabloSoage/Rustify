@@ -1,6 +1,7 @@
 package com.varuna.rustify.ui.screens
 
 import com.varuna.rustify.ui.theme.AccentColor
+import com.varuna.rustify.player.shownState
 import com.varuna.rustify.engine.SceneKind
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -211,7 +212,15 @@ internal fun SpeedButton(audioPlayerService: PlayerController) {
     val notHere = stringResource(Res.string.feature_not_on_platform)
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (supported && ps.snap(speed) != 1f) Text("${formatSpeed(ps.snap(speed))}×", color = AccentColor, fontSize = 12.sp)
-        IconButton(onClick = { if (supported) open = true else platform.toast(notHere) }) {
+        IconButton(onClick = {
+            if (supported) {
+                // A song or a programme may have brought its own since the last time.
+                speed = ps.speed(platform.prefs())
+                semitones = ps.semitones(platform.prefs())
+                scene = ps.scene(platform.prefs())
+                open = true
+            } else platform.toast(notHere)
+        }) {
             Icon(
                 Icons.Default.Speed,
                 contentDescription = stringResource(Res.string.playback_speed),
@@ -224,12 +233,19 @@ internal fun SpeedButton(audioPlayerService: PlayerController) {
         }
     }
     if (open) {
+        val playing by audioPlayerService.shownState()
+        val show = com.varuna.rustify.player.ClearVoice.showOf(playing.currentTrack)
+        val clear by com.varuna.rustify.player.ClearVoice.shows.collectAsState()
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { open = false },
             containerColor = Color(0xFF1E1E1E),
             title = { Text(stringResource(Res.string.playback_speed), color = Color.White) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
+                    if (show != null) SettingSwitchRow(stringResource(Res.string.clear_voice), stringResource(Res.string.clear_voice_what, show), show in clear) {
+                        com.varuna.rustify.player.ClearVoice.toggle(platform.prefs(), show)
+                        scene = if (it) SceneKind.SPEECH else SceneKind.NONE
+                    }
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(
                             com.varuna.rustify.player.PlaybackSpeed.Mood.SLOWED to Res.string.mood_slowed,

@@ -1174,4 +1174,6 @@
     <string name="drop_nothing">There is no music in that.</string>
     <string name="drop_queued">Added to the queue: %1$s</string>
     <string name="global_shortcut_usual">The usual keys</string>
+    <string name="clear_voice">Clearer voice</string>
+    <string name="clear_voice_what">Quiet words louder and less rumble, in everything from %1$s.</string>
 </resources>

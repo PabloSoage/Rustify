@@ -1177,4 +1177,6 @@
     <string name="drop_nothing">Lì non c'è musica.</string>
     <string name="drop_queued">Aggiunti alla coda: %1$s</string>
     <string name="global_shortcut_usual">I tasti consueti</string>
+    <string name="clear_voice">Voce più chiara</string>
+    <string name="clear_voice_what">Parole basse più forti e meno rimbombo, in tutto %1$s.</string>
 </resources>

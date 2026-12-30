@@ -1141,4 +1141,6 @@
     <string name="drop_nothing">Onda müzik yok.</string>
     <string name="drop_queued">Sıraya eklendi: %1$s</string>
     <string name="global_shortcut_usual">Varsayılan tuşlar</string>
+    <string name="clear_voice">Daha net ses</string>
+    <string name="clear_voice_what">Kısık sözler daha yüksek, uğultu daha az; %1$s içindeki her şeyde.</string>
 </resources>

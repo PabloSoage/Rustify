@@ -1170,4 +1170,6 @@
     <string name="drop_nothing">その中に音楽はありません。</string>
     <string name="drop_queued">キューに追加：%1$s 曲</string>
     <string name="global_shortcut_usual">元のキーに戻す</string>
+    <string name="clear_voice">声をはっきり</string>
+    <string name="clear_voice_what">小さな声を大きく、低いうなりを減らします。%1$sのすべてに適用。</string>
 </resources>

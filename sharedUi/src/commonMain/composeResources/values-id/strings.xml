@@ -1137,4 +1137,6 @@
     <string name="drop_nothing">Tidak ada musik di situ.</string>
     <string name="drop_queued">Ditambahkan ke antrean: %1$s</string>
     <string name="global_shortcut_usual">Tombol bawaan</string>
+    <string name="clear_voice">Suara lebih jelas</string>
+    <string name="clear_voice_what">Kata pelan lebih keras dan dengung berkurang, untuk semua dari %1$s.</string>
 </resources>

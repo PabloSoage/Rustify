@@ -1169,4 +1169,6 @@
     <string name="drop_nothing">其中没有音乐。</string>
     <string name="drop_queued">已加入队列：%1$s</string>
     <string name="global_shortcut_usual">恢复默认按键</string>
+    <string name="clear_voice">人声更清晰</string>
+    <string name="clear_voice_what">轻声更响，低频噪声更少，适用于%1$s的全部内容。</string>
 </resources>

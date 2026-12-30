@@ -293,6 +293,7 @@ permission. If one of these fails on yours,
   with the tempos brought together. The same analysis draws the waveform you seek on.
 - **A room around the music** — Reverb, and moods in one tap: *slowed + reverb*, *nightcore*, *concert hall*.
 - **Somewhere else** — The music as heard under water, down a telephone, off a worn cassette or with an echo, in the same place as the speed.
+- **A clearer voice** — For podcasts and audiobooks: quiet words louder, less rumble. Chosen once for each programme.
 - **Bit-perfect USB** — On Android 14+, a USB DAC can take the file's own sample rate untouched,
   with nothing in the app in the way.
 - **Your own server** — A Subsonic / Navidrome / Gonic or Jellyfin server is one more audio source: a song it has

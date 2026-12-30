@@ -1174,4 +1174,6 @@
     <string name="drop_nothing">Darin ist keine Musik.</string>
     <string name="drop_queued">Zur Warteschlange hinzugefügt: %1$s</string>
     <string name="global_shortcut_usual">Übliche Tasten</string>
+    <string name="clear_voice">Klarere Stimme</string>
+    <string name="clear_voice_what">Leise Worte lauter und weniger Dröhnen, bei allem von %1$s.</string>
 </resources>

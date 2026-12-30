@@ -1149,4 +1149,6 @@
     <string name="drop_nothing">Nie ma tam muzyki.</string>
     <string name="drop_queued">Dodano do kolejki: %1$s</string>
     <string name="global_shortcut_usual">Zwykłe klawisze</string>
+    <string name="clear_voice">Wyraźniejszy głos</string>
+    <string name="clear_voice_what">Ciche słowa głośniej i mniej dudnienia, we wszystkim z %1$s.</string>
 </resources>
