@@ -142,6 +142,9 @@ interface AppServices {
     @Composable
     fun rememberMicrophone(): Microphone? = null
 
+    /** The camera reading QR codes; null where there is none to use, and then they are read from a picture. */
+    val codeCamera: CodeCamera? get() = null
+
     /** What the DJ's settings show under the "local" mode (Android: Gemini Nano's panel). */
     @Composable
     fun LocalDjSettings()

@@ -13,6 +13,7 @@ pub mod adblock_engine;
 pub mod backup;
 pub mod blend;
 pub mod chapters;
+pub mod codes;
 pub mod dav;
 pub mod devices;
 pub mod home;

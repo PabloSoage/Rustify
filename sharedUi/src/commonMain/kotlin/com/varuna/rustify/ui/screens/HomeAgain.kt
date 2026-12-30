@@ -52,6 +52,8 @@ import com.varuna.rustify.ui.resources.home_local_music
 import com.varuna.rustify.ui.resources.home_mix_discoveries
 import com.varuna.rustify.ui.resources.home_mix_forgotten
 import com.varuna.rustify.ui.resources.home_mix_this_week
+import com.varuna.rustify.ui.resources.home_this_day
+import com.varuna.rustify.ui.resources.home_this_day_one
 import com.varuna.rustify.ui.resources.home_mix_yours
 import com.varuna.rustify.ui.resources.home_mixes
 import com.varuna.rustify.ui.resources.home_moment_0
@@ -187,7 +189,7 @@ fun MixesRow(mixes: HomeMixes.Mixes, actions: HomeAgainActions) {
         stringResource(Res.string.home_mix_this_week, mixes.thisWeekSince.toInt()) to mixes.thisWeek,
         stringResource(Res.string.home_mix_forgotten) to mixes.forgotten,
         stringResource(Res.string.home_mix_discoveries) to mixes.discoveries,
-    )
+    ).plus(mixes.thisDay.map { day -> (if (day.years == 1) stringResource(Res.string.home_this_day_one) else stringResource(Res.string.home_this_day, day.years)) to day.songs })
         .filter { it.second.isNotEmpty() }
     if (shown.isEmpty()) return
     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {

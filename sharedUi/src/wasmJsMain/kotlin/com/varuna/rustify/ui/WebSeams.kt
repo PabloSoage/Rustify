@@ -65,3 +65,8 @@ actual fun rememberNotificationPermissionRequest(): () -> Unit = {}
 actual fun rememberPickFolder(write: Boolean, onResult: (String?) -> Unit): () -> Unit = { onResult(null) }
 
 actual fun folderLabel(folder: String): String = folder
+
+@JsFun("(code, tag) => { try { return new Intl.DisplayNames([tag], { type: 'region' }).of(code) || code; } catch (e) { return code; } }")
+private external fun regionName(code: String, tag: String): String
+
+actual fun countryName(code: String): String = regionName(code, com.varuna.rustify.util.defaultLanguageTag())

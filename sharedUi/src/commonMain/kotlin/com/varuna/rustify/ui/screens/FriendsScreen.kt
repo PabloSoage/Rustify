@@ -238,6 +238,7 @@ private fun FriendsList(ui: Friends.Ui, onChat: (String) -> Unit, modifier: Modi
     val platform = LocalAppPlatform.current
     var link by rememberSaveable { mutableStateOf("") }
     val people = ui.friends.filter { it.standing != Standing.BLOCKED }
+    val scan = rememberCodeReader(stringResource(Res.string.friends_scan)) { Friends.paste(it) }
     LazyColumn(modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 120.dp)) {
         if (!ui.on) {
             item { SettingsCard { FriendsSwitch() } }
@@ -266,12 +267,13 @@ private fun FriendsList(ui: Friends.Ui, onChat: (String) -> Unit, modifier: Modi
         item(key = "add") {
             SettingsCard {
                 Text(stringResource(Res.string.friends_paste), color = Color.White, fontWeight = FontWeight.Bold)
-                OutlinedTextField(link, { link = it.take(2_000) }, Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("rustify://friend?…") })
+                OutlinedTextField(link, { link = it.take(2_000) }, Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("https://pablosoage.github.io/Rustify/friend/#…") })
                 TextButton({
                     Friends.ask {
                         if (Friends.paste(link)) link = "" else platform.toast(Res.string.friends_not_link)
                     }
                 }, enabled = link.isNotBlank()) { Text(stringResource(Res.string.friends_add), color = AccentColor) }
+                TextButton(scan) { Text(stringResource(Res.string.friends_scan), color = AccentColor) }
             }
         }
         val blocked = ui.friends.filter { it.standing == Standing.BLOCKED }

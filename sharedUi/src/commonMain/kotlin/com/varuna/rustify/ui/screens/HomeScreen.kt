@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.Radio
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -66,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.varuna.rustify.ui.resources.*
+import com.varuna.rustify.engine.PrivateSession
 import com.varuna.rustify.bridge.BrowseSection
 import com.varuna.rustify.bridge.BrowseSectionItem
 import com.varuna.rustify.bridge.FeedProvider
@@ -209,6 +211,8 @@ fun HomeScreen(
                         val jamLabel = stringResource(Res.string.jam_title)
                         val devicesLabel = stringResource(Res.string.my_devices)
                         val friendsLabel = stringResource(Res.string.friends)
+                        val privateLabel = stringResource(Res.string.private_session)
+                        val unseen by PrivateSession.on.collectAsState()
                         val friends by com.varuna.rustify.friends.Friends.ui.collectAsState()
 
                         // Hamburger icon opens a small context menu, with icons and labels
@@ -243,6 +247,7 @@ fun HomeScreen(
                                 AppMenuItem(toolsLabel, Icons.Default.Construction) { menuOpen = false; onToolsClick() }
                                 AppMenuItem(webPlayerLabel, Icons.Default.Public) { menuOpen = false; onWebPlayerClick() }
                                 AppMenuDivider()
+                                AppMenuItem(privateLabel, Icons.Default.VisibilityOff, chosen = unseen) { menuOpen = false; PrivateSession.set(!unseen) }
                                 AppMenuItem(settingsLabel, Icons.Default.Settings) { menuOpen = false; onSettingsClick() }
                             }
                         }

@@ -158,7 +158,7 @@ class QueuePlayer(
      */
     private fun rememberPlace(track: FullTrack?, positionMs: Long, force: Boolean = false) {
         val id = track?.id ?: return
-        if (!isLong(track)) return
+        if (!isLong(track) || PrivateSession.on.value) return
         val last = lastPlace
         if (!force && last != null && last.first == id && kotlin.math.abs(positionMs - last.second) < 30_000) return
         lastPlace = id to positionMs
@@ -233,6 +233,9 @@ class QueuePlayer(
         var lastPos = 0L
         var lastTickAt = 0L
         var listenedMs = 0L
+
+        /** Part of it was in a [PrivateSession]: then none of it is told. */
+        var unseen = PrivateSession.on.value
     }
 
     private var listening: Listening? = null
@@ -251,7 +254,7 @@ class QueuePlayer(
         val track = tracks.getOrNull(index) ?: return
         val l = Listening(track, currentTimeMillis())
         listening = l
-        listenObserver?.started(track, l.startedAt)
+        if (!l.unseen) listenObserver?.started(track, l.startedAt)
     }
 
     /** When the last position came: four a second. */
@@ -264,6 +267,7 @@ class QueuePlayer(
 
     private fun progressListening(positionMs: Long) {
         val l = listening ?: return
+        if (PrivateSession.on.value) l.unseen = true
         val now = currentTimeMillis()
         val wallDelta = if (l.lastTickAt > 0L) now - l.lastTickAt else 0L
         l.listenedMs += creditedListenMs(positionMs - l.lastPos, wallDelta)
@@ -290,6 +294,7 @@ class QueuePlayer(
     private fun takeListening(completed: Boolean, errored: Boolean): PlayEvent? {
         val l = listening ?: return null
         listening = null
+        if (l.unseen || PrivateSession.on.value) return null
         listenObserver?.finished(l.track, l.startedAt, l.listenedMs, errored)
         return playEventOf(l.track, l.startedAt, l.listenedMs, completed, errored)
     }

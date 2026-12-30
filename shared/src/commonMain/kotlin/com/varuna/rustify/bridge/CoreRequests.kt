@@ -164,7 +164,25 @@ data class Tundle(
 }
 
 @Serializable
-data class Memories(val thisWeek: List<PlayEvent> = emptyList(), val since: Long = 0, val forgotten: List<PlayEvent> = emptyList())
+data class Memories(
+    val thisWeek: List<PlayEvent> = emptyList(), val since: Long = 0, val forgotten: List<PlayEvent> = emptyList(),
+    /** This very day of other years, the latest first. */
+    val thisDay: List<Day> = emptyList(),
+) {
+    @Serializable
+    data class Day(val years: Int = 0, val songs: List<PlayEvent> = emptyList())
+}
+
+/** Where the most played artists are from (`core_engine/src/metrics/origins.rs`); [code] is the country's two letters. */
+@Serializable
+data class TopCountries(val countries: List<Country> = emptyList(), val pending: Int = 0) {
+    @Serializable
+    data class Country(val code: String = "", val plays: Int = 0, val artists: List<String> = emptyList())
+}
+
+/** A record announced; [date] is a day, a month or a year, as exact as what was said. */
+@Serializable
+data class AlbumSoon(val id: String = "", val title: String = "", val artist: String = "", val date: String = "", val kind: String = "")
 
 @Serializable
 data class ListenAgain(val songs: List<PlayEvent> = emptyList(), val shortcuts: List<Shortcut> = emptyList()) {
@@ -365,6 +383,18 @@ object CoreRequests {
 
     /** What the station at [url] is playing; empty when it does not say. */
     suspend fun radioTitle(url: String): String = decodeCheckedWire(ask("radioTitle") { put("url", url) })
+    /** Audiobooks of the public domain by title or author, the newest with no [text]. Each is a podcast from there on. */
+    suspend fun bookSearch(text: String): List<FeedItem> = decodeCheckedWire(ask("bookSearch") { put("text", text) })
+
+    /** The countries of [artists] (name and plays), asking MusicBrainz about at most [ask] of them, a second each. */
+    suspend fun topCountries(artists: List<Pair<String, Int>>, ask: Int): TopCountries = decodeCheckedWire(ask("topCountries") {
+        put("artists", JsonArray(artists.map { (name, plays) -> buildJsonObject { put("name", name); put("plays", plays) } }))
+        put("ask", ask)
+    })
+
+    /** What [names] have announced and is not out, soonest first. MusicBrainz is asked once a day. */
+    suspend fun albumsSoon(names: List<String>): List<AlbumSoon> = decodeCheckedWire(ask("albumsSoon") { put("names", strings(names)) })
+
     suspend fun podcastSearch(text: String, country: String): List<FeedItem> =
         decodeCheckedWire(ask("podcastSearch") { put("text", text); put("country", country) })
     suspend fun podcastTop(country: String): List<FeedItem> = decodeCheckedWire(ask("podcastTop") { put("country", country) })
@@ -460,6 +490,14 @@ object CoreRequests {
         decodeCheckedWire(ask("friendsLink") { put("config", RustifyJson.encodeToJsonElement(FriendsConfig.serializer(), config)) })
 
     /** Whose link there is in [text]; null when there is none. */
+    /** What the QR codes in a grey picture say: [luma] is a byte per pixel, row after row. */
+    @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
+    suspend fun codeRead(width: Int, height: Int, luma: ByteArray): List<String> = decodeCheckedWire(ask("codeRead") {
+        put("width", width)
+        put("height", height)
+        put("luma", kotlin.io.encoding.Base64.encode(luma))
+    })
+
     suspend fun friendsReadLink(text: String): Contact? = decodeCheckedWire(ask("friendsReadLink") { put("text", text) })
 
     suspend fun friendsJoin(config: FriendsConfig) =

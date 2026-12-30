@@ -36,6 +36,7 @@ pub const METHODS: &[&str] = &[
     "friendsNewKey",
     "friendsLink",
     "friendsReadLink",
+    "codeRead",
     "friendsJoin",
     "friendsPoll",
     "friendsState",
@@ -83,6 +84,9 @@ pub const METHODS: &[&str] = &[
     "radioStations",
     "radioTitle",
     "podcastSearch",
+    "bookSearch",
+    "topCountries",
+    "albumsSoon",
     "podcastTop",
     "podcastShow",
     "podcastLatest",
@@ -618,7 +622,7 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
 
         // {id} → {cuts: [[startMs, endMs]], videoMs}: what of a video is not its song
         "nonMusic" => serialize_result(rt.block_on(youtube::segments::non_music::<Real>(&arg::<String>(args, "id")?))),
-        // {most} → {thisWeek: [event], since, forgotten: [event]}
+        // {most} → {thisWeek: [event], since, forgotten: [event], thisDay: [{years, songs: [event]}]}
         "memories" => {
             let (most, now) = (arg(args, "most")?, <Real as crate::env::Env>::now_ms());
             let events = rt.block_on(metrics::load_since::<Real>(i64::MIN));
@@ -724,6 +728,15 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
             serialize_result(rt.block_on(feeds::radio::stations::<Real>(&ask)))
         }
         "radioTitle" => serialize_result(rt.block_on(feeds::radio::title::<Real>(&arg::<String>(args, "url")?))),
+        // {text} → [feeds::Item]: audiobooks, each of which is a podcast to `podcastShow`
+        "bookSearch" => serialize_result(rt.block_on(feeds::books::search::<Real>(&arg::<String>(args, "text")?))),
+        // {artists: [{name, plays}], ask} → {countries: [{code, plays, artists}], pending}; asks MusicBrainz
+        "topCountries" => {
+            let artists: Vec<metrics::genres::Artist> = arg(args, "artists")?;
+            serialize_result(rt.block_on(metrics::origins::of::<Real>(&artists, arg(args, "ask")?)))
+        }
+        // {names} → [{id, title, artist, date, kind}]: records announced, soonest first; asks MusicBrainz
+        "albumsSoon" => serialize_result(rt.block_on(metrics::origins::soon::<Real>(&arg::<Vec<String>>(args, "names")?))),
         "podcastSearch" => serialize_result(rt.block_on(feeds::podcasts::search::<Real>(&arg::<String>(args, "text")?, &arg::<String>(args, "country")?))),
         "podcastTop" => serialize_result(rt.block_on(feeds::podcasts::top::<Real>(&arg::<String>(args, "country")?))),
         // {feed} → {item, about, episodes: [{id, title, about, publishedAt, durationMs, image, heard, show}]}
@@ -805,6 +818,12 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
         // {config: {key, name, relays}} → {link, drawn}, connected or not
         "friendsLink" => serialize_result(friends::link(&arg(args, "config")?).map(|link| json!({ "drawn": friends::drawn(&link), "link": link })).ok_or("not a key")),
         // {text} → {id, name, …} of whose link it is, or null
+        // {width, height, luma} → [string]: what the QR codes in a grey picture say; `luma` is base64
+        "codeRead" => {
+            use base64::Engine;
+            let luma = base64::engine::general_purpose::STANDARD.decode(arg::<String>(args, "luma")?).map_err(|e| e.to_string())?;
+            serialize_result::<_, String>(Ok(crate::codes::read(arg(args, "width")?, arg(args, "height")?, &luma)))
+        }
         "friendsReadLink" => serialize_result::<_, String>(Ok(friends::read_link(&arg::<String>(args, "text")?))),
         "friendsJoin" => done(rt.block_on(friends::join(arg(args, "config")?))),
         // {timeoutMs} → [{type: relays | friends | chat | message | request, …}]

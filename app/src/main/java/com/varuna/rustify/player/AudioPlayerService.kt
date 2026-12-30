@@ -2480,7 +2480,7 @@ class AudioPlayerService private constructor(private val context: Context) : Pla
      */
     private fun rememberPlace(track: FullTrack?, positionMs: Long, force: Boolean = false) {
         val id = track?.id ?: return
-        if (!isLong(track)) return
+        if (!isLong(track) || com.varuna.rustify.engine.PrivateSession.on.value) return
         val last = lastPlace
         if (!force && last != null && last.first == id && kotlin.math.abs(positionMs - last.second) < 30_000) return
         lastPlace = id to positionMs

@@ -27,6 +27,7 @@
 pub mod again;
 pub mod diary;
 pub mod genres;
+pub mod origins;
 pub mod memories;
 pub mod recent;
 pub mod smart;

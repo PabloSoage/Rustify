@@ -2,6 +2,7 @@ package com.varuna.rustify.util
 
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.RustifyJson
+import com.varuna.rustify.engine.PrivateSession
 import com.varuna.rustify.platform.KeyValueStore
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
@@ -44,7 +45,8 @@ object RecentSearches {
     fun list(prefs: KeyValueStore): List<Recent> =
         prefs.getString(KEY)?.let { runCatching { parse(it) }.getOrNull() }.orEmpty()
 
-    fun add(prefs: KeyValueStore, item: Recent): List<Recent> = save(prefs, push(list(prefs), item))
+    fun add(prefs: KeyValueStore, item: Recent): List<Recent> =
+        if (PrivateSession.on.value) list(prefs) else save(prefs, push(list(prefs), item))
 
     fun remove(prefs: KeyValueStore, item: Recent): List<Recent> = save(prefs, list(prefs).filterNot { it.same(item) })
 

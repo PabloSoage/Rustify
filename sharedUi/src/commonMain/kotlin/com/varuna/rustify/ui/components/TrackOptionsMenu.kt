@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.JoinInner
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Snooze
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.filled.Schedule
@@ -534,6 +535,12 @@ fun TrackOptionsMenuBottomSheet(
                     val blocked by com.varuna.rustify.player.Blocklist.lists.collectAsState()
                     androidx.compose.runtime.LaunchedEffect(Unit) { com.varuna.rustify.player.Blocklist.current(platform.prefs()) }
                     val songBlocked = blocked.blocksTrack(track.id)
+                    val rests = blocked.rests(track.id)
+                    if (!songBlocked) MenuOptionItem(
+                        icon = Icons.Default.Snooze,
+                        label = if (rests) stringResource(Res.string.rest_song_back) else stringResource(Res.string.rest_song, com.varuna.rustify.player.Blocklist.REST_DAYS),
+                        onClick = { com.varuna.rustify.player.Blocklist.toggleRest(platform.prefs(), track) },
+                    )
                     MenuOptionItem(
                         icon = Icons.Default.Block,
                         label = stringResource(if (songBlocked) Res.string.track_menu_unblock_song else Res.string.track_menu_block_song),

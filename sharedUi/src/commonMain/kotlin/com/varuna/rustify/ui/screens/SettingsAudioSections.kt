@@ -38,6 +38,7 @@ import com.varuna.rustify.player.AlbumShuffle
 import com.varuna.rustify.player.AutoEqEntry
 import com.varuna.rustify.player.AutoEqProfile
 import com.varuna.rustify.player.AutoEqProfiles
+import com.varuna.rustify.player.AiArtists
 import com.varuna.rustify.player.Blocklist
 import com.varuna.rustify.player.SongInsights
 import com.varuna.rustify.ui.LocalAppPlatform
@@ -432,7 +433,21 @@ fun BlocklistSection() {
     SettingsCard {
         SettingName(stringResource(Res.string.settings_blocklist))
         Hint(stringResource(Res.string.settings_blocklist_desc))
-        if (lists.tracks.isEmpty() && lists.artists.isEmpty()) {
+        SettingSwitchRow(stringResource(Res.string.no_explicit), stringResource(Res.string.no_explicit_desc), lists.noExplicit) { bl.setNoExplicit(prefs, it) }
+        AiArtistsChoice()
+        val now = com.varuna.rustify.platform.currentTimeMillis()
+        lists.resting.filter { it.until > now }.forEach { t ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(t.name, color = Color.White, fontSize = 14.sp)
+                    Text(stringResource(Res.string.rest_days_left, ((t.until - now + 86_399_999L) / 86_400_000L).toInt()), color = Color.Gray, fontSize = 12.sp)
+                }
+                androidx.compose.material3.TextButton(onClick = { bl.toggleRest(prefs, FullTrack(id = t.id, name = t.name)) }) {
+                    Text(stringResource(Res.string.settings_blocklist_unblock), color = AccentColor)
+                }
+            }
+        }
+        if (lists.tracks.isEmpty() && lists.artists.isEmpty() && lists.resting.isEmpty()) {
             Hint(stringResource(Res.string.settings_blocklist_empty), Modifier.padding(top = 8.dp))
         }
         lists.artists.forEach { a ->
@@ -456,6 +471,32 @@ fun BlocklistSection() {
                 }
             }
         }
+    }
+}
+
+/** What to do with the artists of a public list of music made by machines. */
+@Composable
+private fun AiArtistsChoice() {
+    val platform = com.varuna.rustify.ui.LocalAppPlatform.current
+    val ai = AiArtists
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var what by remember { mutableStateOf(ai.chosen(platform)) }
+    var failed by remember { mutableStateOf(false) }
+    val ids by ai.ids.collectAsState()
+    SettingChoice(
+        stringResource(Res.string.ai_music), listOf(
+            AiArtists.Do.NOTHING to stringResource(Res.string.ai_music_nothing), AiArtists.Do.MARK to stringResource(Res.string.ai_music_mark), AiArtists.Do.SKIP to stringResource(Res.string.ai_music_skip),
+        ), what,
+    ) {
+        what = it
+        failed = false
+        scope.launch { failed = !ai.choose(platform, it) }
+    }
+    Hint(stringResource(Res.string.ai_music_desc))
+    if (what != AiArtists.Do.NOTHING) {
+        if (ids.isNotEmpty()) Hint(stringResource(Res.string.ai_music_count, ids.size))
+        else if (failed) Text(stringResource(Res.string.ai_music_failed), color = Color(0xFFFFB74D), fontSize = 12.sp)
+        androidx.compose.material3.TextButton({ platform.openUrl(ai.HOME) }) { Text(stringResource(Res.string.ai_music_whose), color = AccentColor, fontSize = 12.sp) }
     }
 }
 

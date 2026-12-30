@@ -10,6 +10,7 @@ import com.varuna.rustify.bridge.FriendsLink
 import com.varuna.rustify.bridge.FriendsNews
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.Standing
+import com.varuna.rustify.engine.PrivateSession
 import com.varuna.rustify.platform.KeyValueStore
 import com.varuna.rustify.platform.Log
 import com.varuna.rustify.platform.currentTimeMillis
@@ -238,7 +239,7 @@ object Friends {
     /** What plays, for whoever may see it; the core knows who. */
     private suspend fun sayWhatPlays() {
         val st = player.state.value
-        val now = st.currentTrack?.takeIf { st.isPlaying }?.let(SentThings::song)
+        val now = st.currentTrack?.takeIf { st.isPlaying && !PrivateSession.on.value }?.let(SentThings::song)
         val at = currentTimeMillis()
         if (_ui.value.friends.none { it.sharesNow } || (now == saidNow && (now == null || at - saidAt < AGAIN_MS))) return
         saidNow = now

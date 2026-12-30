@@ -27,6 +27,9 @@ pub enum Format {
     Rekordbox,
     Traktor,
     M3u,
+    /// The open format players share: the names are enough to find the songs again.
+    Xspf,
+    Json,
 }
 
 pub fn write(format: Format, name: &str, songs: &[(Song, Option<Insight>)]) -> String {
@@ -34,6 +37,8 @@ pub fn write(format: Format, name: &str, songs: &[(Song, Option<Insight>)]) -> S
         Format::Rekordbox => rekordbox(name, songs),
         Format::Traktor => traktor(name, songs),
         Format::M3u => m3u(songs),
+        Format::Xspf => xspf(name, songs),
+        Format::Json => json(name, songs),
     }
 }
 
@@ -209,6 +214,44 @@ fn m3u(songs: &[(Song, Option<Insight>)]) -> String {
     out
 }
 
+/// Where a song of a service is on the web, for who opens the list elsewhere.
+fn page(track_id: &str) -> Option<String> {
+    match track_id.parse::<crate::types::id::TrackId>() {
+        Ok(crate::types::id::TrackId::Spotify(id)) => Some(format!("https://open.spotify.com/track/{id}")),
+        Ok(crate::types::id::TrackId::Ytm(id)) => Some(format!("https://music.youtube.com/watch?v={id}")),
+        _ => None,
+    }
+}
+
+fn xspf(name: &str, songs: &[(Song, Option<Insight>)]) -> String {
+    let mut out = format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<playlist version=\"1\" xmlns=\"http://xspf.org/ns/0/\">\n  <title>{}</title>\n  <trackList>\n", escape(name));
+    for (song, _) in songs {
+        out += "    <track>";
+        let place = if song.path.is_empty() { page(&song.track_id).map(|p| ("identifier", p)) } else { Some(("location", song.path.clone())) };
+        let long = if song.duration_ms > 0 { song.duration_ms.to_string() } else { String::new() };
+        let fields = [("title", song.title.clone()), ("creator", song.artist.clone()), ("album", song.album.clone()), ("duration", long)];
+        for (tag, value) in place.into_iter().chain(fields).filter(|(_, v)| !v.is_empty()) {
+            out += &format!("<{tag}>{}</{tag}>", escape(value.as_str()));
+        }
+        out += "</track>\n";
+    }
+    out + "  </trackList>\n</playlist>\n"
+}
+
+fn json(name: &str, songs: &[(Song, Option<Insight>)]) -> String {
+    let tracks: Vec<serde_json::Value> = songs.iter().map(|(s, heard)| {
+        let mut track = serde_json::json!({ "title": s.title, "artist": s.artist, "album": s.album, "durationMs": s.duration_ms, "id": s.track_id });
+        if let Some(url) = page(&s.track_id) {
+            track["url"] = url.into();
+        }
+        if let Some(bpm) = heard.as_ref().and_then(|h| h.bpm) {
+            track["bpm"] = f64::from((bpm * 10.0).round() / 10.0).into();
+        }
+        track
+    }).collect();
+    serde_json::to_string_pretty(&serde_json::json!({ "name": name, "tracks": tracks })).unwrap_or_default()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -223,6 +266,16 @@ mod tests {
         };
         let song = |title: &str, path: &str| Song { title: title.into(), artist: "Björk & co".into(), duration_ms: 40_000, path: path.into(), track_id: "abc".into(), ..Default::default() };
         vec![(song("Jóga <live>", "C:\\Música\\Jóga.flac"), Some(heard)), (song("Unheard", ""), None)]
+    }
+
+    #[test]
+    fn a_list_for_other_players_names_every_song() {
+        let songs = songs();
+        let list = write(Format::Xspf, "Mine & yours", &songs);
+        assert!(list.contains("<title>Mine &amp; yours</title>") && list.contains("<creator>Björk &amp; co</creator>"));
+        assert_eq!(list.matches("<track>").count(), 2);
+        let list: serde_json::Value = serde_json::from_str(&write(Format::Json, "Mine", &songs)).unwrap();
+        assert_eq!((list["tracks"][0]["bpm"].as_f64(), list["tracks"][1]["title"].as_str()), (Some(120.0), Some("Unheard")));
     }
 
     /// Every element opened is closed, and nothing in a title breaks out of its attribute.

@@ -140,6 +140,8 @@ k256 = { version = "0.14", default-features = false, features = ["schnorr", "std
 chacha20 = "0.9"
 # A friend's link, for a camera to read.
 qrcodegen = "1.8"
+# The other way round: a code read from a picture (codes.rs).
+rqrr = { version = "0.11", default-features = false }
 hmac = "0.12"
 tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
 tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }

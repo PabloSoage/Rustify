@@ -182,6 +182,9 @@ class AndroidAppServices(context: Context) : AppServices {
     @Composable
     override fun rememberDjListener(): com.varuna.rustify.dj.DjListener = com.varuna.rustify.dj.rememberAndroidDjListener()
 
+    override val codeCamera: com.varuna.rustify.ui.CodeCamera? =
+        if (app.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)) { { text, refused, modifier -> AndroidCodeCamera(text, refused, modifier) } } else null
+
     @Composable
     override fun rememberMicrophone(): com.varuna.rustify.ui.Microphone = rememberAndroidMicrophone()
 

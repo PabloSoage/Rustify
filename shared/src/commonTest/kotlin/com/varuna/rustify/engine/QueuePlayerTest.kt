@@ -101,6 +101,34 @@ class QueuePlayerTest {
         assertEquals(0, QueuePlayer(CoroutineScope(Dispatchers.Unconfined), FakeBackend(), kept).also { it.restore() }.ui.value.index)
     }
 
+    @Test
+    fun nothingHeardInAPrivateSessionIsToldOrKept() {
+        val backend = FakeBackend()
+        val player = QueuePlayer(CoroutineScope(Dispatchers.Unconfined), backend)
+        player.start()
+        val told = mutableListOf<String>()
+        player.listenObserver = object : QueuePlayer.ListenObserver {
+            override fun started(track: FullTrack, startedAt: Long) { told += "started ${track.name}" }
+            override fun finished(track: FullTrack, startedAt: Long, listenedMs: Long, errored: Boolean) { told += "finished ${track.name}" }
+        }
+        val long = FullTrack(id = "ytm:aaaaaaaaaaa", name = "A", durationMs = 3_600_000)
+        player.playAll(listOf(long, ytm("bbbbbbbbbbb", "B")), start = 0)
+        val token = backend.sent.filterIsInstance<EngineCommand.Load>().last().token
+        backend.incoming.tryEmit(EngineEvent.Ready(token))
+        backend.incoming.tryEmit(EngineEvent.Position(token, 200_000))
+        val before = told.toList()
+        try {
+            PrivateSession.set(true)
+            backend.incoming.tryEmit(EngineEvent.Position(token, 400_000))
+            player.next()
+            PrivateSession.set(false)
+        } finally {
+            PrivateSession.set(false)
+        }
+        assertTrue(told.none { it == "finished A" }, "told: $told, before: $before")
+        assertTrue(backend.places.values.none { it >= 400_000 }, "no place of what was heard in private")
+    }
+
     private fun ytm(video: String, name: String) = FullTrack(id = "ytm:$video", name = name)
 
     @Test

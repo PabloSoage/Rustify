@@ -349,6 +349,8 @@ fun MetricsScreen(spotifyRepo: SpotifyRepository, onBack: () -> Unit, onMinigame
                 item {
                     GenresCard(stats.topArtists)
                     Spacer(Modifier.height(20.dp))
+                    CountriesCard(stats.topArtists)
+                    Spacer(Modifier.height(20.dp))
                 }
             }
 

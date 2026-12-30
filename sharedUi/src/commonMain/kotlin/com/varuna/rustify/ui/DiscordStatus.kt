@@ -2,6 +2,7 @@ package com.varuna.rustify.ui
 
 import com.varuna.rustify.bridge.CoreRequests
 import com.varuna.rustify.bridge.effectiveCoverUrl
+import com.varuna.rustify.engine.PrivateSession
 import com.varuna.rustify.platform.KeyValueStore
 import com.varuna.rustify.platform.Log
 import com.varuna.rustify.platform.currentTimeMillis
@@ -38,7 +39,7 @@ object DiscordStatus {
         on.value = platform.prefs().getBoolean(KEY, false)
         var told: String? = null
         var start = 0L
-        combine(on, player.state) { wanted, now -> now.takeIf { wanted && it.isPlaying && it.currentTrack != null } }.collect { now ->
+        combine(on, player.state, PrivateSession.on) { wanted, now, unseen -> now.takeIf { wanted && !unseen && it.isPlaying && it.currentTrack != null } }.collect { now ->
             val track = now?.currentTrack
             val began = if (now == null) 0 else currentTimeMillis() - now.positionMs
             val which = track?.let { "${it.id} ${it.name}" }

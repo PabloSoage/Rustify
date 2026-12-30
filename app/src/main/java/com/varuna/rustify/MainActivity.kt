@@ -220,6 +220,7 @@ class MainActivity : ComponentActivity() {
             val wrapperHost = prefs.getString("rustify_wrapper_host", null)
             val knownHosts = listOfNotNull(wrapperHost) + com.varuna.rustify.util.AppLinksHosts.verifiedHosts
             if (uri?.scheme == "https") {
+                if (uri.host == "pablosoage.github.io" && uri.path.orEmpty().startsWith("/Rustify/friend")) return "friend:" + uri.encodedFragment.orEmpty()
                 // Unwrapping lives in the core alongside the wrapping, so the two cannot drift —
                 // it understands both `?s=<url>` and the older `/r/track/ID` path form.
                 LinkTarget.unwrap(uri.toString(), knownHosts)?.let { payload ->

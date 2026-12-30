@@ -8,6 +8,7 @@ import com.varuna.rustify.player.FarEars
 import com.varuna.rustify.player.PlayerController
 import com.varuna.rustify.player.SongInsights
 import com.varuna.rustify.player.SongWays
+import com.varuna.rustify.player.AiArtists
 import com.varuna.rustify.ui.screens.KidsMode
 import com.varuna.rustify.ui.screens.MySongNotes
 import com.varuna.rustify.ui.screens.RecordSides
@@ -30,6 +31,7 @@ internal object FollowedSongs {
         scope.launch { RecordSides.follow(player) }
         GivenMixes.load(platform.filesDir)
         KidsMode.load(platform)
+        scope.launch { AiArtists.load(platform) }
         if (platform.kind != AppPlatform.Kind.WEB) {
             if (Orders.host == null) Orders.host = AppHost(player, platform)
             HomeAssistant.follow(player, platform, services.driveAuth?.device?.name ?: "Rustify", scope)

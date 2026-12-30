@@ -58,11 +58,13 @@ object GivenMixes {
     }
 }
 
-/** What a DJ's own program reads, `export::dj` in the core. */
+/** What another program reads, `export::dj` in the core. */
 enum class DjFormat(val wire: String, val title: String, val ending: String) {
     REKORDBOX("rekordbox", "rekordbox (XML)", "xml"),
     TRAKTOR("traktor", "Traktor (NML)", "nml"),
-    M3U("m3u", "M3U8", "m3u8");
+    M3U("m3u", "M3U8", "m3u8"),
+    XSPF("xspf", "XSPF", "xspf"),
+    JSON("json", "JSON", "json");
 
     /** Those programs play files: a song that is not on this device is only named. */
     suspend fun write(name: String, songs: List<FullTrack>, platform: AppPlatform): String =

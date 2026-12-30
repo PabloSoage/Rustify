@@ -40,6 +40,7 @@ object HomeMixes {
     /** Fewer than this is a handful of songs, not a mix. */
     private const val SHORTEST = 12
     private const val FEWEST_MEMORIES = 6
+    private const val FEWEST_THAT_DAY = 3
 
     @Serializable
     data class Mixes(
@@ -51,7 +52,12 @@ object HomeMixes {
         val thisWeekSince: Long = 0,
         /** Favourites nobody has played for months. */
         val forgotten: List<FullTrack> = emptyList(),
+        /** This very day of other years. */
+        val thisDay: List<ThatDay> = emptyList(),
     )
+
+    @Serializable
+    data class ThatDay(val years: Int = 0, val songs: List<FullTrack> = emptyList())
 
     var current by mutableStateOf(Mixes())
         private set
@@ -99,6 +105,7 @@ object HomeMixes {
                 day = today(),
                 thisWeek = memories.thisWeek.takeIf { it.size >= FEWEST_MEMORIES }.orEmpty().map { it.toFullTrack() },
                 thisWeekSince = memories.since,
+                thisDay = memories.thisDay.filter { it.songs.size >= FEWEST_THAT_DAY }.map { day -> ThatDay(day.years, day.songs.map { it.toFullTrack() }) },
                 forgotten = memories.forgotten.takeIf { it.size >= FEWEST_MEMORIES }.orEmpty().map { it.toFullTrack() },
             )
         }

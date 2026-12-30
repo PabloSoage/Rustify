@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -449,6 +450,7 @@ fun RustifyApp(
                 OfflineBanner(platform)
                 com.varuna.rustify.ui.screens.PlayingElsewhereNotice()
                 ResumedNotice(audioPlayerService)
+                PrivateNotice()
                 com.varuna.rustify.ui.components.SelectionBar(spotifyRepo, audioPlayerService)
                 if (currentTrack != null && currentScreen !is Screen.TrackDetail) {
                     val queueIndex = playerState.queue.indexOfFirst { it.id == currentTrack!!.id }
@@ -1364,6 +1366,21 @@ private fun ResumedNotice(audioPlayerService: com.varuna.rustify.player.PlayerCo
         androidx.compose.material3.TextButton(onClick = { audioPlayerService.startOver() }) {
             Text(stringResource(Res.string.start_over), color = AccentColor)
         }
+    }
+}
+
+/** For as long as nothing heard is told: a session forgotten on would leave a hole in the year. */
+@Composable
+private fun PrivateNotice() {
+    val on by com.varuna.rustify.engine.PrivateSession.on.collectAsState()
+    if (!on) return
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp).background(Color(0xFF2A2A2A), androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).padding(start = 14.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Default.VisibilityOff, contentDescription = null, tint = AccentColor, modifier = Modifier.size(16.dp))
+        Text(stringResource(Res.string.private_session), color = Color.White, fontSize = 13.sp, modifier = Modifier.padding(start = 10.dp).weight(1f))
+        androidx.compose.material3.TextButton(onClick = { com.varuna.rustify.engine.PrivateSession.set(false) }) { Text(stringResource(Res.string.private_session_end), color = AccentColor) }
     }
 }
 

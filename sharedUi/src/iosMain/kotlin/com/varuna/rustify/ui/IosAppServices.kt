@@ -163,6 +163,8 @@ class IosAppServices(
 
     override suspend fun warmUpLocalDj() = Unit
 
+    override val codeCamera: CodeCamera = { text, refused, modifier -> IosCodeCamera(text, refused, modifier) }
+
     @Composable
     override fun rememberMicrophone(): Microphone? = remember { IosMicrophone() }
 

@@ -5,6 +5,7 @@ import com.varuna.rustify.ui.AppPlatform
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.NativeEngine
 import com.varuna.rustify.bridge.RustifyJson
+import com.varuna.rustify.engine.PrivateSession
 import com.varuna.rustify.platform.currentTimeMillis
 import com.varuna.rustify.ui.child
 import com.varuna.rustify.ui.fileExists
@@ -54,6 +55,8 @@ class ListeningTracker(
         var lastTickAt: Long = 0,
         var completed: Boolean = false, var errored: Boolean = false,
         var heardOnSpotify: Boolean = false,
+        /** Part of it was in a [PrivateSession]: then none of it is told. */
+        var unseen: Boolean = PrivateSession.on.value,
     )
 
     fun onTrackStarted(track: FullTrack) {
@@ -62,7 +65,7 @@ class ListeningTracker(
         flush()
         val startedAt = currentTimeMillis()
         cur = Session(track, startedAt)
-        scrobbler.started(track, startedAt)
+        if (cur?.unseen == false) scrobbler.started(track, startedAt)
     }
 
     /**
@@ -74,6 +77,7 @@ class ListeningTracker(
      */
     fun onProgress(posMs: Long) {
         val s = cur ?: return
+        if (PrivateSession.on.value) s.unseen = true
         val now = currentTimeMillis()
         val posDelta = posMs - s.lastPos
         val wallDelta = if (s.lastTickAt > 0L) now - s.lastTickAt else 0L
@@ -89,6 +93,7 @@ class ListeningTracker(
 
     fun flush() {
         val s = cur ?: return; cur = null
+        if (s.unseen || PrivateSession.on.value) return
         val event = playEventOf(s.track, s.startedAt, s.listenedMs, s.completed, s.errored)
             ?.let { if (it.source == "spotify" && s.heardOnSpotify) it.copy(source = SpotifyKeepUp.HEARD_ON_SPOTIFY) else it }
             ?: return

@@ -206,9 +206,14 @@ fn small(body: Option<Value>) -> Option<Value> {
     body.filter(|b| b.is_object() && b.to_string().len() <= MOST_BODY)
 }
 
-/// `rustify://friend?k=<key>&n=<name>&r=<relay>…`
+/// The page that opens the app with a friend's link (`site/friend`): a chat only makes `https` links ones to press. What is
+/// behind the `#` is not sent to whoever serves the page.
+const PAGE: &str = "https://pablosoage.github.io/Rustify/friend/#";
+const SCHEME: &str = "rustify://friend?";
+
+/// `PAGE` and `k=<key>&n=<name>&r=<relay>…`
 fn link_of(id: &str, name: &str, relays: &[String]) -> String {
-    let mut link = format!("rustify://friend?k={id}&n={}", urlencoding::encode(name));
+    let mut link = format!("{PAGE}k={id}&n={}", urlencoding::encode(name));
     for r in relays {
         link += &format!("&r={}", urlencoding::encode(r));
     }
@@ -217,11 +222,10 @@ fn link_of(id: &str, name: &str, relays: &[String]) -> String {
 
 /// Whose link it is, in whatever text it came in.
 pub fn read_link(text: &str) -> Option<Contact> {
-    let from = text.find("rustify://friend?")?;
-    let link = text[from..].split_whitespace().next()?;
-    let url = url::Url::parse(link).ok()?;
+    let from = [PAGE, SCHEME].iter().find_map(|start| text.find(start).map(|at| at + start.len()))?;
+    let said = text[from..].split_whitespace().next()?;
     let mut who = Contact::default();
-    for (key, value) in url.query_pairs() {
+    for (key, value) in url::form_urlencoded::parse(said.as_bytes()) {
         match &*key {
             "k" => who.id = value.to_ascii_lowercase(),
             "n" => who.name = short(&value, MOST_NAME),

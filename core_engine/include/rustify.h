@@ -88,7 +88,7 @@ extern "C" {
  *   backupKey {passphrase, copy}  backupSeal {key, text}  backupOpen {key, text}
  *   devicesNewKey {}  devicesJoin {config}  devicesPoll {timeoutMs}  devicesPublish {status}
  *   devicesSend {to, body}  devicesLeave {}
- *   friendsNewKey {}  friendsLink {config}  friendsReadLink {text}  friendsJoin {config}  friendsLeave {forget}
+ *   friendsNewKey {}  friendsLink {config}  friendsReadLink {text}  codeRead {width, height, luma}  friendsJoin {config}  friendsLeave {forget}
  *   friendsPoll {timeoutMs}  friendsState {}  friendsChat {id}  friendsDo {order}
  *   homeJoin {config}  homeState {state}  homePoll {timeoutMs}  homeLeave {forget}
  *   ytmTrack {id}
@@ -117,6 +117,7 @@ extern "C" {
  *   recognized {retry}
  *   forgetSong {id}
  *   radioStations {name, tag, country}  radioTitle {url}  podcastSearch {text, country}
+ *   bookSearch {text}  topCountries {artists: [{name, plays}], ask}  albumsSoon {names}
  *   podcastTop {country}  podcastShow {feed}  podcastLatest {}  follows {kind}
  *   follow {item, on}  episodeHeard {url, on}  opmlExport {}  opmlImport {text}
  *   feedsExport {}  feedsApply {feeds}  feedsMerge {a, b}

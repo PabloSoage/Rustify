@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -66,6 +67,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.varuna.rustify.Screen
 import com.varuna.rustify.bridge.FullTrack
 import com.varuna.rustify.bridge.SearchFor
+import com.varuna.rustify.engine.PrivateSession
 import com.varuna.rustify.player.SongFlow
 import com.varuna.rustify.ui.AppShell
 import com.varuna.rustify.ui.LocalAppPlatform
@@ -247,6 +249,7 @@ private fun commandsOf(shell: AppShell, host: ShellHost): List<Command> {
         host.player.state.value.currentTrack?.let { song -> Command(stringResource(Res.string.way), song.name, Icons.Default.Tune) { Overlays.way = song } },
         Command(stringResource(Res.string.tuner), "", Icons.Default.Tune) { Overlays.tuner = true },
         Command(stringResource(Res.string.car), stringResource(Res.string.car_what), Icons.Default.DirectionsCar) { Overlays.car = true },
+        Command(stringResource(Res.string.private_session), stringResource(Res.string.private_session_what), Icons.Default.VisibilityOff) { PrivateSession.set(!PrivateSession.on.value) },
         Command(stringResource(Res.string.queue_flow), stringResource(Res.string.queue_title), Icons.AutoMirrored.Filled.QueueMusic) { scope.launch { flow() } }.takeIf { listens },
     )
     val screens = listOf(

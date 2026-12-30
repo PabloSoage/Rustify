@@ -232,7 +232,7 @@ rustify-server --bind 0.0.0.0:8484 --music-dir /srv/music --download-dir /srv/do
 
 **Tried only on simulators so far**, for want of the hardware: pairing with a watch, the singing score and humming (with
 a recorded singer), two devices playing as one in different rooms, vibration, and CarPlay, which waits for Apple's
-permission. Friends have only talked through relays of our own. If one of these fails on yours,
+permission. If one of these fails on yours,
 [tell us](https://github.com/PabloSoage/Rustify/issues).
 
 <details>
@@ -339,6 +339,8 @@ permission. Friends have only talked through relays of our own. If one of these 
   OPML to bring your list in or take it out. They share the queue, the effects and the car with the music.
 - **Chapters** — Of podcasts and audiobooks (M4B, MP3, Ogg, FLAC): from the file, from the show's own list, or from the times in
   its notes. The player says which one sounds and goes to the next.
+- **Audiobooks** — The public domain read aloud by LibriVox's volunteers, in many languages, by title or author. They are
+  followed, kept offline and resumed as podcasts are.
 - **Free archives** — Audius, the Internet Archive's free collections and Wikimedia Commons as audio
   sources, off by default and after the others.
 - **Only the music (optional)** — Jumps over the spoken intros, scenes and credits of music videos, with
@@ -404,7 +406,7 @@ In the menu of Home, on every platform. What one cannot do says so.
   are: phone, computer, browser or iPhone. Guests can skip, pick and suggest songs; pausing stays on your own device. It goes through a public MQTT
   broker (or your own), **end-to-end encrypted**: the broker sees a hash and ciphertext, never the
   code or the queue.
-- **Friends** — Add someone by link or QR code, and both accept. Talk one to one, send songs that play on whatever they use, react,
+- **Friends** — Add someone by a link that opens the app from any chat, or by their QR code (with the camera, or from a picture), and both accept. Talk one to one, send songs that play on whatever they use, react,
   invite to a Jam, and let each friend see what you are playing or what you play most (both off until you turn them on, friend by
   friend). No account and no server of ours: messages are **end-to-end encrypted** and wait in public Nostr relays, or your own.
   Nothing arrives while the app is closed; it does when you open it.
@@ -473,6 +475,10 @@ In the menu of Home, on every platform. What one cannot do says so.
 - **Recent first** — Playlists and albums in the library ordered by when they last played in Rustify
   (or as added, or A–Z).
 - **Song Radio** — Spotify's own radio for any track, without an account.
+- **Private session** — Until you turn it off or close the app, nothing you play is kept or told: no history, no statistics, no
+  scrobbling, no Discord, and friends do not see it.
+- **A rest from a song** — Thirty days in which nothing automatic picks it, and it comes back on its own.
+- **Music made with AI** — Mark its artists or skip them, by a public list the app downloads when you ask for it.
 - **Blocklist** — Songs and artists you never want: the radio never adds them and the queue skips
   them. Chosen by hand, they still play.
 - **Scrobbling** — To ListenBrainz and to Last.fm (with your own API key), queued while offline.
