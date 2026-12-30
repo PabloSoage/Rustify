@@ -754,6 +754,15 @@ impl<E: Env> SpotifyClient<E> {
             .map_err(|e| SpotifyError::ParseError(format!("api_get parse error: {}", e)))
     }
 
+    pub(crate) fn spclient_request(&self, method: Method, path: &str, token: &str) -> HttpRequest {
+        self.base_request(method, format!("{SPCLIENT_BASE}{path}"))
+            .bearer(token)
+            .header("App-Platform", "WebPlayer")
+            .header("Accept", "application/json")
+            .header("Origin", "https://open.spotify.com")
+            .header("Referer", "https://open.spotify.com/")
+    }
+
     /// GET on Spotify's internal service host, as the web player calls it (4.3).
     ///
     /// The routes come from the official clients (docs `serie-4.x/04`); which ones answer the
@@ -762,13 +771,7 @@ impl<E: Env> SpotifyClient<E> {
     /// one and an expired session still surfaces as `TokenExpired`.
     pub async fn spclient_get(&self, path: &str) -> SpotifyResult<Value> {
         let token = self.read_token().await?;
-        let req = self
-            .base_request(Method::Get, format!("{}{}", SPCLIENT_BASE, path))
-            .bearer(&token)
-            .header("App-Platform", "WebPlayer")
-            .header("Accept", "application/json")
-            .header("Origin", "https://open.spotify.com")
-            .header("Referer", "https://open.spotify.com/");
+        let req = self.spclient_request(Method::Get, path, &token);
         let res = self.send_checked(req).await?;
         res.json()
             .map_err(|e| SpotifyError::ParseError(format!("spclient parse error: {}", e)))
@@ -778,14 +781,7 @@ impl<E: Env> SpotifyClient<E> {
     /// (`playlistextender` is one, and it answers the anonymous token — measured 2026-10-20).
     pub async fn spclient_post(&self, path: &str, body: &Value) -> SpotifyResult<Value> {
         let token = self.read_token().await?;
-        let req = self
-            .base_request(Method::Post, format!("{}{}", SPCLIENT_BASE, path))
-            .bearer(&token)
-            .header("App-Platform", "WebPlayer")
-            .header("Accept", "application/json")
-            .header("Origin", "https://open.spotify.com")
-            .header("Referer", "https://open.spotify.com/")
-            .body_json(body)?;
+        let req = self.spclient_request(Method::Post, path, &token).body_json(body)?;
         let res = self.send_checked(req).await?;
         res.json()
             .map_err(|e| SpotifyError::ParseError(format!("spclient parse error: {}", e)))

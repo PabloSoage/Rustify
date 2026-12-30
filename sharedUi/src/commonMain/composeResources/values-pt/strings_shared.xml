@@ -458,6 +458,13 @@ Ctrl + ↑ ↓: volume</string>
     <string name="notes_language">Outro idioma</string>
     <string name="notes_translating">Traduzindo…</string>
     <string name="notes_failed">Não foi possível traduzir: %1$s</string>
+    <string name="connect_title">Spotify Connect</string>
+    <string name="connect_desc">Veja o que toca nos outros dispositivos da sua conta, controle-os e passe a música de um para outro. Experimental.</string>
+    <string name="connect_receive">Mostrar o Rustify no Spotify</string>
+    <string name="connect_receive_desc">O Rustify aparece na lista de dispositivos do Spotify e toca o que você escolher lá a partir das próprias fontes.</string>
+    <string name="connect_none">Nenhum outro dispositivo da conta está aberto.</string>
+    <string name="connect_failed">O Spotify Connect não respondeu. Haverá outra tentativa.</string>
+    <string name="connect_pass">Passar a música para cá</string>
     <string name="eq_simple">Simples</string>
     <string name="eq_fine">Fino</string>
     <string name="eq_flat">Plano</string>

@@ -446,6 +446,13 @@ Ctrl + ↑ ↓: głośność</string>
     <string name="notes_language">Inny język</string>
     <string name="notes_translating">Tłumaczenie…</string>
     <string name="notes_failed">Nie udało się przetłumaczyć: %1$s</string>
+    <string name="connect_title">Spotify Connect</string>
+    <string name="connect_desc">Zobacz, co gra na innych urządzeniach twojego konta, steruj nimi i przenoś muzykę między nimi. Eksperymentalne.</string>
+    <string name="connect_receive">Pokaż Rustify w Spotify</string>
+    <string name="connect_receive_desc">Rustify pojawia się na liście urządzeń Spotify i odtwarza to, co tam wybierzesz, z własnych źródeł.</string>
+    <string name="connect_none">Żadne inne urządzenie konta nie jest otwarte.</string>
+    <string name="connect_failed">Spotify Connect nie odpowiada. Nastąpi kolejna próba.</string>
+    <string name="connect_pass">Przenieś muzykę tutaj</string>
     <string name="eq_simple">Prosty</string>
     <string name="eq_fine">Dokładny</string>
     <string name="eq_flat">Płaski</string>

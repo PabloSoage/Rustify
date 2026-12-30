@@ -446,6 +446,13 @@ Ctrl + ↑ ↓: volume</string>
     <string name="notes_language">Bahasa lain</string>
     <string name="notes_translating">Menerjemahkan…</string>
     <string name="notes_failed">Tidak dapat menerjemahkan: %1$s</string>
+    <string name="connect_title">Spotify Connect</string>
+    <string name="connect_desc">Lihat apa yang diputar di perangkat lain akunmu, kendalikan, dan pindahkan musik dari satu ke yang lain. Eksperimental.</string>
+    <string name="connect_receive">Tampilkan Rustify di Spotify</string>
+    <string name="connect_receive_desc">Rustify muncul di daftar perangkat Spotify, dan memutar pilihanmu dari sumbernya sendiri.</string>
+    <string name="connect_none">Tidak ada perangkat lain dari akun ini yang terbuka.</string>
+    <string name="connect_failed">Spotify Connect tidak menjawab. Akan dicoba lagi.</string>
+    <string name="connect_pass">Pindahkan musik ke sini</string>
     <string name="eq_simple">Sederhana</string>
     <string name="eq_fine">Halus</string>
     <string name="eq_flat">Datar</string>

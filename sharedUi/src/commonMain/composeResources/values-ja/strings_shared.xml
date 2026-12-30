@@ -456,6 +456,13 @@ Ctrl + ↑ ↓：音量</string>
     <string name="notes_language">ほかの言語</string>
     <string name="notes_translating">翻訳中…</string>
     <string name="notes_failed">翻訳できませんでした：%1$s</string>
+    <string name="connect_title">Spotify Connect</string>
+    <string name="connect_desc">アカウントの他のデバイスで再生中の曲を見て、操作したり、音楽を別のデバイスへ移したりできます。試験的な機能です。</string>
+    <string name="connect_receive">Spotify に Rustify を表示</string>
+    <string name="connect_receive_desc">Rustify が Spotify のデバイス一覧に表示され、そこで選んだ曲を独自のソースから再生します。</string>
+    <string name="connect_none">アカウントの他のデバイスは開いていません。</string>
+    <string name="connect_failed">Spotify Connect から応答がありません。再試行します。</string>
+    <string name="connect_pass">音楽をここへ移す</string>
     <string name="eq_simple">かんたん</string>
     <string name="eq_fine">細かく</string>
     <string name="eq_flat">フラット</string>

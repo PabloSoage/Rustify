@@ -458,6 +458,13 @@ Strg + ↑ ↓: Lautstärke</string>
     <string name="notes_language">Andere Sprache</string>
     <string name="notes_translating">Wird übersetzt…</string>
     <string name="notes_failed">Übersetzung fehlgeschlagen: %1$s</string>
+    <string name="connect_title">Spotify Connect</string>
+    <string name="connect_desc">Sieh, was auf den anderen Geräten deines Kontos läuft, steuere sie und gib die Musik weiter. Experimentell.</string>
+    <string name="connect_receive">Rustify in Spotify anzeigen</string>
+    <string name="connect_receive_desc">Rustify erscheint in der Geräteliste von Spotify und spielt, was du dort wählst, aus seinen eigenen Quellen.</string>
+    <string name="connect_none">Kein anderes Gerät des Kontos ist geöffnet.</string>
+    <string name="connect_failed">Spotify Connect hat nicht geantwortet. Es wird erneut versucht.</string>
+    <string name="connect_pass">Musik hierher übergeben</string>
     <string name="eq_simple">Einfach</string>
     <string name="eq_fine">Fein</string>
     <string name="eq_flat">Neutral</string>

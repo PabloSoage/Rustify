@@ -123,6 +123,9 @@ fun MyDevicesDialog(onDismiss: () -> Unit) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     val ui by MyDevices.ui.collectAsState()
                     if (ui.on) DeviceList(ui) else DevicesSwitch()
+                    Spacer(Modifier.height(16.dp))
+                    ConnectSwitches()
+                    ConnectDevices()
                 }
             }
         }
@@ -134,6 +137,7 @@ fun MyDevicesDialog(onDismiss: () -> Unit) {
 fun MyDevicesSection() {
     SettingsTitle(stringResource(Res.string.my_devices))
     SettingsCard { DevicesSwitch() }
+    SettingsCard { ConnectSwitches() }
 }
 
 @Composable

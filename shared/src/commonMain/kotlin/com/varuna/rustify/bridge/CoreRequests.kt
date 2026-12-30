@@ -497,6 +497,16 @@ object CoreRequests {
     suspend fun devicesPlace(key: String): String = decodeCheckedWire(ask("devicesPlace") { put("key", key) })
     suspend fun devicesLeave() = done("devicesLeave")
 
+    suspend fun connectJoin(config: JsonObject) = done("connectJoin") { put("config", config) }
+
+    /** What Spotify Connect said within [timeoutMs]. */
+    suspend fun connectPoll(timeoutMs: Int): List<JsonObject> =
+        (RustifyJson.parseToJsonElement(ask("connectPoll") { put("timeoutMs", timeoutMs) }) as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
+
+    suspend fun connectPublish(mine: JsonObject) = done("connectPublish") { put("mine", mine) }
+    suspend fun connectSend(to: String, body: JsonObject) = done("connectSend") { put("to", to); put("body", body) }
+    suspend fun connectLeave() = done("connectLeave")
+
     suspend fun friendsNewKey(): String =
         (decodeCheckedWire<JsonObject>(ask("friendsNewKey"))["key"] as? JsonPrimitive)?.contentOrNull
             ?: throw IllegalStateException("no key")

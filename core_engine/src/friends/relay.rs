@@ -102,7 +102,7 @@ async fn run(url: String, me: Arc<Me>, since: Option<Arc<AtomicU64>>, heard: mps
     }
 }
 
-async fn connect(url: &str) -> Result<WebSocketStream<Box<dyn Wire>>, String> {
+pub(crate) async fn connect(url: &str) -> Result<WebSocketStream<Box<dyn Wire>>, String> {
     let parsed = url::Url::parse(url).map_err(|e| e.to_string())?;
     let host = parsed.host_str().ok_or("no host")?.to_string();
     let port = parsed.port_or_known_default().ok_or("no port")?;

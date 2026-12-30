@@ -446,6 +446,13 @@ Ctrl + ↑ ↓: ses düzeyi</string>
     <string name="notes_language">Başka bir dil</string>
     <string name="notes_translating">Çevriliyor…</string>
     <string name="notes_failed">Çevrilemedi: %1$s</string>
+    <string name="connect_title">Spotify Connect</string>
+    <string name="connect_desc">Hesabının diğer cihazlarında ne çaldığını gör, onları yönet ve müziği birinden diğerine aktar. Deneysel.</string>
+    <string name="connect_receive">Rustify’ı Spotify’da göster</string>
+    <string name="connect_receive_desc">Rustify, Spotify’ın cihaz listesinde görünür ve orada seçtiğini kendi kaynaklarından çalar.</string>
+    <string name="connect_none">Hesabın başka açık cihazı yok.</string>
+    <string name="connect_failed">Spotify Connect yanıt vermedi. Yeniden denenecek.</string>
+    <string name="connect_pass">Müziği buraya aktar</string>
     <string name="eq_simple">Basit</string>
     <string name="eq_fine">İnce</string>
     <string name="eq_flat">Düz</string>

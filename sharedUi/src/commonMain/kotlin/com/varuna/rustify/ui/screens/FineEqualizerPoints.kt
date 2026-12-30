@@ -5,6 +5,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -131,8 +133,10 @@ internal fun FineEqualizerPoints(audio: AudioSettings) {
                 drawCircle(if (i == chosen) Color.White else accent, (if (i == chosen) 7 else 5).dp.toPx(), at)
             }
         }
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-            listOf("20 Hz", "100", "1k", "10k", "20 kHz").forEach { Text(it, color = Color.Gray, fontSize = 10.sp) }
+        Box(Modifier.fillMaxWidth()) {
+            listOf(MIN_HZ to "20 Hz", 100f to "100", 1_000f to "1k", 10_000f to "10k").forEach { (hz, name) ->
+                Text(name, color = Color.Gray, fontSize = 10.sp, modifier = Modifier.align(BiasAlignment(placeOf(hz) * 2 - 1, 0f)))
+            }
         }
         val one = points.getOrNull(chosen)
         if (one != null) {

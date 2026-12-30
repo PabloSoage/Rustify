@@ -58,6 +58,7 @@ import com.varuna.rustify.ui.formatDateTime
 import com.varuna.rustify.ui.formatTemplate
 import com.varuna.rustify.ui.resources.*
 import com.varuna.rustify.ui.theme.tone
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -454,6 +455,9 @@ fun MyDevicesPresence(spotifyRepository: SpotifyRepository?, ytmRepository: YtMu
     val services = LocalAppServices.current
     val platform = LocalAppPlatform.current
     val player = com.varuna.rustify.player.LocalPlayer.current
+    LaunchedEffect(player, spotifyRepository) {
+        if (spotifyRepository != null) coroutineScope { startConnect(this, platform, player, spotifyRepository, services.driveAuth?.device?.name) }
+    }
     LaunchedEffect(player) {
         val auth = services.driveAuth
         MyDevices.start(

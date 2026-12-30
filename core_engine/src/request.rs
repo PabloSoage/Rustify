@@ -12,7 +12,7 @@
 // `RESERVED` — none of these does.
 
 use crate::env::android::AndroidEnv as Real;
-use crate::{abx, plugin, alarm, autoeq, backup, blend, collection, convolve, dav, far, hum, noise, lyrics, color, lights, devices, feeds, friends, games, get_runtime, insight, matcher, metrics, open_sources, playlists, chromecast, recognize, romanize, serialize_result, session, sounds, voice, youtube};
+use crate::{abx, connect, plugin, alarm, autoeq, backup, blend, collection, convolve, dav, far, hum, noise, lyrics, color, lights, devices, feeds, friends, games, get_runtime, insight, matcher, metrics, open_sources, playlists, chromecast, recognize, romanize, serialize_result, session, sounds, voice, youtube};
 use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 
@@ -35,6 +35,11 @@ pub const METHODS: &[&str] = &[
     "devicesPlace",
     "devicesSend",
     "devicesLeave",
+    "connectJoin",
+    "connectPoll",
+    "connectPublish",
+    "connectSend",
+    "connectLeave",
     "friendsNewKey",
     "friendsLink",
     "friendsReadLink",
@@ -909,6 +914,16 @@ fn run(method: &str, args: &Value) -> Result<String, String> {
             json!({ "success": true }).to_string()
         }
 
+        // Spotify Connect (`connect`): what plays on the account's other devices, and being one of them.
+        "connectJoin" => done(rt.block_on(connect::join(arg(args, "config")?))),
+        "connectPoll" => serialize_result::<_, String>(Ok(rt.block_on(connect::poll(arg(args, "timeoutMs")?)))),
+        "connectPublish" => done(rt.block_on(connect::publish(arg(args, "mine")?))),
+        "connectSend" => done(rt.block_on(connect::send(&arg::<String>(args, "to")?, &args["body"]))),
+        "connectLeave" => {
+            rt.block_on(connect::leave());
+            json!({ "success": true }).to_string()
+        }
+
         // Home Assistant over one's own broker (`home`).
         "homeJoin" => done(rt.block_on(crate::home::join(arg(args, "config")?))),
         "homeState" => done(rt.block_on(crate::home::state(&args["state"]))),
@@ -957,7 +972,7 @@ mod tests {
     fn a_missing_argument_says_which_and_never_panics() {
         for method in METHODS {
             // The ones that would touch the network or the disk need arguments first, or a session.
-            if matches!(*method, "giveMemoryBack" | "devicesLeave" | "devicesPoll" | "homeLeave" | "homePoll" | "ytmSignOut" | "soundsMap" | "soundsTwins" | "coresToSpare" | "sessionStop" | "scrobblesState" | "scrobblesStop" | "plugins") {
+            if matches!(*method, "giveMemoryBack" | "devicesLeave" | "devicesPoll" | "connectLeave" | "connectPoll" | "homeLeave" | "homePoll" | "ytmSignOut" | "soundsMap" | "soundsTwins" | "coresToSpare" | "sessionStop" | "scrobblesState" | "scrobblesStop" | "plugins") {
                 continue;
             }
             let answer: Value = serde_json::from_str(&answer(method, &json!({})).unwrap()).unwrap();

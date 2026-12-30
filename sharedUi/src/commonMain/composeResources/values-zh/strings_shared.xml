@@ -458,6 +458,13 @@ Ctrl + ↑ ↓：音量</string>
     <string name="notes_language">其他语言</string>
     <string name="notes_translating">正在翻译…</string>
     <string name="notes_failed">无法翻译：%1$s</string>
+    <string name="connect_title">Spotify Connect</string>
+    <string name="connect_desc">查看账号其他设备上正在播放的内容，控制它们，并在设备之间转移音乐。实验性功能。</string>
+    <string name="connect_receive">在 Spotify 中显示 Rustify</string>
+    <string name="connect_receive_desc">Rustify 会出现在 Spotify 的设备列表中，并从自己的来源播放你在那里选择的歌曲。</string>
+    <string name="connect_none">该账号没有其他打开的设备。</string>
+    <string name="connect_failed">Spotify Connect 没有响应，将再次尝试。</string>
+    <string name="connect_pass">把音乐转到这里</string>
     <string name="eq_simple">简单</string>
     <string name="eq_fine">精细</string>
     <string name="eq_flat">平直</string>
