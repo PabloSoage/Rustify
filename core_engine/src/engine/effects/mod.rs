@@ -10,7 +10,8 @@
 //
 // Then once, over whatever the device is about to hear:
 //
-//   equaliser + AutoEq (one biquad cascade) → impulse response → stereo tools → sound effect → room → time-stretch (speed) → ring
+//   equaliser + AutoEq (one biquad cascade) → impulse response → stereo tools → sound effect → room → time-stretch (speed)
+//     → limiter → ring
 //
 // The pause fade and the anti-click ramps live in the ring (`ring::Consumer::fill`), because they
 // have to act on what is already queued, not on what is decoded next.
@@ -47,6 +48,7 @@ pub use eq::*;
 pub use level::*;
 pub use reverb::*;
 pub use crate::filters::*;
+pub use crate::limiter::*;
 pub use crate::scene::*;
 pub use silence::*;
 pub use stereo::*;
@@ -65,6 +67,7 @@ pub struct Chain {
     scenes: Scenes,
     reverb: Reverb,
     stretch: Option<Stretch>,
+    limiter: Limiter,
 }
 
 impl Chain {
@@ -80,6 +83,7 @@ impl Chain {
             scenes: Scenes::new(rate),
             reverb: Reverb::new(rate),
             stretch: None,
+            limiter: Limiter::new(channels, rate),
         }
     }
 
@@ -121,20 +125,24 @@ impl Chain {
             self.scenes.process(&mut samples);
             self.reverb.process(&mut samples);
         }
-        match self.stretch.as_mut() {
+        let mut ready = match self.stretch.as_mut() {
             Some(stretch) => {
                 let mut out = Vec::with_capacity(samples.len() * 2);
                 stretch.process(&samples, &mut out);
                 out
             }
             None => samples,
-        }
+        };
+        self.limiter.process(&mut ready);
+        ready
     }
 
     /// The stream ended: whatever the stretch still holds.
     pub fn finish(&mut self, out: &mut Vec<f32>) {
         if let Some(stretch) = self.stretch.as_mut() {
+            let from = out.len();
             stretch.finish(out);
+            self.limiter.process(&mut out[from..]);
         }
     }
 
@@ -150,6 +158,7 @@ impl Chain {
         if let Some(stretch) = self.stretch.as_mut() {
             stretch.reset();
         }
+        self.limiter.reset();
     }
 }
 
@@ -321,6 +330,30 @@ mod tests {
         assert_eq!(eq_filters(&cfg, RATE).1, -20.0);
         cfg.eq = EqConfig { enabled: true, preamp_db: 0.0, bands: vec![EqBand { gain_db: -6.0, ..Default::default() }] };
         assert!(eq_filters(&cfg, RATE).1.abs() < 0.01);
+    }
+
+    #[test]
+    fn the_limiter_keeps_under_full_and_touches_nothing_else() {
+        let mut limiter = Limiter::new(2, RATE);
+        let under = sine(440.0, 0.99, 9_600);
+        let mut buf = under.clone();
+        limiter.process(&mut buf);
+        assert_eq!(buf, under);
+
+        // Twice too loud for a tenth of a second, in the middle of a quiet stretch.
+        let quiet = sine(440.0, 0.3, 48_000);
+        let loud = sine(440.0, 2.0, 9_600);
+        let mut all: Vec<f32> = [&quiet[..], &loud[..], &quiet[..]].concat();
+        for block in all.chunks_mut(4_096) {
+            limiter.process(block);
+        }
+        assert!(peak(&all) <= 1.000_001, "{}", peak(&all));
+        assert!(all[..40_000] == quiet[..40_000], "nothing long before it");
+        assert!(peak(&all[50_000..57_000]) > 0.95, "no more than it takes");
+        assert!(all[100_000..] == quiet[100_000 - 57_600..], "and it lets go");
+        // Turned down, not cut: a sine keeps its shape but for its very crests, where a cut one is flat two thirds of the time.
+        let flat = all[50_000..57_000].windows(4).filter(|w| w[0].abs() > 0.98 && w[0] == w[2]).count();
+        assert!(flat < 140, "{flat} of 7000");
     }
 
     #[test]

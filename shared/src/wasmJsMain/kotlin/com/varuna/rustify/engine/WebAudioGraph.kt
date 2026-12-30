@@ -28,6 +28,13 @@ private fun biquad(ctx: JsAny, type: String, freq: Double, gainDb: Double, q: Do
 
 private fun panner(ctx: JsAny, pan: Double): JsAny = js("(function(){ var p = ctx.createStereoPanner(); p.pan.value = pan; return p; })()")
 
+/** What would go past full scale turned down instead of cut, as the engine's limiter; under it, untouched but for 6 ms. */
+private fun limiter(ctx: JsAny): JsAny = js("""(function(){
+    var l = ctx.createDynamicsCompressor();
+    l.threshold.value = 0; l.knee.value = 0; l.ratio.value = 20; l.attack.value = 0.002; l.release.value = 0.12;
+    return l;
+})()""")
+
 /** Both channels as one: a node that takes one channel down-mixes, the next one up-mixes it to both sides. */
 private fun monoNode(ctx: JsAny): JsAny =
     js("(function(){ var g = ctx.createGain(); g.channelCount = 1; g.channelCountMode = 'explicit'; g.channelInterpretation = 'speakers'; return g; })()")
@@ -366,6 +373,7 @@ internal class WebAudioGraph {
         }
         if (stereo.scene != SceneKind.NONE) addStage(scene(c, stereo.scene.wire))
         if (stereo.reverb > 0f) addStage(room(c, stereo.reverb.toDouble()))
+        if (chain.isNotEmpty()) add(limiter(c))
         val out = gainNode(c, volume)
         add(out)
         master = out

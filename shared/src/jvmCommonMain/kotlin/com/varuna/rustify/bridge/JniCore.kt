@@ -67,6 +67,10 @@ object JniCore {
     private external fun sceneNative(id: Int, kind: String, samples: FloatArray, n: Int)
     private external fun sceneEndNative(id: Int)
 
+    private external fun limiterStartNative(sampleRate: Int): Int
+    private external fun limiterNative(id: Int, samples: FloatArray, n: Int)
+    private external fun limiterEndNative(id: Int)
+
     private external fun voiceStartNative(dir: String, trackId: String, sampleRate: Int, channels: Int, parts: Boolean): Int
     private external fun voicePushNative(id: Int, samples: FloatArray, n: Int): Boolean
     private external fun voiceEndNative(id: Int, why: String?)
@@ -112,6 +116,16 @@ object JniCore {
         fun process(kind: String, samples: FloatArray, n: Int) = sceneNative(id, kind, samples, n)
 
         fun end() = sceneEndNative(id)
+    }
+
+    /** What would go past full scale, turned down instead of cut, at [sampleRate]. [end] always, or the core keeps it. */
+    class Limiter(sampleRate: Int) {
+        private val id = limiterStartNative(sampleRate)
+
+        /** The first [n] of [samples], interleaved stereo, in place. */
+        fun process(samples: FloatArray, n: Int) = limiterNative(id, samples, n)
+
+        fun end() = limiterEndNative(id)
     }
 
     /** One song being heard: its loudness (`audio::loudness`) and what it is made of (`insight`). [end] always, or the core keeps it. */

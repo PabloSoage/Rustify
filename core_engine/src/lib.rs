@@ -27,6 +27,7 @@ mod dispatch;
 pub mod cores;
 pub mod dsp;
 pub mod filters;
+pub mod limiter;
 pub mod scene;
 #[cfg(feature = "engine")]
 pub mod engine;

@@ -145,6 +145,7 @@ object StereoTools {
         private var ears: Pair<List<List<Float>>, EarFilter>? = null
         private var convolver: Pair<String, JniCore.Convolver>? = null
         private var scene: JniCore.Scene? = null
+        private var limiter: JniCore.Limiter? = null
         private var applied = Settings()
         private var scratch = FloatArray(0)
 
@@ -182,6 +183,7 @@ object StereoTools {
                 val filter = ears?.takeIf { it.first == gains }?.second ?: EarFilter(gains, format.sampleRate).also { ears = gains to it }
                 filter.process(scratch, n)
             }
+            (limiter ?: JniCore.Limiter(format.sampleRate).also { limiter = it }).process(scratch, n)
             val out = replaceOutputBuffer(bytes).order(ByteOrder.nativeOrder())
             if (float) for (k in 0 until n) out.putFloat(scratch[k])
             else for (k in 0 until n) out.putShort((scratch[k] * 32768f).coerceIn(-32768f, 32767f).toInt().toShort())
@@ -202,6 +204,8 @@ object StereoTools {
             convolver = null
             scene?.end()
             scene = null
+            limiter?.end()
+            limiter = null
         }
     }
 
