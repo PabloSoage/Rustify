@@ -1,0 +1,1 @@
+Rustify opens on Android 10 again. Since 5.10.0 it closed as soon as it was opened there. Android 11 and later were not affected. Your settings and downloads stay when you update.

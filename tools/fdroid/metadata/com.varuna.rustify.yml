@@ -12,10 +12,10 @@ AntiFeatures:
   - NonFreeNet
   - NonFreeDep
 # The version offered, and whose changelog is shown.
-CurrentVersion: 6.3.0b
-CurrentVersionCode: 60300
+CurrentVersion: 6.3.1b
+CurrentVersionCode: 60301
 # Nothing is built from this; the index only shows a changelog of a version named here.
 Builds:
-  - versionName: 6.3.0b
-    versionCode: 60300
-    commit: v6.3.0-beta
+  - versionName: 6.3.1b
+    versionCode: 60301
+    commit: v6.3.1-beta
