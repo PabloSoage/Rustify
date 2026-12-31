@@ -7,6 +7,7 @@ browser.
 [![Get it from GitHub](https://img.shields.io/badge/GitHub-24292F?style=for-the-badge&logo=github&logoColor=white)](https://github.com/PabloSoage/Rustify/releases/latest)
 [![Get it from F-Droid](https://img.shields.io/badge/F--Droid-1976D2?style=for-the-badge&logo=fdroid&logoColor=white)](https://fdroid.link/#https://pablosoage.github.io/Rustify/fdroid/repo?fingerprint=4ACD522A2A58F64B00D5CA0A835284150726D52B0D4170A3E476561A298E647A)
 [![Get it with Flatpak](https://img.shields.io/badge/Flatpak-4A90D9?style=for-the-badge&logo=flatpak&logoColor=white)](#from-a-store)
+[![Get it from Chocolatey](https://img.shields.io/badge/Chocolatey-80B5E3?style=for-the-badge&logo=chocolatey&logoColor=white)](https://community.chocolatey.org/packages/rustify)
 [![Get it from the Snap Store](https://img.shields.io/badge/Snap_Store-E95420?style=for-the-badge&logo=snapcraft&logoColor=white)](https://snapcraft.io/rustify)
 [![Get it from Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://github.com/PabloSoage/Rustify/pkgs/container/rustify-server)
 [![Get it from PyPI](https://img.shields.io/badge/PyPI-3775A9?style=for-the-badge&logo=pypi&logoColor=white)](https://pypi.org/project/rustify-server/)
@@ -56,7 +57,7 @@ On a machine with no screen at all, over ssh: [Rustify in the terminal](#in-the-
 Rustify is a personal project, released as betas, and is not affiliated with any of the services it can
 play from.
 
-> **Current:** app `6.3.0b` · core `6.3.0` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV · Wear OS 3+
+> **Current:** app `6.3.1b` · core `6.3.1` · Android `minSdk 29` · `targetSdk 37` · iOS 16+ · Android TV · Wear OS 3+
 >
 > The Rust core is built from the same commit as every app and carries the same version number.
 
@@ -179,6 +180,7 @@ desktop and iOS builds are **not signed** with a paid certificate, so the system
 | --- | --- | --- |
 | **[F-Droid](https://fdroid.link/#https://pablosoage.github.io/Rustify/fdroid/repo?fingerprint=4ACD522A2A58F64B00D5CA0A835284150726D52B0D4170A3E476561A298E647A)** | Android | Add Rustify's own repository, see below |
 | **Flatpak** | Linux x64 / arm64 | `flatpak install --user https://pablosoage.github.io/Rustify/flatpak/rustify.flatpakref` |
+| **[Chocolatey](https://community.chocolatey.org/packages/rustify)** | Windows x64 | `choco install rustify` |
 | **[Snap Store](https://snapcraft.io/rustify)** | Linux x64 | `sudo snap install rustify` |
 | **Nix** | Linux x64 / arm64 | `nix run github:PabloSoage/Rustify` |
 | **[Docker](https://github.com/PabloSoage/Rustify/pkgs/container/rustify-server)** | [the web interface](#the-web-interface-rustify-server), x64 / arm64 | `docker run -d --name rustify -p 8484:8484 -v rustify:/data ghcr.io/pablosoage/rustify-server` |
