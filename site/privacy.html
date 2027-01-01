@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy · Rustify</title>
+<meta name="description" content="What Rustify keeps, where it keeps it, and what it sends to whom.">
+<link rel="icon" href="icon.svg">
+<style>
+  body { margin: 0 auto; max-width: 70ch; background: #0c0d0c; color: #f3f0e7; font: 17px/1.6 system-ui, sans-serif; padding: 40px 20px 80px; }
+  h1 { font-size: clamp(32px, 6vw, 52px); letter-spacing: -.03em; line-height: 1.1; margin: 24px 0 8px; } h2 { font-size: 22px; margin: 36px 0 8px; }
+  p, li { color: #cfccc1; } li { margin: 8px 0; } b { color: #f3f0e7; } a { color: #f3c14b; } code { font-size: .9em; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<p><a href="./">Rustify</a></p>
+<h1>Privacy policy</h1>
+<p>In force since 1 January 2027. It covers the Rustify apps for Android, Wear OS, Windows, Linux, macOS and iOS, the web interface and <code>rustify-server</code>, all published by Pablo Soage.</p>
+
+<p>Rustify has no ads, no analytics and no account of its own. Its developer receives nothing about you or what you play, unless you send a problem report.</p>
+
+<h2>What stays on your device</h2>
+<p>Your library, playlists, matches, listening history and statistics, lyrics, downloads, settings and logs are kept on the device that runs Rustify. With <code>rustify-server</code>, that is the machine where you installed it.</p>
+<p>The session of an account you connect is sealed with a key of the Android Keystore, or kept in the Windows Credential Manager, the macOS or iOS Keychain or the Linux Secret Service. On a computer with no such store it is kept in the app's own settings.</p>
+
+<h2>What is sent, and to whom</h2>
+<p>Rustify talks straight to the services you use in it. Like any website, each one sees your IP address and what is asked of it, and its own privacy policy applies.</p>
+<ul>
+  <li><b>Music, covers, charts, radio, podcasts and lyrics.</b> Searches and the songs, artists or stations you open go to the catalogue or source that answers them. Lyrics are looked up by the details of the song.</li>
+  <li><b>Accounts you connect.</b> Your session is sent only to the service it belongs to. Likes, follows and playlist changes go to that account.</li>
+  <li><b>Google Drive, if you turn it on.</b> Rustify stores a copy of your playlists, matches, history and place in the queue in its own private folder of your Drive. It cannot see your other files. That data is used only to back up your data and keep your devices the same.</li>
+  <li><b>Scrobbling and Discord, if you turn them on.</b> What you play goes to ListenBrainz, Last.fm or your Discord profile.</li>
+  <li><b>What song is this.</b> The device turns the sound from the microphone into a fingerprint, and the fingerprint goes to Shazam. The recording is not sent.</li>
+  <li><b>Friends and Jam.</b> Messages, and what you choose to share, travel end-to-end encrypted through public Nostr relays and a public MQTT broker, or through ones you set. Those servers see your IP address and when a message passes, and not what it says.</li>
+  <li><b>AI features.</b> A model on the device keeps the conversation on the device, photos included. If you set an external AI service, your requests and the music data they need go to it. The DJ speaks with the device's voice unless you choose an online one, which receives the text to say.</li>
+  <li><b>Travel playlist.</b> When you use it, the places you search, your location if you allow it, and the route go to map, address and route services based on OpenStreetMap, or to the map provider you set.</li>
+  <li><b>Updates.</b> The app asks GitHub at start whether there is a new version. You can turn it off in Settings.</li>
+  <li><b>Add-ons and your own servers.</b> They receive what you ask of them. An add-on reaches only the hosts you accept.</li>
+</ul>
+
+<h2>Problem reports</h2>
+<p>Nothing is reported by itself. If you report a problem, the app first shows you all the text, with the app version, the system, the language, what you wrote and the last error, and the log if you include it. Passwords and keys are taken out of the log.</p>
+<p>If you send it from the app, it passes through Cloudflare and is kept in a private GitHub repository, with the contact you give, if any. It is used only to fix the problem. Your IP address is used to limit how many reports arrive and is not kept with the report. If you open it on GitHub instead, it is public.</p>
+
+<h2>Permissions</h2>
+<p>The microphone, camera, location and Bluetooth are asked for when a feature needs them. You can refuse them and use the rest of the app.</p>
+
+<h2>Deleting your data</h2>
+<ul>
+  <li><b>On Android and iOS,</b> uninstall the app, or on Android clear its storage.</li>
+  <li><b>On a computer,</b> disconnect your accounts in Settings and delete the app's folders. They are <code>%APPDATA%\Rustify</code> and <code>%LOCALAPPDATA%\Rustify\cache</code> on Windows, <code>~/Library/Application Support/Rustify</code> and <code>~/Library/Caches/Rustify</code> on macOS, and <code>~/.local/share/rustify</code> and <code>~/.cache/rustify</code> on Linux.</li>
+  <li><b>In Google Drive,</b> open Drive's settings, <i>Manage apps</i>, and delete Rustify's hidden data.</li>
+  <li><b>What other services hold</b> is deleted in each of them.</li>
+  <li><b>A report you sent</b> is deleted if you ask.</li>
+</ul>
+
+<h2>Changes and contact</h2>
+<p>Changes to this page are kept in <a href="https://github.com/PabloSoage/Rustify/commits/main/site/privacy.html">its history</a>. For questions, or to have a report deleted, <a href="https://github.com/PabloSoage/Rustify/issues">open an issue</a>. Do not put personal data in it, as issues are public.</p>
+</body>
+</html>
