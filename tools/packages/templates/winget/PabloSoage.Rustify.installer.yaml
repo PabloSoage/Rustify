@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.10.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
 PackageIdentifier: PabloSoage.Rustify
 PackageVersion: {{version}}
 Platform: [Windows.Desktop]
@@ -15,4 +15,4 @@ Installers:
     InstallerUrl: {{url windows-x86_64.msi}}
     InstallerSha256: {{SHA256 windows-x86_64.msi}}
 ManifestType: installer
-ManifestVersion: 1.10.0
+ManifestVersion: 1.28.0
